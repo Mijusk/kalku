@@ -1,8 +1,10 @@
+import { weeklyGoal, type WeeklyStatus } from '@kalku/content';
 import { createRng, randomSeed, type Locale } from '@kalku/exercises';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
 import { addStudentWithCard, animalName, checkStudentNickname, regenerateStudentCard, STUDENT_NICKNAME_MAX, type ClassBackend, type ClassInfo, type StudentCard, type StudentInfo } from '../classes';
 import { toTeacherError } from '../teacher';
 import type { ClassProgressBackend } from '../classProgress';
+import type { WeeklyBackend } from '../weeklyChallenge';
 import { ClassProgressPanel } from './ClassProgressPanel';
 import { printCards } from './cards';
 import { button, say, show, status, text } from './dom';
@@ -12,6 +14,8 @@ export interface ClassPanelOptions {
   backend: ClassBackend;
   /** Dominio de la clase (#55); sin él no sale el botón. */
   progressBackend?: ClassProgressBackend | null;
+  /** Reto de la semana (#128); sin él no sale. */
+  weeklyBackend?: WeeklyBackend | null;
   onClose(): void;
 }
 
@@ -103,6 +107,24 @@ export class ClassPanel {
     ];
   }
 
+  /** Reto de la semana (#128): encenderlo o apagarlo y, encendido, el total de la clase. */
+  private weeklyNodes(cls: ClassInfo, weekly: WeeklyStatus | null, feedback: HTMLElement): HTMLElement[] {
+    const { weeklyBackend } = this.options;
+    if (!weeklyBackend || !weekly) return [];
+    const { locale } = this;
+    const toggle = (on: boolean): void =>
+      void this.run(feedback, async () => {
+        await weeklyBackend.setOn(cls.id, on);
+        await this.showClass(cls);
+      });
+    return [
+      text('panel-subtitle', tr('classWeekly', locale)),
+      text('panel-feedback', tr('classWeeklyHelp', locale)),
+      text('panel-feedback', weekly.on ? trf('classWeeklyStatus', locale, { n: weekly.hits, goal: weeklyGoal(weekly.students) }) : tr('classWeeklyIsOff', locale)),
+      button(weekly.on ? 'btn btn-small' : 'btn btn-primary', tr(weekly.on ? 'classWeeklyTurnOff' : 'classWeeklyTurnOn', locale), () => toggle(!weekly.on)),
+    ];
+  }
+
   private async showClass(cls: ClassInfo, message?: string): Promise<void> {
     const { locale } = this;
     const { backend } = this.options;
@@ -112,6 +134,12 @@ export class ClassPanel {
       students = await backend.listStudents(cls.id);
     } catch (e) {
       say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
+    }
+    let weekly: WeeklyStatus | null = null;
+    try {
+      weekly = (await this.options.weeklyBackend?.status(cls.id)) ?? null;
+    } catch {
+      // Sin el reto: el resto de la clase sigue funcionando.
     }
     const nodes: HTMLElement[] = [text('panel-title', cls.name), text('panel-feedback', `${tr('classStudents', locale)}: ${students.length}/30`), feedback];
     if (students.length === 0) nodes.push(text('panel-feedback', tr('classNoStudents', locale)));
@@ -170,6 +198,7 @@ export class ClassPanel {
       print,
       text('panel-feedback', tr('classPrintHelp', locale)),
       ...this.progressButton(cls),
+      ...this.weeklyNodes(cls, weekly, feedback),
       // Clase en directo (#127): la pizarra empieza el rato y enseña el total.
       button('btn btn-primary', tr('classLive', locale), () => window.location.assign(`/?pizarra&directo=${encodeURIComponent(cls.id)}&lang=${locale}`)),
       text('panel-feedback', tr('classLiveHelp', locale)),

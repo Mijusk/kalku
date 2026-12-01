@@ -571,3 +571,11 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - La pizarra pregunta el total cada 5 segundos (no hace falta tiempo real ni otro servicio). El aparato del niño pregunta cada 30 segundos si hay un rato en marcha y avisa con un cartel que no corta nada. El rato vive en `sessionStorage`, como la sesión del alumno: al cerrar la pestaña se va.
 - Al salvarlo, se termina el rato para todos y se pueden imprimir los diplomas. Si se acaba el tiempo, «Habéis dado N golpes»: con aparatos el jefe no se guarda para mañana; el jefe a medias del modo sin aparatos no se toca.
 - No es una nota ni una prueba: no cambia nada de lo que se decida sobre jefes como prueba con estrellas ni sobre el informe por criterio para adultos.
+
+## Reto de clase de la semana (#128, 2026-12-01)
+
+- Un jefe de toda la clase por semana, de lunes a domingo en hora de Madrid (se alternan el Gran Borrón y el Gran Enredo). Cada acierto de un alumno de la clase, en clase o en casa con su tarjeta y a su nivel, es un golpe. **Viene apagado**: lo enciende el docente (o la dirección) en «Mis clases».
+- Vida del jefe: 30 golpes por alumno (como mínimo 30). Es lo que da jugar dos ratos de unos 15 minutos a un acierto por minuto, por lo bajo.
+- **Solo totales.** El niño ve en sus misiones «¡Tu clase lleva 340 golpes esta semana!» y lo que le queda al jefe; el docente ve «340 de 750 golpes». Nadie ve quién ha acertado ni cuánto cada uno (regla 5), y las funciones del servidor solo devuelven el total (tests de base de datos).
+- Fallar no resta golpes (regla 2) y no hay ranking ni comparación entre niños ni entre clases. El lunes llega otro jefe y no se pierde nada.
+- No da Cifras ni nada que dé ventaja: es un objetivo compartido, no una recompensa. Si más adelante se decide premiar algo, será cosmético y para toda la clase.

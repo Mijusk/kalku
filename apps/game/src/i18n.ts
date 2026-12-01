@@ -687,6 +687,24 @@ const STRINGS = {
   },
   sessionStart: { es: '¡Rato de clase! Hoy: {skill}', ca: 'Estona de classe! Avui: {skill}' },
   sessionEnd: { es: '¡Fin del rato de clase! Lo habéis hecho genial.', ca: 'Fi de l’estona de classe! Ho heu fet genial.' },
+  // Reto de clase de la semana (#128): solo el total.
+  weeklyTitle: { es: 'Reto de tu clase', ca: 'Repte de la teva classe' },
+  weeklyHits: { es: '¡Tu clase lleva {n} golpes esta semana!', ca: 'La teva classe porta {n} cops aquesta setmana!' },
+  weeklyHitsOne: { es: '¡Tu clase lleva 1 golpe esta semana!', ca: 'La teva classe porta 1 cop aquesta setmana!' },
+  weeklyWon: { es: '¡Tu clase ha salvado al {name} esta semana!', ca: 'La teva classe ha salvat el {name} aquesta setmana!' },
+  weeklyNote: {
+    es: 'Cada acierto tuyo, en clase o en casa con tu tarjeta, es un golpe. Fallar no quita nada. El lunes llega otro.',
+    ca: 'Cada encert teu, a classe o a casa amb la teva targeta, és un cop. Fallar no treu res. Dilluns n’arriba un altre.',
+  },
+  classWeekly: { es: 'Reto de la semana', ca: 'Repte de la setmana' },
+  classWeeklyHelp: {
+    es: 'Cada acierto de tus alumnos, en clase o en casa con su tarjeta, es un golpe contra un jefe de toda la clase. Los niños solo ven el total, nunca quién ha acertado. Empieza cada lunes.',
+    ca: 'Cada encert dels teus alumnes, a classe o a casa amb la seva targeta, és un cop contra un cap de tota la classe. Els infants només veuen el total, mai qui ha encertat. Comença cada dilluns.',
+  },
+  classWeeklyTurnOn: { es: 'Encender el reto', ca: 'Activar el repte' },
+  classWeeklyTurnOff: { es: 'Apagar el reto', ca: 'Desactivar el repte' },
+  classWeeklyIsOff: { es: 'Ahora está apagado.', ca: 'Ara està desactivat.' },
+  classWeeklyStatus: { es: 'Esta semana: {n} de {goal} golpes.', ca: 'Aquesta setmana: {n} de {goal} cops.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;

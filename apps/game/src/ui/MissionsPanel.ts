@@ -1,13 +1,53 @@
-import { missionText } from '@kalku/content';
-import { tr } from '../i18n';
+import { missionText, pizarraBoss, pizarraNames, weeklyBoss, weeklyGoal, weeklyLeft, type WeeklyStatus } from '@kalku/content';
+import type { Locale } from '@kalku/exercises';
+import { tr, trf } from '../i18n';
 import { missionProgress } from '../missions';
 import type { PlayerProgress } from '../progress';
+import { fetchMyWeekly } from '../weeklyChallenge';
+import { spriteCanvas } from './spriteCanvas';
+
+/**
+ * Reto de la clase (#128): el jefe de la semana y el total de golpes de toda la
+ * clase. Ni nombres ni lo que ha hecho cada uno.
+ */
+export function weeklySection(status: WeeklyStatus, locale: Locale): HTMLElement {
+  const box = document.createElement('section');
+  box.className = 'weekly-challenge';
+  const region = weeklyBoss(status.weekStart ?? '');
+  const names = pizarraNames(region);
+  const left = weeklyLeft(status.students, status.hits);
+  const goal = weeklyGoal(status.students);
+  const won = left === 0;
+  const head = document.createElement('div');
+  head.className = 'weekly-head';
+  const info = pizarraBoss(region);
+  const name = document.createElement('p');
+  name.className = 'weekly-name';
+  name.textContent = won ? names.rescued[locale] : names.boss[locale];
+  head.append(spriteCanvas(won ? info.becomes : info.sprite, 'weekly-boss-pic'), name);
+  const hits = document.createElement('p');
+  hits.className = 'mission-text';
+  hits.textContent = status.hits === 1 ? tr('weeklyHitsOne', locale) : trf('weeklyHits', locale, { n: status.hits });
+  const bar = document.createElement('span');
+  bar.className = 'progress-bar';
+  const fill = document.createElement('span');
+  fill.style.width = `${Math.min(100, Math.round((100 * status.hits) / goal))}%`;
+  bar.append(fill);
+  const rest = document.createElement('p');
+  rest.className = 'mission-count';
+  rest.textContent = won ? trf('weeklyWon', locale, { name: names.boss[locale] }) : left === 1 ? tr('pizarraLeftOne', locale) : trf('pizarraLeft', locale, { n: left });
+  const note = document.createElement('p');
+  note.className = 'panel-feedback';
+  note.textContent = tr('weeklyNote', locale);
+  box.append(head, hits, bar, rest, note);
+  return box;
+}
 
 /**
  * Panel «Misiones» del mapa: las 3 de hoy y la de la semana, con su barra.
  * Sin cuenta atrás ni rachas: solo lo que lleva (regla 2 y 3).
  */
-export function openMissionsPanel(container: HTMLElement, progress: PlayerProgress): Promise<void> {
+export function openMissionsPanel(container: HTMLElement, progress: PlayerProgress, weekly: Promise<WeeklyStatus | null | undefined> = fetchMyWeekly()): Promise<void> {
   const locale = progress.locale;
   return new Promise((resolve) => {
     const root = document.createElement('div');
@@ -54,8 +94,14 @@ export function openMissionsPanel(container: HTMLElement, progress: PlayerProgre
       root.remove();
       resolve();
     });
-    root.append(title(tr('missionsToday', locale)), list(false), title(tr('missionsWeek', locale)), list(true), note, close);
+    // El reto de la clase, si el docente lo ha encendido (llega del servidor; sin red, no sale).
+    const classSlot = document.createElement('div');
+    classSlot.className = 'weekly-slot';
+    root.append(title(tr('missionsToday', locale)), list(false), title(tr('missionsWeek', locale)), list(true), classSlot, note, close);
     container.append(root);
     close.focus();
+    void weekly.then((status) => {
+      if (status && status.on && root.isConnected) classSlot.replaceChildren(title(tr('weeklyTitle', locale)), weeklySection(status, locale));
+    });
   });
 }
