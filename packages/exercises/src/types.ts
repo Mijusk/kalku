@@ -6,7 +6,8 @@ export type Localized = Record<Locale, string>;
 
 /**
  * Habilidades del currículo: Pradera Uno (sumas y restas hasta 20), el
- * Bosque de las Decenas (decenas y unidades, sumas y restas hasta 100) y los
+ * Bosque de las Decenas (decenas y unidades, sumas y restas hasta 100; contar
+ * y comparar hasta 199 y euros, que pide el currículo del ciclo inicial) y los
  * Montes de las Tablas (multiplicar). El orden de `SKILLS` en skills.ts es el
  * orden del currículo.
  */
@@ -24,6 +25,9 @@ export type SkillId =
   | 'add-within-100-carry'
   | 'sub-within-100-borrow'
   | 'word-problems-within-100'
+  | 'count-within-199'
+  | 'compare-within-199'
+  | 'money-within-50'
   | 'mult-2-5-10'
   | 'mult-3-4'
   | 'mult-6-7'

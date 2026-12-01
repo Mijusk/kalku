@@ -325,3 +325,56 @@ describe('tablas de multiplicar (Montes de las Tablas)', () => {
     });
   });
 });
+
+describe('contar, comparar y euros (currículo del ciclo inicial)', () => {
+  it('contar: el siguiente, el anterior o de 10 en 10, sin pasar de 199', () => {
+    const all = sample('count-within-199');
+    for (const ex of all) {
+      expect(ex.c).toBeLessThanOrEqual(199);
+      expect(ex.c).toBeGreaterThanOrEqual(90);
+      expect([1, 10]).toContain(ex.b);
+      expect(ex.story?.es).toMatch(/después|antes|10 en 10/);
+      expect(ex.story?.es).toContain(String(ex.b === 10 ? ex.a : ex.a));
+      expect(ex.story?.es).not.toContain(String(ex.c));
+    }
+    // Se cruzan decenas y el 100 a menudo (99 → 100, 129 → 130, 140 → 139).
+    const crossing = all.filter((e) => e.b === 1 && Math.floor(e.a / 10) !== Math.floor(e.c / 10)).length;
+    expect(crossing / all.length).toBeGreaterThan(0.2);
+    expect(all.some((e) => e.a === 99 && e.c === 100)).toBe(true);
+  });
+
+  it('comparar: la respuesta es el mayor o el menor de los dos números del enunciado', () => {
+    for (const ex of sample('compare-within-199')) {
+      const shown = (ex.story?.es.match(/\d+/g) ?? []).map(Number);
+      expect(shown).toHaveLength(2);
+      const [x = 0, y = 0] = shown;
+      expect(x).not.toBe(y);
+      expect(Math.max(x, y)).toBeLessThanOrEqual(199);
+      expect(ex.answer).toBe(ex.story?.es.includes('mayor') ? Math.max(x, y) : Math.min(x, y));
+    }
+  });
+
+  it('comparar: salen a menudo las mismas cifras cambiadas (147 y 174)', () => {
+    const swapped = sample('compare-within-199').filter((ex) => {
+      const [x = '', y = ''] = ex.story?.es.match(/\d+/g) ?? [];
+      return [...x].sort().join('') === [...y].sort().join('');
+    });
+    expect(swapped.length / SAMPLES).toBeGreaterThan(0.25);
+  });
+
+  it('euros: solo monedas y billetes de verdad, y nunca se paga más de lo que se tiene', () => {
+    for (const ex of sample('money-within-50')) {
+      expect(ex.story?.es).toContain('euro');
+      expect(ex.story?.ca).toContain('euro');
+      if (ex.operator === '+') {
+        expect([1, 2, 5, 10, 20, 50]).toContain(ex.a);
+        expect([1, 2, 5, 10, 20, 50]).toContain(ex.b);
+        expect(ex.c).toBeLessThanOrEqual(70);
+      } else {
+        expect([5, 10, 20, 50]).toContain(ex.a);
+        expect(ex.c).toBeGreaterThan(0);
+      }
+      expect(ex.story?.es).not.toMatch(/\b1 euros\b|una moneda de 5|un billete de [12] /);
+    }
+  });
+});

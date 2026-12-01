@@ -16,24 +16,26 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 | Bloque de Kalku | Habilidades | Saberes (sentido numérico) | Criterios |
 | --- | --- | --- | --- |
 | Cálculo mental hasta 20 | sumas y restas hasta 10 y hasta 20, sin y con llevada | Càlcul mental fins al 199 (rang 1–20); relacions entre suma i resta | 2.1, 5.1 |
-| Decenas y unidades | `tens-units` (hasta 99) | Lectura, composició i descomposició; base deu; representació (el 10) | 1.2, 5.1 |
+| Números hasta 199 | `tens-units` (hasta 99); contar hasta 199 (después, antes, de 10 en 10); comparar hasta 199 | Lectura, composició i descomposició; base deu; representació (el 10); comptatge fins al 199; comparació i ordenació | 1.2, 5.1 |
+| Euros | juntar monedas y billetes y pagar (hasta 50 €) | Sistema monetari europeu (monedes i bitllets fins a 50 €) | 1.1, 5.2 |
 | Sumas y restas hasta 100 | sumas y restas hasta 100, sin y con llevada | Suma i resta en situacions contextualitzades; base deu | 2.1, 5.1 |
 | Problemas | problemas hasta 10 y hasta 100, y de multiplicar | Suma i resta en context; estimacions raonades; les quatre operacions (cicle mitjà) | 1.1, 2.1, 2.3 |
 | Tablas de multiplicar (ciclo medio) | tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9 | Construcció de les taules de multiplicar; càlcul mental; relacions entre operacions (cicle mitjà) | CM 4.3, CM 5.1 |
 
-**Aún no** (saberes del ciclo inicial que Kalku no trabaja): contar hasta 199, comparar y ordenar, el sistema monetario (euros). Tampoco medida, geometría ni datos. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
+Con contar, comparar y euros (1 dic 2026), Kalku cita **todos los saberes del sentido numérico del ciclo inicial**. **Aún no** trabaja medida, geometría, álgebra ni estadística, y el informe lo dice. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
 
 ## Bloques de Kalku → currículo estatal (primer ciclo)
 
 | Bloque de Kalku | Saberes (A. Sentido numérico) | Criterios |
 | --- | --- | --- |
 | Cálculo mental hasta 20 | Estrategias de cálculo mental hasta 999; relaciones entre la suma y la resta | 2.1, 5.1 |
-| Decenas y unidades | Lectura, composición y descomposición hasta 999; base diez; representación de una cantidad | 1.2, 5.1 |
+| Números hasta 199 | Lectura, composición y descomposición; base diez; representación de una cantidad; conteo; comparación y ordenación | 1.2, 5.1 |
+| Euros | Sistema monetario europeo | 1.1, 5.2 |
 | Sumas y restas hasta 100 | Suma y resta con flexibilidad y sentido; base diez | 2.1, 5.1 |
 | Problemas | Suma y resta en contexto; estimaciones razonadas | 1.1, 2.1, 2.2 |
 | Tablas de multiplicar | Construcción de las tablas; cálculo mental; relaciones entre multiplicación y división (segundo ciclo) | C2 3.1, C2 5.1 |
 
-**Aún no** según el estatal: contar hasta 999, comparar y ordenar, y el sistema monetario (monedas de 1 y 2 € y billetes hasta 100 €). El estatal pide números hasta 999 en el primer ciclo (Cataluña, hasta 199): Kalku llega a 100.
+**Alcance** según el estatal: pide números hasta 999 y billetes hasta 100 € en el primer ciclo; Kalku cuenta y compara hasta 199 y paga hasta 50 € (lo que pide Cataluña). El bloque lo dice en su alcance.
 
 En el panel del docente, «Currículo oficial» enseña el informe con los criterios de Cataluña y un botón lo cambia al estatal (y al revés).
 

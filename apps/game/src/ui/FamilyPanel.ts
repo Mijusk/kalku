@@ -336,7 +336,7 @@ export class FamilyPanel {
       feedback,
       text('panel-note', trf('familyCurriculumIntro', locale, { law })),
       list,
-      text('panel-note', `${tr('curriculumNotCovered', locale)} ${missing.join(' · ')}`),
+      text('panel-note', `${tr('curriculumNotCovered', locale)} ${[...missing, tr('curriculumOtherSenses', locale)].join(' · ')}`),
       ...(other ? [button('btn btn-small', trf('curriculumSwitch', locale, { name: other.name[locale], law: other.law }), () => void this.showCurriculum(backend, child, other.id))] : []),
       button('btn btn-small', tr('curriculumPrint', locale), () => window.print()),
       this.backButton(() => void this.showHome(backend)),

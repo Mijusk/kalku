@@ -36,6 +36,9 @@ export const BOSS_EXAM_SKILLS: Readonly<Record<string, readonly SkillId[]>> = {
     'add-within-100-carry',
     'sub-within-100-borrow',
     'word-problems-within-100',
+    'count-within-199',
+    'compare-within-199',
+    'money-within-50',
   ],
   'montes-tablas': ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'],
 };

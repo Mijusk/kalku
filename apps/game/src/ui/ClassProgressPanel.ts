@@ -141,7 +141,7 @@ export class ClassProgressPanel {
     if (report.length === 0) nodes.push(text('panel-feedback', tr('progressEmpty', locale)));
     else nodes.push(wrap);
     nodes.push(
-      text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${missing.join(' · ')}`),
+      text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${[...missing, tr('curriculumOtherSenses', locale)].join(' · ')}`),
       ...this.examLauncher(),
       ...(other ? [button('btn btn-small', trf('curriculumSwitch', locale, { name: other.name[locale], law: other.law }), () => void this.showCurriculum(other.id))] : []),
       button('btn btn-small', tr('curriculumPrint', locale), () => window.print()),

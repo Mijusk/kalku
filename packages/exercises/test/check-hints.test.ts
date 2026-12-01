@@ -244,3 +244,36 @@ describe('pistas de las tablas', () => {
     }
   });
 });
+
+describe('pistas de contar, comparar y euros', () => {
+  it('contar: las dos primeras pistas no dicen el número', () => {
+    const rng = createRng(5);
+    for (let i = 0; i < 500; i++) {
+      const ex = generateExercise('count-within-199', rng);
+      for (const level of [1, 2] as const) {
+        for (const locale of ['es', 'ca'] as const) {
+          const numbers = (getHint(ex, level, locale).text.replace(/\b10 en 10\b/g, '').match(/\d+/g) ?? []).map(Number);
+          expect(numbers).not.toContain(ex.answer);
+        }
+      }
+    }
+  });
+
+  it('comparar: dice qué cifra decide, sin decir cuál gana', () => {
+    const rng = createRng(6);
+    for (let i = 0; i < 300; i++) {
+      const ex = generateExercise('compare-within-199', rng);
+      expect(getHint(ex, 1, 'es').text).toMatch(/centenas/);
+      expect(getHint(ex, 3, 'ca').text).toMatch(/Decideixen les (centenes|desenes|unitats)/);
+      expect(getHint(ex, 3, 'es').text).not.toContain(String(ex.answer));
+    }
+  });
+
+  it('euros: la primera pista dice si se junta (suma) o se paga (resta)', () => {
+    const rng = createRng(7);
+    for (let i = 0; i < 200; i++) {
+      const ex = generateExercise('money-within-50', rng);
+      expect(getHint(ex, 1, 'es').text).toContain(ex.operator === '+' ? 'suma' : 'resta');
+    }
+  });
+});

@@ -32,11 +32,11 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
         expect(easy.difficulty).toBeLessThanOrEqual(mid.difficulty);
         expect(mid.difficulty).toBeLessThanOrEqual(hard.difficulty);
         expect(new Set(cards.map((c) => formatExercise(c.exercise))).size).toBe(3);
-        // Respuestas que se pueden escribir en papel: enteros de 0 a 100.
+        // Respuestas que se pueden escribir en papel: enteros de 0 a 199 (contar y comparar llegan a 199).
         for (const c of cards) {
           expect(Number.isInteger(c.exercise.answer)).toBe(true);
           expect(c.exercise.answer).toBeGreaterThanOrEqual(0);
-          expect(c.exercise.answer).toBeLessThanOrEqual(100);
+          expect(c.exercise.answer).toBeLessThanOrEqual(199);
         }
       }
     }
