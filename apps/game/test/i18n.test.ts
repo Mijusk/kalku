@@ -89,14 +89,16 @@ describe('textos del panel de dominio', () => {
   });
 });
 
-// Puzles de números (#117): todos los textos en es y ca, con las mismas marcas.
+// Puzles de números (#117) y salas (#118): todos los textos en es y ca, con las mismas marcas.
 const PUZZLE_KEYS: StringKey[] = [
   'puzzleBridge', 'puzzleScale', 'puzzleRiver', 'puzzleCart', 'puzzleBridgeHow', 'puzzleScaleHow', 'puzzleRiverHow',
-  'puzzleCartBuild', 'puzzleCartFill', 'puzzleLimit', 'puzzleRiverFives', 'puzzleUndo', 'puzzleReset', 'puzzleReady',
+  'puzzleCartBuild', 'puzzleCartFill', 'puzzleLimit', 'puzzleLimitOne', 'puzzleRiverFives', 'puzzleUndo', 'puzzleReset', 'puzzleReady',
   'puzzleHere', 'puzzleHopBack', 'puzzleHopForward', 'puzzlePlank', 'puzzleWeight', 'puzzleBar', 'puzzleCube',
   'puzzlePlaced', 'puzzleBarsCubes', 'puzzleNoFit', 'puzzleNoMore', 'puzzleCartFull', 'puzzleRegroup', 'puzzleTooLight',
   'puzzleTooHeavy', 'puzzleRiverWrong', 'puzzleUniPlaces', 'puzzleUniRemoves', 'puzzleUniHops', 'puzzleReveal',
   'puzzleSolved', 'puzzleAnother', 'puzzleBalanced', 'puzzleBridgeDone', 'puzzleCartDone', 'puzzleFrogDone',
+  'roomFound', 'roomStep', 'roomAssisted', 'roomTwist', 'roomNext', 'roomDone', 'roomPiece', 'roomPieces', 'roomNewHeart',
+  'roomAllHearts', 'roomAgain',
 ];
 
 describe('textos de los puzles', () => {

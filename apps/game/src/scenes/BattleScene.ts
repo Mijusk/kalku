@@ -34,6 +34,8 @@ import {
   scoreHit,
   shouldShowWeaknessHint,
   startHearts,
+  extraHearts,
+  heartPieces,
   takeHit,
   type HeartsState,
   weakOperator,
@@ -345,7 +347,9 @@ export class BattleScene extends Phaser.Scene {
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
     // Contra el jefe hay un corazón más; tras perder dos seguidos, otro (sin avisar).
-    this.hearts = startHearts(this.progress.band, this.boss, (this.registry.get(LOSS_STREAK_KEY) as number | undefined) ?? 0);
+    // Los trocitos de corazón de las salas (#118) dan corazones de más en todos los combates.
+    const extra = extraHearts(heartPieces(this.progress.roomsDone));
+    this.hearts = startHearts(this.progress.band, this.boss, (this.registry.get(LOSS_STREAK_KEY) as number | undefined) ?? 0, extra);
     this.refreshHearts();
     this.drawBar(this.enemy);
     this.refreshGrey();

@@ -483,6 +483,7 @@ const STRINGS = {
   puzzleCartBuild: { es: 'Carga el resultado en la vagoneta y toca «¡Listo!».', ca: 'Carrega el resultat a la vagoneta i toca «Llest!».' },
   puzzleCartFill: { es: 'Llena la vagoneta hasta el número del cartel.', ca: 'Omple la vagoneta fins al número del cartell.' },
   puzzleLimit: { es: 'Solo puedes usar {n} piezas.', ca: 'Només pots fer servir {n} peces.' },
+  puzzleLimitOne: { es: 'Solo puedes usar 1 pieza.', ca: 'Només pots fer servir 1 peça.' },
   puzzleRiverFives: { es: 'Algunas piedras no tienen número: ¡cuenta los saltos!', ca: 'Algunes pedres no tenen número: compta els salts!' },
   puzzleUndo: { es: 'Quitar', ca: 'Treure' },
   puzzleReset: { es: 'Empezar de nuevo', ca: 'Tornar a començar' },
@@ -513,6 +514,18 @@ const STRINGS = {
   puzzleBridgeDone: { es: '¡Puente cerrado!', ca: 'Pont tancat!' },
   puzzleCartDone: { es: '¡Carga perfecta!', ca: 'Càrrega perfecta!' },
   puzzleFrogDone: { es: '¡La rana ha llegado!', ca: 'La granota ha arribat!' },
+  // Salas de una idea y trocitos de corazón (#118).
+  roomFound: { es: '¡Has encontrado una sala!', ca: 'Has trobat una sala!' },
+  roomStep: { es: 'Puzle {n} de {total}', ca: 'Trencaclosques {n} de {total}' },
+  roomAssisted: { es: 'En el primero te ayuda Uni.', ca: 'En el primer t’ajuda la Uni.' },
+  roomTwist: { es: '¡El último, con un giro!', ca: 'L’últim, amb un gir!' },
+  roomNext: { es: 'Siguiente', ca: 'Següent' },
+  roomDone: { es: '¡Sala completada!', ca: 'Sala completada!' },
+  roomPiece: { es: '¡Has ganado un trocito de corazón!', ca: 'Has guanyat un trosset de cor!' },
+  roomPieces: { es: 'Trocitos: {have} de {need} para un corazón más', ca: 'Trossets: {have} de {need} per a un cor més' },
+  roomNewHeart: { es: '¡4 trocitos: tienes un corazón más en los combates!', ca: '4 trossets: tens un cor més als combats!' },
+  roomAllHearts: { es: 'Ya tienes todos los corazones de más.', ca: 'Ja tens tots els cors de més.' },
+  roomAgain: { es: 'Ya tenías el trocito de esta sala. ¡Buen repaso!', ca: 'Ja tenies el trosset d’aquesta sala. Bon repàs!' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;

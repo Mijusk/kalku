@@ -1,4 +1,4 @@
-import { ARENA_BOSQUE, ARENA_PRADERA, CAMPAMENTO_BOSQUE, PUEBLO_PRADERA, ZONA_ARBOL, ZONA_CLARO, ZONA_CUEVA, ZONA_PUENTE, ZONA_PUERTA } from './pieces.js';
+import { ARENA_BOSQUE, ARENA_PRADERA, CAMPAMENTO_BOSQUE, PUEBLO_PRADERA, roomPiece, ZONA_ARBOL, ZONA_CLARO, ZONA_CUEVA, ZONA_PUENTE, ZONA_PUERTA } from './pieces.js';
 import type { RegionSpec } from './types.js';
 
 /**
@@ -25,6 +25,11 @@ export const PRADERA_UNO: RegionSpec = {
     { piece: ZONA_PUENTE, x: 8, y: 28, zone: 'puente-roto' },
     { piece: ZONA_CUEVA, x: 42, y: 8, zone: 'cueva' },
     { piece: ZONA_PUERTA, x: 30, y: 30, zone: 'puerta-de-piedra' },
+    // Salas de una idea (#118): ids en `ROOMS`, @kalku/content. Una en cada rincón del mapa.
+    { piece: roomPiece('sala-tablones'), x: 15, y: 2, room: 'sala-tablones' },
+    { piece: roomPiece('sala-balanza'), x: 52, y: 2, room: 'sala-balanza' },
+    { piece: roomPiece('sala-rana'), x: 12, y: 22, room: 'sala-rana' },
+    { piece: roomPiece('sala-tres-pruebas'), x: 38, y: 22, room: 'sala-tres-pruebas' },
   ],
   wildlife: {
     max: 3,
@@ -57,6 +62,10 @@ export const BOSQUE_DECENAS: RegionSpec = {
     { piece: ARENA_BOSQUE, x: 48, y: 24 },
     { piece: ZONA_CLARO, x: 30, y: 6, zone: 'claro-farolillos' },
     { piece: ZONA_ARBOL, x: 34, y: 30, zone: 'arbol-hueco' },
+    { piece: roomPiece('sala-vagoneta'), x: 2, y: 4, room: 'sala-vagoneta' },
+    { piece: roomPiece('sala-puente-largo'), x: 44, y: 1, room: 'sala-puente-largo' },
+    { piece: roomPiece('sala-gran-balanza'), x: 52, y: 14, room: 'sala-gran-balanza' },
+    { piece: roomPiece('sala-tres-retos'), x: 4, y: 32, room: 'sala-tres-retos' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };

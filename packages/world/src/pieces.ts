@@ -29,6 +29,8 @@ export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   J: 'boss',
   G: 'gate',
   K: 'chest',
+  // Entrada de una sala de una idea: se pisa como el camino y se apunta en `PlacedPiece.door`.
+  R: 'path',
 };
 
 /** Casillas por las que se puede andar. */
@@ -125,6 +127,24 @@ function zonePiece(id: string): PieceSpec {
       '...#...',
     ],
     link: { x: 3, y: 4 },
+  };
+}
+
+/**
+ * Sala de una idea (#118): un santuario pequeño entre árboles. La entrada
+ * (`R`) mira hacia abajo y el camino llega justo delante; el portal de piedra
+ * se dibuja encima (sobre la entrada y el árbol de detrás). Cada sala usa
+ * esta forma con su id.
+ */
+export function roomPiece(id: string): PieceSpec {
+  return {
+    id,
+    rows: [
+      'TTTTT',
+      'TTRTT',
+      '..#..',
+    ],
+    link: { x: 2, y: 2 },
   };
 }
 

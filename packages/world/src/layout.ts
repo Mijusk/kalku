@@ -62,15 +62,18 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
       }
     }
     const link = { x: place.x + place.piece.link.x, y: place.y + place.piece.link.y };
-    const found: { gate?: Point; chest?: Point } = {};
+    const found: { gate?: Point; chest?: Point; door?: Point } = {};
     grid.forEach((row, dy) =>
       row.forEach((kind, dx) => {
         if (kind === 'gate') found.gate = { x: place.x + dx, y: place.y + dy };
         if (kind === 'chest') found.chest = { x: place.x + dx, y: place.y + dy };
+        // La entrada de una sala es camino: se reconoce por su letra.
+        if (place.piece.rows[dy]?.[dx] === 'R') found.door = { x: place.x + dx, y: place.y + dy };
       }),
     );
     const zone = place.zone === undefined ? {} : { zone: place.zone };
-    return { id, x: place.x, y: place.y, width: size.width, height: size.height, link, ...found, ...zone };
+    const room = place.room === undefined ? {} : { room: place.room };
+    return { id, x: place.x, y: place.y, width: size.width, height: size.height, link, ...found, ...zone, ...room };
   });
 
   // Claro de hierba alrededor de la entrada y de cada enlace, para que el
@@ -88,12 +91,12 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
   }
 
   tiles[index(entrance)] = 'path';
-  // Camino principal: entrada → lugar → lugar… Una zona sale en ramal del último lugar que no es zona.
+  // Camino principal: entrada → lugar → lugar… Una zona o una sala sale en ramal del último lugar del camino principal.
   let anchor: Point = entrance;
   for (const [k, place] of places.entries()) {
     const from = anchor;
     const to = place.link;
-    if (region.places[k]?.zone === undefined) anchor = to;
+    if (region.places[k]?.zone === undefined && region.places[k]?.room === undefined) anchor = to;
     const route = cheapestRoute(tiles, locked, width, height, index(from), index(to));
     if (route === null) {
       throw new RangeError(`No hay forma de llegar de (${from.x}, ${from.y}) a (${to.x}, ${to.y}): revisa las piezas`);

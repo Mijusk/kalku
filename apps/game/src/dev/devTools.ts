@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { EVENTS, FURNITURE, giftPieces, REGION_STORIES, regionIndex, regionStory } from '@kalku/content';
+import { EVENTS, FURNITURE, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn } from '@kalku/content';
 import type { Point } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
@@ -96,6 +96,14 @@ export function mountDevTools(game: Phaser.Game): void {
       add(`Puzle: ${label}`, () => startPuzzle({ family }));
       add(`Puzle: ${label} con giro`, () => startPuzzle({ family, twist: true }));
     }
+
+    section('Salas');
+    for (const room of roomsIn(progress.at)) {
+      const mark = progress.roomsDone.includes(room.id) ? '✓ ' : '';
+      add(`${mark}Sala: ${room.name.es}`, () => startPuzzle({ room: room.id }));
+    }
+    add('Todas las salas hechas', () => apply((p) => void (p.roomsDone = ROOMS.map((r) => r.id)), 'Salas hechas (2 corazones más)'));
+    add('Salas sin descubrir', () => apply((p) => void ((p.roomsDone = []), (p.roomsSeen = [])), 'Salas sin descubrir'));
 
     section('Historia');
     add('Pasar este paso', () => apply(skipStep, 'Paso saltado'));

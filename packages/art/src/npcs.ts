@@ -26,7 +26,10 @@ export type MapSpriteId =
   | 'plank'
   | 'bridge-broken'
   | 'bridge-fixed'
-  | 'frog';
+  | 'frog'
+  | 'room-off'
+  | 'room-on'
+  | 'room-done';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -34,6 +37,44 @@ interface SpriteSpec {
 }
 
 const K = '#1b2a1f';
+
+/** Portal de piedra de las salas de una idea (#118), 16×32: encima de la entrada y del árbol de detrás. */
+const PORTAL_ROWS: readonly string[] = [
+  '................',
+  '................',
+  '................',
+  '.....kkkkkk.....',
+  '...kkssssmmkk...',
+  '..ksssmmmmmmdk..',
+  '.ksmmmkkkkmmmdk.',
+  '.ksmmkrrrrkmmdk.',
+  '.ksmmkrggrkmmdk.',
+  '.ksmmkrggrkmmdk.',
+  '.ksmmkrrrrkmmdk.',
+  '.ksmmmkkkkmmmdk.',
+  '.ksmkkkkkkkkmdk.',
+  '.kddkooooookddk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.kddkooooookddk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.kddkooooookddk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.kddkooooookddk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.ksmkooooookmdk.',
+  '.kddkoggggokddk.',
+  '.kkkkkkkkkkkkkk.',
+  'kssssssmmmmmmddk',
+];
+
+const PORTAL_STONE = { k: K, s: '#c9c4b8', m: '#9d978a', d: '#6b665b' };
 
 export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
   tecla: {
@@ -489,6 +530,10 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
     ],
     palette: { k: K, w: '#ffffff', l: '#9be36b', g: '#4fb04a', d: '#2f7a33', y: '#e8f0a0' },
   },
+  // Sala sin descubrir (gris), pendiente (runa amarilla) y hecha (runa azul).
+  'room-off': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#7d786c', g: '#8f8a7e', o: '#24212a' } },
+  'room-on': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#f4c542', g: '#fff3b0', o: '#3b2f52' } },
+  'room-done': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#4aa8ff', g: '#c9ecff', o: '#1f3a5c' } },
 };
 
 /** Dibuja un sprite del mapa. */

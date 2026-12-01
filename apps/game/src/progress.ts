@@ -1,4 +1,4 @@
-import { DEFAULT_HOME, parseHome, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, stepIndex, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
+import { DEFAULT_HOME, parseHome, parseRoomIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, stepIndex, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
 
@@ -84,6 +84,10 @@ export interface PlayerProgress {
   companion: Companion | null;
   /** Su casa: muebles comprados y dónde están puestos (solo estética). */
   home: Home;
+  /** Salas de una idea que ya ha visto en el mapa (ids, #118). Solo cambia cómo brilla la puerta. */
+  roomsSeen: string[];
+  /** Salas terminadas (ids): cada una es un trocito de corazón. Solo se ganan resolviendo. */
+  roomsDone: string[];
 }
 
 const STORAGE_KEY = 'kalku:progress';
@@ -114,6 +118,8 @@ export function defaultProgress(): PlayerProgress {
     coinDay: null,
     companion: null,
     home: DEFAULT_HOME,
+    roomsSeen: [],
+    roomsDone: [],
   };
 }
 
@@ -140,7 +146,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const xp = sanitizeXp(parsed.xp);
   // Solo se lleva puesto lo que se tiene (un guardado tocado a mano no se pone lo que no ha ganado).
   const outfit = ownedOutfit(parseOutfit(parsed.outfit), { owned, treasures, gems, xp }, DEFAULT_OUTFIT);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: parseZonesOpened(parsed.zonesOpened), treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: parseZonesOpened(parsed.zonesOpened), treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -198,6 +204,8 @@ export interface ExtraData {
   coinDay: CoinDay | null;
   companion: Companion | null;
   home: Home;
+  roomsSeen: string[];
+  roomsDone: string[];
 }
 
 export interface ProgressRow {

@@ -1758,3 +1758,15 @@ a.btn {
 .puzzle-locked {
   opacity: 0.85;
 }
+
+/* Sala terminada (#118): los trocitos de corazón, grandes. */
+.room-hearts {
+  display: flex;
+  gap: 6px;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.room-hearts .heart {
+  font-size: inherit;
+}
