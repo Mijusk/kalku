@@ -10,6 +10,7 @@ import {
   formatExercise,
   generateExercise,
   hidesWhole,
+  isNextStone,
   minPieces,
   nextPiece,
   pickSkill,
@@ -18,11 +19,13 @@ import {
   scaleTilt,
   solution,
   SKILLS,
+  stoneValue,
   validateAnswer,
   type PiecePuzzle,
   type Puzzle,
   type PuzzleFamily,
   type SkillId,
+  type StonesPuzzle,
 } from '../src/index.js';
 
 const SAMPLES = 1_500;
@@ -56,6 +59,24 @@ describe('puzles de números', () => {
     }
   });
 
+  it('las tablas van con piedras; con otra familia sale una suma o resta hasta 100', () => {
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'] as const) {
+      for (const p of puzzles(skill).slice(0, 300)) {
+        expect(p.family).toBe('stones');
+        expect(p.exercise.operator).toBe('*');
+      }
+      for (const family of ['bridge', 'scale', 'cart'] as const) {
+        for (const p of puzzles(skill, { family }).slice(0, 300)) {
+          expect(p.exercise.operator).not.toBe('*');
+          expect(p.exercise.skill).toMatch(/within-100/);
+        }
+      }
+    }
+    const times = generateExercise('mult-3-4', createRng(3));
+    for (const family of PUZZLE_FAMILIES) expect(fitsFamily(times, family)).toBe(family === 'stones');
+    expect(fitsFamily(generateExercise('add-within-10', createRng(3)), 'stones')).toBe(false);
+  });
+
   it('el servidor acepta la respuesta de un puzle resuelto como cualquier respuesta', () => {
     const profile = createProfile();
     for (const p of puzzles('sub-within-20-borrow').slice(0, 200)) {
@@ -83,7 +104,7 @@ describe('puzles de números', () => {
     for (const skill of SKILLS) {
       for (const twist of [false, true]) {
         for (const p of puzzles(skill.id, { twist })) {
-          if (p.family === 'river') continue;
+          if (p.family === 'river' || p.family === 'stones') continue;
           const need = minPieces(p.answer, p.pieces);
           expect(Number.isFinite(need)).toBe(true);
           if (p.limit !== undefined) expect(need).toBeLessThanOrEqual(p.limit);
@@ -201,5 +222,104 @@ describe('puzles de números', () => {
     expect(minPieces(3, [5, 2])).toBe(Number.POSITIVE_INFINITY);
     expect(solution(47, [10, 1])).toEqual([10, 10, 10, 10, 1, 1, 1, 1, 1, 1, 1]);
     expect(buildPuzzle(generateExercise('add-within-10', createRng(1), { format: 'result' }), 1, 'scale').family).toBe('scale');
+  });
+});
+
+describe('piedras de saltos (#140)', () => {
+  const TABLES = ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const;
+
+  function stones(skill: SkillId, twist = false, seed = 11): StonesPuzzle[] {
+    return puzzles(skill, { family: 'stones', twist }, seed).map((p) => {
+      if (p.family !== 'stones') throw new Error('deberían ser piedras');
+      return p;
+    });
+  }
+
+  it('misma semilla, mismas piedras; y el ejercicio sale de su semilla', () => {
+    // El id del ejercicio lleva un contador: se compara todo lo demás.
+    const strip = (ps: StonesPuzzle[]) => ps.map(({ exercise, ...rest }) => ({ ...rest, exercise: { ...exercise, id: '' } }));
+    expect(strip(stones('mult-6-7', false, 5))).toEqual(strip(stones('mult-6-7', false, 5)));
+    for (const p of stones('mult-3-4').slice(0, 300)) {
+      const again = generateExercise(p.exercise.skill, createRng(p.seed));
+      expect(again.a * again.b).toBe(again.c);
+      expect({ a: again.a, b: again.b, hidden: again.hidden }).toEqual({ a: p.exercise.a, b: p.exercise.b, hidden: p.exercise.hidden });
+    }
+  });
+
+  it('subir: de n en n hasta arriba, y la piedra de arriba es la respuesta (3 × 4 → 4, 8, 12)', () => {
+    for (const skill of TABLES) {
+      for (const p of stones(skill)) {
+        expect(p.step * p.jumps).toBe(p.top);
+        expect(p.top).toBe(p.exercise.c);
+        expect(p.jumps).toBeGreaterThanOrEqual(1);
+        expect(p.jumps).toBeLessThanOrEqual(10);
+        if (p.mode === 'climb') {
+          expect(p.exercise.hidden).toBe('c');
+          expect(p.answer).toBe(p.top);
+          // Se sube por la tabla que se practica.
+          expect([p.exercise.a, p.exercise.b]).toContain(p.step);
+          const table = { 'mult-2-5-10': [2, 5, 10], 'mult-3-4': [3, 4], 'mult-6-7': [6, 7], 'mult-8-9': [8, 9] }[skill];
+          expect(table).toContain(p.step);
+        } else {
+          // Con hueco: se ve arriba y se cuentan los saltos del número que se ve.
+          expect(p.exercise.hidden).not.toBe('c');
+          expect(p.answer).toBe(p.jumps);
+          expect(p.step).toBe(p.exercise.hidden === 'a' ? p.exercise.b : p.exercise.a);
+        }
+      }
+    }
+    const climb = buildPuzzle({ ...generateExercise('mult-3-4', createRng(1)), a: 3, b: 4, c: 12, hidden: 'c', answer: 12 }, 1, 'stones');
+    if (climb.family !== 'stones') throw new Error('piedras');
+    expect(climb.step).toBe(4);
+    expect([1, 2, 3].map((n) => stoneValue(climb, n))).toEqual([4, 8, 12]);
+  });
+
+  it('solo se pasa a la piedra siguiente con su número, y no más allá de arriba', () => {
+    for (const p of stones('mult-8-9').slice(0, 200)) {
+      let at = 0;
+      while (at < p.jumps) {
+        expect(isNextStone(p, at, stoneValue(p, at + 1) + 1)).toBe(false);
+        expect(isNextStone(p, at, stoneValue(p, at))).toBe(false);
+        expect(isNextStone(p, at, stoneValue(p, at + 1))).toBe(true);
+        at += 1;
+      }
+      expect(isNextStone(p, at, stoneValue(p, at + 1))).toBe(false);
+      expect(stoneValue(p, at)).toBe(p.top);
+    }
+  });
+
+  it('si todavía no toca multiplicar, se sube de 2, de 5 o de 10, siempre hacia arriba', () => {
+    for (const skill of ['add-within-10', 'sub-within-20-borrow', 'tens-units'] as const) {
+      for (const p of stones(skill)) {
+        expect(p.exercise.skill).toBe('mult-2-5-10');
+        expect(p.mode).toBe('climb');
+        expect([2, 5, 10]).toContain(p.step);
+      }
+    }
+  });
+
+  it('el giro esconde los números de las piedras ya pisadas', () => {
+    for (const p of stones('mult-3-4', true).slice(0, 50)) expect(p.hideLabels).toBe(true);
+    for (const p of stones('mult-3-4', false).slice(0, 50)) expect(p.hideLabels).toBe(false);
+  });
+
+  it('el servidor corrige las piedras como cualquier respuesta (habilidad + semilla)', () => {
+    const profile = createProfile();
+    for (const p of [...stones('mult-2-5-10').slice(0, 100), ...stones('mult-8-9').slice(0, 100)]) {
+      const ex = p.exercise;
+      const answer = (given: number) =>
+        validateAnswer(profile, {
+          skill: ex.skill,
+          seed: String(p.seed),
+          given,
+          exercise: { a: ex.a, b: ex.b, c: ex.c, hidden: ex.hidden },
+          helped: true,
+          slot: 'current',
+          hintsUsed: 0,
+        });
+      const right = answer(p.mode === 'climb' ? p.top : p.jumps);
+      expect(right.ok).toBe(true);
+      if (right.ok) expect(right.records[0]?.correct).toBe(true);
+    }
   });
 });

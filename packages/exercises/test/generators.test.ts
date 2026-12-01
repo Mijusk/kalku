@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, formatExercise, generateExercise, hasGenerator, SKILLS, type Exercise, type SkillId } from '../src/index.js';
+import { createRng, formatExercise, generateExercise, hasGenerator, MULT_TABLES, operatorSign, SKILLS, type Exercise, type SkillId } from '../src/index.js';
 
 const SAMPLES = 2_000;
 
 function sample(skill: SkillId, seed = 42): Exercise[] {
   const rng = createRng(seed);
   return Array.from({ length: SAMPLES }, () => generateExercise(skill, rng));
+}
+
+/** Lo que da la operación del ejercicio. */
+function result(ex: Exercise): number {
+  return ex.operator === '+' ? ex.a + ex.b : ex.operator === '-' ? ex.a - ex.b : ex.a * ex.b;
 }
 
 function value(ex: Exercise): { a: number; b: number; c: number } {
@@ -20,8 +25,7 @@ describe('generadores', () => {
   it('todas las operaciones son correctas y la respuesta es la posición oculta', () => {
     for (const skill of SKILLS) {
       for (const ex of sample(skill.id)) {
-        const expected = ex.operator === '+' ? ex.a + ex.b : ex.a - ex.b;
-        expect(ex.c).toBe(expected);
+        expect(ex.c).toBe(result(ex));
         expect(ex.answer).toBe(ex[ex.hidden]);
         expect(ex.a).toBeGreaterThan(0);
         expect(ex.b).toBeGreaterThan(0);
@@ -235,5 +239,89 @@ describe('números hasta 100 (Bosque de las Decenas)', () => {
       expect(Math.max(ex.a, ex.c)).toBeLessThanOrEqual(99);
       expect(ex.c).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('tablas de multiplicar (Montes de las Tablas)', () => {
+  const TABLE_SKILLS = ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const;
+
+  it('cada cuenta es de su tabla: un factor de la tabla y el otro de 2 a 10, y el producto no pasa de 100', () => {
+    for (const skill of TABLE_SKILLS) {
+      const tables = MULT_TABLES[skill] ?? [];
+      expect(tables.length).toBeGreaterThan(0);
+      for (const ex of sample(skill)) {
+        expect(ex.operator).toBe('*');
+        expect(ex.c).toBe(ex.a * ex.b);
+        expect(tables.includes(ex.a) || tables.includes(ex.b)).toBe(true);
+        for (const n of [ex.a, ex.b]) {
+          expect(n).toBeGreaterThanOrEqual(2);
+          expect(n).toBeLessThanOrEqual(10);
+        }
+        expect(ex.c).toBeLessThanOrEqual(100);
+        expect(ex.story).toBeUndefined();
+      }
+    }
+  });
+
+  it('salen todas las tablas del grupo, con la tabla delante y detrás', () => {
+    for (const skill of TABLE_SKILLS) {
+      const all = sample(skill);
+      for (const t of MULT_TABLES[skill] ?? []) {
+        expect(all.some((e) => e.a === t && e.b !== t)).toBe(true);
+        expect(all.some((e) => e.b === t && e.a !== t)).toBe(true);
+      }
+    }
+  });
+
+  it('las tablas se reparten sin solaparse: 2, 5 y 10 · 3 y 4 · 6 y 7 · 8 y 9', () => {
+    const all = TABLE_SKILLS.flatMap((s) => MULT_TABLES[s] ?? []);
+    expect([...all].sort((x, y) => x - y)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('se escribe con «×», también con hueco', () => {
+    expect(operatorSign('*')).toBe('×');
+    expect(operatorSign('-')).toBe('−');
+    const ex = generateExercise('mult-3-4', createRng(1), { format: 'result' });
+    expect(formatExercise(ex, '_', 'es')).toBe(`${ex.a} × ${ex.b} = _`);
+    for (const e of sample('mult-6-7').filter((x) => x.format === 'missing').slice(0, 50)) {
+      expect(formatExercise(e, '_', 'ca')).toContain('×');
+      expect(e.answer).toBe(e[e.hidden]);
+    }
+  });
+
+  describe('problemas de multiplicar', () => {
+    const problems = () => {
+      const rng = createRng(77);
+      return Array.from({ length: 5_000 }, () => generateExercise('word-problems-mult', rng));
+    };
+    const numbersIn = (text: string) => (text.match(/\d+/g) ?? []).map(Number).sort((x, y) => x - y);
+
+    it('casi siempre son grupos iguales, y a veces una suma o una resta para pensar qué operación es', () => {
+      const all = problems();
+      const share = (op: Exercise['operator']) => all.filter((e) => e.operator === op).length / all.length;
+      expect(share('*')).toBeGreaterThan(0.55);
+      expect(share('*')).toBeLessThan(0.65);
+      expect(share('+')).toBeGreaterThan(0.15);
+      expect(share('-')).toBeGreaterThan(0.15);
+    });
+
+    it('la cuenta es correcta, se pregunta el resultado y el enunciado tiene los dos números en es y ca', () => {
+      for (const ex of problems()) {
+        expect(ex.c).toBe(result(ex));
+        expect(ex.format).toBe('result');
+        expect(ex.hidden).toBe('c');
+        expect(ex.c).toBeGreaterThan(0);
+        expect(ex.c).toBeLessThanOrEqual(99);
+        if (ex.operator === '*') {
+          expect(ex.a).toBeGreaterThanOrEqual(2);
+          expect(ex.b).toBeGreaterThanOrEqual(2);
+        }
+        for (const locale of ['es', 'ca'] as const) {
+          const text = ex.story?.[locale] ?? '';
+          expect(numbersIn(text)).toEqual([ex.a, ex.b].sort((x, y) => x - y));
+          expect(formatExercise(ex, '_', locale)).toBe(text);
+        }
+      }
+    });
   });
 });

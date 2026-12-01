@@ -9,6 +9,7 @@ import type { PieceSpec, TileKind } from './types.js';
  * | `"`   | hierba alta  |
  * | `*`   | flores       |
  * | `T`   | árbol        |
+ * | `O`   | roca grande (no se pisa) |
  * | `A`   | agua         |
  * | `#`   | camino       |
  * | `C`   | casa         |
@@ -23,6 +24,7 @@ export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   '"': 'tallGrass',
   '*': 'flowers',
   T: 'tree',
+  O: 'rock',
   A: 'water',
   '#': 'path',
   C: 'house',
@@ -213,3 +215,55 @@ export const ARENA_BOSQUE: PieceSpec = {
 
 export const ZONA_CLARO: PieceSpec = zonePiece('zona-claro');
 export const ZONA_ARBOL: PieceSpec = zonePiece('zona-arbol');
+
+/** Refugio de Cima en los Montes de las Tablas: cabaña y tienda entre rocas. El camino entra por abajo. */
+export const REFUGIO_MONTES: PieceSpec = {
+  id: 'refugio-montes',
+  rows: [
+    'O.......O',
+    '.CCC..SS.',
+    '.CCC..SS.',
+    '....#....',
+    'O...#...O',
+  ],
+  link: { x: 4, y: 4 },
+};
+
+/** La cima, donde espera el Gran Alud: un rellano entre rocas. El camino sube por abajo. */
+export const ARENA_MONTES: PieceSpec = {
+  id: 'arena-montes',
+  rows: [
+    'OOOOOOOOO',
+    'OOO...OOO',
+    'O.......O',
+    'O...J...O',
+    'O.......O',
+    'OOO...OOO',
+    'OOOO#OOOO',
+  ],
+  link: { x: 4, y: 6 },
+};
+
+/** Zona cerrada de los Montes: como las otras, pero rodeada de rocas. */
+function rockZonePiece(id: string): PieceSpec {
+  return {
+    id,
+    rows: [
+      'OOOOOOO',
+      'O"""""O',
+      'O".K."O',
+      'OOOGOOO',
+      '...#...',
+    ],
+    link: { x: 3, y: 4 },
+  };
+}
+export const ZONA_PASO: PieceSpec = rockZonePiece('zona-paso');
+export const ZONA_ECO: PieceSpec = rockZonePiece('zona-eco');
+
+/** Gran hito de los Montes: la Piedra de las Tablas, una losa con la tabla de multiplicar grabada. */
+export const PIEDRA_TABLAS: PieceSpec = {
+  id: 'piedra-tablas',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};

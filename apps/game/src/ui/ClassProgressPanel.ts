@@ -112,7 +112,9 @@ export class ClassProgressPanel {
     for (const b of blocks) {
       const th = document.createElement('th');
       th.scope = 'col';
-      th.textContent = `${b.name[locale]} · ${blockCriteriaCodes(b)}`;
+      // Los bloques del ciclo medio aún no tienen criterios: solo el nombre.
+      const codes = blockCriteriaCodes(b);
+      th.textContent = codes ? `${b.name[locale]} · ${codes}` : b.name[locale];
       head.append(th);
     }
     const body = table.createTBody();

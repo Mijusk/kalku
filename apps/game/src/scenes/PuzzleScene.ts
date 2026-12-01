@@ -7,6 +7,7 @@ import {
   createRng,
   formatExercise,
   getHint,
+  isNextStone,
   isSolved,
   levelForXp,
   nextPiece,
@@ -16,6 +17,7 @@ import {
   scaleTilt,
   scoreAnswer,
   solution,
+  stoneValue,
   xpForAnswer,
   type Hint,
   type PiecePuzzle,
@@ -24,14 +26,19 @@ import {
   type RiverPuzzle,
   type SkillId,
   type Slot,
+  type StonesPuzzle,
 } from '@kalku/exercises';
-import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, ROOM_STEPS, type RoomDefinition } from '@kalku/content';
+import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, ROOM_STEPS, SECRETS, type RoomDefinition } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { addAnswerCoins } from '../items';
 import { applyMissionEvent } from '../missions';
 import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyStoryEvent } from '../storyFlow';
+import { earnedSince, wardrobeOf } from '../items';
+import { showNewItems } from '../ui/itemToast';
+import { PENDING_OUTCOME_KEY } from '../worldState';
 import { exerciseView, sendAnswer } from '../sync';
 import { CanvasTags, type CanvasTag } from '../ui/canvasTags';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -48,7 +55,12 @@ export interface PuzzleSceneData {
   skill?: SkillId;
   /** Sala de una idea (#118): tres puzles seguidos (con ayuda, normal y con giro) y un trocito de corazón. */
   room?: string;
+  /** Piedras de un sitio del mapa (#140): un salto de la historia o un secreto. Al subir, se vuelve al mapa. */
+  climb?: PuzzleClimb;
 }
+
+/** Para qué se sube por unas piedras del mapa: un salto de la historia, un secreto o una parte del escudo del jefe (#141). */
+export type PuzzleClimb = { kind: 'story'; spot: number } | { kind: 'secret'; id: string } | { kind: 'shield'; part: number };
 
 /** Intentos con «¡Listo!» o «¡Aquí!» antes de enseñar cómo se hace (no se pierde nada). */
 const MAX_TRIES = 3;
@@ -91,6 +103,13 @@ const STONE_Y = 200;
 // Vagoneta.
 const CART_X = 160;
 const CART_W = 160;
+// Piedras de saltos: del suelo (abajo a la izquierda) a la cima (arriba a la derecha).
+const CLIMB_L = 64;
+const CLIMB_R = 420;
+const CLIMB_B = 238;
+const CLIMB_T = 78;
+/** Cuánto se hunde una piedra equivocada (en px), despacito. */
+const SINK = 9;
 
 const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -113,20 +132,30 @@ export class PuzzleScene extends Phaser.Scene {
   private twist = false;
   private skill: SkillId | undefined;
   private room: RoomDefinition | undefined;
+  private climb: PuzzleClimb | undefined;
   /** En una sala: qué puzle va (0, 1 o 2). */
   private step = 0;
   /** Piezas puestas, en orden (tablones, pesas, barras y cubos). */
   private placed: number[] = [];
   /** Río: piedras por las que ha pasado la rana (la última es donde está). */
   private path: number[] = [];
+  /** Piedras de saltos: piedra en la que está el personaje (0 es el suelo). */
+  private at = 0;
   private tries = 0;
+  /** Escalón de ayuda (en las piedras al subir, el de la piedra de ahora). */
   private hintLevel: 0 | Hint['level'] = 0;
+  /** La ayuda más alta que se ha usado en el puzle (lo que se manda al servidor). */
+  private hintsUsed: 0 | Hint['level'] = 0;
   private busy = false;
   private draw!: Phaser.GameObjects.Graphics;
   private hero: Phaser.GameObjects.Image | undefined;
   private frog: Phaser.GameObjects.Image | undefined;
   private uni: Phaser.GameObjects.Image | undefined;
   private readonly beam = { angle: 0 };
+  /** Piedra que se hunde al escribir un número equivocado. */
+  private readonly sink = { y: 0 };
+  /** Al enseñar la solución o al acabar, se ven todos los números de las piedras. */
+  private showAllLabels = false;
 
   constructor() {
     super('puzzle');
@@ -137,6 +166,8 @@ export class PuzzleScene extends Phaser.Scene {
     this.twist = data.twist ?? false;
     this.skill = data.skill;
     this.room = data.room === undefined ? undefined : getRoom(data.room);
+    this.climb = data.climb;
+    if (this.climb) this.family = 'stones';
     this.step = 0;
   }
 
@@ -158,6 +189,7 @@ export class PuzzleScene extends Phaser.Scene {
       onHint: () => this.showHint(),
       onConfirm: () => this.confirm(),
       onExit: () => this.leave(),
+      onNumber: (value) => this.onNumber(value),
     });
     this.panel.setLocale(this.progress.locale);
     this.tags = new CanvasTags(W);
@@ -183,6 +215,14 @@ export class PuzzleScene extends Phaser.Scene {
       this.solved(riverTarget(p));
       return;
     }
+    if (p.family === 'stones') {
+      const from = this.at;
+      this.at = p.jumps;
+      this.moveHero(from);
+      this.render();
+      this.solved(p.answer);
+      return;
+    }
     this.placed = solution(p.answer, p.pieces);
     this.render();
     this.solved(p.answer);
@@ -205,10 +245,14 @@ export class PuzzleScene extends Phaser.Scene {
     const p = this.puzzle;
     this.placed = [];
     this.path = p.family === 'river' ? [p.start] : [];
+    this.at = 0;
     this.tries = 0;
     this.hintLevel = 0;
+    this.hintsUsed = 0;
     this.busy = false;
     this.beam.angle = 0;
+    this.sink.y = 0;
+    this.showAllLabels = false;
     this.frog = undefined;
 
     switch (p.family) {
@@ -224,6 +268,9 @@ export class PuzzleScene extends Phaser.Scene {
       case 'cart':
         this.drawCartBack(p);
         break;
+      case 'stones':
+        this.drawStonesBack(p);
+        break;
     }
     this.draw = this.add.graphics();
     if (p.family === 'river') {
@@ -234,14 +281,16 @@ export class PuzzleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     this.panel.lock(false);
     this.panel.show({
-      title: this.room ? this.room.name[locale] : tr(TITLE[p.family], locale),
+      title: this.room ? this.room.name[locale] : tr(this.climb?.kind === 'shield' ? 'shieldTitle' : TITLE[p.family], locale),
       ...(this.room ? { step: { label: trf('roomStep', locale, { n: this.step + 1, total: ROOM_STEPS }), progress: this.step / ROOM_STEPS } } : {}),
       how: this.introText(),
       equation: formatExercise(p.exercise, '▢', this.progress.locale),
       pieces: this.pieceButtons(),
       ...(this.confirmLabel() ? { confirm: this.confirmLabel() } : {}),
+      ...(p.family === 'stones' ? { keypad: tr(p.mode === 'climb' ? 'puzzleStonesNext' : 'puzzleStonesHowMany', locale) } : {}),
       exitLabel: tr('backToMap', this.progress.locale),
     });
+    if (p.family === 'stones') this.moveHero();
     this.render();
   }
 
@@ -253,7 +302,8 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.step === 0) {
       // El primero, con ayuda: la primera pista ya está dicha y la siguiente es Uni poniendo una pieza.
       this.hintLevel = 1;
-      return `${room.idea[locale]} ${tr('roomAssisted', locale)} ${getHint(this.puzzle.exercise, 1, locale).text}`;
+      this.hintsUsed = 1;
+      return `${room.idea[locale]} ${tr('roomAssisted', locale)} ${this.hintText(1)}`;
     }
     if (this.step === ROOM_STEPS - 1) return `${tr('roomTwist', locale)} ${this.howText()}`;
     return this.howText();
@@ -262,6 +312,10 @@ export class PuzzleScene extends Phaser.Scene {
   private howText(): string {
     const p = this.puzzle;
     const locale = this.progress.locale;
+    if (p.family === 'stones') {
+      const how = p.mode === 'climb' ? trf('puzzleStonesClimb', locale, { step: p.step }) : trf('puzzleStonesCount', locale, { step: p.step, top: p.top });
+      return p.hideLabels ? `${how} ${tr('puzzleStonesHidden', locale)}` : how;
+    }
     let how: string;
     if (p.family === 'river') how = tr('puzzleRiverHow', locale);
     else if (p.family === 'bridge') how = tr('puzzleBridgeHow', locale);
@@ -282,6 +336,10 @@ export class PuzzleScene extends Phaser.Scene {
   private pieceButtons(): PieceButton[] {
     const p = this.puzzle;
     const locale = this.progress.locale;
+    if (p.family === 'stones') {
+      // Al subir se escribe cada piedra con el teclado; al contar, se salta con el botón.
+      return p.mode === 'count' ? [{ value: 1, label: `+${p.step}`, aria: trf('puzzleStonesJump', locale, { step: p.step }) }] : [];
+    }
     if (p.family === 'river') {
       return [
         { value: -1, label: '← 1', aria: tr('puzzleHopBack', locale) },
@@ -314,6 +372,7 @@ export class PuzzleScene extends Phaser.Scene {
     const p = this.puzzle;
     const locale = this.progress.locale;
     if (p.family === 'river') return this.hop(value);
+    if (p.family === 'stones') return this.jump();
     if (p.limit !== undefined && this.placed.length >= p.limit) return this.panel.say(tr('puzzleNoMore', locale), 'bad');
     if (p.family === 'cart' && p.mode === 'build' && value === 10 && this.placed.filter((v) => v === 10).length >= 10) {
       return this.panel.say(tr('puzzleCartFull', locale), 'bad');
@@ -328,6 +387,90 @@ export class PuzzleScene extends Phaser.Scene {
     this.regroup();
     this.render();
     this.checkAuto();
+  }
+
+  /** Piedras al contar: un salto más hacia arriba. */
+  private jump(): void {
+    const p = this.puzzle;
+    if (p.family !== 'stones') return;
+    if (this.at >= p.jumps) {
+      this.panel.say(tr('puzzleStonesAtTop', this.progress.locale), 'info');
+      this.shake();
+      return;
+    }
+    const from = this.at;
+    this.at += 1;
+    sfx('step');
+    this.moveHero(from);
+    this.render();
+  }
+
+  /**
+   * Número escrito en las piedras. Al subir: si es el de la piedra siguiente,
+   * se salta a ella; si no, la piedra se hunde despacito, el personaje se
+   * queda donde estaba y sale la ayuda (no se pierde nada). Al contar: los
+   * saltos de abajo arriba.
+   */
+  private onNumber(value: number): void {
+    if (this.busy) return;
+    const p = this.puzzle;
+    if (p.family !== 'stones') return;
+    const locale = this.progress.locale;
+    this.panel.clearTyped();
+    if (p.mode === 'count') {
+      if (value === p.jumps) {
+        const from = this.at;
+        this.at = p.jumps;
+        this.moveHero(from);
+        this.render();
+        this.solved(value);
+        return;
+      }
+      this.tries += 1;
+      sfx('wrong');
+      if (this.tries >= MAX_TRIES) return this.reveal();
+      this.showHint(tr('puzzleStonesWrongCount', locale));
+      return;
+    }
+    if (isNextStone(p, this.at, value)) {
+      const from = this.at;
+      this.at += 1;
+      // Piedra nueva: la ayuda vuelve a empezar.
+      this.hintLevel = 0;
+      this.tries = 0;
+      sfx('step');
+      this.moveHero(from);
+      this.render();
+      if (this.at >= p.jumps) return this.solved(p.top);
+      this.panel.say(`✓ ${value}`, 'good');
+      return;
+    }
+    this.tries += 1;
+    sfx('wrong');
+    this.sinkNext();
+    this.showHint(tr('puzzleStonesSink', locale));
+  }
+
+  /** La piedra siguiente se hunde un poco y vuelve a subir; el personaje hace el amago de saltar. */
+  private sinkNext(): void {
+    this.tweens.killTweensOf(this.sink);
+    this.sink.y = 0;
+    if (reducedMotion()) return;
+    this.tweens.add({
+      targets: this.sink,
+      y: SINK,
+      duration: 650,
+      hold: 250,
+      yoyo: true,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => this.render(),
+      onComplete: () => {
+        this.sink.y = 0;
+        this.render();
+      },
+    });
+    const hero = this.hero;
+    if (hero) this.tweens.add({ targets: hero, y: hero.y - 8, duration: 160, yoyo: true });
   }
 
   /** Vagoneta: 10 cubos se cambian solos por una barra (así se ve qué es «llevar»). */
@@ -358,7 +501,12 @@ export class PuzzleScene extends Phaser.Scene {
 
   private undo(): void {
     if (this.busy) return;
-    if (this.puzzle.family === 'river') {
+    if (this.puzzle.family === 'stones') {
+      if (this.at === 0) return;
+      const from = this.at;
+      this.at -= 1;
+      this.moveHero(from);
+    } else if (this.puzzle.family === 'river') {
       if (this.path.length <= 1) return;
       const at = this.frogAt();
       this.path.pop();
@@ -372,7 +520,12 @@ export class PuzzleScene extends Phaser.Scene {
   private reset(): void {
     if (this.busy) return;
     const p = this.puzzle;
-    if (p.family === 'river') {
+    if (p.family === 'stones') {
+      const from = this.at;
+      this.at = 0;
+      this.moveHero(from);
+      this.panel.clearTyped();
+    } else if (p.family === 'river') {
       const at = this.frogAt();
       this.path = [p.start];
       this.placeFrog(at);
@@ -388,6 +541,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.busy) return;
     const p = this.puzzle;
     const locale = this.progress.locale;
+    if (p.family === 'stones') return;
     const given = p.family === 'river' ? this.frogAt() : builtValue(this.placed);
     if (isSolved(p, given)) return this.solved(given);
     this.tries += 1;
@@ -409,7 +563,7 @@ export class PuzzleScene extends Phaser.Scene {
   /** El puente, la balanza y la vagoneta con el total a la vista se resuelven solos al completarlos. */
   private checkAuto(): void {
     const p = this.puzzle;
-    if (p.family === 'river' || (p.family === 'cart' && p.mode === 'build')) return;
+    if (p.family === 'river' || p.family === 'stones' || (p.family === 'cart' && p.mode === 'build')) return;
     const built = builtValue(this.placed);
     if (isSolved(p, built)) this.solved(built);
   }
@@ -422,6 +576,8 @@ export class PuzzleScene extends Phaser.Scene {
     const p = this.puzzle;
     const locale = this.progress.locale;
     this.hintLevel = Math.min(3, this.hintLevel + 1) as Hint['level'];
+    this.hintsUsed = Math.max(this.hintsUsed, this.hintLevel) as Hint['level'];
+    if (p.family === 'stones') return this.stonesHint(p, prefix);
     if (this.hintLevel === 3) return this.reveal();
     const hint = getHint(p.exercise, this.hintLevel, locale).text;
     if (this.hintLevel === 1) {
@@ -451,6 +607,57 @@ export class PuzzleScene extends Phaser.Scene {
     this.panel.say(`${prefix ? `${prefix} ` : ''}${did} ${hint}`, 'info');
     this.render();
     this.checkAuto();
+  }
+
+  /** Texto de la pista de este escalón. En las piedras al subir, la de la piedra de ahora. */
+  private hintText(level: Hint['level']): string {
+    const p = this.puzzle;
+    const locale = this.progress.locale;
+    if (p.family === 'stones' && p.mode === 'climb') {
+      return level === 1
+        ? trf('puzzleStonesHint1', locale, { step: p.step })
+        : trf('puzzleStonesHint2', locale, { step: p.step, at: stoneValue(p, this.at) });
+    }
+    return getHint(p.exercise, level, locale).text;
+  }
+
+  /**
+   * Ayuda en las piedras. Al subir, por cada piedra: 1, qué se suma; 2, la
+   * cuenta de esta piedra; 3, Uni te sube a la siguiente (nunca se queda
+   * atascado). Al contar: 1, la pista; 2, Uni sube contigo hasta arriba y
+   * se cuentan los arcos; 3, enseña cómo se hace y sale otro.
+   */
+  private stonesHint(p: StonesPuzzle, prefix?: string): void {
+    const locale = this.progress.locale;
+    const lead = prefix ? `${prefix} ` : '';
+    if (this.hintLevel === 1 || (p.mode === 'climb' && this.hintLevel === 2)) {
+      this.panel.say(`${lead}${this.hintText(this.hintLevel)}`, prefix ? 'bad' : 'info');
+      return;
+    }
+    if (p.mode === 'count') {
+      if (this.hintLevel === 3) return this.reveal();
+      const from = this.at;
+      this.at = p.jumps;
+      this.moveHero(from);
+      const top = this.stonePos(p, p.jumps);
+      this.showUni(top.x - 26, top.y - 40);
+      sfx('spark');
+      this.panel.say(`${lead}${tr('puzzleUniClimbs', locale)}`, 'info');
+      this.render();
+      return;
+    }
+    // Al subir, 3: Uni te sube a la piedra siguiente y la ayuda vuelve a empezar.
+    const from = this.at;
+    this.at += 1;
+    this.hintLevel = 0;
+    this.tries = 0;
+    this.moveHero(from);
+    const next = this.stonePos(p, this.at);
+    this.showUni(next.x - 26, next.y - 40);
+    sfx('spark');
+    this.panel.say(`${lead}${tr('puzzleUniLifts', locale)}`, 'info');
+    this.render();
+    if (this.at >= p.jumps) this.solved(p.top);
   }
 
   /** Dónde aparece Uni al ayudar: junto a lo que está construyendo el niño. */
@@ -484,6 +691,11 @@ export class PuzzleScene extends Phaser.Scene {
       const at = this.frogAt();
       this.path = stonesBetween(p.start, riverTarget(p));
       this.placeFrog(at);
+    } else if (p.family === 'stones') {
+      const from = this.at;
+      this.at = p.jumps;
+      this.showAllLabels = true;
+      this.moveHero(from);
     } else {
       this.placed = solution(p.answer, p.pieces);
     }
@@ -509,7 +721,7 @@ export class PuzzleScene extends Phaser.Scene {
     // Como un acierto con ayuda (+5 de dominio): el dibujo ya ayuda a contar.
     const score = scoreAnswer({ correct: true, difficulty: ex.difficulty, streak: 0, helped: true, elapsedMs: undefined });
     const earned = addAnswerCoins(this.progress, score.total, this.progress.profile[ex.skill], this.slot);
-    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator === '-' ? '-' : '+', strong: false })) {
+    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator, strong: false })) {
       banner(`${tr('missionDone', locale)} +${m.reward} ${tr('coins', locale)}`, 'win', 2200);
     }
     const before = levelForXp(this.progress.xp);
@@ -525,7 +737,7 @@ export class PuzzleScene extends Phaser.Scene {
       exercise: exerciseView(ex),
       helped: true,
       slot: this.slot,
-      hintsUsed: this.hintLevel,
+      hintsUsed: this.hintsUsed,
     }).then((skills) => {
       if (skills) applyServerSkills(progress, skills);
     });
@@ -536,12 +748,21 @@ export class PuzzleScene extends Phaser.Scene {
 
     const filled = formatExercise(ex, String(p.answer), locale);
     sfx('correct');
+    this.showAllLabels = true;
+    this.render();
     this.panel.setEquation(filled);
     this.panel.say(tr(DONE[p.family], locale), 'good');
     this.celebrate();
     const room = this.room;
     const last = this.step >= ROOM_STEPS - 1;
+    // Piedras del mapa: lo que se gana se apunta ya, aunque luego se cierre el juego.
+    const climbLine = this.climb ? this.applyClimb(this.climb) : undefined;
     this.time.delayedCall(reducedMotion() ? 600 : 1500, () => {
+      if (climbLine !== undefined) {
+        const detail = [`+${earned.coins} ${tr('coins', locale)}`, climbLine].filter(Boolean).join(' · ');
+        this.panel.showSolved(tr('puzzleSolved', locale), filled, detail, [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]);
+        return;
+      }
       if (room && last) return this.finishRoom(room);
       const next = room
         ? { label: tr('roomNext', locale), primary: true, onClick: () => this.nextStep() }
@@ -552,6 +773,32 @@ export class PuzzleScene extends Phaser.Scene {
         ...(room ? [] : [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]),
       ]);
     });
+  }
+
+  /**
+   * Piedras subidas en el mapa: un salto de la historia (el mapa enseña lo que
+   * pasa al volver) o un secreto (su tesoro, solo la primera vez). Devuelve la
+   * línea que se añade al resultado.
+   */
+  private applyClimb(climb: PuzzleClimb): string {
+    const locale = this.progress.locale;
+    if (climb.kind === 'story' || climb.kind === 'shield') {
+      const outcome = applyStoryEvent(climb.kind === 'story' ? { type: 'stonesClimbed', spot: climb.spot } : { type: 'shieldBroken', part: climb.part });
+      if (outcome.changed) this.registry.set(PENDING_OUTCOME_KEY, outcome);
+      this.progress = loadProgress();
+      return climb.kind === 'shield' ? tr('shieldCracked', locale) : '';
+    }
+    const secret = SECRETS.find((s) => s.id === climb.id);
+    const progress = loadProgress();
+    this.progress = progress;
+    if (!secret) return '';
+    if (!progress.treasures.includes(secret.treasure.id)) {
+      const before = wardrobeOf(progress);
+      progress.treasures = [...progress.treasures, secret.treasure.id];
+      saveProgress(progress);
+      showNewItems(earnedSince(before, progress), progress);
+    }
+    return `${tr('secretFound', locale)} ${secret.treasure.name[locale]}`;
   }
 
   private nextStep(): void {
@@ -609,6 +856,17 @@ export class PuzzleScene extends Phaser.Scene {
     } else if (p.family === 'cart') {
       burst(this, CART_X + CART_W / 2, 160, 'star', 16);
       this.tweens.add({ targets: this.draw, x: W, delay: 300, duration: 1100, ease: 'Sine.easeIn' });
+    } else if (p.family === 'stones' && this.hero) {
+      // Después del último salto (dura como mucho 800 ms): saltitos en la cima.
+      const hero = this.hero;
+      const top = this.stonePos(p, p.jumps);
+      const y = top.y - this.stoneSize(p).h / 2 + 3;
+      this.time.delayedCall(850, () => {
+        this.tweens.killTweensOf(hero);
+        hero.setPosition(top.x, y);
+        burst(this, top.x, y - 20, 'star', 16);
+        this.tweens.add({ targets: hero, y: y - 14, duration: 180, yoyo: true, repeat: 2 });
+      });
     }
   }
 
@@ -633,6 +891,9 @@ export class PuzzleScene extends Phaser.Scene {
       case 'cart':
         this.renderCart(p);
         break;
+      case 'stones':
+        this.renderStones(p);
+        break;
     }
     this.panel.setPlaced(this.placedText());
   }
@@ -640,7 +901,7 @@ export class PuzzleScene extends Phaser.Scene {
   private placedText(): string {
     const p = this.puzzle;
     const locale = this.progress.locale;
-    if (p.family === 'river') return '';
+    if (p.family === 'river' || p.family === 'stones') return '';
     if (p.family === 'cart') {
       const bars = this.placed.filter((v) => v === 10).length;
       return trf('puzzleBarsCubes', locale, { bars, cubes: this.placed.length - bars });
@@ -920,10 +1181,121 @@ export class PuzzleScene extends Phaser.Scene {
     if (loaded > 0) tags.push({ id: 'loaded', text: String(loaded), x: CART_X + CART_W / 2, y: 222 });
     this.tags.set(tags);
   }
+
+  // Piedras de saltos -------------------------------------------------------
+
+  /** Centro de la piedra `n` (0 es el suelo): suben en diagonal hacia la derecha. */
+  private stonePos(p: StonesPuzzle, n: number): { x: number; y: number } {
+    return { x: CLIMB_L + (n * (CLIMB_R - CLIMB_L)) / p.jumps, y: CLIMB_B - (n * (CLIMB_B - CLIMB_T)) / p.jumps };
+  }
+
+  /** Tamaño de las piedras: más pequeñas cuantas más hay. */
+  private stoneSize(p: StonesPuzzle): { w: number; h: number } {
+    const w = Math.round(Math.max(20, Math.min(42, 300 / p.jumps)));
+    return { w, h: Math.round(w * 0.42) + 4 };
+  }
+
+  private drawStonesBack(p: StonesPuzzle): void {
+    drawBattleBackground(this, W, H, 'day');
+    const g = this.add.graphics().setDepth(-5);
+    // La montaña: una ladera de roca con la cima nevada.
+    g.fillStyle(0x5d636b).fillTriangle(-80, H, 340, 14, 760, H);
+    g.fillStyle(0x7d838b).fillTriangle(-40, H, 340, 26, 720, H);
+    g.fillStyle(0xf4f8ff).fillTriangle(340, 26, 306, 64, 374, 64);
+    g.fillStyle(0x7d838b).fillTriangle(306, 64, 318, 56, 330, 64).fillTriangle(340, 64, 352, 56, 364, 64);
+    g.fillStyle(0xe8eef4).fillRect(0, H - 16, W, 16);
+    g.fillStyle(0xffffff).fillRect(0, H - 16, W, 3);
+    if (this.climb?.kind === 'shield') {
+      // Arriba espera el Gran Alud, metido en su escudo de rocas.
+      const top = this.stonePos(p, p.jumps);
+      const ax = top.x - 34;
+      const ay = top.y - 46;
+      this.add.image(ax, ay, mapSpriteKey('alud')).setScale(1.5).setDepth(-4);
+      for (const [dx, dy] of [[-26, 8], [26, 8], [-18, 22], [18, 22], [0, 26]] as const) rockStone(g, ax + dx, ay + dy, 18, 12);
+    }
+    const start = this.stonePos(p, 0);
+    this.placeHero(start.x, start.y - this.stoneSize(p).h / 2 + 3);
+  }
+
+  private renderStones(p: StonesPuzzle): void {
+    const g = this.draw.clear();
+    const { w, h } = this.stoneSize(p);
+    const tags: CanvasTag[] = [];
+    // Un arco amarillo por cada salto dado; el siguiente, a rayas, con lo que sube.
+    for (let i = 1; i <= this.at; i++) this.jumpArc(g, p, i - 1, i, 0xf4c542, false);
+    if (this.at < p.jumps) {
+      this.jumpArc(g, p, this.at, this.at + 1, 0xffffff, true);
+      const a = this.stonePos(p, this.at);
+      const b = this.stonePos(p, this.at + 1);
+      tags.push({ id: 'step', text: `+${p.step}`, x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 26, kind: 'small' });
+    }
+    for (let n = 0; n <= p.jumps; n++) {
+      const { x, y } = this.stonePos(p, n);
+      const dy = n === this.at + 1 ? this.sink.y : 0;
+      rockStone(g, x, y + dy, n === 0 ? w + 18 : w, h);
+      let text: string | undefined;
+      let kind: CanvasTag['kind'] = 'small';
+      if (n === 0) text = '0';
+      else if (p.mode === 'count' && n === p.jumps) {
+        text = String(p.top);
+        kind = 'sign';
+      } else if (n <= this.at || this.showAllLabels) {
+        // El giro: las piedras pisadas no guardan su número (la de ahora sí).
+        if (!p.hideLabels || n === this.at || this.showAllLabels) text = String(stoneValue(p, n));
+      } else if (p.mode === 'climb' && n === this.at + 1) {
+        text = '?';
+        kind = 'missing';
+      }
+      if (text) tags.push({ id: `s${n}`, text, x, y: y + dy + h / 2 + 10, kind });
+    }
+    const top = this.stonePos(p, p.jumps);
+    flag(g, top.x + w / 2 - 3, top.y - h / 2 + 2);
+    this.tags.set(tags);
+  }
+
+  /** Arco de un salto entre dos piedras (a rayas si aún no se ha dado). */
+  private jumpArc(g: Phaser.GameObjects.Graphics, p: StonesPuzzle, from: number, to: number, color: number, dashed: boolean): void {
+    const a = this.stonePos(p, from);
+    const b = this.stonePos(p, to);
+    const lift = 14 + Math.abs(b.x - a.x) * 0.12;
+    g.lineStyle(2, color, dashed ? 0.8 : 1);
+    let prev = { x: a.x, y: a.y - 6 };
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12;
+      const next = { x: a.x + (b.x - a.x) * t, y: a.y - 6 + (b.y - a.y) * t - lift * Math.sin(Math.PI * t) };
+      if (!dashed || i % 2 === 0) g.lineBetween(prev.x, prev.y, next.x, next.y);
+      prev = next;
+    }
+  }
+
+  /** Lleva al personaje a su piedra, con un salto en arco si viene de otra. */
+  private moveHero(from?: number): void {
+    const p = this.puzzle;
+    const hero = this.hero;
+    if (p.family !== 'stones' || !hero) return;
+    const to = this.stonePos(p, this.at);
+    const x = to.x;
+    const y = to.y - this.stoneSize(p).h / 2 + 3;
+    this.tweens.killTweensOf(hero);
+    if (reducedMotion() || from === undefined || from === this.at) {
+      hero.setPosition(x, y);
+      return;
+    }
+    const x0 = hero.x;
+    const y0 = hero.y;
+    const hop = { t: 0 };
+    this.tweens.add({
+      targets: hop,
+      t: 1,
+      duration: Math.min(800, 240 + 90 * Math.abs(this.at - from)),
+      onUpdate: () => hero.setPosition(x0 + (x - x0) * hop.t, y0 + (y - y0) * hop.t - 22 * Math.sin(Math.PI * hop.t)),
+      onComplete: () => hero.setPosition(x, y),
+    });
+  }
 }
 
-const TITLE = { bridge: 'puzzleBridge', scale: 'puzzleScale', river: 'puzzleRiver', cart: 'puzzleCart' } as const;
-const DONE = { bridge: 'puzzleBridgeDone', scale: 'puzzleBalanced', river: 'puzzleFrogDone', cart: 'puzzleCartDone' } as const;
+const TITLE = { bridge: 'puzzleBridge', scale: 'puzzleScale', river: 'puzzleRiver', cart: 'puzzleCart', stones: 'puzzleStones' } as const;
+const DONE = { bridge: 'puzzleBridgeDone', scale: 'puzzleBalanced', river: 'puzzleFrogDone', cart: 'puzzleCartDone', stones: 'puzzleStonesDone' } as const;
 
 function stoneX(p: RiverPuzzle, i: number): number {
   return LINE_L + (i * (LINE_R - LINE_L)) / p.length;
@@ -959,4 +1331,19 @@ function weight(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number,
   g.fillStyle(K).fillRect(x, y, w, h);
   g.fillStyle(color).fillRect(x + 1, y + 1, w - 2, h - 2);
   g.fillStyle(0xffffff, 0.4).fillRect(x + 1, y + 1, w - 2, 2);
+}
+
+/** Una piedra de la montaña: contorno oscuro, roca gris, sombra abajo y nieve arriba (luz desde arriba a la izquierda). */
+function rockStone(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number): void {
+  g.fillStyle(K).fillEllipse(x, y, w + 4, h + 4);
+  g.fillStyle(0x9aa3a8).fillEllipse(x, y, w, h);
+  g.fillStyle(0x6b7178).fillEllipse(x + w * 0.08, y + h * 0.2, w * 0.82, h * 0.5);
+  g.fillStyle(0xf4f8ff).fillEllipse(x - w * 0.08, y - h * 0.2, w * 0.72, h * 0.42);
+}
+
+/** Banderita de la piedra de arriba. */
+function flag(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.fillStyle(K).fillRect(x - 1, y - 27, 3, 27);
+  g.fillStyle(K).fillTriangle(x + 1, y - 28, x + 18, y - 21, x + 1, y - 14);
+  g.fillStyle(0xe04848).fillTriangle(x + 2, y - 26, x + 15, y - 21, x + 2, y - 16);
 }

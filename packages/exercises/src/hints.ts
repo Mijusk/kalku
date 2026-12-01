@@ -1,3 +1,4 @@
+import { operatorSign } from './generators.js';
 import type { Exercise, Hint, Locale } from './types.js';
 
 /**
@@ -10,6 +11,10 @@ import type { Exercise, Hint, Locale } from './types.js';
  */
 export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale): Hint {
   if (exercise.story) return { level, text: storyHint(exercise, level, locale) };
+  if (exercise.operator === '*') {
+    const text = exercise.format === 'missing' ? multMissingHint(exercise, level, locale) : multHint(exercise, level, locale);
+    return { level, text };
+  }
   const text =
     exercise.format === 'missing' ? missingHint(exercise, level, locale) : resultHint(exercise, level, locale);
   return { level, text };
@@ -23,6 +28,14 @@ const t = (locale: Locale, es: string, ca: string): string => (locale === 'ca' ?
  */
 function storyHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
   if (level === 1) {
+    // Solo los problemas de multiplicar hablan de grupos: a los de 1.º no se les mezcla.
+    if (ex.skill === 'word-problems-mult') {
+      return t(
+        locale,
+        'Si hay grupos iguales, multiplica. Si te dan más, suma. Si se quitan, resta.',
+        "Si hi ha grups iguals, multiplica. Si te'n donen més, suma. Si se'n treuen, resta.",
+      );
+    }
     return t(
       locale,
       'Si te dan o juntas más, suma. Si se van o se quitan, resta.',
@@ -30,10 +43,107 @@ function storyHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
     );
   }
   if (level === 2) {
-    const sign = ex.operator === '+' ? '+' : '−';
-    return t(locale, `Es una ${ex.operator === '+' ? 'suma' : 'resta'}: ${ex.a} ${sign} ${ex.b}`, `És una ${ex.operator === '+' ? 'suma' : 'resta'}: ${ex.a} ${sign} ${ex.b}`);
+    const sign = operatorSign(ex.operator);
+    const es = ex.operator === '+' ? 'una suma' : ex.operator === '-' ? 'una resta' : 'una multiplicación';
+    const ca = ex.operator === '+' ? 'una suma' : ex.operator === '-' ? 'una resta' : 'una multiplicació';
+    return t(locale, `Es ${es}: ${ex.a} ${sign} ${ex.b}`, `És ${ca}: ${ex.a} ${sign} ${ex.b}`);
   }
-  return resultHint(ex, 3, locale);
+  return ex.operator === '*' ? multHint(ex, 3, locale) : resultHint(ex, 3, locale);
+}
+
+/**
+ * Estrategia de cada tabla, de la más fácil a la más difícil. La pista usa el
+ * factor más fácil de los dos: en 9 × 2 se piensa en el doble de 9.
+ */
+const TABLE_EASE: readonly number[] = [10, 2, 5, 3, 4, 9, 6, 8, 7];
+
+/** El factor con el que se piensa la cuenta (`by`) y el otro (`n`): n × by. */
+function multFactors(ex: Exercise): { by: number; n: number } {
+  const rank = (x: number): number => {
+    const i = TABLE_EASE.indexOf(x);
+    return i === -1 ? TABLE_EASE.length : i;
+  };
+  return rank(ex.a) <= rank(ex.b) ? { by: ex.a, n: ex.b } : { by: ex.b, n: ex.a };
+}
+
+/** «5, 10, 15» : los primeros `steps` múltiplos de `by`. */
+function skipCount(by: number, steps: number): string {
+  return Array.from({ length: Math.max(1, steps) }, (_, i) => by * (i + 1)).join(', ');
+}
+
+/**
+ * Tablas, de menos a más ayuda: 1, la estrategia de la tabla (el doble, de 5
+ * en 5, ×9 = ×10 menos uno…); 2, la cuenta partida; 3, la última suma o resta.
+ * Nunca se dice el resultado.
+ */
+function multHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const { by, n } = multFactors(ex);
+  const head = `${ex.a} × ${ex.b}`;
+  switch (by) {
+    case 10:
+      if (level === 1) return t(locale, 'Multiplicar por 10 es poner un 0 detrás.', 'Multiplicar per 10 és posar un 0 al darrere.');
+      if (level === 2) return t(locale, `${head} son ${n} decenas.`, `${head} són ${n} desenes.`);
+      return t(locale, `${n} decenas: escribe el ${n} y un 0 detrás.`, `${n} desenes: escriu el ${n} i un 0 al darrere.`);
+    case 2:
+      if (level === 1) return t(locale, `Por 2 es el doble: ${n} y otra vez ${n}.`, `Per 2 és el doble: ${n} i un altre cop ${n}.`);
+      if (level === 2) return `${head} = ${n} + ${n}`;
+      return n > 5 && n < 10
+        ? t(locale, `${n} + ${10 - n} = 10. Ahora, 10 + ${2 * n - 10} = ?`, `${n} + ${10 - n} = 10. Ara, 10 + ${2 * n - 10} = ?`)
+        : t(locale, `Empieza en ${n} y cuenta ${n} hacia delante.`, `Comença a ${n} i compta ${n} endavant.`);
+    case 5:
+      if (level === 1) return t(locale, `Cuenta de 5 en 5, ${n} veces.`, `Compta de 5 en 5, ${n} vegades.`);
+      if (level === 2) return t(locale, `Cuenta: ${skipCount(5, Math.floor((n - 1) / 2) + 1)}…`, `Compta: ${skipCount(5, Math.floor((n - 1) / 2) + 1)}…`);
+      return t(locale, `${skipCount(5, n - 1)}… ¿y el siguiente?`, `${skipCount(5, n - 1)}… i el següent?`);
+    case 3:
+      if (level === 1) return t(locale, `Por 3 es sumar el ${n} tres veces.`, `Per 3 és sumar el ${n} tres vegades.`);
+      if (level === 2) return `${head} = ${n} + ${n} + ${n}`;
+      return t(locale, `${n} + ${n} = ${2 * n}. Ahora, ${2 * n} + ${n} = ?`, `${n} + ${n} = ${2 * n}. Ara, ${2 * n} + ${n} = ?`);
+    case 4:
+      if (level === 1) return t(locale, 'Por 4 es el doble del doble.', 'Per 4 és el doble del doble.');
+      if (level === 2) return `${head} = ${n} × 2 × 2`;
+      return t(locale, `El doble de ${n} es ${2 * n}. Ahora, ${2 * n} + ${2 * n} = ?`, `El doble de ${n} és ${2 * n}. Ara, ${2 * n} + ${2 * n} = ?`);
+    case 9:
+      if (level === 1) return t(locale, `9 veces es 10 veces menos una: ${n} × 10 − ${n}.`, `9 vegades és 10 vegades menys una: ${n} × 10 − ${n}.`);
+      if (level === 2) return `${head} = ${n} × 10 − ${n}`;
+      return t(locale, `${n} × 10 = ${10 * n}. Ahora, ${10 * n} − ${n} = ?`, `${n} × 10 = ${10 * n}. Ara, ${10 * n} − ${n} = ?`);
+    case 6:
+      if (level === 1) return t(locale, '6 veces es 5 veces y una más.', '6 vegades és 5 vegades i una més.');
+      if (level === 2) return `${head} = ${n} × 5 + ${n}`;
+      return t(locale, `${n} × 5 = ${5 * n}. Ahora, ${5 * n} + ${n} = ?`, `${n} × 5 = ${5 * n}. Ara, ${5 * n} + ${n} = ?`);
+    case 8:
+      if (level === 1) return t(locale, '8 veces es 10 veces menos 2 veces.', '8 vegades és 10 vegades menys 2 vegades.');
+      if (level === 2) return `${head} = ${n} × 10 − ${n} × 2`;
+      return t(locale, `${n} × 10 = ${10 * n} y ${n} × 2 = ${2 * n}. Ahora, ${10 * n} − ${2 * n} = ?`, `${n} × 10 = ${10 * n} i ${n} × 2 = ${2 * n}. Ara, ${10 * n} − ${2 * n} = ?`);
+    default:
+      // 7 (y cualquier otra): 5 veces y 2 veces más.
+      if (level === 1) return t(locale, `${by} veces es 5 veces y ${by - 5} veces más.`, `${by} vegades és 5 vegades i ${by - 5} vegades més.`);
+      if (level === 2) return `${head} = ${n} × 5 + ${n} × ${by - 5}`;
+      return t(
+        locale,
+        `${n} × 5 = ${5 * n} y ${n} × ${by - 5} = ${(by - 5) * n}. Ahora, ${5 * n} + ${(by - 5) * n} = ?`,
+        `${n} × 5 = ${5 * n} i ${n} × ${by - 5} = ${(by - 5) * n}. Ara, ${5 * n} + ${(by - 5) * n} = ?`,
+      );
+  }
+}
+
+/**
+ * Tablas con hueco (4 × _ = 20): son saltos. ¿Cuántos saltos de 4 hacen falta
+ * para llegar a 20? El nivel 2 dice cómo contarlos con los dedos y el 3 enseña
+ * todos los saltos y deja contarlos.
+ */
+function multMissingHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const known = ex.hidden === 'a' ? ex.b : ex.a;
+  const jumps = ex.answer;
+  if (level === 1) return t(locale, `¿Cuántos saltos de ${known} hay que dar para llegar a ${ex.c}?`, `Quants salts de ${known} cal fer per arribar a ${ex.c}?`);
+  // Sin la lista de saltos: en 2 × _ = 8, «2, 4…» enseñaría un 4, que es la respuesta.
+  if (level === 2) {
+    return t(
+      locale,
+      `Cuenta de ${known} en ${known} hasta ${ex.c} y levanta un dedo en cada salto.`,
+      `Compta de ${known} en ${known} fins a ${ex.c} i aixeca un dit a cada salt.`,
+    );
+  }
+  return t(locale, `${skipCount(known, jumps)}: ¿cuántos números has dicho?`, `${skipCount(known, jumps)}: quants números has dit?`);
 }
 
 function resultHint(ex: Exercise, level: Hint['level'], locale: Locale): string {

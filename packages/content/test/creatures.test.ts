@@ -26,9 +26,15 @@ describe('criaturas de Pradera Uno', () => {
     }
   });
 
-  it('Luis ha aprobado todos los nombres menos el de Cuentín y los de las invitadas (los del bosque, el 2026-11-27)', () => {
+  it('Luis ha aprobado todos los nombres menos el de Cuentín, los de los Montes y los de las invitadas (los del bosque, el 2026-11-27)', () => {
     expect(CREATURES.filter((c) => c.provisional).map((c) => c.id)).toEqual([
       'problemus-cuentin',
+      // Montes de las Tablas (hito 7): pendientes de que Luis los vea.
+      'multiplus-roca',
+      'multiplus-nieve',
+      'multiplus-carambano',
+      'multiplus-cumbre',
+      'problemus-mochila',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

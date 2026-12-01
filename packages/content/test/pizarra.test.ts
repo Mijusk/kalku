@@ -52,6 +52,9 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
 
   it('el repaso es una habilidad anterior de la misma operación cuando la hay', () => {
     expect(reviewSkill('add-within-10')).toBe('add-within-10');
+    // Las tablas repasan la tabla de antes (#142).
+    expect(reviewSkill('mult-3-4')).toBe('mult-2-5-10');
+    expect(getSkill(reviewSkill('mult-8-9')).operator).toBe('*');
     expect(reviewSkill('sub-within-20-borrow')).toBe('sub-within-20-no-borrow');
     expect(reviewSkill('sub-within-100-no-borrow')).toBe('sub-within-20-no-borrow');
     for (const skill of SKILL_IDS) expect(skillDifficulty(reviewSkill(skill))).toBeLessThanOrEqual(skillDifficulty(skill));
@@ -133,7 +136,7 @@ describe('modo pizarra: la vida del jefe', () => {
 
 describe('modo pizarra: jefes y partida guardada', () => {
   it('los jefes son los de la historia y el de cada habilidad sale de su región', () => {
-    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas']);
+    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas', 'montes-tablas']);
     expect(pizarraBoss('pradera-uno').character).toBe('borron');
     expect(pizarraBoss('bosque-decenas').becomes).toBe('ovillo');
     expect(defaultPizarraBoss('add-within-20-carry')).toBe('pradera-uno');
@@ -142,6 +145,10 @@ describe('modo pizarra: jefes y partida guardada', () => {
     expect(pizarraNames('pradera-uno').boss.es).toBe('Gran Borrón');
     expect(pizarraNames('pradera-uno').rescued.es).toBe('Borroncito');
     expect(pizarraNames('bosque-decenas').rescued).toEqual({ es: 'Ovillo', ca: 'Cabdell' });
+    // Las tablas, con el Gran Alud de los Montes.
+    expect(defaultPizarraBoss('word-problems-within-100')).toBe('bosque-decenas');
+    for (const skill of ['mult-2-5-10', 'mult-8-9', 'word-problems-mult'] as const) expect(defaultPizarraBoss(skill)).toBe('montes-tablas');
+    expect(pizarraNames('montes-tablas')).toEqual({ boss: { es: 'Gran Alud', ca: 'Gran Allau' }, rescued: { es: 'Bolita', ca: 'Boleta' } });
   });
 
   it('una partida guardada se lee igual y una tocada no vale', () => {

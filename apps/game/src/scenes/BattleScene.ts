@@ -537,7 +537,7 @@ export class BattleScene extends Phaser.Scene {
       banner(tr('coinCapReached', this.progress.locale), 'info', 2600);
     }
     // Misiones del día: acertar (fallar no cuenta ni resta).
-    const missionsDone = applyMissionEvent(this.progress, { type: 'answer', correct, operator: turn.exercise.operator === '-' ? '-' : '+', strong: turn.strong });
+    const missionsDone = applyMissionEvent(this.progress, { type: 'answer', correct, operator: turn.exercise.operator, strong: turn.strong });
     for (const m of missionsDone) banner(`${tr('missionDone', this.progress.locale)} +${m.reward} ${tr('coins', this.progress.locale)}`, 'win', 2200);
     // La XP solo sube (fallar da 0) y no mira el tiempo ni la racha; el nivel sale de ella.
     const levelBefore = levelForXp(this.progress.xp);

@@ -5,9 +5,10 @@ export type Locale = 'es' | 'ca';
 export type Localized = Record<Locale, string>;
 
 /**
- * Habilidades del currículo: Pradera Uno (sumas y restas hasta 20) y el
- * Bosque de las Decenas (decenas y unidades, sumas y restas hasta 100).
- * El orden de `SKILLS` en skills.ts es el orden del currículo.
+ * Habilidades del currículo: Pradera Uno (sumas y restas hasta 20), el
+ * Bosque de las Decenas (decenas y unidades, sumas y restas hasta 100) y los
+ * Montes de las Tablas (multiplicar). El orden de `SKILLS` en skills.ts es el
+ * orden del currículo.
  */
 export type SkillId =
   | 'add-within-10'
@@ -22,11 +23,17 @@ export type SkillId =
   | 'sub-within-100-no-borrow'
   | 'add-within-100-carry'
   | 'sub-within-100-borrow'
-  | 'word-problems-within-100';
+  | 'word-problems-within-100'
+  | 'mult-2-5-10'
+  | 'mult-3-4'
+  | 'mult-6-7'
+  | 'mult-8-9'
+  | 'word-problems-mult';
 
-export type Operator = '+' | '-';
+/** Operación: suma, resta o multiplicación (`*`, que se escribe «×»; ver `operatorSign`). */
+export type Operator = '+' | '-' | '*';
 
-/** Operador de una habilidad: `mixed` si mezcla sumas y restas (problemas con enunciado). */
+/** Operador de una habilidad: `mixed` si mezcla operaciones (problemas con enunciado). */
 export type SkillOperator = Operator | 'mixed';
 
 /**
@@ -57,7 +64,7 @@ export interface Exercise {
   hint?: Localized;
   /** Pregunta escrita por un docente: no pertenece a una habilidad del currículo y no cuenta para el dominio. */
   custom?: boolean;
-  /** Dificultad: posición de la habilidad en el currículo (1–13), +0,5 si es de completar el hueco. */
+  /** Dificultad: posición de la habilidad en el currículo (desde 1), +0,5 si es de completar el hueco. */
   difficulty: number;
 }
 

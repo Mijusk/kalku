@@ -1,6 +1,7 @@
 import type { MapSpriteId } from '@kalku/art';
 import type { Localized } from '@kalku/exercises';
 import * as bosque from './bosqueDecenas.js';
+import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
 import type { CharacterId, SceneId } from './scenes.js';
 import type { ChapterInfo, StoryStep } from './story.js';
@@ -30,6 +31,11 @@ export interface BossInfo {
   appears: SceneId;
   /** Diálogo al pasar a la segunda fase. */
   shrinks: SceneId;
+  /**
+   * Escudo de rocas antes del combate (#141): hay que subir `parts` veces por
+   * piedras de saltos. Va aparte del combate y lo hecho se guarda.
+   */
+  shield?: { parts: number; intro: SceneId; crack: SceneId };
 }
 
 /** Cartel del camino a otra región. Solo se ve cuando esa región está abierta. */
@@ -54,6 +60,8 @@ export interface RegionStory {
   lights: readonly Anchor[];
   /** Dibujo de las luces apagadas y encendidas (cristales, farolillos). */
   lightSprites: { off: MapSpriteId; on: MapSpriteId };
+  /** Saltos de piedra del paso `stones`, en orden: se suben con las botas (#140). */
+  stoneSpots?: readonly Anchor[];
   /** Zona oscura que se ilumina al encender `lights` (en casillas). */
   shade?: Anchor & { width: number; height: number };
   /** Guardián de los acertijos (pasos `riddles` y encargos de acertijos) y su presentación. */
@@ -120,12 +128,53 @@ export const BOSQUE_DECENAS_STORY: RegionStory = {
   boss: { character: 'enredo', sprite: 'enredo', becomes: 'ovillo', appears: 'enredo-appears', shrinks: 'enredo-shrinks' },
   arrival: 'forest-arrive',
   afterEnding: 'forest-after-ending',
-  // De vuelta a Pradera Uno, junto a la entrada.
-  paths: [{ to: 'pradera-uno', entrance: true, dx: 1, dy: 1 }],
+  // De vuelta a Pradera Uno, junto a la entrada; a los Montes, desde el campamento, por la derecha.
+  paths: [
+    { to: 'pradera-uno', entrance: true, dx: 1, dy: 1 },
+    { to: 'montes-tablas', place: 'campamento-bosque', dx: 8, dy: 3 },
+  ],
+  next: 'montes-tablas',
+};
+
+export const MONTES_TABLAS_STORY: RegionStory = {
+  id: 'montes-tablas',
+  name: { es: 'Montes de las Tablas', ca: 'Muntanyes de les Taules' },
+  chapters: montes.CHAPTERS,
+  steps: montes.STORY,
+  npcs: {
+    cima: { place: 'refugio-montes', dx: 3, dy: 3 },
+    eco: { gate: 'cueva-eco', dx: 1, dy: 1 },
+    bolita: { place: 'refugio-montes', dx: 5, dy: 3, afterEnd: true },
+  },
+  lights: [
+    { zone: 'paso-cristales', dx: 1, dy: 1 },
+    { zone: 'paso-cristales', dx: 3, dy: 1 },
+    { zone: 'paso-cristales', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'crystal-off', on: 'crystal-on' },
+  shade: { zone: 'paso-cristales', dx: 1, dy: 1, width: 5, height: 2 },
+  // Junto a las rocas, de camino del refugio al paso de los cristales.
+  stoneSpots: [
+    { place: 'refugio-montes', dx: 3, dy: -2 },
+    { place: 'refugio-montes', dx: -9, dy: -8 },
+  ],
+  riddler: { npc: 'eco', intro: 'eco-riddles' },
+  boss: {
+    character: 'alud',
+    sprite: 'alud',
+    becomes: 'bolita',
+    appears: 'alud-appears',
+    shrinks: 'alud-shrinks',
+    shield: { parts: 2, intro: 'alud-shield', crack: 'alud-shield-crack' },
+  },
+  arrival: 'mountain-arrive',
+  afterEnding: 'mountain-after-ending',
+  // De vuelta al Bosque, junto a la entrada (abajo).
+  paths: [{ to: 'bosque-decenas', entrance: true, dx: 1, dy: -1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

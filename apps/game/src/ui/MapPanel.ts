@@ -27,6 +27,7 @@ const TILE_COLOR: Readonly<Record<TileKind, string>> = {
   tallGrass: '#5ea84a',
   flowers: '#a6d86c',
   tree: '#2f6b3a',
+  rock: '#8a8f99',
   water: '#4a9be0',
   path: '#dcbb7e',
   house: '#d9654f',
@@ -68,6 +69,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     const { map } = view;
     const board = el('div', 'map-board');
     board.style.aspectRatio = `${map.width} / ${map.height}`;
+    board.style.setProperty('--map-aspect', String(map.width / map.height));
     const canvas = document.createElement('canvas');
     canvas.className = 'map-canvas';
     canvas.width = map.width;
@@ -89,11 +91,13 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       node.style.top = `${((p.y + 0.5) / map.height) * 100}%`;
       return node;
     };
+    const tags: HTMLElement[] = [];
     for (const label of view.labels) {
       const tag = el('span', `map-label map-label-${label.kind}`, label.text);
       tag.style.left = `${((label.area.x + label.area.width / 2) / map.width) * 100}%`;
       tag.style.top = `${((label.area.y + label.area.height / 2) / map.height) * 100}%`;
       board.append(tag);
+      tags.push(tag);
     }
     for (const room of view.rooms) {
       const mark = at(el('span', `map-room map-room-${room.state}`), room.door);
@@ -131,8 +135,24 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     closeButton.addEventListener('click', close);
     root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, closeButton);
     container.append(root);
+    keepLabelsInside(board, tags);
     closeButton.focus();
   });
+}
+
+/**
+ * Los nombres van centrados en su lugar, pero sin salirse del mapa: en un mapa
+ * estrecho (los Montes) un nombre junto al borde se cortaría.
+ */
+function keepLabelsInside(board: HTMLElement, tags: readonly HTMLElement[]): void {
+  const width = board.clientWidth;
+  if (width === 0) return;
+  for (const tag of tags) {
+    const half = tag.offsetWidth / 2 + 2;
+    const center = (parseFloat(tag.style.left) / 100) * width;
+    const inside = half * 2 >= width ? width / 2 : Math.min(Math.max(center, half), width - half);
+    tag.style.left = `${(inside / width) * 100}%`;
+  }
 }
 
 function el(tag: string, className = '', text = ''): HTMLElement {

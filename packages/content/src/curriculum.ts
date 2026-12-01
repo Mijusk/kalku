@@ -141,9 +141,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
   {
     id: 'problems',
     name: { es: 'Problemas', ca: 'Problemes' },
-    skills: ['word-problems-within-10', 'word-problems-within-100'],
-    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio'],
+    skills: ['word-problems-within-10', 'word-problems-within-100', 'word-problems-mult'],
+    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions'],
     criteria: ['cat.ci.1.1', 'cat.ci.2.1', 'cat.ci.2.3'],
+  },
+  {
+    // Ciclo medio (3.º–4.º). Sus criterios se añadirán cuando se lean en el Decret: aquí no se cita nada sin verificar.
+    id: 'mult',
+    name: { es: 'Tablas de multiplicar', ca: 'Taules de multiplicar' },
+    skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
+    sabers: ['cat.cm.num.operacions'],
+    criteria: [],
+    scope: { es: 'Tablas del 2 al 10 (ciclo medio); dividir, todavía no.', ca: 'Taules del 2 al 10 (cicle mitjà); dividir, encara no.' },
   },
 ];
 

@@ -4,9 +4,10 @@ import { generateRegion, isReachable, REGIONS } from '@kalku/world';
 import { extraHearts, getRoom, HEART_PIECES, heartPieces, parseRoomIds, piecesTowardNext, ROOM_STEPS, ROOMS, roomsIn, startHearts } from '../src/index.js';
 
 describe('salas de una idea (#118)', () => {
-  it('4 salas en Pradera Uno y 4 en el Bosque de las Decenas, con ids únicos', () => {
+  it('4 salas en cada región, con ids únicos', () => {
     expect(roomsIn('pradera-uno')).toHaveLength(4);
     expect(roomsIn('bosque-decenas')).toHaveLength(4);
+    expect(roomsIn('montes-tablas')).toHaveLength(4);
     expect(new Set(ROOMS.map((r) => r.id)).size).toBe(ROOMS.length);
   });
 

@@ -122,6 +122,37 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     objective: t('Rescata {n} criaturas para Ovillo', 'Rescata {n} criatures per al Cabdell'),
     thanks: t('¡Gracias! Ya no queda ningún nudo.', 'Gràcies! Ja no queda cap nus.'),
   },
+  // Montes de las Tablas.
+  {
+    id: 'cima-springs',
+    npc: 'cima',
+    kind: 'collect',
+    min: 2,
+    max: 4,
+    ask: t('Quiero hacer más botas de saltos para el refugio. ¿Me traes {n} muelles?', 'Vull fer més botes de salts per al refugi. Em portes {n} molles?'),
+    objective: t('Trae {n} muelles a Cima', 'Porta {n} molles a la Cima'),
+    thanks: t('¡Perfecto! Dos muelles por bota… Toma, por la ayuda.', "Perfecte! Dues molles per bota… Té, per l'ajuda."),
+  },
+  {
+    id: 'eco-riddles',
+    npc: 'eco',
+    kind: 'riddles',
+    min: 2,
+    max: 3,
+    ask: t('He oído {n} acertijos nuevos en la montaña… montaña… montaña. ¿Los resuelves?', 'He sentit {n} endevinalles noves a la muntanya… muntanya… muntanya. Les resols?'),
+    objective: t('Resuelve {n} acertijos de Eco', "Resol {n} endevinalles de l'Eco"),
+    thanks: t('¡Muy bien! ¡Bien! ¡Bien!', 'Molt bé! Bé! Bé!'),
+  },
+  {
+    id: 'bolita-rescue',
+    npc: 'bolita',
+    kind: 'rescue',
+    min: 1,
+    max: 3,
+    ask: t('Cuando rodaba, asusté a muchas criaturas. ¿Rescatas a {n}?', 'Quan rodolava, vaig espantar moltes criatures. En rescates {n}?'),
+    objective: t('Rescata {n} criaturas para Bolita', 'Rescata {n} criatures per a la Boleta'),
+    thanks: t('¡Gracias! Ya no tienen miedo de la nieve.', 'Gràcies! Ja no tenen por de la neu.'),
+  },
 ];
 
 /** Encargo siguiente: de otro personaje que el anterior, con semilla. */

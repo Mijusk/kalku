@@ -35,6 +35,19 @@ describe('speakExercise', () => {
     expect(speakExercise(ex, 'ca')).toBe('cinc més tres són… quant?');
   });
 
+  it('la multiplicación se lee «por» / «per», sin ningún signo', () => {
+    const ex = make({ a: 3, b: 4, c: 12, hidden: 'c', operator: '*', skill: 'mult-3-4' });
+    expect(speakExercise(ex, 'es')).toBe('tres por cuatro son… ¿cuánto?');
+    expect(speakExercise(ex, 'ca')).toBe('tres per quatre són… quant?');
+    const rng = createRng(12);
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'] as const) {
+      for (let i = 0; i < 300; i++) {
+        const e = generateExercise(skill, rng);
+        for (const locale of ['es', 'ca'] as Locale[]) expect(speakExercise(e, locale)).not.toMatch(/[×*]/);
+      }
+    }
+  });
+
   it('la resta se lee «menos» / «menys»', () => {
     const ex = make({ a: 9, b: 4, c: 5, hidden: 'c', operator: '-' });
     expect(speakExercise(ex, 'es')).toContain('nueve menos cuatro');

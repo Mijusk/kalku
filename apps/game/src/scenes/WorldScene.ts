@@ -41,6 +41,20 @@ const SURPRISE_HINT_KEY = 'surpriseHinted';
 const HOME_HINT_KEY = 'homeHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
+
+/** Nombre de cada gran hito en el mapa. */
+const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
+  'torre-reloj': 'landmarkTower',
+  'arbol-gigante': 'landmarkTree',
+  'piedra-tablas': 'landmarkStone',
+};
+
+/** Lugares con nombre en el mapa de la región (el pueblo, el campamento, el refugio). */
+const PLACE_LABELS: Readonly<Record<string, StringKey>> = {
+  'pueblo-pradera': 'mapVillage',
+  'campamento-bosque': 'mapCamp',
+  'refugio-montes': 'mapRefuge',
+};
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
 import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory';
@@ -448,6 +462,22 @@ export class WorldScene extends Phaser.Scene {
       await this.goTo(action.to);
       return;
     }
+    if (action.type === 'needBoots') {
+      this.showMessage(tr('stonesNeedBoots', loadProgress().locale));
+      return;
+    }
+    if (action.type === 'climb') {
+      const intro = action.intro;
+      if (intro) await this.tell(() => playScenes([intro]));
+      // Al volver, en la misma casilla: subidas, las piedras ya no hacen nada.
+      this.state.tile = { ...this.tile };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      this.route = [];
+      sfx('step');
+      this.scene.start('puzzle', { climb: action.climb });
+      return;
+    }
     const npc = action.npc;
     if (!action.target) {
       // La abuela Tecla cambia las chispitas perdidas por objetos (#119).
@@ -821,9 +851,10 @@ export class WorldScene extends Phaser.Scene {
     const found = new Set(progress.sparks);
     const labels: MapView['labels'][number][] = [];
     const landmark = this.landmark();
-    if (landmark) labels.push({ area: landmark.area, text: tr(landmark.kind === 'torre-reloj' ? 'landmarkTower' : 'landmarkTree', locale), kind: 'landmark' });
+    if (landmark) labels.push({ area: landmark.area, text: tr(LANDMARK_LABELS[landmark.kind], locale), kind: 'landmark' });
     for (const p of this.region.places) {
-      const name = p.id === 'pueblo-pradera' ? tr('mapVillage', locale) : p.id === 'campamento-bosque' ? tr('mapCamp', locale) : undefined;
+      const key = PLACE_LABELS[p.id];
+      const name = key === undefined ? undefined : tr(key, locale);
       if (name) labels.push({ area: { x: p.x, y: p.y, width: p.width, height: p.height }, text: name, kind: 'place' });
     }
     const view: MapView = {
@@ -1030,7 +1061,7 @@ export class WorldScene extends Phaser.Scene {
       const dy = Math.max(area.y - this.tile.y, 0, this.tile.y - (area.y + area.height - 1));
       if (dx + dy <= 3) {
         this.registry.set(MAP_HINT_KEY, true);
-        this.showMessage(`${tr(landmark.kind === 'torre-reloj' ? 'landmarkTower' : 'landmarkTree', progress.locale)}. ${tr('mapHint', progress.locale)}`);
+        this.showMessage(`${tr(LANDMARK_LABELS[landmark.kind], progress.locale)}. ${tr('mapHint', progress.locale)}`);
       }
     }
 

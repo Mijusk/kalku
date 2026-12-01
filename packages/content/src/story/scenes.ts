@@ -7,7 +7,7 @@ import type { Localized } from '@kalku/exercises';
  * catalán. `{apodo}` se cambia por el apodo del niño (nunca su nombre real).
  * Frases cortas: se leen en voz alta.
  */
-export type CharacterId = 'narrator' | 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo';
+export type CharacterId = 'narrator' | 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -27,6 +27,10 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'cuco', name: { es: 'Cuco', ca: 'Cuco' } },
   { id: 'enredo', name: { es: 'Gran Enredo', ca: 'Gran Embolic' } },
   { id: 'ovillo', name: { es: 'Ovillo', ca: 'Cabdell' } },
+  { id: 'cima', name: { es: 'Cima', ca: 'Cima' } },
+  { id: 'eco', name: { es: 'Eco', ca: 'Eco' } },
+  { id: 'alud', name: { es: 'Gran Alud', ca: 'Gran Allau' } },
+  { id: 'bolita', name: { es: 'Bolita', ca: 'Boleta' } },
 ];
 
 export interface DialogLine {
@@ -73,7 +77,24 @@ export type SceneId =
   | 'forest-after-ending'
   | 'idle-olma'
   | 'idle-cuco'
-  | 'idle-ovillo';
+  | 'idle-ovillo'
+  // Montes de las Tablas
+  | 'mountain-arrive'
+  | 'cima-hello'
+  | 'cima-boots'
+  | 'stones-climbed'
+  | 'ice-lit'
+  | 'eco-riddles'
+  | 'eco-opens'
+  | 'alud-appears'
+  | 'alud-shield'
+  | 'alud-shield-crack'
+  | 'alud-shrinks'
+  | 'mountain-finale'
+  | 'mountain-after-ending'
+  | 'idle-cima'
+  | 'idle-eco'
+  | 'idle-bolita';
 
 const l = (who: CharacterId, es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
@@ -222,11 +243,73 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El bosque vuelve a tener color, {apodo}! ¿Qué habrá más allá de los árboles?', 'El bosc torna a tenir color, {apodo}! Què hi haurà més enllà dels arbres?'),
   ],
   'forest-after-ending': [
-    l('uni', '¡Hemos salvado el Bosque de las Decenas! Pronto se abrirán más caminos. Mientras, Olma, Cuco y Ovillo tienen encargos para ti.', 'Hem salvat el Bosc de les Desenes! Aviat s’obriran més camins. Mentrestant, l’Olma, en Cuco i en Cabdell tenen encàrrecs per a tu.'),
+    l('uni', '¡Hemos salvado el Bosque de las Decenas! Y mira el cartel del campamento: ¡ya se puede subir a los Montes de las Tablas!', 'Hem salvat el Bosc de les Desenes! I mira el cartell del campament: ja es pot pujar a les Muntanyes de les Taules!'),
+    l('uni', 'Mientras, Olma, Cuco y Ovillo tienen encargos para ti.', 'Mentrestant, l’Olma, en Cuco i en Cabdell tenen encàrrecs per a tu.'),
   ],
   'idle-olma': [l('olma', 'Diez bellotas hacen una decena. ¡Así se cuenta en el bosque!', 'Deu glans fan una desena. Així es compta al bosc!')],
   'idle-cuco': [l('cuco', 'Uh-uh… Pensar despacio también es pensar bien.', 'Uh-uh… Pensar a poc a poc també és pensar bé.')],
   'idle-ovillo': [l('ovillo', '¡Ya no me enredo! Mira: cuatro decenas y siete unidades, cuarenta y siete.', 'Ja no m’embolico! Mira: quatre desenes i set unitats, quaranta-set.')],
+
+  // Montes de las Tablas (docs/HISTORIA.md): las tablas de multiplicar.
+  'mountain-arrive': [
+    l('uni', '¡Qué frío! Son los Montes de las Tablas. Aquí todo va a saltos: de dos en dos, de cinco en cinco…', 'Quin fred! Són les Muntanyes de les Taules. Aquí tot va a salts: de dos en dos, de cinc en cinc…'),
+    l('uni', 'Pero la nieve lo ha tapado todo de gris. Vamos a buscar el refugio.', 'Però la neu ho ha tapat tot de gris. Anem a buscar el refugi.'),
+  ],
+  'cima-hello': [
+    l('cima', '¡Hola! Soy Cima y cuido este refugio. ¡Qué bien que hayas subido, {apodo}!', 'Hola! Soc la Cima i cuido aquest refugi. Quina sort que hagis pujat, {apodo}!'),
+    l('cima', 'El Gran Alud bajó rodando y lo tapó todo de nieve. Para subir hasta arriba hacen falta botas de saltos.', "La Gran Allau va baixar rodolant i ho va tapar tot de neu. Per pujar fins a dalt calen botes de salts."),
+    l('cima', 'Las criaturas se han quedado mis muelles. Devuélveles la chispa y te los darán. Necesito tres.', "Les criatures s'han quedat les meves molles. Torna'ls l'espurna i te les donaran. En necessito tres."),
+  ],
+  'cima-boots': [
+    l('cima', '¡Tres muelles! Uno para cada bota… y uno de repuesto. ¡Ya tienes botas de saltos!', 'Tres molles! Una per a cada bota… i una de recanvi. Ja tens botes de salts!'),
+    l('cima', 'Con ellas se sube de tres en tres, de cuatro en cuatro… Pruébalas en los saltos de piedra, que llevan al paso de los cristales.', 'Amb elles es puja de tres en tres, de quatre en quatre… Prova-les als salts de pedra, que porten al pas dels cristalls.'),
+    l('cima', 'Cada salto sube lo mismo. Di el número de cada piedra antes de pisarla, ¡o se hunde!', 'Cada salt puja el mateix. Digues el número de cada pedra abans de trepitjar-la, o s’enfonsa!'),
+  ],
+  'stones-climbed': [
+    l('uni', '¡Arriba! Desde aquí se ve el paso de los cristales. ¡Ya está abierto!', 'A dalt! Des d’aquí es veu el pas dels cristalls. Ja és obert!'),
+    l('uni', 'Pero está oscuro: los cristales de hielo se han apagado. ¡Vamos a encenderlos!', 'Però està fosc: els cristalls de gel s’han apagat. Anem a encendre’ls!'),
+    l('uni', 'Y con las botas… quizá haya piedras altas en la pradera y en el bosque. ¡Habrá que volver a mirar!', 'I amb les botes… potser hi ha pedres altes a la prada i al bosc. Caldrà tornar a mirar!'),
+  ],
+  'ice-lit': [
+    l('uni', '¡Qué brillo! Los cristales de hielo vuelven a lucir.', 'Quina brillantor! Els cristalls de gel tornen a brillar.'),
+    l('uni', 'Ahora se ve el sendero que sube a la cueva de Eco, la marmota.', "Ara es veu el sender que puja a la cova de l'Eco, la marmota."),
+  ],
+  'eco-riddles': [
+    l('eco', '¡Hola, hola, hola! Soy Eco, la marmota. Todo lo que oigo… lo repito, repito, repito.', "Hola, hola, hola! Soc l'Eco, la marmota. Tot el que sento… ho repeteixo, repeteixo, repeteixo."),
+    l('eco', 'Repetir es como multiplicar: tres veces cuatro es cuatro, más cuatro, más cuatro. Resuelve mis tres acertijos y te abro la cueva.', "Repetir és com multiplicar: tres vegades quatre és quatre, més quatre, més quatre. Resol les meves tres endevinalles i t'obro la cova."),
+  ],
+  'eco-opens': [
+    l('eco', '¡Tres de tres! ¡Tres de tres! La cueva sale arriba, a la cima.', 'Tres de tres! Tres de tres! La cova surt a dalt, al cim.'),
+    l('eco', 'Allí está el Gran Alud. No es malo… solo rueda y rueda sin parar.', 'Allà hi ha la Gran Allau. No és dolenta… només rodola i rodola sense parar.'),
+  ],
+  'alud-appears': [
+    l('alud', '¡BRRRUM! ¡Apartaos, que voy rodando y no sé parar!', 'BRRRUM! Aparteu-vos, que vaig rodolant i no sé parar!'),
+    l('uni', '¡Te ayudamos a parar! Cada cuenta bien hecha te hará más pequeño.', "T'ajudem a parar! Cada compte ben fet et farà més petita."),
+    l('alud', '¡Ya veremos! ¡Soy más grande que diez montañas!', 'Ja ho veurem! Soc més gran que deu muntanyes!'),
+  ],
+  'alud-shield': [
+    l('uni', '¡Mira! El Gran Alud se ha hecho un escudo de rocas. Así no nos oye.', "Mira! La Gran Allau s'ha fet un escut de roques. Així no ens sent."),
+    l('alud', '¡RUEDO, RUEDO! ¡Nadie sube hasta aquí!', 'RODOLO, RODOLO! Ningú no puja fins aquí!'),
+    l('uni', 'Con las botas, sí. Sube por las piedras de saltos y el escudo se romperá.', 'Amb les botes, sí. Puja per les pedres de salts i l’escut es trencarà.'),
+  ],
+  'alud-shield-crack': [
+    l('alud', '¿Eh? ¡Mi escudo tiene una grieta!', 'Eh? El meu escut té una esquerda!'),
+    l('uni', '¡Una subida más y lo rompemos del todo!', 'Una pujada més i el trenquem del tot!'),
+  ],
+  'alud-shrinks': [l('alud', '¡Uy! Me estoy haciendo pequeño… y redondito.', "Ui! M'estic fent petita… i rodoneta.")],
+  'mountain-finale': [
+    l('bolita', '¡Uf, qué mareo! Era una bolita de nieve. Empecé a rodar y me hice enorme.', 'Uf, quin mareig! Era una boleta de neu. Vaig començar a rodolar i em vaig fer enorme.'),
+    l('cima', 'Aquí arriba se está fresquito. Quédate en el refugio, Bolita.', "Aquí dalt s'hi està fresquet. Queda't al refugi, Boleta."),
+    l('bolita', '¡Sí! Y ayudaré a contar copos: de diez en diez.', 'Sí! I ajudaré a comptar flocs: de deu en deu.'),
+    l('uni', '¡Los Montes vuelven a brillar, {apodo}! Desde aquí arriba se ve todo Kalku.', "Les Muntanyes tornen a brillar, {apodo}! Des d'aquí dalt es veu tot Kalku."),
+  ],
+  'mountain-after-ending': [
+    l('uni', '¡Hemos salvado los Montes de las Tablas! Pronto se abrirán más caminos.', "Hem salvat les Muntanyes de les Taules! Aviat s'obriran més camins."),
+    l('uni', 'Mientras, Cima, Eco y Bolita tienen encargos para ti.', "Mentrestant, la Cima, l'Eco i la Boleta tenen encàrrecs per a tu."),
+  ],
+  'idle-cima': [l('cima', 'Cinco dedos en cada mano: dos manos, diez dedos. ¡Así cuento yo!', 'Cinc dits a cada mà: dues mans, deu dits. Així compto jo!')],
+  'idle-eco': [l('eco', '¡Dos por tres, seis! ¡Seis! ¡Seis!', 'Dos per tres, sis! Sis! Sis!')],
+  'idle-bolita': [l('bolita', '¡Ya no ruedo! Bueno… solo un poquito, de dos en dos.', 'Ja no rodolo! Bé… només una miqueta, de dos en dos.')],
 };
 
 export function characterName(id: CharacterId): Localized {
@@ -254,6 +337,10 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   cuco: 'cuco',
   enredo: 'enredo',
   ovillo: 'ovillo',
+  cima: 'cima',
+  eco: 'eco',
+  alud: 'alud',
+  bolita: 'bolita',
 };
 
 /**

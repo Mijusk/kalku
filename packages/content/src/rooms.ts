@@ -89,6 +89,35 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'Barras, tablones y pesas: ¡tú puedes!', ca: 'Barres, taulons i peses: tu pots!' },
     steps: ['cart', 'bridge', 'scale'],
   },
+  // Montes de las Tablas (multiplicar). Las piedras de saltos son las tablas; filas y pesas, sumas y restas hasta 100.
+  {
+    id: 'sala-saltos',
+    region: 'montes-tablas',
+    name: { es: 'Sala de los saltos', ca: 'Sala dels salts' },
+    idea: { es: 'Salta siempre lo mismo hasta llegar.', ca: 'Salta sempre el mateix fins a arribar-hi.' },
+    steps: ['stones', 'stones', 'stones'],
+  },
+  {
+    id: 'sala-filas',
+    region: 'montes-tablas',
+    name: { es: 'Sala de las filas', ca: 'Sala de les files' },
+    idea: { es: 'Filas iguales: mira cuántas hay y cuánto vale cada una.', ca: "Files iguals: mira quantes n'hi ha i quant val cadascuna." },
+    steps: ['cart', 'cart', 'cart'],
+  },
+  {
+    id: 'sala-pesas',
+    region: 'montes-tablas',
+    name: { es: 'Sala de las pesas', ca: 'Sala de les peses' },
+    idea: { es: 'Las dos partes pesan lo mismo que el total.', ca: 'Les dues parts pesen el mateix que el total.' },
+    steps: ['scale', 'scale', 'scale'],
+  },
+  {
+    id: 'sala-tres-cimas',
+    region: 'montes-tablas',
+    name: { es: 'Sala de las tres cimas', ca: 'Sala dels tres cims' },
+    idea: { es: 'Saltos, filas y más saltos: ¡hasta la cima!', ca: 'Salts, files i més salts: fins al cim!' },
+    steps: ['stones', 'cart', 'stones'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

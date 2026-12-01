@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkAnswer, createRng, generateExercise, getHint, parseAnswer, SKILLS, type Exercise } from '../src/index.js';
+import { checkAnswer, createRng, formatExercise, generateExercise, getHint, parseAnswer, SKILLS, type Exercise } from '../src/index.js';
 
 const carry: Exercise = {
   id: 'x',
@@ -161,6 +161,86 @@ describe('pistas hasta 100', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('pistas de las tablas', () => {
+  const mult = (a: number, b: number, patch: Partial<Exercise> = {}): Exercise => ({
+    ...carry,
+    skill: 'mult-6-7',
+    operator: '*',
+    a,
+    b,
+    c: a * b,
+    answer: a * b,
+    ...patch,
+  });
+
+  it('cada tabla tiene su estrategia y se piensa con el factor más fácil', () => {
+    expect(getHint(mult(7, 9), 1, 'es').text).toBe('9 veces es 10 veces menos una: 7 × 10 − 7.');
+    expect(getHint(mult(8, 6), 2, 'es').text).toBe('8 × 6 = 8 × 5 + 8');
+    expect(getHint(mult(7, 4), 3, 'es').text).toBe('El doble de 7 es 14. Ahora, 14 + 14 = ?');
+    expect(getHint(mult(9, 2), 1, 'ca').text).toBe('Per 2 és el doble: 9 i un altre cop 9.');
+    expect(getHint(mult(6, 10), 2, 'es').text).toBe('6 × 10 son 6 decenas.');
+    expect(getHint(mult(7, 7), 3, 'es').text).toBe('7 × 5 = 35 y 7 × 2 = 14. Ahora, 35 + 14 = ?');
+  });
+
+  it('con hueco son saltos: cuántos saltos hacen falta para llegar', () => {
+    const hole = mult(4, 5, { format: 'missing', hidden: 'b', answer: 5 });
+    expect(getHint(hole, 1, 'es').text).toBe('¿Cuántos saltos de 4 hay que dar para llegar a 20?');
+    expect(getHint(hole, 2, 'ca').text).toBe('Compta de 4 en 4 fins a 20 i aixeca un dit a cada salt.');
+    expect(getHint(hole, 3, 'es').text).toBe('4, 8, 12, 16, 20: ¿cuántos números has dicho?');
+  });
+
+  it('con el resultado oculto, ninguna pista dice el resultado, en es y ca', () => {
+    const rng = createRng(31);
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const) {
+      for (let i = 0; i < 500; i++) {
+        const e = generateExercise(skill, rng, { format: 'result' });
+        for (const level of [1, 2, 3] as const) {
+          for (const locale of ['es', 'ca'] as const) {
+            const text = getHint(e, level, locale).text;
+            expect(text.trim().length).toBeGreaterThan(0);
+            const numbers = (text.replace(/\b5 en 5\b/g, '').match(/\d+/g) ?? []).map(Number);
+            expect(numbers, `${e.a} × ${e.b}: ${text}`).not.toContain(e.answer);
+          }
+          expect(getHint(e, level, 'es').text === getHint(e, level, 'ca').text && level === 1).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('con hueco, las pistas 1 y 2 no dicen la respuesta (salvo si ya está en la cuenta: 4 × _ = 16)', () => {
+    const rng = createRng(32);
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const) {
+      for (let i = 0; i < 500; i++) {
+        const e = generateExercise(skill, rng, { format: 'missing' });
+        const shown = (['a', 'b', 'c'] as const).filter((k) => k !== e.hidden).map((k) => e[k]);
+        if (shown.includes(e.answer)) continue;
+        for (const level of [1, 2] as const) {
+          for (const locale of ['es', 'ca'] as const) {
+            const text = getHint(e, level, locale).text;
+            const numbers = (text.match(/\d+/g) ?? []).map(Number);
+            expect(numbers, `${formatExercise(e, '_', 'es')}: ${text}`).not.toContain(e.answer);
+          }
+        }
+      }
+    }
+  });
+
+  it('en los problemas de multiplicar, la primera pista habla de grupos iguales y la segunda dice la operación', () => {
+    const rng = createRng(5);
+    for (let i = 0; i < 300; i++) {
+      const e = generateExercise('word-problems-mult', rng);
+      expect(getHint(e, 1, 'es').text).toContain('grupos iguales');
+      expect(getHint(e, 1, 'ca').text).toContain('grups iguals');
+      expect(getHint(e, 1, 'es').text).not.toMatch(/\d/);
+      if (e.operator === '*') {
+        expect(getHint(e, 2, 'es').text).toBe(`Es una multiplicación: ${e.a} × ${e.b}`);
+        expect(getHint(e, 2, 'ca').text).toBe(`És una multiplicació: ${e.a} × ${e.b}`);
+      }
+      expect(getHint(e, 2, 'es').text).not.toContain(`= ${e.answer}`);
     }
   });
 });

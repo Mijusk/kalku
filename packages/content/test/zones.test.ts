@@ -94,6 +94,8 @@ describe('datos de las zonas', () => {
     expect(parseZonesOpened('cueva')).toEqual([]);
     expect(parseZonesOpened(undefined)).toEqual([]);
     expect(parseTreasures(['tesoro-cueva', 'cueva', 'tesoro-cueva'])).toEqual(['tesoro-cueva']);
+    // Los tesoros de los secretos (#140) también se guardan.
+    expect(parseTreasures(['tesoro-lago', 'tesoro-copa', 'tesoro-nada'])).toEqual(['tesoro-lago', 'tesoro-copa']);
     expect(parseTreasures({})).toEqual([]);
   });
 });
