@@ -99,6 +99,11 @@ const PUZZLE_KEYS: StringKey[] = [
   'puzzleSolved', 'puzzleAnother', 'puzzleBalanced', 'puzzleBridgeDone', 'puzzleCartDone', 'puzzleFrogDone',
   'roomFound', 'roomStep', 'roomAssisted', 'roomTwist', 'roomNext', 'roomDone', 'roomPiece', 'roomPieces', 'roomNewHeart',
   'roomAllHearts', 'roomAgain',
+  'sparkTitle', 'sparkCount', 'sparkCountBlocks', 'sparkBlocksLegend', 'sparkOdd', 'sparkSeries', 'sparkOrder', 'sparkPlates',
+  'sparkPlateLabel', 'sparkWrong', 'sparkHintCountDots', 'sparkHintCountBlocks', 'sparkHintOdd', 'sparkHintUp', 'sparkHintDown',
+  'sparkHintDouble', 'sparkHintOrder', 'sparkHintPlates', 'sparkGot', 'sparkHave', 'sparkHaveOne', 'sparkTecla', 'sparkLater',
+  'sparkContinue', 'teclaTitle', 'teclaHello', 'teclaHave', 'teclaHaveOne', 'teclaFound', 'teclaPrice', 'teclaPriceOne', 'teclaSwap',
+  'teclaOwned', 'teclaNeed', 'teclaNeedOne', 'teclaThanks', 'teclaBye', 'lockSparks',
 ];
 
 describe('textos de los puzles', () => {

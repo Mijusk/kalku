@@ -1,0 +1,358 @@
+/* ---------- Chispitas perdidas y cambio con la abuela Tecla (#119) ---------- */
+:root {
+  --spark: #ffd84d;
+  --spark-light: #fff8d0;
+  --spark-edge: #8a6a10;
+}
+
+/* La estrellita de cuatro puntas, en CSS. */
+.spark-icon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.35em;
+  vertical-align: -0.15em;
+  background: var(--spark);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.spark-icon-big {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  animation: spark-pop 0.6s ease-out;
+}
+
+@keyframes spark-pop {
+  0% { transform: scale(0.2) rotate(-45deg); }
+  70% { transform: scale(1.2) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.spark-question {
+  margin: 0;
+  max-width: 520px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.spark-answers .btn-spark-choice {
+  min-width: 88px;
+  min-height: 64px;
+  font-size: 1.75rem;
+}
+
+/* Contar: marcos de diez. */
+.spark-frames {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.spark-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 34px);
+  gap: 6px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.spark-dot {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 3px;
+  border: 2px solid var(--spark-edge);
+  border-radius: 50%;
+  background: var(--spark);
+}
+
+.spark-dot.is-empty {
+  border: 2px dashed #c9c1a8;
+  background: transparent;
+}
+
+/* Contar: bloques de base diez. */
+.spark-blocks-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.spark-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+}
+
+.spark-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 260px;
+}
+
+.spark-hundred,
+.spark-ten,
+.spark-one {
+  display: block;
+  border: 2px solid var(--ink);
+  background-color: #8fd18a;
+}
+
+.spark-hundred {
+  width: 60px;
+  height: 60px;
+  background-image: linear-gradient(90deg, rgb(27 42 31 / 35%) 1px, transparent 1px), linear-gradient(rgb(27 42 31 / 35%) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.spark-ten {
+  width: 12px;
+  height: 60px;
+  background-image: linear-gradient(rgb(27 42 31 / 35%) 1px, transparent 1px);
+  background-size: 100% 6px;
+}
+
+.spark-one {
+  width: 12px;
+  height: 12px;
+}
+
+.spark-legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* La piedra distinta. */
+.spark-stones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 180px));
+  gap: 14px;
+}
+
+.spark-stone {
+  min-height: 84px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 40% 46% 38% 44%;
+  background: #c9c4b8;
+  box-shadow: inset 4px 4px 0 #e3dfd5, inset -4px -4px 0 #9d978a, 0 4px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spark-stone:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.spark-stone.is-right {
+  background: var(--spark);
+  opacity: 1;
+}
+
+.spark-stone-dots {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.spark-dotgroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 76px;
+  justify-content: center;
+}
+
+.spark-stone .spark-dot {
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+}
+
+.spark-dotgroup-1 .spark-dot {
+  border-color: #1f3a5c;
+  background: #4aa8ff;
+}
+
+/* La serie. */
+.spark-series {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spark-number,
+.spark-slot {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.spark-number.is-hole {
+  border-style: dashed;
+  background: var(--spark-light);
+  color: var(--muted);
+}
+
+.spark-number.is-filled,
+.spark-slot.is-filled {
+  background: var(--spark);
+  color: var(--ink);
+}
+
+/* Ordenar. */
+.spark-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spark-slot {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Igualar platos. */
+.spark-plates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.spark-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(170px, 42vw);
+  min-height: 120px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 55%, #e6e0cf 56%);
+}
+
+.spark-cookies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 120px;
+}
+
+.spark-cookie {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #5a3a1a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4a2a10 2px, transparent 3px), radial-gradient(circle at 65% 60%, #4a2a10 2px, transparent 3px), #d89a52;
+}
+
+.spark-plate-number {
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+.spark-plate-label {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* El cambio de la abuela Tecla. */
+.tecla-hello {
+  max-width: 560px;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.tecla-have {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.tecla-found {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.tecla-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  width: min(760px, 100%);
+}
+
+.tecla-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  text-align: center;
+}
+
+.tecla-item.is-owned {
+  background: #eef7e8;
+}
+
+.tecla-hero {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.tecla-name {
+  font-weight: 700;
+}
+
+.tecla-price {
+  font-size: 1.125rem;
+}
+
+.tecla-item .btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark-icon-big {
+    animation: none;
+  }
+}

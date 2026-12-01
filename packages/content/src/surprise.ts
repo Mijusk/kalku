@@ -2,6 +2,8 @@ import { createRng } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
 import { OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
 import { textSeed } from './missions.js';
+import { distanceToPlace, reachableFromEntrance } from './mapSpots.js';
+import { sparkSpots } from './sparks.js';
 
 /**
  * Cofre sorpresa del día (docs/DECISIONS.md, 27 nov 2026).
@@ -60,32 +62,16 @@ const FREE: ReadonlySet<string> = new Set(['grass', 'flowers']);
  * hechos a mano y lejos de la entrada. Misma región y día → misma casilla.
  */
 export function surpriseSpot(map: RegionMap, regionId: string, day: string): Point | undefined {
-  const { width, height, tiles } = map;
-  const walk = new Set(['grass', 'tallGrass', 'flowers', 'path', 'chest', 'boss']);
-  const inPlace = (x: number, y: number): boolean => map.places.some((p) => x >= p.x && x < p.x + p.width && y >= p.y && y < p.y + p.height);
-  // Casillas a las que se llega desde la entrada.
-  const seen = new Uint8Array(tiles.length);
-  const start = map.entrance.y * width + map.entrance.x;
-  const queue = [start];
-  seen[start] = 1;
-  for (let head = 0; head < queue.length; head++) {
-    const i = queue[head] as number;
-    const x = i % width;
-    const y = Math.floor(i / width);
-    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const n = ny * width + nx;
-      if (seen[n] || !walk.has(tiles[n] ?? '')) continue;
-      seen[n] = 1;
-      queue.push(n);
-    }
-  }
+  const { width, tiles } = map;
+  const reach = reachableFromEntrance(map);
+  // Nunca encima de una chispita perdida: si no, ese día no se podría recoger.
+  const sparks = new Set(sparkSpots(map, regionId).map((s) => s.tile.y * width + s.tile.x));
   const candidates: Point[] = [];
   for (let i = 0; i < tiles.length; i++) {
-    if (!seen[i] || !FREE.has(tiles[i] ?? '')) continue;
+    if (!reach[i] || !FREE.has(tiles[i] ?? '') || sparks.has(i)) continue;
     const x = i % width;
     const y = Math.floor(i / width);
-    if (inPlace(x, y)) continue;
+    if (distanceToPlace(map, { x, y }) === 0) continue;
     if (Math.abs(x - map.entrance.x) + Math.abs(y - map.entrance.y) < SURPRISE.minDistance) continue;
     candidates.push({ x, y });
   }

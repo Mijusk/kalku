@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import { EVENTS, FURNITURE, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn } from '@kalku/content';
-import type { Point } from '@kalku/world';
+import { EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, SPARKS, type SparkSpot } from '@kalku/content';
+import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
 import { DEV_DAYTIME_KEY, DEV_WEATHER_KEY } from '../sky';
@@ -105,6 +105,21 @@ export function mountDevTools(game: Phaser.Game): void {
     add('Todas las salas hechas', () => apply((p) => void (p.roomsDone = ROOMS.map((r) => r.id)), 'Salas hechas (2 corazones más)'));
     add('Salas sin descubrir', () => apply((p) => void ((p.roomsDone = []), (p.roomsSeen = [])), 'Salas sin descubrir'));
 
+    section('Chispitas perdidas');
+    add('Ir a la chispita más cercana', goToSpark);
+    add('+10 chispitas', () =>
+      apply((p) => {
+        const all = REGION_STORIES.flatMap((r) => Array.from({ length: SPARKS.perRegion }, (_, i) => `${r.id}:${i}`));
+        p.sparks = [...p.sparks, ...all.filter((id) => !p.sparks.includes(id)).slice(0, 10)];
+      }, '+10 chispitas'),
+    );
+    add('Sin chispitas ni cosas de Tecla', () =>
+      apply((p) => {
+        p.sparks = [];
+        p.owned = p.owned.filter((id) => getPiece(id)?.get?.kind !== 'sparks');
+      }, 'Chispitas a cero'),
+    );
+
     section('Historia');
     add('Pasar este paso', () => apply(skipStep, 'Paso saltado'));
     add('Terminar la región', () => apply(finishRegion, 'Región terminada'));
@@ -182,6 +197,23 @@ export function mountDevTools(game: Phaser.Game): void {
     const from = world ?? game.scene.getScenes(true)[0];
     from?.scene.start('puzzle', data);
     panel.hidden = true;
+  }
+
+  /** Pone al personaje al lado de la chispita más cercana que queda (un paso y se abre). */
+  function goToSpark(): void {
+    const world = active('world') as (Phaser.Scene & { state?: WorldState; tile?: Point; region?: RegionMap; sparks?: { remaining(): SparkSpot[] } }) | undefined;
+    if (!world?.state || !world.tile || !world.region || !world.sparks) return void banner('Ve al mapa primero', 'info');
+    const { tile, region } = world;
+    const dist = (p: Point): number => Math.abs(p.x - tile.x) + Math.abs(p.y - tile.y);
+    const spot = [...world.sparks.remaining()].sort((a, b) => dist(a.tile) - dist(b.tile))[0];
+    if (!spot) return void banner('No quedan chispitas aquí', 'info');
+    const walk = (p: Point): boolean => ['grass', 'flowers', 'path', 'tallGrass'].includes(region.tiles[p.y * region.width + p.x] ?? '');
+    const next = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([dx = 0, dy = 0]) => ({ x: spot.tile.x + dx, y: spot.tile.y + dy })).find(walk) ?? spot.tile;
+    world.state.tile = next;
+    game.registry.set(WORLD_STATE_KEY, world.state);
+    world.scene.restart();
+    panel.hidden = true;
+    banner(`Chispita (${spot.template}) al lado: da un paso hacia ella`, 'info');
   }
 
   function readKey(key: string): string | null {

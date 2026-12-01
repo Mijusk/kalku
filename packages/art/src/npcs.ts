@@ -29,7 +29,8 @@ export type MapSpriteId =
   | 'frog'
   | 'room-off'
   | 'room-on'
-  | 'room-done';
+  | 'room-done'
+  | 'chispita';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -534,6 +535,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
   'room-off': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#7d786c', g: '#8f8a7e', o: '#24212a' } },
   'room-on': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#f4c542', g: '#fff3b0', o: '#3b2f52' } },
   'room-done': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#4aa8ff', g: '#c9ecff', o: '#1f3a5c' } },
+  // Chispita perdida (#119): estrella de cuatro puntas con dos destellos sueltos.
+  chispita: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.......k........',
+      '......kyk...w...',
+      '......kyk.......',
+      '.....kywyk......',
+      '..kkkywwwykkk...',
+      '.kyyywwwwwyyyk..',
+      '..kkkywwwykkk...',
+      '.....kywyk......',
+      '......kyk.......',
+      '..w...kyk.......',
+      '.......k........',
+      '................',
+      '................',
+    ],
+    palette: { k: K, y: '#ffd84d', w: '#fff8d0' },
+  },
 };
 
 /** Dibuja un sprite del mapa. */
