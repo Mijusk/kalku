@@ -2,6 +2,13 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Currículo estatal (RD 157/2022), primer ciclo
+
+- **Contexto:** pendiente del currículo. El anexo de Matemáticas del RD 157/2022 se cortaba en todas las copias; se ha leído el primer ciclo de una copia del anexo (competencias, 17 criterios y saberes del sentido numérico).
+- **Datos con prefijo `es.c1.`** junto a los de Cataluña (`cat.ci.`); cada bloque cita los dos. Códigos oficiales; textos largos resumidos.
+- **El informe sale con uno u otro**, con un botón para cambiar. Por defecto, Cataluña (donde empieza el piloto).
+- Lo que aún falta: los otros ciclos del estatal y los criterios del ciclo medio de los dos (tablas).
+
 ## 2026-12-01 · Prueba de clase lanzada por el docente
 
 - **Contexto:** pendiente del currículo (plan Docente gratis: «panel y pruebas de clase»). Modo autónomo: decide Claude.

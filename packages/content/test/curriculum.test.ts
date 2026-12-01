@@ -42,7 +42,7 @@ describe('currículo oficial (Decret 175/2022)', () => {
   });
 
   it('el ciclo inicial tiene los 20 criterios oficiales, numerados por competencia', () => {
-    const inicial = CRITERIA.filter((c) => c.cycle === 'inicial');
+    const inicial = CRITERIA.filter((c) => c.cycle === 'inicial' && c.curriculum === 'cat');
     expect(inicial).toHaveLength(20);
     for (const c of inicial) expect(c.code.startsWith(`${c.competence}.`)).toBe(true);
   });
@@ -52,6 +52,26 @@ describe('currículo oficial (Decret 175/2022)', () => {
     expect(missing).toContain('cat.ci.num.comparacio');
     expect(missing).toContain('cat.ci.num.monetari');
     expect(missing).toContain('cat.ci.num.comptatge');
+  });
+});
+
+describe('currículo estatal (RD 157/2022)', () => {
+  it('el primer ciclo tiene los 17 criterios oficiales, numerados por competencia', () => {
+    const c1 = CRITERIA.filter((c) => c.curriculum === 'es' && c.cycle === 'inicial');
+    expect(c1.map((c) => c.code)).toEqual(['1.1', '1.2', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2', '5.1', '5.2', '6.1', '6.2', '7.1', '7.2', '8.1', '8.2']);
+    for (const c of c1) expect(c.code.startsWith(`${c.competence}.`)).toBe(true);
+  });
+
+  it('cada bloque del ciclo inicial cita los dos currículos', () => {
+    for (const b of CURRICULUM_BLOCKS.filter((x) => x.id !== 'mult')) {
+      expect(b.criteria.some((id) => id.startsWith('cat.'))).toBe(true);
+      expect(b.criteria.some((id) => id.startsWith('es.'))).toBe(true);
+    }
+  });
+
+  it('dice lo que aún no se trabaja según el estatal (contar hasta 999, comparar, euros)', () => {
+    expect(uncoveredSabers('inicial', 'es').map((s) => s.id)).toEqual(['es.c1.num.conteo', 'es.c1.num.comparacion', 'es.c1.num.monetario']);
+    expect(uncoveredSabers().every((s) => s.curriculum === 'cat')).toBe(true);
   });
 });
 

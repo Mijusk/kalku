@@ -1,6 +1,6 @@
 import { SKILL_IDS, type Localized, type SkillId } from '@kalku/exercises';
 import { levelFor, type ExamLevel } from './bossExam.js';
-import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock } from './curriculum.js';
+import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock, type CurriculumId } from './curriculum.js';
 
 /**
  * Informe por criterio para el docente (#137). Lógica pura: el servidor da, por alumno y prueba
@@ -53,8 +53,13 @@ export function reportBlocks(): readonly CurriculumBlock[] {
   return CURRICULUM_BLOCKS;
 }
 
-export function blockCriteriaCodes(block: CurriculumBlock): string {
-  return block.criteria.map((id) => criterion(id)?.code ?? id).join(', ');
+/** Los códigos oficiales de los criterios de un bloque en un currículo («1.1, 2.1, 2.3»). */
+export function blockCriteriaCodes(block: CurriculumBlock, curriculum: CurriculumId = 'cat'): string {
+  return block.criteria
+    .map((id) => criterion(id))
+    .filter((c) => c?.curriculum === curriculum)
+    .map((c) => c?.code ?? '')
+    .join(', ');
 }
 
 export function buildExamReport(rows: readonly ExamRow[]): StudentExamReport[] {

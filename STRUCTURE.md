@@ -113,7 +113,7 @@ kalku/
 │       │   ├── companion.ts    Compañero: una criatura rescatada que acompaña (solo compañía, sin ventaja)
 │       │   ├── home.ts         Casa del niño: muebles como datos, comprar, colocar y leer lo guardado
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
-│       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y bloques de Kalku (habilidades → saberes → criterios)
+│       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (primer ciclo) y bloques de Kalku (habilidades → saberes → criterios)
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
 │       │   ├── examReport.ts   Informe por criterio del docente: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay)
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
