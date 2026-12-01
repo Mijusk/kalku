@@ -31,7 +31,7 @@ kalku/
 │   ├── HISTORIA.md           Guion de la historia de Pradera Uno: personajes, tono y capítulos
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
-│   ├── legal/                Plantillas del contrato de encargo de tratamiento para centros (es/ca, borrador)
+│   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
 │   └── maquetas/
 │       └── dibujos-por-codigo.html  Maqueta del generador de dibujos (mapa por reglas y semilla, criaturas por piezas)
 │
@@ -104,7 +104,7 @@ kalku/
 │       │   ├── classProgress.ts Dominio de la clase para el docente: tramos de color con icono y número, marca «varios días bajo el 70 %», fichas por alumno (alfabético, sin rankings)
 │       │   ├── weeklySummary.ts Resumen semanal: buildWeeklySummary, selectRecipients, correo es/ca de texto plano y cuerpo para Brevo (sin seguimiento)
 │       │   ├── summaryToken.ts Token firmado (HMAC) del enlace de baja del resumen
-│       │   ├── legal.ts        Textos legales como datos: política es/ca, versión para niños, datos del servidor, subencargados, LEGAL_DRAFT
+│       │   ├── legal.ts        Textos legales como datos: política es/ca, versión para niños, datos del servidor, subencargados, edad de consentimiento (CONSENT_AGE) y LEGAL_DRAFT
 │       │   ├── weakness.ts     Debilidad por operación inversa (damageMultiplier; los problemus no tienen) y contador de encuentros para el cartel
 │       │   ├── outfit.ts       Piezas del personaje por capa (y cómo se consigue cada una) y lectura del guardado
 │       │   ├── wardrobe.ts     Armario y tienda: qué piezas se tienen, candados con motivo, comprar con Cifras (solo estética)

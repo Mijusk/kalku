@@ -402,7 +402,9 @@ export function showPizarraEnd(root: HTMLElement, game: PizarraGame, locale: Loc
   const diplomas = won && onDiplomas ? button('btn btn-primary', tr('pizarraDiplomas', locale), () => onDiplomas()) : null;
   if (diplomas) actions.append(diplomas);
   actions.append(again, button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit()));
-  root.replaceChildren(box, actions);
+  // Con aparatos se ha usado la cuenta del docente en este ordenador (#129).
+  const extra = liveHits !== null ? [el('p', 'panel-note pizarra-note', tr('pizarraLiveSignOut', locale))] : [];
+  root.replaceChildren(box, actions, ...extra);
   (diplomas ?? again).focus();
 }
 

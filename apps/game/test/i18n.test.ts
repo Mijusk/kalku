@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CONSENT_AGE } from '@kalku/content';
 import { describe, expect, it } from 'vitest';
 import { tr, trf, type StringKey } from '../src/i18n';
 
@@ -118,7 +121,7 @@ const PUZZLE_KEYS: StringKey[] = [
   'teacherErrSession', 'pizarraMode', 'pizarraModeOffline', 'pizarraModeLive', 'pizarraLiveIntro', 'pizarraLiveLogin', 'pizarraLiveGoLogin',
   'pizarraLiveNoClasses', 'pizarraLiveLoading', 'pizarraLiveOffline', 'pizarraLiveClass', 'pizarraLivePlayers', 'pizarraPlayersLess',
   'pizarraPlayersMore', 'pizarraLivePlay', 'pizarraLiveHits', 'pizarraLiveWaiting', 'pizarraLiveStop', 'pizarraLiveEndText',
-  'pizarraLiveEndTextOne', 'classLive', 'classLiveHelp', 'sessionStart', 'sessionEnd',
+  'pizarraLiveEndTextOne', 'pizarraLiveSignOut', 'classLive', 'classLiveHelp', 'sessionStart', 'sessionEnd',
   // Reto de clase de la semana (#128).
   'weeklyTitle', 'weeklyHits', 'weeklyHitsOne', 'weeklyWon', 'weeklyNote', 'classWeekly', 'classWeeklyHelp', 'classWeeklyTurnOn',
   'classWeeklyTurnOff', 'classWeeklyIsOff', 'classWeeklyStatus',
@@ -132,5 +135,14 @@ describe('textos de los puzles', () => {
       expect(tr(key, 'ca').trim().length, `${key} ca`).toBeGreaterThan(0);
       expect(marks(tr(key, 'ca')), key).toEqual(marks(tr(key, 'es')));
     }
+  });
+});
+
+describe('edad de consentimiento (#129)', () => {
+  it('los textos la toman de CONSENT_AGE, sin escribir el número a mano', () => {
+    const age = /menor(?:es|s)? de (\d+) (?:años|anys)/;
+    expect(readFileSync(join(__dirname, '../src/i18n.ts'), 'utf8')).not.toMatch(age);
+    expect(tr('familyConsentWhy', 'es').match(age)?.[1]).toBe(String(CONSENT_AGE));
+    expect(tr('familyConsentWhy', 'ca').match(age)?.[1]).toBe(String(CONSENT_AGE));
   });
 });

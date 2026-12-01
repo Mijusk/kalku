@@ -1,7 +1,7 @@
 # Contracte d’encàrrec de tractament de dades (art. 28 RGPD)
 
 > **Esborrany pendent de revisió legal**
-> Plantilla per a centres educatius. No se signa fins que un advocat la reveli i s’omplin els marcadors `[PENDENT: …]`. Versió de la política associada: 0.1.
+> Plantilla per a centres educatius. No se signa fins que un advocat la revisi i s’omplin els marcadors `[PENDENT: …]`. Versió de la política associada: 0.1.
 
 A [PENDENT: ciutat], el [PENDENT: data].
 
