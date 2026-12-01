@@ -1,5 +1,6 @@
 import type { MapSpriteId } from '@kalku/art';
 import type { Localized } from '@kalku/exercises';
+import type { Point, RegionMap } from '@kalku/world';
 import * as bosque from './bosqueDecenas.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
@@ -184,6 +185,20 @@ export function regionStory(id: string | undefined): RegionStory {
 }
 
 /** Posición de la región en el orden de juego (-1 si no existe). */
+/** Casilla de un punto de los datos: la entrada, la esquina de un lugar o de una zona o la puerta de una zona, más el desplazamiento. */
+export function anchorPoint(map: Pick<RegionMap, 'entrance' | 'places'>, anchor: Anchor): Point | undefined {
+  const base = anchor.entrance
+    ? map.entrance
+    : anchor.place
+      ? map.places.find((p) => p.id === anchor.place)
+      : anchor.zone
+        ? map.places.find((p) => p.zone === anchor.zone)
+        : anchor.gate
+          ? map.places.find((p) => p.zone === anchor.gate)?.gate
+          : undefined;
+  return base ? { x: base.x + anchor.dx, y: base.y + anchor.dy } : undefined;
+}
+
 export function regionIndex(id: string | undefined): number {
   return REGION_STORIES.findIndex((r) => r.id === id);
 }

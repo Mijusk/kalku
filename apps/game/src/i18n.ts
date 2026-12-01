@@ -527,6 +527,14 @@ const STRINGS = {
   medalHolderHint: { es: '{npc} tiene la otra mitad · {region}', ca: "{npc} té l'altra meitat · {region}" },
   medalHiddenHint: { es: 'Tu mitad está escondida en {region}', ca: 'La teva meitat és amagada a {region}' },
   medalLockedHint: { es: 'Sale al terminar la historia de {region}', ca: 'Surt en acabar la història de {region}' },
+  // Encargos de llevar, contar y buscar (#147).
+  countMore: { es: 'Cuenta otra vez: hay más de {n}.', ca: "Compta un altre cop: n'hi ha més de {n}." },
+  countLess: { es: 'Cuenta otra vez: hay menos de {n}.', ca: "Compta un altre cop: n'hi ha menys de {n}." },
+  countHintStep: { es: 'Pasa por encima de cada una: se marca al pisarla.', ca: 'Passa per sobre de cadascuna: es marca quan la trepitges.' },
+  countHintGroups: { es: 'Hay filas de 5: cuenta de 5 en 5 y luego las sueltas.', ca: 'Hi ha files de 5: compta de 5 en 5 i després les soltes.' },
+  countRight: { es: '¡Eso es!', ca: 'Això mateix!' },
+  countSay: { es: 'Decir el número', ca: 'Dir el número' },
+  findFound: { es: '¡Lo has encontrado!', ca: "L'has trobat!" },
   // Puzles de números (#117).
   puzzleBridge: { es: 'El puente de tablones', ca: 'El pont de taulons' },
   puzzleScale: { es: 'La balanza', ca: 'La balança' },

@@ -38,7 +38,10 @@ export type MapSpriteId =
   | 'stone-steps'
   | 'stone-steps-done'
   | 'medal'
-  | 'medal-half';
+  | 'medal-half'
+  | 'ladybug'
+  | 'mushroom'
+  | 'snowball';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -730,6 +733,70 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '................',
     ],
     palette: { k: K, y: '#ffd84d', w: '#fff8d0' },
+  },
+  // Cosas de los encargos de contar (#147): pequeñas, centradas y distintas de las flores del suelo.
+  ladybug: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '.......kk.......',
+      '......kkkk......',
+      '.....krrkrrk....',
+      '....krwrkrrrk...',
+      '....krrkkkrrk...',
+      '....krrrkrrrk...',
+      '....kkrrkrkrk...',
+      '.....krrkrrk....',
+      '......kkkkk.....',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { k: K, r: '#e04848', w: '#ffb0a8' },
+  },
+  mushroom: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkrrrrkk....',
+      '...krrwrrrrrk...',
+      '..krrwwrrwrrrk..',
+      '..krrrrrrwwrrk..',
+      '..kkkkkkkkkkkk..',
+      '.....kccck......',
+      '.....kcccck.....',
+      '.....kccsck.....',
+      '.....kcccck.....',
+      '......kkkk......',
+      '................',
+      '................',
+    ],
+    palette: { k: K, r: '#d83a3a', w: '#fff8f0', c: '#f4e6c8', s: '#cbb88e' },
+  },
+  snowball: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkwwwwkk....',
+      '...kwwwwwwwbk...',
+      '...kwwlwwwwbk...',
+      '..kwwwwwwwwbbk..',
+      '..kwwwwwwwbbbk..',
+      '...kwwwwwbbbk...',
+      '...kbwwbbbbbk...',
+      '....kkbbbbkk....',
+      '......kkkk......',
+      '................',
+      '................',
+    ],
+    palette: { k: K, w: '#ffffff', l: '#ffffff', b: '#b8cce8' },
   },
 };
 

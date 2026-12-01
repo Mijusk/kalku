@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -32,6 +32,8 @@ import { WorldRooms } from './worldRooms';
 import { WorldSparks } from './worldSparks';
 import { openSparkPanel } from '../ui/SparkPanel';
 import { openMedalPanel } from '../ui/MedalPanel';
+import { openCountPanel } from '../ui/CountPanel';
+import { WorldQuestThings } from './worldQuests';
 import { WorldMedals } from './worldMedals';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
@@ -160,6 +162,8 @@ export class WorldScene extends Phaser.Scene {
   private sparks!: WorldSparks;
   /** Medallas partidas de esta región (#146). */
   private medals!: WorldMedals;
+  /** Las cosas del encargo de contar (#147). */
+  private questThings!: WorldQuestThings;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
 
@@ -209,6 +213,8 @@ export class WorldScene extends Phaser.Scene {
     camera.setRoundPixels(true);
     this.story = new WorldStory(this, this.region, this.hero);
     this.medals = new WorldMedals(this, this.story, this.spec.id);
+    this.questThings = new WorldQuestThings(this, this.story);
+    this.story.onRefresh = () => this.questThings.refresh();
     this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());
@@ -381,8 +387,11 @@ export class WorldScene extends Phaser.Scene {
     const quest = progress.quest;
     const template = quest ? questTemplate(quest.template) : undefined;
     if (!quest || !template) return;
+    // En los de buscar, la pista de pasos va en lo que pide.
+    const clue = this.story.questClue();
+    const ask = (locale: 'es' | 'ca'): string => questText(template.ask, quest.need, locale, clue ? clueText(clue, locale) : '');
     await this.tell(() =>
-      playDialog([{ who: npc, text: { es: questText(template.ask, quest.need, 'es'), ca: questText(template.ask, quest.need, 'ca') } }], {
+      playDialog([{ who: npc, text: { es: ask('es'), ca: ask('ca') } }], {
         locale: progress.locale,
         nickname: nickname(),
         voice: progress.settings.autoVoice,
@@ -407,7 +416,10 @@ export class WorldScene extends Phaser.Scene {
       confetti(50);
       banner(`${tr('questComplete', progress.locale)} +${done.reward} ${tr('coins', progress.locale)}`, 'win', 2400);
       await this.wait(1200);
-      await playDialog([{ who: done.npc, text: template.thanks }], { locale: progress.locale, nickname: nickname(), voice: progress.settings.autoVoice });
+      // En uno de llevar, da las gracias quien lo recibe. `{n}`: cuántas eran (contar).
+      const who = done.kind === 'deliver' && template.to ? template.to : done.npc;
+      const thanks = { es: questText(template.thanks, done.need, 'es'), ca: questText(template.thanks, done.need, 'ca') };
+      await playDialog([{ who, text: thanks }], { locale: progress.locale, nickname: nickname(), voice: progress.settings.autoVoice });
     });
     this.story.refresh();
   }
@@ -486,6 +498,16 @@ export class WorldScene extends Phaser.Scene {
       this.route = [];
       sfx('step');
       this.scene.start('puzzle', { climb: action.climb });
+      return;
+    }
+    if (action.type === 'deliver') {
+      // Llegar con lo que se lleva ya lo cumple: quien lo recibe da las gracias.
+      const outcome = applyQuestEvent({ type: 'talked', npc: action.npc });
+      if (outcome.changed) await this.showQuest(outcome);
+      return;
+    }
+    if (action.type === 'count') {
+      await this.openCount();
       return;
     }
     const npc = action.npc;
@@ -696,6 +718,78 @@ export class WorldScene extends Phaser.Scene {
     return false;
   }
 
+  /** Encargos de buscar y de contar (#147): pisar lo perdido lo encuentra; pisar una cosa de contar la marca. */
+  private handleQuestStep(): boolean {
+    if (this.storyBusy || this.encounterStarted) return false;
+    if (this.questThings.step(this.tile)) sfx('tap');
+    const quest = loadProgress().quest;
+    const clue = this.story.questClue();
+    if (!quest?.accepted || quest.kind !== 'find' || !clue || clue.tile.x !== this.tile.x || clue.tile.y !== this.tile.y) return false;
+    sfx('chest');
+    burst(this, this.hero.x, this.hero.y - 4, 'star', 14);
+    this.showMessage(tr('findFound', loadProgress().locale));
+    const outcome = applyQuestEvent({ type: 'found' });
+    if (outcome.changed) void this.showQuest(outcome);
+    return true;
+  }
+
+  /** Volver con quien pidió contar: el teclado, sin tiempo; el mapa se queda a la vista. */
+  private async openCount(): Promise<void> {
+    const ui = document.getElementById('ui');
+    const progress = loadProgress();
+    const quest = progress.quest;
+    const count = quest ? questTemplate(quest.template)?.count : undefined;
+    const center = this.story.questCountCenter();
+    if (!ui || !quest || !count || !center) return;
+    sfx('talk');
+    let right = false;
+    await this.tell(async () => {
+      right = await openCountPanel(
+        ui,
+        { question: count.question[progress.locale], locale: progress.locale, answer: quest.need, groups: quest.need >= COUNT_GROUPS_FROM },
+        (parts) => this.lookAtFree(center, parts),
+      );
+      this.followHero();
+    });
+    if (!right) return;
+    const outcome = applyQuestEvent({ type: 'counted', answer: quest.need });
+    if (outcome.changed) await this.showQuest(outcome);
+  }
+
+  /** Mueve la cámara para que `tile` quede en el hueco del mapa que dejan las partes de un panel. */
+  private lookAtFree(tile: Point, parts: readonly HTMLElement[]): void {
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (canvas.width === 0) return;
+    // Cerca del borde derecho la cámara no puede ir más allá: el panel, mejor a la izquierda.
+    if (tile.x > this.region.width / 2) parts[0]?.parentElement?.classList.add('is-left');
+    let { left, right, top, bottom } = canvas;
+    const midX = canvas.left + canvas.width / 2;
+    const midY = canvas.top + canvas.height / 2;
+    for (const part of parts) {
+      const r = part.getBoundingClientRect();
+      if (r.left >= right || r.right <= left || r.top >= bottom || r.bottom <= top) continue;
+      if (r.left > midX) right = Math.min(right, r.left);
+      else if (r.right < midX) left = Math.max(left, r.right);
+      else if (r.top > midY) bottom = Math.min(bottom, r.top);
+      else if (r.bottom < midY) top = Math.max(top, r.bottom);
+    }
+    const scale = this.scale.width / canvas.width;
+    const camera = this.cameras.main;
+    const target = this.centerOf(tile);
+    const freeX = ((left + right) / 2 - canvas.left) * scale;
+    const freeY = ((top + bottom) / 2 - canvas.top) * scale;
+    camera.stopFollow();
+    camera.pan(target.x + camera.width / 2 - freeX, target.y + camera.height / 2 - freeY, reducedMotionNow() ? 0 : 500, 'Sine.easeInOut');
+  }
+
+  /** La cámara vuelve a seguir al personaje. */
+  private followHero(): void {
+    const camera = this.cameras.main;
+    camera.pan(this.hero.x, this.hero.y, reducedMotionNow() ? 0 : 400, 'Sine.easeInOut', false, (_c, p) => {
+      if (p === 1) camera.startFollow(this.hero, true);
+    });
+  }
+
   /**
    * Medallas partidas (#146): recoger una mitad del suelo, probarla con el
    * vecino que guarda la otra o recoger el premio que ha aparecido.
@@ -732,10 +826,13 @@ export class WorldScene extends Phaser.Scene {
       this.startBattle({ wandererId: -1, data: { creature: medal.reward.creature, skill: pick.skill, slot: pick.slot, shiny: true }, story: { where: 'wild' } });
       return true;
     }
-    // Quien guarda la otra mitad: sin mitades en la mochila, lo cuenta una vez por partida.
-    this.medals.seen(medal);
+    // Si tiene algo de la historia o del encargo, eso va primero; la medalla, al volver.
+    if (this.story.wantsToTalk(medal.npc)) return false;
+    // Con mitades en la mochila, basta con acercarse. Sin ninguna, lo cuenta al ponerse encima, una vez por partida.
     const introKey = `medalIntro:${medal.id}`;
-    if (halvesInBag(progress.medals).length === 0 && this.registry.get(introKey)) return false;
+    const onTop = spot.tile.x === this.tile.x && spot.tile.y === this.tile.y;
+    if (halvesInBag(progress.medals).length === 0 && (!onTop || this.registry.get(introKey))) return false;
+    this.medals.seen(medal);
     this.registry.set(introKey, true);
     void this.openMedal(medal);
     return true;
@@ -1045,7 +1142,7 @@ export class WorldScene extends Phaser.Scene {
         this.moving = false;
         this.hero.setFrame(0);
         this.refreshZones();
-        if (!this.handleMedals() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
+        if (!this.handleMedals() && !this.handleQuestStep() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
     });
   }

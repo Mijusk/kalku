@@ -43,7 +43,7 @@ Los niños que ya dominan lo de una región pueden saltar a la siguiente con la 
 
 ## 3. Después del final: siempre hay algo que hacer
 
-- **Encargos de los personajes:** al terminar el capítulo, Bruno, Lina, Pedrolo y Tecla piden favores repetibles (plantillas: «tráeme N tablones», «enciende N cristales», «resuelve N acertijos», «rescata N criaturas de tal familia»). Se generan por reglas con semilla, nunca se acaban y salen de la habilidad que le toca practicar.
+- **Encargos de los personajes:** al terminar el capítulo, Bruno, Lina, Pedrolo y Tecla piden favores repetibles (plantillas: «tráeme N tablones», «enciende N cristales», «resuelve N acertijos», «rescata N criaturas de tal familia»). Se generan por reglas con semilla, nunca se acaban y salen de la habilidad que le toca practicar. Desde el hito 8 (#147) también hay de llevar algo a otro vecino, de contar cosas del mapa (con el teclado de números) y de buscar algo perdido con una pista de pasos; cada personaje tiene al menos dos tipos y el siguiente intenta no repetir tipo.
 - **Misiones del día y de la semana:** 3 del día y 1 grande de la semana, generadas con la semilla de la fecha (todos los niños de una clase ven las mismas, para comentarlo en clase). Premio: Cifras, pegatinas y piezas de ropa. **Sin rachas que castiguen:** si no juegas un día no pierdes nada (regla 2). Ninguna misión pide rapidez (regla 3).
 - **Colección:** cada región trae criaturas nuevas; además, criaturas **brillantes** poco frecuentes (solo cambian de color) y un álbum con pegatinas por región.
 - **Eventos de temporada como datos:** Castanyada/Halloween, Navidad, Sant Jordi, fin de curso… con fechas, una criatura invitada y misiones propias. Encajan con el calendario escolar.
