@@ -70,6 +70,29 @@ describe('salas de una idea (#118)', () => {
   });
 });
 
+describe('gran hito de cada región (#120)', () => {
+  it('hay uno por región, no se pisa y se llega andando hasta él, con cualquier semilla', () => {
+    for (const spec of REGIONS) {
+      expect(spec.places.filter((p) => p.landmark !== undefined).length, spec.id).toBe(1);
+      for (const seed of SEEDS.slice(0, 200)) {
+        const map = generateRegion(spec, seed);
+        const place = map.places.find((p) => p.landmark !== undefined);
+        if (!place) throw new Error('falta el gran hito');
+        let tiles = 0;
+        for (let y = place.y; y < place.y + place.height; y++) {
+          for (let x = place.x; x < place.x + place.width; x++) {
+            if (map.tiles[y * map.width + x] !== 'landmark') continue;
+            tiles++;
+            expect(isWalkable('landmark')).toBe(false);
+          }
+        }
+        expect(tiles).toBeGreaterThanOrEqual(15);
+        expect(isReachable(map, map.entrance, place.link)).toBe(true);
+      }
+    }
+  });
+});
+
 describe('generateRegion: Pradera Uno', () => {
   const maps = SEEDS.map((seed) => ({ seed, map: generateRegion(PRADERA_UNO, seed) }));
 
@@ -114,6 +137,7 @@ describe('generateRegion: Pradera Uno', () => {
       'sala-balanza',
       'sala-rana',
       'sala-tres-pruebas',
+      'torre-reloj',
     ]);
     let cellsInPieces = 0;
     for (const p of map.places) {

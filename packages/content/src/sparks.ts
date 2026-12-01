@@ -1,6 +1,6 @@
 import { createRng, type Rng } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
-import { distanceToPlace, reachableFromEntrance } from './mapSpots.js';
+import { distanceToPlace, halfScreenCells, inCell, isTransitable, placeInCell, reachableFromEntrance } from './mapSpots.js';
 import { textSeed } from './missions.js';
 import { getPiece, OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
 import { REGION_STORIES } from './story/regions.js';
@@ -41,10 +41,11 @@ export interface SparkSpot {
 const FREE: ReadonlySet<string> = new Set(['grass', 'flowers']);
 
 /**
- * Dónde están las chispitas de una región. Se reparten lo más lejos posible
- * unas de otras, de la entrada y de los lugares hechos a mano, para que haya
- * algo que descubrir en los rincones vacíos. Siempre en hierba o flores a las
- * que se llega andando desde la entrada sin abrir zonas.
+ * Dónde están las chispitas de una región. Primero va una en cada media
+ * pantalla transitable que no tiene nada (regla de «algo cada media
+ * pantalla», #120); las demás se reparten lo más lejos posible unas de otras,
+ * de la entrada y de los lugares hechos a mano. Siempre en hierba o flores a
+ * las que se llega andando desde la entrada sin abrir zonas.
  */
 export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
   const { width, tiles } = map;
@@ -60,18 +61,31 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
     candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: rng.next() });
   }
   const picked: Point[] = [];
-  while (picked.length < SPARKS.perRegion && candidates.length > 0) {
-    let best = 0;
-    for (let i = 1; i < candidates.length; i++) {
-      const c = candidates[i] as (typeof candidates)[number];
-      const b = candidates[best] as (typeof candidates)[number];
-      if (c.d + c.jitter > b.d + b.jitter) best = i;
-    }
-    const [chosen] = candidates.splice(best, 1);
-    if (!chosen) break;
+  const take = (i: number): void => {
+    const [chosen] = candidates.splice(i, 1);
+    if (!chosen) return;
     picked.push(chosen.p);
     for (const c of candidates) c.d = Math.min(c.d, manhattan(c.p, chosen.p));
+  };
+  /** La candidata más apartada de todo (de las que cumplen `ok`), o -1. */
+  const best = (ok: (p: Point) => boolean): number => {
+    let found = -1;
+    candidates.forEach((c, i) => {
+      const b = candidates[found];
+      if (ok(c.p) && (!b || c.d + c.jitter > b.d + b.jitter)) found = i;
+    });
+    return found;
+  };
+  // Regla del generador (#120): algo que hacer o descubrir cada media pantalla.
+  // Primero, una chispita en cada media pantalla por la que se anda y que no tiene nada.
+  for (const cell of halfScreenCells(map)) {
+    if (picked.length >= SPARKS.perRegion) break;
+    if (!isTransitable(map, reach, cell) || placeInCell(map, cell) || picked.some((p) => inCell(cell, p))) continue;
+    const i = best((p) => inCell(cell, p));
+    if (i >= 0) take(i);
   }
+  // El resto, lo más repartidas posible.
+  while (picked.length < SPARKS.perRegion && candidates.length > 0) take(best(() => true));
   // Las plantillas, repartidas: cada una sale al menos dos veces.
   const templates = shuffle(
     picked.map((_, i) => SPARK_TEMPLATES[i % SPARK_TEMPLATES.length] as SparkTemplate),

@@ -16,6 +16,7 @@ import type { PieceSpec, TileKind } from './types.js';
  * | `J`   | jefe         |
  * | `G`   | puerta (cerrada, no se pisa hasta abrirla) |
  * | `K`   | cofre        |
+ * | `M`   | gran hito (torre, árbol gigante): no se pisa |
  */
 export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   '.': 'grass',
@@ -31,6 +32,7 @@ export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   K: 'chest',
   // Entrada de una sala de una idea: se pisa como el camino y se apunta en `PlacedPiece.door`.
   R: 'path',
+  M: 'landmark',
 };
 
 /** Casillas por las que se puede andar. */
@@ -164,6 +166,21 @@ export const ZONA_PUENTE: PieceSpec = {
   link: { x: 3, y: 4 },
 };
 export const ZONA_CUEVA: PieceSpec = zonePiece('zona-cueva');
+
+/**
+ * Grandes hitos (#120): uno por región, para orientarse de un vistazo. El
+ * dibujo (de `@kalku/art`) tapa justo las casillas `M`; el camino llega por abajo.
+ */
+export const TORRE_RELOJ: PieceSpec = {
+  id: 'torre-reloj',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '.*MMM*.', '...#...'],
+  link: { x: 3, y: 6 },
+};
+export const ARBOL_GIGANTE: PieceSpec = {
+  id: 'arbol-gigante',
+  rows: ['.......', '.MMMMM.', '.MMMMM.', '.MMMMM.', '.MMMMM.', '.MMMMM.', '*..#..*'],
+  link: { x: 3, y: 6 },
+};
 export const ZONA_PUERTA: PieceSpec = zonePiece('zona-puerta');
 
 /** Campamento de Olma en el Bosque de las Decenas: una cabaña, una tienda pequeña y un claro. El camino entra por abajo. */
