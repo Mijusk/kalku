@@ -52,6 +52,9 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
 
   it('el repaso es una habilidad anterior de la misma operación cuando la hay', () => {
     expect(reviewSkill('add-within-10')).toBe('add-within-10');
+    // Las tablas repasan la tabla de antes (#142).
+    expect(reviewSkill('mult-3-4')).toBe('mult-2-5-10');
+    expect(getSkill(reviewSkill('mult-8-9')).operator).toBe('*');
     expect(reviewSkill('sub-within-20-borrow')).toBe('sub-within-20-no-borrow');
     expect(reviewSkill('sub-within-100-no-borrow')).toBe('sub-within-20-no-borrow');
     for (const skill of SKILL_IDS) expect(skillDifficulty(reviewSkill(skill))).toBeLessThanOrEqual(skillDifficulty(skill));

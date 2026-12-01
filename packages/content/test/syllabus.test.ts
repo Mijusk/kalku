@@ -32,6 +32,39 @@ describe('temarios de los centros', () => {
     expect(ex.custom).toBe(true);
     expect(ex.hint?.es).toContain('Cuenta');
     expect(syllabusSkills(syllabus)).toEqual(['add-within-10', 'sub-within-10']);
+    // Sin «×», de sumar (como antes).
+    expect(ex.operator).toBe('+');
+  });
+
+  it('un temario con tablas y preguntas de multiplicar (×) se valida y se juega', () => {
+    const { syllabus, errors } = parseSyllabus(JSON.parse(readFileSync(join(DIR, 'colegio-de-prueba-tablas.json'), 'utf8')));
+    expect(errors).toEqual([]);
+    if (!syllabus) throw new Error('temario no válido');
+    expect(syllabusSkills(syllabus)).toEqual(['mult-2-5-10', 'mult-3-4', 'word-problems-mult']);
+    const q = syllabusQuestions(syllabus);
+    // «×» en el enunciado o "operator": "×" la hacen de multiplicar.
+    expect(q.map((x) => x.operator)).toEqual(['*', '*', '*']);
+    q.forEach((question, i) => {
+      const ex = questionExercise(syllabus, question, i);
+      expect(ex.operator).toBe('*');
+      expect(ex.skill).toBe('word-problems-mult');
+      expect(ex.custom).toBe(true);
+      expect(checkAnswer(ex, String(question.answer)).status).toBe('correct');
+    });
+    expect(formatExercise(questionExercise(syllabus, q[0]!, 0), '▢', 'es')).toContain('5 × 6');
+  });
+
+  it('la operación de una pregunta se escribe con +, - o × (y nada más)', () => {
+    const unit = (operator: unknown) => ({
+      id: 't',
+      name: { es: 'T', ca: 'T' },
+      units: [{ id: 'u', name: { es: 'U', ca: 'U' }, questions: [{ text: { es: 'a', ca: 'a' }, answer: 6, operator }] }],
+    });
+    for (const [raw, op] of [['+', '+'], ['-', '-'], ['−', '-'], ['×', '*'], ['x', '*'], ['*', '*']] as const) {
+      expect(parseSyllabus(unit(raw)).syllabus?.units[0]?.questions[0]?.operator).toBe(op);
+    }
+    expect(parseSyllabus(unit('÷')).errors).toEqual(['unidad 1, pregunta 1: "operator" tiene que ser "+", "-" o "×"']);
+    expect(parseSyllabus(unit(3)).errors.length).toBe(1);
   });
 });
 

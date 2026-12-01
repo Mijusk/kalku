@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile, type MasteryProfile, type SkillId } from '@kalku/exercises';
+import { createProfile, getSkill, type MasteryProfile, type SkillId } from '@kalku/exercises';
 import { classSessionSkill, LIVE, liveBossHp, liveBossLeft, parseLiveStatus, parseMySession } from '../src/index.js';
 
 function mastered(...skills: SkillId[]): MasteryProfile {
@@ -23,6 +23,13 @@ describe('sesión corta del docente (#127): qué juega cada niño', () => {
   it('si aún no la tiene abierta, sigue con la suya (regla 4)', () => {
     const fresh = createProfile();
     expect(classSessionSkill(fresh, 'add-within-100-carry')).toBe('add-within-10');
+  });
+
+  it('las tablas en el rato de clase (#142): con lo de antes dominado, la tabla del docente; si no, la suya', () => {
+    for (const table of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const) {
+      expect(classSessionSkill(mastered(...getSkill(table).prerequisites), table)).toBe(table);
+      expect(classSessionSkill(createProfile(), table)).toBe('add-within-10');
+    }
   });
 });
 

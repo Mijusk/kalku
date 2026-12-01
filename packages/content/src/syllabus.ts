@@ -1,4 +1,4 @@
-import { SKILL_IDS, type Exercise, type Localized, type SkillId } from '@kalku/exercises';
+import { SKILL_IDS, type Exercise, type Localized, type Operator, type SkillId } from '@kalku/exercises';
 
 /**
  * Temario de un centro (docs/TEMARIO.md): lo que un colegio o un docente
@@ -14,7 +14,16 @@ export interface SyllabusQuestion {
   text: Localized;
   answer: number;
   hint?: Localized;
+  /**
+   * La operación de la pregunta (`"+"`, `"-"` o `"×"`; vale también `"x"` o
+   * `"*"`), para las misiones y para etiquetarla. Si no está y el enunciado
+   * lleva «×», es de multiplicar; si no, de sumar.
+   */
+  operator?: Operator;
 }
+
+/** Cómo se puede escribir la operación de una pregunta en el JSON. */
+const OPERATORS: Readonly<Record<string, Operator>> = { '+': '+', '-': '-', '−': '-', '×': '*', x: '*', X: '*', '*': '*' };
 
 export interface SyllabusUnit {
   id: string;
@@ -93,7 +102,12 @@ export function parseSyllabus(raw: unknown): { syllabus?: Syllabus; errors: stri
         errors.push(`${qwhere}: "answer" tiene que ser un número entero entre 0 y 9999`);
       }
       const hint = q.hint === undefined ? undefined : localized(q.hint, `${qwhere} "hint"`, errors);
-      if (text && typeof answer === 'number') questions.push({ text, answer, ...(hint ? { hint } : {}) });
+      let operator: Operator | undefined;
+      if (q.operator !== undefined) {
+        operator = typeof q.operator === 'string' ? OPERATORS[q.operator.trim()] : undefined;
+        if (!operator) errors.push(`${qwhere}: "operator" tiene que ser "+", "-" o "×"`);
+      } else if (text && (text.es.includes('×') || text.ca.includes('×'))) operator = '*';
+      if (text && typeof answer === 'number') questions.push({ text, answer, ...(hint ? { hint } : {}), ...(operator ? { operator } : {}) });
     });
     if (skills.length === 0 && questions.length === 0 && rawSkills.length === 0) {
       errors.push(`${where}: no tiene ni habilidades ("skills") ni preguntas ("questions")`);
@@ -122,11 +136,12 @@ export function syllabusSkills(syllabus: Syllabus): SkillId[] {
  * marcado `custom`, no se apunta en el dominio.
  */
 export function questionExercise(syllabus: Syllabus, question: SyllabusQuestion, index: number): Exercise {
+  const operator = question.operator ?? '+';
   return {
     id: `temario:${syllabus.id}:${index}`,
-    skill: 'word-problems-within-10',
+    skill: operator === '*' ? 'word-problems-mult' : 'word-problems-within-10',
     format: 'result',
-    operator: '+',
+    operator,
     a: question.answer,
     b: 0,
     c: question.answer,

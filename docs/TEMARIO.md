@@ -6,7 +6,7 @@ Un colegio o un docente puede poner su propio temario en Kalku. De momento se es
 
 Un fichero por centro en `packages/content/temarios/<id>.json`. El nombre del fichero tiene que ser el `id` del temario. Al fusionar en `main`, el juego lo incluye solo: no hay que tocar código. Los tests comprueban cada fichero y, si algo está mal, dicen qué y dónde (en castellano).
 
-Ejemplo completo: [`colegio-de-prueba.json`](../packages/content/temarios/colegio-de-prueba.json).
+Ejemplos completos: [`colegio-de-prueba.json`](../packages/content/temarios/colegio-de-prueba.json) (1.º, sumas y restas) y [`colegio-de-prueba-tablas.json`](../packages/content/temarios/colegio-de-prueba-tablas.json) (3.º, tablas de multiplicar).
 
 ## Formato
 
@@ -33,14 +33,17 @@ Ejemplo completo: [`colegio-de-prueba.json`](../packages/content/temarios/colegi
 
 - `id`: minúsculas y guiones.
 - Todo texto lleva castellano (`es`) y catalán (`ca`).
-- `skills`: habilidades del currículo de Kalku que trabaja la unidad. Pueden ser: `add-within-10`, `sub-within-10`, `add-within-20-no-carry`, `sub-within-20-no-borrow`, `add-within-20-carry`, `sub-within-20-borrow`, `word-problems-within-10`.
-- `questions`: preguntas propias del centro. `answer` es un número entero (0–9999). `hint` es opcional.
+- `skills`: habilidades del currículo de Kalku que trabaja la unidad. Pueden ser:
+  - hasta 20: `add-within-10`, `sub-within-10`, `add-within-20-no-carry`, `sub-within-20-no-borrow`, `add-within-20-carry`, `sub-within-20-borrow`, `word-problems-within-10`;
+  - hasta 100: `tens-units`, `add-within-100-no-carry`, `sub-within-100-no-borrow`, `add-within-100-carry`, `sub-within-100-borrow`, `word-problems-within-100`;
+  - tablas: `mult-2-5-10`, `mult-3-4`, `mult-6-7`, `mult-8-9`, `word-problems-mult`.
+- `questions`: preguntas propias del centro. `answer` es un número entero (0–9999). `hint` es opcional. `operator` es opcional: `"+"`, `"-"` o `"×"` (también vale `"*"` o `"x"`). Si no se pone, una pregunta con «×» en el texto cuenta como de multiplicar y el resto como suma.
 - Cada unidad necesita al menos una habilidad o una pregunta.
 
 ## Cómo se usa en el juego
 
 - Se activa en un dispositivo abriendo el juego con `?temario=<id>` (por ejemplo `https://kalku-6ty.pages.dev/?temario=colegio-de-prueba`). Se recuerda en ese dispositivo. `?temario=` (vacío) lo quita.
-- Las preguntas propias salen en los **acertijos de Pedrolo** (capítulo 4), en orden. Sin temario, los acertijos son problemas generados.
+- Las preguntas propias salen en los **acertijos de los guardianes** (Pedrolo en Pradera Uno, Cuco en el Bosque y Eco en los Montes), en orden. Sin temario, los acertijos son problemas generados.
 - Las preguntas propias dan monedas y XP como cualquier acierto, pero **no cuentan para el dominio** de ninguna habilidad (no sabemos cuál trabajan). Fallar nunca quita nada, igual que en el resto del juego.
 
 ## Lo que falta (siguiente paso)

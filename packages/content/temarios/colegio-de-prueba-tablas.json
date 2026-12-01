@@ -1,0 +1,39 @@
+{
+  "id": "colegio-de-prueba-tablas",
+  "name": { "es": "Colegio de prueba · 3.º de Primaria", "ca": "Escola de prova · 3r de Primària" },
+  "units": [
+    {
+      "id": "tablas-2-5-10",
+      "name": { "es": "Tablas del 2, del 5 y del 10", "ca": "Taules del 2, del 5 i del 10" },
+      "skills": ["mult-2-5-10"],
+      "questions": [
+        {
+          "text": { "es": "¿Cuánto es 5 × 6?", "ca": "Quant fa 5 × 6?" },
+          "answer": 30,
+          "hint": { "es": "Cuenta de 5 en 5, seis veces.", "ca": "Compta de 5 en 5, sis vegades." }
+        },
+        {
+          "text": {
+            "es": "En el comedor hay 4 mesas y en cada mesa se sientan 10 niños. ¿Cuántos niños comen?",
+            "ca": "Al menjador hi ha 4 taules i a cada taula s'hi asseuen 10 nens. Quants nens dinen?"
+          },
+          "answer": 40,
+          "operator": "×",
+          "hint": { "es": "4 veces 10: cuenta de 10 en 10.", "ca": "4 vegades 10: compta de 10 en 10." }
+        }
+      ]
+    },
+    {
+      "id": "tablas-3-4",
+      "name": { "es": "Tablas del 3 y del 4", "ca": "Taules del 3 i del 4" },
+      "skills": ["mult-3-4", "word-problems-mult"],
+      "questions": [
+        {
+          "text": { "es": "4 × _ = 28. ¿Qué número falta?", "ca": "4 × _ = 28. Quin número falta?" },
+          "answer": 7,
+          "hint": { "es": "¿Cuántos saltos de 4 hay que dar para llegar a 28?", "ca": "Quants salts de 4 cal fer per arribar a 28?" }
+        }
+      ]
+    }
+  ]
+}
