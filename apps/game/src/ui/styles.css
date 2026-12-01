@@ -2163,3 +2163,8 @@ textarea:focus-visible,
     box-shadow: 0 0 0 4px #ff5a6e, 0 4px 0 var(--ink);
   }
 }
+
+/* Descansar en casa: los corazones arriba a la izquierda, sin tarjeta de objetivo encima. */
+.rest-hearts {
+  top: 12px;
+}

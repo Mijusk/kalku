@@ -83,7 +83,7 @@ export function mountDevTools(game: Phaser.Game): void {
     add('Ganar de un toque', () => {
       const battle = active('battle') as (Phaser.Scene & { devWin?: () => void }) | undefined;
       const riddle = active('riddle') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
-      const surprise = active('surprise') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
+      const surprise = (active('surprise') ?? active('rest')) as (Phaser.Scene & { devSolve?: () => void }) | undefined;
       const puzzle = active('puzzle') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
       if (battle?.devWin) battle.devWin();
       else if (riddle?.devSolve) riddle.devSolve();

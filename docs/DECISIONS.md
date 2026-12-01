@@ -793,7 +793,7 @@ Sustituye al duelo «Leer al bicho». Luis vio dos fallos. Como acertar nunca co
 
 Luis probó el duelo de operaciones y lo vio demasiado fácil y confuso: «si pierdes, pierdes», los corazones no deberían llenarse solos en cada combate, y no entendía el Rayo («doble, 30») ni el Escudo. Pidió que los corazones se llenen en la casa.
 
-- **Los corazones se guardan entre combates** (`progress.hearts`, `null` = llenos). Solo se llenan al entrar en tu casa. En el mapa se ven arriba a la izquierda, y el botón «Mi casa» parpadea cuando quedan 2 o menos.
+- **Los corazones se guardan entre combates** (`progress.hearts`, `null` = llenos). En el mapa se ven arriba a la izquierda, y laten cuando quedan 2 o menos.
 - **Sin corazones no se puede luchar**: tocar una criatura (o la historia, o una medalla) avisa de que hay que ir a casa a descansar. El primer combate es la excepción. No se pierde nada de lo ganado: la criatura solo se escapa.
 - **Ya no hay escudo de regalo** por aciertos seguidos ni corazones de más contra el jefe, y no se rellenan entre fases. Para compensar, cada fase del jefe tiene 32 de vida (`DUEL.bossPhaseHp`).
 - **El combate perfecto** es no perder ningún corazón en ese combate.
@@ -801,3 +801,13 @@ Luis probó el duelo de operaciones y lo vio demasiado fácil y confuso: «si pi
 - **La criatura solo se protege de repasos**, nunca de lo que se está aprendiendo, para que siempre quede un hechizo que haga daño.
 - **La debilidad se explica en palabras** bajo los hechizos («Es débil a la resta: le hace el doble.»), y el botón pone «20 de daño (doble)».
 - Simulaciones con todas las criaturas, de 60 % a 100 % de aciertos: se gana entre el 97 % y el 100 % de los combates empezando con los corazones llenos, se pierden de 2 a 3 corazones por combate, y hay que volver a casa cada 2 o 3 combates (3 o 4 si se usa bien el Escudo). Con los corazones llenos, el jefe se gana entre el 93 % y el 100 %. Lo difícil es decidir cuándo volver a casa: entrar en un combate con 1 o 2 corazones se puede perder.
+
+### La casa del corazón (2026-12-01)
+
+Luis no quería que los corazones se llenaran solos ni con un botón: «tienes que ir andando», a un sitio «como un hospital», con «una enfermera que te pide un cálculo para recuperarte» y una animación.
+
+- **Hay una casa del corazón en cada región**, con un corazón flotando sobre el tejado. En Pradera Uno es la segunda casa (la primera sigue siendo la del niño, que ya no lleva corazón); en las demás regiones, su única casa. Así siempre hay dónde curarse sin cruzar todo el mapa.
+- **Se llega andando** hasta la puerta. Dentro está **Olivia, la enfermera**, un personaje propio hecho con las piezas del atuendo (pelo largo, ropa verde y diadema). No se parece a ningún personaje de otros juegos.
+- **Pide una cuenta de su nivel** (misma mezcla que los combates). Al acertarla, cura todos los corazones: salen uno a uno de la enfermera y vuelan hasta el niño, con confeti. Fallar da pista y otra oportunidad; tras tres intentos se enseña la respuesta y sale otra, sin perder nada. Cuenta para el dominio y da experiencia, pero no Cifras.
+- **Su casa ya no cura**: se entra a decorar (andando o con «Mi casa») y se le recuerda que tiene que ir a la casa del corazón.
+

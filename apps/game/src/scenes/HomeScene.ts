@@ -80,16 +80,13 @@ export class HomeScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => this.moveGhost(pointer));
 
     this.buildPanel();
-    this.rest();
+    this.remind();
   }
 
-  /** En casa se descansa: los corazones que se gastan en los combates se llenan (y solo aquí). */
-  private rest(): void {
+  /** En casa se decora, pero no se cura: eso es en la casa del corazón (ver `RestScene`). */
+  private remind(): void {
     if (this.progress.hearts === null) return;
-    this.progress.hearts = null;
-    saveProgress(this.progress);
-    sfx('quest');
-    banner(tr('heartsRested', this.progress.locale), 'win', 2200);
+    banner(tr('heartsWalkHome', this.progress.locale), 'info', 3200);
   }
 
   /** Casilla del suelo bajo el puntero, o `undefined` si está fuera. */

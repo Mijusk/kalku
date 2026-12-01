@@ -75,6 +75,12 @@ export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: rea
   createRiderTexture(scene, art, gear);
 }
 
+/** Un personaje quieto hecho con piezas de atuendo (por ejemplo, la enfermera); se crea una vez. */
+export function characterTexture(scene: Phaser.Scene, key: string, art: readonly PieceArt[]): string {
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawCharacter(art, 0)]));
+  return key;
+}
+
 /** Las capas del personaje: su atuendo y, encima, sus mejores bambas (se ven en los pies). */
 export function heroArt(outfit: Outfit, gear: readonly string[]): PieceArt[] {
   const feet = bestGear(gear, 'shoes')?.feet;
