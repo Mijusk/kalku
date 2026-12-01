@@ -345,7 +345,7 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
   {
     id: 'problems',
     name: { es: 'Problemas', ca: 'Problemes' },
-    skills: ['word-problems-within-10', 'word-problems-within-100', 'word-problems-mult'],
+    skills: ['word-problems-within-10', 'word-problems-within-100', 'word-problems-mult', 'word-problems-div'],
     sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions', 'es.c1.num.suma-resta', 'es.c1.num.estimacion', 'es.c2.num.operaciones'],
     criteria: ['cat.ci.1.1', 'cat.ci.2.1', 'cat.ci.2.3', 'es.c1.1.1', 'es.c1.2.1', 'es.c1.2.2'],
   },
@@ -356,7 +356,19 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
     sabers: ['cat.cm.num.taules', 'cat.cm.num.calcul-mental', 'cat.cm.num.relacions', 'es.c2.num.tablas', 'es.c2.num.calculo-mental', 'es.c2.num.relaciones'],
     criteria: ['cat.cm.4.3', 'cat.cm.5.1', 'es.c2.3.1', 'es.c2.5.1'],
-    scope: { es: 'Tablas del 2 al 10 (ciclo medio); dividir, todavía no.', ca: 'Taules del 2 al 10 (cicle mitjà); dividir, encara no.' },
+    scope: { es: 'Tablas del 2 al 10 (ciclo medio).', ca: 'Taules del 2 al 10 (cicle mitjà).' },
+  },
+  {
+    // Lago del Reparto (#165): dividir como repartir y como la tabla al revés; con resto, en 4.º.
+    id: 'div',
+    name: { es: 'Dividir', ca: 'Dividir' },
+    skills: ['div-share', 'div-tables', 'div-remainder'],
+    sabers: ['cat.cm.num.quatre-operacions', 'cat.cm.num.relacions', 'cat.cm.num.operacions', 'es.c2.num.cuatro-operaciones', 'es.c2.num.relaciones', 'es.c2.num.operaciones'],
+    criteria: ['cat.cm.2.1', 'cat.cm.5.1', 'es.c2.2.1', 'es.c2.5.1'],
+    scope: {
+      es: 'Dividir hasta 100 entre números de una cifra (y entre 10), exacta y con resto (ciclo medio); de cabeza, sin la división por escrito.',
+      ca: 'Dividir fins a 100 entre nombres d’una xifra (i entre 10), exacta i amb residu (cicle mitjà); de cap, sense la divisió per escrit.',
+    },
   },
 ];
 

@@ -6,8 +6,9 @@ import type { CharacterId } from './story/scenes.js';
 /**
  * Medallas partidas (#146): un vecino guarda media medalla con un número y la
  * otra mitad está escondida en el mapa. Solo encaja el complemento: 7 con 3
- * para hacer 10 (Pradera Uno), 40 con 60 para hacer 100 (Bosque) y, en los
- * Montes, el factor que falta (3 × 9 = 27). Al encajar, algo cambia en el
+ * para hacer 10 (Pradera Uno), 40 con 60 para hacer 100 (Bosque), en los
+ * Montes el factor que falta (3 × 9 = 27) y en el Lago el divisor que falta
+ * (24 ÷ 4 = 6). Al encajar, algo cambia en el
  * mapa: aparece un cofre o una criatura brillante que se puede rescatar.
  *
  * Reglas (con test):
@@ -16,7 +17,7 @@ import type { CharacterId } from './story/scenes.js';
  * - Los números son fijos, así que no cuentan para el dominio (como el temario).
  * - Cada mitad del niño solo encaja con la de su vecino, también probando las de otras regiones.
  */
-export type MedalOp = '+' | '×';
+export type MedalOp = '+' | '×' | '÷';
 
 export type MedalReward =
   /** Un cofre con Cifras (cosméticas). */
@@ -149,6 +150,40 @@ export const MEDALS: readonly MedalDefinition[] = [
     reward: { kind: 'creature', creature: 'multiplus-cumbre', at: { place: 'arena-montes', dx: -6, dy: 6 } },
     name: t('Medalla de la nieve', 'Medalla de la neu'),
   },
+  // Lago del Reparto: el divisor que falta (la mitad del vecino es lo que se reparte).
+  {
+    id: 'medalla-remo',
+    region: 'lago-reparto',
+    npc: 'remo',
+    op: '÷',
+    theirs: 24,
+    mine: 4,
+    half: { place: 'muelle-lago', dx: -17, dy: 6 },
+    reward: { kind: 'chest', at: { entrance: true, dx: 3, dy: 4 } },
+    name: t('Medalla del barquero', 'Medalla del barquer'),
+  },
+  {
+    id: 'medalla-nacar',
+    region: 'lago-reparto',
+    npc: 'nacar',
+    op: '÷',
+    theirs: 45,
+    mine: 5,
+    half: { zone: 'cala-compuertas', dx: 3, dy: 6 },
+    reward: { kind: 'chest', at: { place: 'faro-lago', dx: -4, dy: 8 } },
+    name: t('Medalla de la concha', 'Medalla de la petxina'),
+  },
+  {
+    id: 'medalla-ola',
+    region: 'lago-reparto',
+    npc: 'rizo',
+    op: '÷',
+    theirs: 70,
+    mine: 10,
+    half: { place: 'arena-lago', dx: -6, dy: -4 },
+    reward: { kind: 'creature', creature: 'repartus-ola', at: { place: 'arena-lago', dx: 13, dy: -6 } },
+    name: t('Medalla de la ola', "Medalla de l'onada"),
+  },
 ];
 
 export function getMedal(id: string): MedalDefinition | undefined {
@@ -159,14 +194,16 @@ export function medalsIn(region: string): MedalDefinition[] {
   return MEDALS.filter((m) => m.region === region);
 }
 
-/** El número de la medalla entera (10, 100 o el producto). */
+/** El número de la medalla entera (10, 100, el producto o el cociente). */
 export function medalWhole(m: MedalDefinition): number {
-  return m.op === '+' ? m.theirs + m.mine : m.theirs * m.mine;
+  return medalJoin(m, m.mine);
 }
 
-/** Lo que dan la mitad del vecino y otra mitad juntas. */
+/** Lo que dan la mitad del vecino y otra mitad juntas. Al dividir puede no ser entero (no se reparte justo). */
 export function medalJoin(m: MedalDefinition, half: number): number {
-  return m.op === '+' ? m.theirs + half : m.theirs * half;
+  if (m.op === '+') return m.theirs + half;
+  if (m.op === '×') return m.theirs * half;
+  return m.theirs / half;
 }
 
 /** ¿Encaja esa mitad con la del vecino? */
@@ -238,6 +275,7 @@ export function validateMedals(regions: readonly { id: string; npcs: Partial<Rec
     if (!m.name.es.trim() || !m.name.ca.trim()) errors.push(`${m.id}: falta el nombre en es o ca`);
     if (!(Number.isInteger(m.theirs) && Number.isInteger(m.mine) && m.theirs > 0 && m.mine > 0)) errors.push(`${m.id}: números raros`);
     if (medalWhole(m) > 100) errors.push(`${m.id}: la medalla entera pasa de 100`);
+    if (m.op === '÷' && m.theirs % m.mine !== 0) errors.push(`${m.id}: la división no es exacta`);
     // Cada mitad solo encaja con la suya, también las de otras regiones.
     for (const other of medals) if (other.id !== m.id && medalFits(m, other.mine)) errors.push(`${m.id}: también encaja la mitad de ${other.id}`);
   }

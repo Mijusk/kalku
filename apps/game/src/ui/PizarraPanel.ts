@@ -7,7 +7,7 @@ import {
   type PizarraCard,
   type PizarraGame,
 } from '@kalku/content';
-import { getHint, getSkill, operatorSign, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
+import { getHint, getSkill, operatorSign, remainderWords, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
 import type { ClassSessionBackend } from '../classSession';
 import { tr, trf, type StringKey } from '../i18n';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
@@ -297,11 +297,18 @@ function exerciseNode(ex: Exercise, locale: Locale, reveal: boolean): HTMLElemen
     return box;
   }
   const line = el('p', 'pizarra-sum');
-  const part = (key: 'a' | 'b' | 'c'): HTMLElement => {
-    if (ex.hidden !== key) return el('span', '', String(ex[key]));
+  const part = (key: 'a' | 'b' | 'c' | 'r'): HTMLElement => {
+    if (ex.hidden !== key) return el('span', '', String(ex[key] ?? ''));
     return reveal ? el('span', 'pizarra-answer', String(ex.answer)) : el('span', 'pizarra-blank', '?');
   };
   line.append(part('a'), el('span', 'pizarra-op', operatorSign(ex.operator)), part('b'), el('span', 'pizarra-op', '='), part('c'));
+  // Dividir con resto: «23 ÷ 5 = 4» y, debajo, «y sobran 3» (en una línea no cabe en la tarjeta).
+  if (ex.r !== undefined) {
+    line.classList.add('pizarra-sum-rest');
+    const rest = el('span', 'pizarra-rest');
+    rest.append(el('span', 'pizarra-op', remainderWords(ex, locale)), part('r'));
+    line.append(rest);
+  }
   return line;
 }
 

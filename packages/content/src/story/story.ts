@@ -30,7 +30,11 @@ export type StepKind =
   | 'crystals'
   /** Resolver acertijos con el guardián. */
   | 'riddles'
-  /** Subir con las botas por cada salto de piedra del mapa (`RegionStory.stoneSpots`). */
+  /**
+   * Hacer el puzle de la herramienta de la región en cada sitio del mapa
+   * (`RegionStory.stoneSpots`): subir con las botas en los Montes, repartir con
+   * la cesta en las compuertas del Lago (`RegionStory.tool`).
+   */
   | 'stones'
   /** El jefe final. */
   | 'boss';
@@ -43,7 +47,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice';
 
 export interface StoryStep {
   id: StepId;
@@ -74,6 +78,8 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   lantern: { one: { es: 'Farolillo', ca: 'Fanalet' }, found: { es: '¡Farolillo encendido!', ca: 'Fanalet encès!' } },
   spring: { one: { es: 'Muelle', ca: 'Molla' }, found: { es: '¡Has encontrado un muelle!', ca: 'Has trobat una molla!' } },
   ledge: { one: { es: 'Salto de piedra', ca: 'Salt de pedra' }, found: { es: '¡Has subido un salto de piedra!', ca: 'Has pujat un salt de pedra!' } },
+  reed: { one: { es: 'Mimbre', ca: 'Vim' }, found: { es: '¡Has encontrado un mimbre!', ca: 'Has trobat un vim!' } },
+  sluice: { one: { es: 'Compuerta', ca: 'Comporta' }, found: { es: '¡Compuerta abierta!', ca: 'Comporta oberta!' } },
 };
 
 /** Pasos en los que importa cuál de los sitios del mapa se ha hecho (luces o saltos de piedra), no solo cuántos. */
@@ -316,18 +322,39 @@ export function regionOpen(state: StoryState, id: string): boolean {
   return current.next === id && isStoryDone(state);
 }
 
-/** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
-export const BOOTS_FROM = { region: 'montes-tablas', step: 'cima-boots' } as const;
-
 /**
- * ¿Tiene ya las botas de saltos? Se ganan jugando la historia de los Montes
- * (nunca se compran) y valen en todas las regiones, también en las de antes.
+ * Herramientas de la historia: se ganan jugando (nunca se compran) y valen en
+ * todas las regiones, también en las de antes. Cada una abre un puzle en los
+ * sitios del mapa: las botas suben por las piedras de saltos (#140) y la cesta
+ * reparte los peces de las compuertas (#167).
  */
-export function hasBoots(state: StoryState): boolean {
-  const boots = regionIndex(BOOTS_FROM.region);
+export type ToolId = 'boots' | 'basket';
+
+export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzzle: 'stones' | 'share' }>> = {
+  boots: { region: 'montes-tablas', step: 'cima-boots', puzzle: 'stones' },
+  basket: { region: 'lago-reparto', step: 'remo-basket', puzzle: 'share' },
+};
+
+/** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
+export const BOOTS_FROM = TOOLS.boots;
+
+/** ¿Tiene ya la herramienta? Al pasar el paso donde se da, o en una región de después. */
+export function hasTool(state: StoryState, tool: ToolId): boolean {
+  const from = TOOLS[tool];
+  const at = regionIndex(from.region);
   const here = regionIndex(regionStory(state.region).id);
-  if (here !== boots) return here > boots;
-  return state.step > stepIndex(BOOTS_FROM.step, BOOTS_FROM.region);
+  if (here !== at) return here > at;
+  return state.step > stepIndex(from.step, from.region);
+}
+
+/** ¿Tiene ya las botas de saltos? */
+export function hasBoots(state: StoryState): boolean {
+  return hasTool(state, 'boots');
+}
+
+/** La herramienta de los sitios del mapa (`stoneSpots`) y del escudo del jefe de una región: las botas si no dice otra. */
+export function regionTool(region: string | undefined): ToolId {
+  return regionStory(region).tool ?? 'boots';
 }
 
 /** En qué región está el niño: la guardada si ya la ha empezado; si no, la de su historia. */

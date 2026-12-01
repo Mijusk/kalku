@@ -56,17 +56,28 @@ describe('salas de una idea (#118)', () => {
     }
   });
 
-  it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo', () => {
+  /** Casillas de camino que eran agua (pasarelas), fuera de las piezas y de los claros. */
+  function bridgesOf(spec: (typeof REGIONS)[number]): number {
+    const map = generateRegion(spec, spec.seed);
+    const terrain = generateTerrain(spec, spec.seed);
+    const cells = pieceCells(map);
+    const stops = [map.entrance, ...map.places.map((p) => p.link)];
+    const inClearing = (i: number): boolean =>
+      stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
+    return map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrain.tiles[i] === 'water').length;
+  }
+
+  it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo (salvo el Lago)', () => {
     for (const spec of REGIONS) {
-      const map = generateRegion(spec, spec.seed);
-      const terrain = generateTerrain(spec, spec.seed);
-      const cells = pieceCells(map);
-      const stops = [map.entrance, ...map.places.map((p) => p.link)];
-      const inClearing = (i: number): boolean =>
-        stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
-      const bridges = map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrain.tiles[i] === 'water');
-      expect(bridges, spec.id).toEqual([]);
+      if (spec.id === 'lago-reparto') continue;
+      expect(bridgesOf(spec), spec.id).toBe(0);
     }
+  });
+
+  it('el Lago del Reparto sí tiene pasarelas sobre el agua (#166)', () => {
+    const lago = REGIONS.find((r) => r.id === 'lago-reparto');
+    if (!lago) throw new Error('falta el Lago');
+    expect(bridgesOf(lago)).toBeGreaterThan(3);
   });
 });
 

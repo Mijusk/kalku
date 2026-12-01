@@ -7,7 +7,7 @@ import type { Localized } from '@kalku/exercises';
  * catalán. `{apodo}` se cambia por el apodo del niño (nunca su nombre real).
  * Frases cortas: se leen en voz alta.
  */
-export type CharacterId = 'narrator' | 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita';
+export type CharacterId = 'narrator' | 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -31,6 +31,10 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'eco', name: { es: 'Eco', ca: 'Eco' } },
   { id: 'alud', name: { es: 'Gran Alud', ca: 'Gran Allau' } },
   { id: 'bolita', name: { es: 'Bolita', ca: 'Boleta' } },
+  { id: 'remo', name: { es: 'Remo', ca: 'Remo' } },
+  { id: 'nacar', name: { es: 'Nácar', ca: 'Nàcar' } },
+  { id: 'remolino', name: { es: 'Gran Remolino', ca: 'Gran Remolí' } },
+  { id: 'rizo', name: { es: 'Rizo', ca: 'Ris' } },
 ];
 
 export interface DialogLine {
@@ -94,7 +98,24 @@ export type SceneId =
   | 'mountain-after-ending'
   | 'idle-cima'
   | 'idle-eco'
-  | 'idle-bolita';
+  | 'idle-bolita'
+  // Lago del Reparto
+  | 'lake-arrive'
+  | 'remo-hello'
+  | 'remo-basket'
+  | 'sluices-open'
+  | 'lake-lit'
+  | 'nacar-riddles'
+  | 'nacar-opens'
+  | 'remolino-appears'
+  | 'remolino-shield'
+  | 'remolino-shield-crack'
+  | 'remolino-shrinks'
+  | 'lake-finale'
+  | 'lake-after-ending'
+  | 'idle-remo'
+  | 'idle-nacar'
+  | 'idle-rizo';
 
 const l = (who: CharacterId, es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
@@ -310,6 +331,66 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-cima': [l('cima', 'Cinco dedos en cada mano: dos manos, diez dedos. ¡Así cuento yo!', 'Cinc dits a cada mà: dues mans, deu dits. Així compto jo!')],
   'idle-eco': [l('eco', '¡Dos por tres, seis! ¡Seis! ¡Seis!', 'Dos per tres, sis! Sis! Sis!')],
   'idle-bolita': [l('bolita', '¡Ya no ruedo! Bueno… solo un poquito, de dos en dos.', 'Ja no rodolo! Bé… només una miqueta, de dos en dos.')],
+  // Lago del Reparto (docs/HISTORIA.md): dividir, repartir a partes iguales.
+  'lake-arrive': [
+    l('uni', '¡Mira cuánta agua! Es el Lago del Reparto. Aquí todo se reparte a partes iguales.', "Mira quanta aigua! És l'Estany del Repartiment. Aquí tot es reparteix a parts iguals."),
+    l('uni', 'Pero el agua da vueltas y vueltas… Vamos a buscar el muelle.', 'Però l’aigua dona voltes i voltes… Anem a buscar el moll.'),
+  ],
+  'remo-hello': [
+    l('remo', '¡Hola! Soy Remo, el barquero. Llevo peces a todas las orillas: a cada una, lo mismo.', 'Hola! Soc en Remo, el barquer. Porto peixos a totes les vores: a cadascuna, el mateix.'),
+    l('remo', 'Pero el Gran Remolino lo revuelve todo y me ha roto la cesta. Sin cesta, no puedo repartir.', "Però el Gran Remolí ho remena tot i m'ha trencat la cistella. Sense cistella, no puc repartir."),
+    l('remo', 'Las criaturas se han llevado mis mimbres. Devuélveles la chispa y te los darán. Necesito tres.', "Les criatures s'han endut els meus vims. Torna'ls l'espurna i te'ls donaran. En necessito tres."),
+  ],
+  'remo-basket': [
+    l('remo', '¡Tres mimbres! Ya está: una cesta del reparto, para ti.', 'Tres vims! Ja està: una cistella del repartiment, per a tu.'),
+    l('remo', 'Con ella se reparten los peces a partes iguales: uno a cada cesta, otro a cada cesta… hasta que no quedan.', "Amb ella es reparteixen els peixos a parts iguals: un a cada cistella, un altre a cada cistella… fins que no en queden."),
+    l('remo', 'Las compuertas de la orilla solo se abren si repartes bien sus peces. ¡Pruébala!', 'Les comportes de la vora només s’obren si reparteixes bé els seus peixos. Prova-la!'),
+  ],
+  'sluices-open': [
+    l('uni', '¡Las dos compuertas abiertas! El agua ya corre hacia la cala.', 'Les dues comportes obertes! L’aigua ja corre cap a la cala.'),
+    l('uni', 'Pero la cala está a oscuras: alguien ha apagado los farolillos.', 'Però la cala està a les fosques: algú ha apagat els fanalets.'),
+    l('uni', 'Y con la cesta… quizá haya compuertas escondidas en el bosque y en los montes. ¡Habrá que volver a mirar!', 'I amb la cistella… potser hi ha comportes amagades al bosc i a les muntanyes. Caldrà tornar a mirar!'),
+  ],
+  'lake-lit': [
+    l('uni', '¡Qué bonito brilla el agua! Los farolillos de la cala vuelven a lucir.', 'Que bonic que brilla l’aigua! Els fanalets de la cala tornen a fer llum.'),
+    l('uni', 'Ahora se ve el camino a la gruta de Nácar, la nutria.', 'Ara es veu el camí de la gruta de la Nàcar, la llúdria.'),
+  ],
+  'nacar-riddles': [
+    l('nacar', '¡Hola! Soy Nácar. Me encantan los acertijos… y las conchas brillantes.', "Hola! Soc la Nàcar. M'encanten les endevinalles… i les petxines brillants."),
+    l('nacar', 'Repartir es dividir: doce conchas entre tres amigos, cuatro para cada uno. Resuelve mis tres acertijos y te abro la gruta.', "Repartir és dividir: dotze petxines entre tres amics, quatre per a cadascun. Resol les meves tres endevinalles i t'obro la gruta."),
+  ],
+  'nacar-opens': [
+    l('nacar', '¡Tres de tres! Por la gruta se llega al remolino, en mitad del lago.', "Tres de tres! Per la gruta s'arriba al remolí, al mig de l'estany."),
+    l('nacar', 'Allí está el Gran Remolino. No es malo… solo da vueltas y vueltas y no sabe parar.', 'Allà hi ha el Gran Remolí. No és dolent… només dona voltes i voltes i no sap parar.'),
+  ],
+  'remolino-appears': [
+    l('remolino', '¡FIUUUM! ¡Vueltas y más vueltas! ¡Todo para mí y nada para nadie!', 'FIUUUM! Voltes i més voltes! Tot per a mi i res per a ningú!'),
+    l('uni', '¡Repartir es mejor! Cada cuenta bien hecha te hará más pequeño.', 'Repartir és millor! Cada compte ben fet et farà més petit.'),
+    l('remolino', '¡Ya veremos! ¡Soy el remolino más grande del mundo!', 'Ja ho veurem! Soc el remolí més gran del món!'),
+  ],
+  'remolino-shield': [
+    l('uni', '¡Mira! El Gran Remolino ha cerrado dos compuertas a su alrededor. Así no podemos llegar.', 'Mira! El Gran Remolí ha tancat dues comportes al seu voltant. Així no hi podem arribar.'),
+    l('remolino', '¡GIRO, GIRO! ¡Nadie pasa!', 'GIRO, GIRO! Ningú no passa!'),
+    l('uni', 'Con la cesta, sí. Reparte bien los peces y las compuertas se abrirán.', 'Amb la cistella, sí. Reparteix bé els peixos i les comportes s’obriran.'),
+  ],
+  'remolino-shield-crack': [
+    l('remolino', '¿Eh? ¡Se me ha abierto una compuerta!', "Eh? Se m'ha obert una comporta!"),
+    l('uni', '¡Un reparto más y llegamos hasta él!', 'Un repartiment més i hi arribem!'),
+  ],
+  'remolino-shrinks': [l('remolino', '¡Uy! Me estoy haciendo pequeño… y ya no giro tan deprisa.', "Ui! M'estic fent petit… i ja no giro tan de pressa.")],
+  'lake-finale': [
+    l('rizo', '¡Uf, qué mareo! Era una onda pequeñita. Empecé a girar y no supe parar.', 'Uf, quin mareig! Era una ona petitona. Vaig començar a girar i no vaig saber parar.'),
+    l('remo', 'En el muelle hay sitio para todos. Quédate con nosotros, Rizo.', 'Al moll hi ha lloc per a tothom. Queda’t amb nosaltres, Ris.'),
+    l('rizo', '¡Sí! Y ayudaré a repartir: a cada orilla, lo mismo.', 'Sí! I ajudaré a repartir: a cada vora, el mateix.'),
+    l('uni', '¡El lago vuelve a brillar, {apodo}! Ahora todo se reparte bien.', "L'estany torna a brillar, {apodo}! Ara tot es reparteix bé."),
+  ],
+  'lake-after-ending': [
+    l('uni', '¡Hemos salvado el Lago del Reparto! Pronto se abrirán más caminos.', "Hem salvat l'Estany del Repartiment! Aviat s'obriran més camins."),
+    l('uni', 'Mientras, Remo, Nácar y Rizo tienen encargos para ti.', 'Mentrestant, en Remo, la Nàcar i en Ris tenen encàrrecs per a tu.'),
+  ],
+  'idle-remo': [l('remo', 'Doce peces en tres barcas: cuatro en cada una. ¡Así reparto yo!', 'Dotze peixos en tres barques: quatre a cadascuna. Així reparteixo jo!')],
+  'idle-nacar': [l('nacar', 'Si sobran conchas, me las guardo para el próximo acertijo.', "Si sobren petxines, me les guardo per a la propera endevinalla.")],
+  'idle-rizo': [l('rizo', '¡Ya no giro! Bueno… solo un poquito, y a partes iguales.', 'Ja no giro! Bé… només una mica, i a parts iguals.')],
 };
 
 export function characterName(id: CharacterId): Localized {
@@ -341,6 +422,10 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   eco: 'eco',
   alud: 'alud',
   bolita: 'bolita',
+  remo: 'remo',
+  nacar: 'nacar',
+  remolino: 'remolino',
+  rizo: 'rizo',
 };
 
 /**

@@ -214,4 +214,61 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-cima': [l('cima', 'Diez dedos, dos manos: cinco por dos. La montaña te enseña a contar en grupos.', "Deu dits, dues mans: cinc per dos. La muntanya t'ensenya a comptar en grups.")],
   'idle-eco': [l('eco', 'Siete por ocho, cincuenta y seis… seis… seis. Ese siempre se resiste.', 'Set per vuit, cinquanta-sis… sis… sis. Aquest sempre es resisteix.')],
   'idle-bolita': [l('bolita', 'Ya no ruedo. Ahora cuento copos: de diez en diez, que es más rápido.', 'Ja no rodolo. Ara compto flocs: de deu en deu, que és més ràpid.')],
+  // Lago del Reparto.
+  'lake-arrive': [
+    l('uni', 'El Lago del Reparto. Aquí el agua se reparte igual entre todas las orillas… o se repartía.', "L'Estany del Repartiment. Aquí l'aigua es reparteix igual entre totes les vores… o es repartia."),
+    l('uni', 'Ese remolino de ahí en medio no es normal. Primero, el muelle.', 'Aquell remolí del mig no és normal. Primer, el moll.'),
+  ],
+  'remo-hello': [
+    l('remo', 'Agente de la Liga, ¿eh? Soy Remo. Llevo toda la vida repartiendo peces a las orillas: a cada una, lo mismo.', 'Agent de la Lliga, eh? Soc en Remo. Fa tota la vida que reparteixo peixos a les vores: a cadascuna, el mateix.'),
+    l('remo', 'Desde que apareció el remolino, nada llega igual a ningún sitio. Y mi cesta, hecha pedazos.', "Des que va aparèixer el remolí, res no arriba igual enlloc. I la meva cistella, feta miques."),
+    l('remo', 'Las criaturas tienen mis mimbres. Devuélveles la chispa y tráeme tres.', "Les criatures tenen els meus vims. Torna'ls l'espurna i porta-me'n tres."),
+  ],
+  'remo-basket': [
+    l('remo', 'Tres mimbres. Cesta lista: con ella se reparte a partes iguales, uno a cada cesta, vuelta tras vuelta.', 'Tres vims. Cistella llesta: amb ella es reparteix a parts iguals, un a cada cistella, volta rere volta.'),
+    l('remo', 'Las compuertas de la orilla solo se abren con un reparto justo. Y si sobra algo, se queda en el muelle: eso también cuenta.', "Les comportes de la vora només s'obren amb un repartiment just. I si en sobra algun, es queda al moll: això també compta."),
+  ],
+  'sluices-open': [
+    l('uni', 'Compuertas abiertas. El agua corre hacia la cala… que está a oscuras. Alguien apagó los farolillos, y no fue el remolino.', "Comportes obertes. L'aigua corre cap a la cala… que està a les fosques. Algú va apagar els fanalets, i no va ser el remolí."),
+    l('uni', 'Por cierto: con la cesta quizá haya compuertas escondidas en el Bosque y en los Montes. Apuntado.', 'Per cert: amb la cistella potser hi ha comportes amagades al Bosc i a les Muntanyes. Apuntat.'),
+  ],
+  'lake-lit': [
+    l('uni', 'Luz otra vez. Desde la cala se ve la gruta de Nácar. Dicen que lo sabe todo del lago.', "Llum un altre cop. Des de la cala es veu la gruta de la Nàcar. Diuen que ho sap tot de l'estany."),
+  ],
+  'nacar-riddles': [
+    l('nacar', 'La Liga. Por fin. Soy Nácar: aquí se oye todo lo que pasa en el agua.', "La Lliga. Per fi. Soc la Nàcar: aquí se sent tot el que passa a l'aigua."),
+    l('nacar', 'Dividir es repartir sin que nadie salga perdiendo. Tres acertijos y te cuento lo que oí.', 'Dividir és repartir sense que ningú no hi surti perdent. Tres endevinalles i t’explico el que vaig sentir.'),
+  ],
+  'nacar-opens': [
+    l('nacar', 'Tres de tres. Oí una voz redonda: «Que nadie reparta nada. Que todo gire hasta el cero».', 'Tres de tres. Vaig sentir una veu rodona: «Que ningú no reparteixi res. Que tot giri fins al zero».'),
+    l('nacar', 'Después, el remolino creció. La gruta sale justo a su lado. Ve.', 'Després, el remolí va créixer. La gruta surt just al seu costat. Ves-hi.'),
+  ],
+  'remolino-appears': [
+    l('remolino', '¡Girar, girar! ¡Nada se reparte! ¡Todo para el remolino!', 'Girar, girar! Res no es reparteix! Tot per al remolí!'),
+    l('uni', 'Cada reparto justo te frena. Prepárate.', "Cada repartiment just et frena. Prepara't."),
+    l('remolino', '¡Nadie para a un remolino!', 'Ningú no atura un remolí!'),
+  ],
+  'remolino-shield': [
+    l('uni', 'Ha cerrado dos compuertas a su alrededor. Sin abrirlas, no llegamos.', 'Ha tancat dues comportes al seu voltant. Sense obrir-les, no hi arribem.'),
+    l('remolino', 'CERRADO. NADA PASA. NADA SE REPARTE.', 'TANCAT. RES NO PASSA. RES NO ES REPARTEIX.'),
+    l('uni', 'Con la cesta, sí. Un reparto justo por compuerta.', 'Amb la cistella, sí. Un repartiment just per comporta.'),
+  ],
+  'remolino-shield-crack': [
+    l('remolino', 'Una compuerta abierta… ¿Cómo sabes repartir así?', 'Una comporta oberta… Com saps repartir així?'),
+    l('uni', 'Una más y estamos dentro.', 'Una més i som a dins.'),
+  ],
+  'remolino-shrinks': [l('remolino', 'Cada reparto justo… me hace más lento. Esto no era el plan.', 'Cada repartiment just… em fa més lent. Això no era el pla.')],
+  'lake-finale': [
+    l('rizo', 'Uf… Era una onda pequeñita. Una voz me dijo que, si giraba sin parar, me lo quedaría todo.', "Uf… Era una ona petitona. Una veu em va dir que, si girava sense parar, m'ho quedaria tot."),
+    l('rizo', 'Firmaba con un cero.', 'Signava amb un zero.'),
+    l('remo', 'En el muelle hay sitio, Rizo. Aquí se reparte, no se acapara.', 'Al moll hi ha lloc, Ris. Aquí es reparteix, no s’acapara.'),
+    l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Un altre cop aquest zero, {apodo}. Cada cop és més a prop.'),
+  ],
+  'lake-after-ending': [
+    l('uni', 'Lago del Reparto, a salvo. Pronto se abrirán más caminos.', "Estany del Repartiment, a resguard. Aviat s'obriran més camins."),
+    l('uni', 'Mientras, Remo, Nácar y Rizo tienen encargos para ti.', 'Mentrestant, en Remo, la Nàcar i en Ris tenen encàrrecs per a tu.'),
+  ],
+  'idle-remo': [l('remo', 'Veinticuatro peces, seis orillas: cuatro por orilla. Ni uno más, ni uno menos.', 'Vint-i-quatre peixos, sis vores: quatre per vora. Ni un més, ni un menys.')],
+  'idle-nacar': [l('nacar', 'Veintitrés entre cinco: cuatro, y sobran tres. Lo que sobra también cuenta.', 'Vint-i-tres entre cinc: quatre, i en sobren tres. El que sobra també compta.')],
+  'idle-rizo': [l('rizo', 'Ya no giro. Ahora reparto ondas: a cada orilla, la misma.', 'Ja no giro. Ara reparteixo ones: a cada vora, la mateixa.')],
 };

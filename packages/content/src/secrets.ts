@@ -1,13 +1,15 @@
 import type { Localized } from '@kalku/exercises';
 import type { Anchor } from './story/regions.js';
+import type { ToolId } from './story/story.js';
 import { FAVORS_SOURCE, FAVORS_TREASURE } from './favors.js';
 import { parseKnownIds, ZONES, type ZoneTreasure } from './zones.js';
 
 /**
- * Secretos de las regiones de antes (#140): unas piedras que suben muy alto
- * y solo se pueden subir con las botas de saltos de los Montes. Arriba hay un
+ * Secretos de las regiones de antes (#140, #167): unas piedras que suben muy
+ * alto y solo se suben con las botas de saltos de los Montes, o una compuerta
+ * escondida que solo se abre repartiendo con la cesta del Lago. Dentro hay un
  * premio de ropa (solo estética, nunca da ventaja). Así volver a una región
- * ya terminada tiene premio. Las botas se ganan jugando: nunca se compran.
+ * ya terminada tiene premio. Las herramientas se ganan jugando: nunca se compran.
  */
 export interface SecretDefinition {
   id: string;
@@ -17,6 +19,8 @@ export interface SecretDefinition {
   /** Dónde están las piedras, en casillas (como cualquier punto de la historia). */
   anchor: Anchor;
   treasure: ZoneTreasure;
+  /** Con qué se abre: las botas (si no se dice) o la cesta del reparto. */
+  tool?: ToolId;
 }
 
 export const SECRETS: readonly SecretDefinition[] = [
@@ -35,6 +39,24 @@ export const SECRETS: readonly SecretDefinition[] = [
     // Arriba del todo, junto a los árboles más altos.
     anchor: { place: 'campamento-bosque', dx: 2, dy: -12 },
     treasure: { id: 'tesoro-copa', name: { es: 'Corona de hojas', ca: 'Corona de fulles' } },
+  },
+  {
+    id: 'secreto-arroyo',
+    region: 'bosque-decenas',
+    name: { es: 'Compuerta del arroyo', ca: 'Comporta del rierol' },
+    // A la izquierda del campamento, junto al agua del bosque.
+    anchor: { place: 'campamento-bosque', dx: -4, dy: 3 },
+    treasure: { id: 'tesoro-arroyo', name: { es: 'Pez de la suerte', ca: 'Peix de la sort' } },
+    tool: 'basket',
+  },
+  {
+    id: 'secreto-ibon',
+    region: 'montes-tablas',
+    name: { es: 'Compuerta del ibón', ca: "Comporta de l'estany de muntanya" },
+    // Abajo a la izquierda del refugio, junto al ibón (el laguito de montaña).
+    anchor: { place: 'refugio-montes', dx: -2, dy: 10 },
+    treasure: { id: 'tesoro-ibon', name: { es: 'Gorro de pescador', ca: 'Barret de pescador' } },
+    tool: 'basket',
   },
 ];
 

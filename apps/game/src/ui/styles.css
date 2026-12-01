@@ -163,6 +163,17 @@ body {
   min-width: 0;
 }
 
+/* Cuenta larga (dividir con resto): algo más pequeña y en dos líneas si no cabe. */
+.exercise.exercise-long,
+.puzzle-equation.exercise-long {
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+  min-width: 0;
+}
+
 /* Ejercicio con el altavoz al lado. */
 .exercise-line {
   display: flex;

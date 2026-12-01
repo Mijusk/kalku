@@ -2,10 +2,11 @@ import type { MapSpriteId } from '@kalku/art';
 import type { Localized } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
 import * as bosque from './bosqueDecenas.js';
+import * as lago from './lagoReparto.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
 import type { CharacterId, SceneId } from './scenes.js';
-import type { ChapterInfo, StoryStep } from './story.js';
+import type { ChapterInfo, StoryStep, ToolId } from './story.js';
 
 /**
  * Dónde se pone algo de la historia en el mapa de la región, en casillas:
@@ -33,8 +34,9 @@ export interface BossInfo {
   /** Diálogo al pasar a la segunda fase. */
   shrinks: SceneId;
   /**
-   * Escudo de rocas antes del combate (#141): hay que subir `parts` veces por
-   * piedras de saltos. Va aparte del combate y lo hecho se guarda.
+   * Escudo antes del combate (#141, #168): hay que hacer `parts` veces el
+   * puzle de la herramienta de la región (piedras de saltos en los Montes,
+   * compuertas en el Lago). Va aparte del combate y lo hecho se guarda.
    */
   shield?: { parts: number; intro: SceneId; crack: SceneId };
 }
@@ -61,8 +63,10 @@ export interface RegionStory {
   lights: readonly Anchor[];
   /** Dibujo de las luces apagadas y encendidas (cristales, farolillos). */
   lightSprites: { off: MapSpriteId; on: MapSpriteId };
-  /** Saltos de piedra del paso `stones`, en orden: se suben con las botas (#140). */
+  /** Sitios del paso `stones`, en orden: saltos de piedra que se suben con las botas (#140) o compuertas que se abren con la cesta (#167). */
   stoneSpots?: readonly Anchor[];
+  /** Herramienta de `stoneSpots` y del escudo del jefe: las botas (si no se dice) o la cesta del reparto. */
+  tool?: ToolId;
   /** Zona oscura que se ilumina al encender `lights` (en casillas). */
   shade?: Anchor & { width: number; height: number };
   /** Guardián de los acertijos (pasos `riddles` y encargos de acertijos) y su presentación. */
@@ -170,12 +174,54 @@ export const MONTES_TABLAS_STORY: RegionStory = {
   },
   arrival: 'mountain-arrive',
   afterEnding: 'mountain-after-ending',
-  // De vuelta al Bosque, junto a la entrada (abajo).
-  paths: [{ to: 'bosque-decenas', entrance: true, dx: 1, dy: -1 }],
+  // De vuelta al Bosque, junto a la entrada (abajo); al Lago, desde el refugio, por la derecha.
+  paths: [
+    { to: 'bosque-decenas', entrance: true, dx: 1, dy: -1 },
+    { to: 'lago-reparto', place: 'refugio-montes', dx: 8, dy: 3 },
+  ],
+  next: 'lago-reparto',
+};
+
+export const LAGO_REPARTO_STORY: RegionStory = {
+  id: 'lago-reparto',
+  name: { es: 'Lago del Reparto', ca: 'Estany del Repartiment' },
+  chapters: lago.CHAPTERS,
+  steps: lago.STORY,
+  npcs: {
+    remo: { place: 'muelle-lago', dx: 3, dy: 3 },
+    nacar: { gate: 'gruta-nacar', dx: 1, dy: 1 },
+    rizo: { place: 'muelle-lago', dx: 5, dy: 3, afterEnd: true },
+  },
+  lights: [
+    { zone: 'cala-compuertas', dx: 1, dy: 1 },
+    { zone: 'cala-compuertas', dx: 3, dy: 1 },
+    { zone: 'cala-compuertas', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'lantern-off', on: 'lantern-on' },
+  shade: { zone: 'cala-compuertas', dx: 1, dy: 1, width: 5, height: 2 },
+  // Las dos compuertas, en la orilla: una junto al embarcadero y otra al este, junto al agua.
+  stoneSpots: [
+    { place: 'muelle-lago', dx: -1, dy: 6 },
+    { place: 'muelle-lago', dx: 18, dy: 4 },
+  ],
+  tool: 'basket',
+  riddler: { npc: 'nacar', intro: 'nacar-riddles' },
+  boss: {
+    character: 'remolino',
+    sprite: 'remolino',
+    becomes: 'rizo',
+    appears: 'remolino-appears',
+    shrinks: 'remolino-shrinks',
+    shield: { parts: 2, intro: 'remolino-shield', crack: 'remolino-shield-crack' },
+  },
+  arrival: 'lake-arrive',
+  afterEnding: 'lake-after-ending',
+  // De vuelta a los Montes, junto a la entrada (arriba).
+  paths: [{ to: 'montes-tablas', entrance: true, dx: 1, dy: 1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

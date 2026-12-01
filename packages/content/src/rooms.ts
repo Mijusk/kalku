@@ -118,6 +118,35 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'Saltos, filas y más saltos: ¡hasta la cima!', ca: 'Salts, files i més salts: fins al cim!' },
     steps: ['stones', 'cart', 'stones'],
   },
+  // Lago del Reparto (dividir). La cesta reparte; las piedras son la tabla que se usa para dividir.
+  {
+    id: 'sala-cestas',
+    region: 'lago-reparto',
+    name: { es: 'Sala de las cestas', ca: 'Sala de les cistelles' },
+    idea: { es: 'Uno a cada cesta, hasta que no quede ninguno.', ca: 'Un a cada cistella, fins que no en quedi cap.' },
+    steps: ['share', 'share', 'share'],
+  },
+  {
+    id: 'sala-muelle',
+    region: 'lago-reparto',
+    name: { es: 'Sala del muelle', ca: 'Sala del moll' },
+    idea: { es: 'Lo que no cabe en las cestas se queda en el muelle.', ca: 'El que no cap a les cistelles es queda al moll.' },
+    steps: ['share', 'share', 'share'],
+  },
+  {
+    id: 'sala-redes',
+    region: 'lago-reparto',
+    name: { es: 'Sala de las redes', ca: 'Sala de les xarxes' },
+    idea: { es: 'Saltar y repartir: la tabla sirve para las dos cosas.', ca: 'Saltar i repartir: la taula serveix per a les dues coses.' },
+    steps: ['stones', 'share', 'stones'],
+  },
+  {
+    id: 'sala-tres-orillas',
+    region: 'lago-reparto',
+    name: { es: 'Sala de las tres orillas', ca: 'Sala de les tres vores' },
+    idea: { es: 'A cada orilla, lo mismo: ¡reparte bien!', ca: 'A cada vora, el mateix: reparteix bé!' },
+    steps: ['share', 'scale', 'share'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

@@ -21,6 +21,7 @@ import {
   PRADERA_UNO_STORY,
   BOSQUE_DECENAS_STORY,
   MONTES_TABLAS_STORY,
+  LAGO_REPARTO_STORY,
   QUEST_TEMPLATES,
   REGION_STORIES,
   regionStory,
@@ -201,7 +202,19 @@ describe('viajar entre regiones', () => {
     for (const before of ['pradera-uno', 'bosque-decenas']) expect(isStoryDone(storyIn(go.story, before))).toBe(true);
     // El cartel del bosque lleva a los Montes y el de los Montes vuelve al bosque.
     expect(BOSQUE_DECENAS_STORY.paths.map((p) => p.to)).toContain('montes-tablas');
-    expect(MONTES_TABLAS_STORY.paths.map((p) => p.to)).toEqual(['bosque-decenas']);
+    expect(MONTES_TABLAS_STORY.paths.map((p) => p.to)).toEqual(['bosque-decenas', 'lago-reparto']);
+  });
+
+  it('el Lago del Reparto se abre al terminar los Montes, nunca antes (#166)', () => {
+    const mountainsDone = { region: 'montes-tablas', step: MONTES_TABLAS_STORY.steps.length, count: 0, crystals: [] };
+    expect(regionOpen({ ...mountainsDone, step: mountainsDone.step - 1 }, 'lago-reparto')).toBe(false);
+    expect(regionOpen(mountainsDone, 'lago-reparto')).toBe(true);
+    const go = travel(mountainsDone, 'montes-tablas', 'lago-reparto');
+    expect(go).toEqual({ story: { region: 'lago-reparto', step: 0, count: 0, crystals: [] }, at: 'lago-reparto', first: true });
+    if (!go) return;
+    for (const before of ['pradera-uno', 'bosque-decenas', 'montes-tablas']) expect(isStoryDone(storyIn(go.story, before))).toBe(true);
+    expect(LAGO_REPARTO_STORY.paths.map((p) => p.to)).toEqual(['montes-tablas']);
+    expect(LAGO_REPARTO_STORY.tool).toBe('basket');
   });
 
   it('la historia de los Montes se juega entera solo aprendiendo', () => {
@@ -305,10 +318,14 @@ describe('viajar entre regiones', () => {
     expect(hasBoots(advanceStory(before, { type: 'talked', npc: 'cima' }).state)).toBe(true);
   });
 
-  it('hay un secreto con premio en cada región de antes de los Montes', () => {
+  it('hay un secreto de las botas en cada región de antes de los Montes y uno de la cesta en el Bosque y en los Montes', () => {
     expect(validateSecrets(REGION_STORIES.map((r) => r.id))).toEqual([]);
-    for (const region of ['pradera-uno', 'bosque-decenas']) expect(secretsIn(region).length, region).toBeGreaterThanOrEqual(1);
-    expect(secretsIn('montes-tablas')).toEqual([]);
+    const boots = (region: string) => secretsIn(region).filter((s) => (s.tool ?? 'boots') === 'boots');
+    const basket = (region: string) => secretsIn(region).filter((s) => s.tool === 'basket');
+    for (const region of ['pradera-uno', 'bosque-decenas']) expect(boots(region).length, region).toBeGreaterThanOrEqual(1);
+    expect(boots('montes-tablas')).toEqual([]);
+    for (const region of ['bosque-decenas', 'montes-tablas']) expect(basket(region).length, region).toBe(1);
+    expect(secretsIn('lago-reparto')).toEqual([]);
     expect(new Set(SECRETS.map((s) => s.treasure.id)).size).toBe(SECRETS.length);
   });
 

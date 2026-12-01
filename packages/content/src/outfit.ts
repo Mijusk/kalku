@@ -246,9 +246,14 @@ const PIECES: readonly OutfitPiece[] = [
   hat('sombrero-pluma', 'Sombrero con pluma de búho', 'Barret amb ploma de mussol', { b: '#6e4527', f: '#d7d0b8' }, ['..........ff....', '....kbbbbbkf....', '....kbbbbbbk....', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-arbol' }),
   accessory('bufanda-cima', 'Bufanda de la cima', 'Bufanda del cim', { r: '#d9453a', w: '#ffffff' }, [...Array<string>(8).fill(BLANK), '....krrwrrwrrk..', '....krk.........', '....kwk.........', '....kkk.........'], { kind: 'treasure', treasure: 'tesoro-cristales' }),
   accessory('cuerno-eco', 'Cuerno del eco', "Corn de l'eco", { y: '#e8c070' }, [...Array<string>(8).fill(BLANK), '............kk..', '...........kyk..', '..........kyyk..', '..........kkk...'], { kind: 'treasure', treasure: 'tesoro-eco' }),
+  hat('sombrero-barquero', 'Sombrero de barquero', 'Barret de barquer', { y: '#f2d27a', b: '#2f6fb0' }, ['................', '....kyyyyyyk....', '....kbbbbbbk....', '..kkyyyyyyyykk..'], { kind: 'treasure', treasure: 'tesoro-cala' }),
+  accessory('collar-nacar', 'Collar de nácar', 'Collaret de nacre', { w: '#f4f0ff', p: '#d9c8f0' }, [...Array<string>(8).fill(BLANK), '....k......k....', '.....kwpwpwk....', '.......kwk......'], { kind: 'treasure', treasure: 'tesoro-gruta' }),
   // Secretos de las regiones de antes, arriba de las piedras que solo se suben con las botas (#140).
   hat('corona-margaritas', 'Corona de margaritas', 'Corona de margarides', { w: '#ffffff', y: '#ffd84d', g: '#4f9a5c' }, ['....w...w...w...', '...wyw.wyw.wyw..', '...gwgggwgggwg..', '...kgggggggggk..'], { kind: 'treasure', treasure: 'tesoro-lago' }),
   hat('corona-hojas', 'Corona de hojas', 'Corona de fulles', { g: '#6cc04a', d: '#2f6b2a' }, ['....g..g..g.....', '...gdggdggdgg...', '...kddddddddk...', '...kgdgdgdgdk...'], { kind: 'treasure', treasure: 'tesoro-copa' }),
+  // Secretos de la cesta del reparto (#167): compuertas escondidas en el Bosque y en los Montes.
+  accessory('pez-suerte', 'Pez de la suerte', 'Peix de la sort', { o: '#ff9a3c', y: '#ffd84d' }, [...Array<string>(8).fill(BLANK), '..........k.k...', '.........kooyk..', '..........k.k...'], { kind: 'treasure', treasure: 'tesoro-arroyo' }),
+  hat('gorro-pescador', 'Gorro de pescador', 'Barret de pescador', { g: '#6b8f5a', d: '#46603a' }, ['................', '....kggggggk....', '...kgggggggdk...', '..kkddddddddkk..'], { kind: 'treasure', treasure: 'tesoro-ibon' }),
 
   // Premios por aprender: subir de nivel y ganar gemas.
   cape('capa-bosque', 'Capa del bosque', 'Capa del bosc', '#2f6b2a', { kind: 'level', level: 3 }),

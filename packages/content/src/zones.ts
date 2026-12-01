@@ -82,6 +82,21 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['mult-3-4'], minLevel: 10 },
     treasure: { id: 'tesoro-eco', name: { es: 'Cuerno del eco', ca: "Corn de l'eco" } },
   },
+  // Lago del Reparto.
+  {
+    id: 'cala-compuertas',
+    name: { es: 'Cala de las compuertas', ca: 'Cala de les comportes' },
+    locked: { es: 'Las compuertas se abren repartiendo los peces con la cesta de Remo.', ca: 'Les comportes s’obren repartint els peixos amb la cistella d’en Remo.' },
+    requirement: { gems: ['div-share'] },
+    treasure: { id: 'tesoro-cala', name: { es: 'Sombrero de barquero', ca: 'Barret de barquer' } },
+  },
+  {
+    id: 'gruta-nacar',
+    name: { es: 'Gruta de Nácar', ca: 'Gruta de la Nàcar' },
+    locked: { es: 'Nácar solo deja pasar a quien resuelve sus acertijos.', ca: 'La Nàcar només deixa passar qui resol les seves endevinalles.' },
+    requirement: { gems: ['div-tables'], minLevel: 12 },
+    treasure: { id: 'tesoro-gruta', name: { es: 'Collar de nácar', ca: 'Collaret de nacre' } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

@@ -8,7 +8,7 @@ export type Localized = Record<Locale, string>;
  * Habilidades del currículo: Pradera Uno (sumas y restas hasta 20), el
  * Bosque de las Decenas (decenas y unidades, sumas y restas hasta 100; contar
  * y comparar hasta 199 y euros, que pide el currículo del ciclo inicial) y los
- * Montes de las Tablas (multiplicar). El orden de `SKILLS` en skills.ts es el
+ * Montes de las Tablas (multiplicar) y el Lago del Reparto (dividir). El orden de `SKILLS` en skills.ts es el
  * orden del currículo.
  */
 export type SkillId =
@@ -32,10 +32,14 @@ export type SkillId =
   | 'mult-3-4'
   | 'mult-6-7'
   | 'mult-8-9'
-  | 'word-problems-mult';
+  | 'word-problems-mult'
+  | 'div-share'
+  | 'div-tables'
+  | 'div-remainder'
+  | 'word-problems-div';
 
-/** Operación: suma, resta o multiplicación (`*`, que se escribe «×»; ver `operatorSign`). */
-export type Operator = '+' | '-' | '*';
+/** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
+export type Operator = '+' | '-' | '*' | '/';
 
 /** Operador de una habilidad: `mixed` si mezcla operaciones (problemas con enunciado). */
 export type SkillOperator = Operator | 'mixed';
@@ -58,8 +62,13 @@ export interface Exercise {
   a: number;
   b: number;
   c: number;
-  /** Qué posición está oculta: 'c' en `result`, 'a' o 'b' en `missing`. */
-  hidden: 'a' | 'b' | 'c';
+  /** Lo que sobra al dividir con resto: a ÷ b = c y sobran r (a = b × c + r). Solo en esas divisiones. */
+  r?: number;
+  /**
+   * Qué posición está oculta: 'c' en `result`, 'a' o 'b' en `missing`. Al
+   * dividir con resto, `missing` esconde lo que sobra ('r').
+   */
+  hidden: 'a' | 'b' | 'c' | 'r';
   /** La respuesta correcta (el valor de la posición oculta). */
   answer: number;
   /** Enunciado ya redactado (problemas con texto). Si existe, sustituye a la operación al mostrarlo. */

@@ -128,10 +128,12 @@ kalku/
 │       │   ├── events.ts       Eventos de temporada como datos: fechas, criatura invitada y misión propia
 │       │   ├── shiny.ts        Criaturas brillantes: misma criatura con otra escala de color
 │       │   └── story/          La historia (docs/HISTORIA.md) como datos, por regiones (docs/JUEGO-SIN-FIN.md)
-│       │       ├── story.ts    Motor: advanceStory (nunca retrocede), objetivo de la tarjeta, zonas que abre, viajar entre regiones (travel, storyIn), validateStory
+│       │       ├── story.ts    Motor: advanceStory (nunca retrocede), objetivo de la tarjeta, zonas que abre, viajar entre regiones (travel, storyIn), herramientas de cada región (TOOLS: botas, cesta), validateStory
 │       │       ├── regions.ts  RegionStory: capítulos, pasos, personajes, luces, jefe, guardián y caminos de cada región; REGION_STORIES
 │       │       ├── praderaUno.ts Capítulos y pasos de Pradera Uno
 │       │       ├── bosqueDecenas.ts Capítulos y pasos del Bosque de las Decenas
+│       │       ├── montesTablas.ts Capítulos y pasos de los Montes de las Tablas
+│       │       ├── lagoReparto.ts Capítulos y pasos del Lago del Reparto (dividir)
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego

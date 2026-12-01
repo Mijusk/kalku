@@ -48,6 +48,24 @@ describe('speakExercise', () => {
     }
   });
 
+  it('la división se lee «entre», y con resto, «y sobran» / «i en sobren» (#165)', () => {
+    const ex = make({ a: 24, b: 6, c: 4, hidden: 'c', operator: '/', skill: 'div-tables' });
+    expect(speakExercise(ex, 'es')).toBe('veinticuatro entre seis son… ¿cuánto?');
+    expect(speakExercise(ex, 'ca')).toBe('vint-i-quatre entre sis són… quant?');
+    const rest = make({ a: 23, b: 5, c: 4, r: 3, hidden: 'r', operator: '/', skill: 'div-remainder' });
+    expect(speakExercise(rest, 'es')).toBe('veintitrés entre cinco son cuatro y sobran… ¿cuántos?');
+    expect(speakExercise(rest, 'ca')).toBe('vint-i-tres entre cinc són quatre i en sobren… quants?');
+    const quotient = { ...rest, hidden: 'c' as const };
+    expect(speakExercise(quotient, 'es')).toBe('veintitrés entre cinco son… ¿cuánto? y sobran tres');
+    const rng = createRng(13);
+    for (const skill of ['div-share', 'div-tables', 'div-remainder', 'word-problems-div'] as const) {
+      for (let i = 0; i < 300; i++) {
+        const e = generateExercise(skill, rng);
+        for (const locale of ['es', 'ca'] as Locale[]) expect(speakExercise(e, locale)).not.toMatch(/[÷/×*]/);
+      }
+    }
+  });
+
   it('la resta se lee «menos» / «menys»', () => {
     const ex = make({ a: 9, b: 4, c: 5, hidden: 'c', operator: '-' });
     expect(speakExercise(ex, 'es')).toContain('nueve menos cuatro');

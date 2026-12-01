@@ -111,6 +111,21 @@ Las habilidades nuevas (tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9; p
 
 Las botas sirven también hacia atrás: en Pradera Uno (un saliente encima del lago) y en el Bosque (la copa de un árbol) hay piedras que solo se suben con ellas. Arriba hay un secreto con un tesoro para vestirse (una corona de margaritas y una de hojas). Sin botas, las piedras dicen que suben muy alto.
 
+## Cuarta región: el Lago del Reparto (dividir)
+
+Se abre al terminar los Montes: aparece un cartel junto al refugio de Cima y, al pararse en él, se baja al lago. El mapa tiene mucha agua: se cruza por pasarelas de madera entre islas y orillas, y el muelle de Remo entra en el lago. Desde el lago se vuelve a los Montes por el cartel de la entrada. En Aventura, la voz redonda que «firma con un cero» le dijo al Gran Remolino que girara sin parar para quedárselo todo, y Uni nota que cada vez está más cerca. Los nombres son provisionales hasta que Luis los vea.
+
+| Cap. | Título | Qué pasa |
+|---|---|---|
+| 1 | La cesta del reparto | Remo, el barquero, pide 3 mimbres para tejer la cesta del reparto: se consiguen devolviendo la chispa a criaturas del lago. Con la cesta, Remo manda a abrir dos compuertas del muelle repartiendo peces en cestas a partes iguales (#167). Al abrirlas se llega a la cala. |
+| 2 | Los farolillos de la cala | Encender los 3 farolillos de la cala con combates. Con luz se ve el camino a la gruta de Nácar. |
+| 3 | La gruta de Nácar | Nácar, que colecciona conchas brillantes («repartir es dividir»), pone 3 acertijos y abre su gruta, que sale junto al remolino. |
+| 4 | El Gran Remolino | Un remolino que da vueltas en mitad del lago y lo revuelve todo. Antes del combate se encierra entre dos compuertas: hay que abrirlas con dos repartos justos, y lo abierto se guarda aunque se salga (#168). Al calmarlo se hace pequeño: era Rizo, que se queda en el muelle. |
+
+Las habilidades nuevas (repartir hasta 30, tablas al revés, dividir con resto, problemas de dividir) van detrás de las de los Montes en el currículo. Las criaturas son los repartus (signo «÷») y un problemus. Después del final, Remo, Nácar y Rizo dan encargos. El gran hito es el faro de la orilla.
+
+La cesta sirve también hacia atrás: en el Bosque (un arroyo junto al campamento) y en los Montes (un ibón bajo el refugio) hay compuertas que solo se abren repartiendo. Detrás hay un secreto con un tesoro para vestirse (un pez de la suerte y un gorro de pescador). Sin cesta, la compuerta dice que hace falta la de Remo.
+
 ## Lo que ve el niño en todo momento
 
 - **La misión actual** en una tarjeta arriba a la izquierda («Encuentra los 3 tablones · 1/3»).

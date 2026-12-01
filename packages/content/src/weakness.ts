@@ -11,16 +11,16 @@ export const WEAKNESS_MULTIPLIER = 1.5;
 /** Cuántos encuentros con una familia enseñan el cartel de debilidad. Después, el niño tiene que acordarse. */
 export const WEAKNESS_HINT_ENCOUNTERS = 5;
 
-/** La inversa de cada operación. La multiplicación no tiene (dividir llega con el Lago del Reparto). */
-function inverse(operator: Operator): Operator | undefined {
+/** La inversa de cada operación: sumar y restar, multiplicar y dividir. */
+function inverse(operator: Operator): Operator {
   if (operator === '+') return '-';
   if (operator === '-') return '+';
-  return undefined;
+  return operator === '*' ? '/' : '*';
 }
 
 /**
  * La operación a la que es débil la criatura: la inversa de la de su familia.
- * Los problemus mezclan operaciones y los multiplus todavía no tienen inversa: sin debilidad.
+ * Los problemus mezclan operaciones: sin debilidad.
  */
 export function weakOperator(creature: CreatureDefinition): Operator | undefined {
   const operator = getFamily(creature.family).operator;

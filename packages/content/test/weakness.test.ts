@@ -30,8 +30,9 @@ describe('debilidad por operación inversa', () => {
         const m = skill.operator === 'mixed' ? 1 : damageMultiplier(c, skill.operator);
         expect(m).toBeGreaterThanOrEqual(1);
         const family = getFamily(c.family).operator;
-        // Sumar y restar son inversas; multiplicar todavía no tiene (dividir llega más adelante).
-        const inverse = (skill.operator === '+' && family === '-') || (skill.operator === '-' && family === '+');
+        // Sumar y restar son inversas, y multiplicar y dividir también.
+        const pairs = ['+-', '-+', '*/', '/*'];
+        const inverse = pairs.includes(`${skill.operator}${family}`);
         expect(m > 1).toBe(inverse);
       }
     }
@@ -41,8 +42,9 @@ describe('debilidad por operación inversa', () => {
     for (const c of CREATURES.filter((x) => x.family !== 'problemus')) {
       expect(weakOperator(c)).not.toBe(getFamily(c.family).operator);
     }
-    // Los multiplus no tienen debilidad hasta que llegue dividir.
-    for (const c of CREATURES.filter((x) => x.family === 'multiplus')) expect(weakOperator(c)).toBeUndefined();
+    // Los multiplus son débiles a dividir y los repartus, a multiplicar (Lago del Reparto, #165).
+    for (const c of CREATURES.filter((x) => x.family === 'multiplus')) expect(weakOperator(c)).toBe('/');
+    for (const c of CREATURES.filter((x) => x.family === 'repartus')) expect(weakOperator(c)).toBe('*');
   });
 
   it('los problemus no tienen debilidad: el daño es siempre ×1', () => {

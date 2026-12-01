@@ -12,6 +12,7 @@ import {
   getSkill,
   isMastered,
   levelForXp,
+  operatorSign,
   pickSkill,
   randomSeed,
   scoreAnswer,
@@ -269,8 +270,8 @@ export class BattleScene extends Phaser.Scene {
     if (!this.weaknessLabel) return;
     const weak = creature ? weakOperator(creature) : undefined;
     if (creature && weak && this.showWeakness) {
-      const add = weak === '+';
-      this.weaknessLabel.textContent = `${add ? '+' : '−'} ${tr(add ? 'weakToAdd' : 'weakToSub', locale)}`;
+      const key = weak === '+' ? 'weakToAdd' : weak === '-' ? 'weakToSub' : weak === '*' ? 'weakToMult' : 'weakToDiv';
+      this.weaknessLabel.textContent = `${operatorSign(weak)} ${tr(key, locale)}`;
     } else {
       this.weaknessLabel.textContent = '';
     }

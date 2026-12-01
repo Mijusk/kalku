@@ -54,16 +54,32 @@ describe('temarios de los centros', () => {
     expect(formatExercise(questionExercise(syllabus, q[0]!, 0), '▢', 'es')).toContain('5 × 6');
   });
 
-  it('la operación de una pregunta se escribe con +, - o × (y nada más)', () => {
+  it('un temario de dividir (÷) se valida y se juega (#169)', () => {
+    const { syllabus, errors } = parseSyllabus(JSON.parse(readFileSync(join(DIR, 'colegio-de-prueba-dividir.json'), 'utf8')));
+    expect(errors).toEqual([]);
+    if (!syllabus) throw new Error('temario no válido');
+    expect(syllabusSkills(syllabus)).toEqual(['div-share', 'div-tables', 'div-remainder', 'word-problems-div']);
+    const q = syllabusQuestions(syllabus);
+    // «÷» en el enunciado o "operator": "÷" la hacen de dividir.
+    expect(q.map((x) => x.operator)).toEqual(['/', '/', '/']);
+    q.forEach((question, i) => {
+      const ex = questionExercise(syllabus, question, i);
+      expect(ex.skill).toBe('word-problems-div');
+      expect(ex.custom).toBe(true);
+      expect(checkAnswer(ex, String(question.answer)).status).toBe('correct');
+    });
+  });
+
+  it('la operación de una pregunta se escribe con +, -, × o ÷ (y nada más)', () => {
     const unit = (operator: unknown) => ({
       id: 't',
       name: { es: 'T', ca: 'T' },
       units: [{ id: 'u', name: { es: 'U', ca: 'U' }, questions: [{ text: { es: 'a', ca: 'a' }, answer: 6, operator }] }],
     });
-    for (const [raw, op] of [['+', '+'], ['-', '-'], ['−', '-'], ['×', '*'], ['x', '*'], ['*', '*']] as const) {
+    for (const [raw, op] of [['+', '+'], ['-', '-'], ['−', '-'], ['×', '*'], ['x', '*'], ['*', '*'], ['÷', '/'], [':', '/'], ['/', '/']] as const) {
       expect(parseSyllabus(unit(raw)).syllabus?.units[0]?.questions[0]?.operator).toBe(op);
     }
-    expect(parseSyllabus(unit('÷')).errors).toEqual(['unidad 1, pregunta 1: "operator" tiene que ser "+", "-" o "×"']);
+    expect(parseSyllabus(unit('%')).errors).toEqual(['unidad 1, pregunta 1: "operator" tiene que ser "+", "-", "×" o "÷"']);
     expect(parseSyllabus(unit(3)).errors.length).toBe(1);
   });
 });

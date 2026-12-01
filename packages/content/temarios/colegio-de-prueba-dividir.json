@@ -1,0 +1,43 @@
+{
+  "id": "colegio-de-prueba-dividir",
+  "name": { "es": "Colegio de prueba · 4.º de Primaria", "ca": "Escola de prova · 4t de Primària" },
+  "units": [
+    {
+      "id": "repartir",
+      "name": { "es": "Repartir a partes iguales", "ca": "Repartir a parts iguals" },
+      "skills": ["div-share", "div-tables"],
+      "questions": [
+        {
+          "text": { "es": "¿Cuánto es 35 ÷ 5?", "ca": "Quant fa 35 ÷ 5?" },
+          "answer": 7,
+          "hint": { "es": "¿Qué número por 5 da 35?", "ca": "Quin número per 5 fa 35?" }
+        },
+        {
+          "text": {
+            "es": "Hay 24 lápices para 6 mesas. Si en cada mesa ponemos los mismos, ¿cuántos van en cada mesa?",
+            "ca": "Hi ha 24 llapis per a 6 taules. Si a cada taula en posem els mateixos, quants n'hi van a cada taula?"
+          },
+          "answer": 4,
+          "operator": "÷",
+          "hint": { "es": "Reparte de uno en uno: 6 mesas, ¿cuántas vueltas hasta 24?", "ca": "Reparteix d'un en un: 6 taules, quantes voltes fins a 24?" }
+        }
+      ]
+    },
+    {
+      "id": "dividir-con-resto",
+      "name": { "es": "Dividir con resto", "ca": "Dividir amb residu" },
+      "skills": ["div-remainder", "word-problems-div"],
+      "questions": [
+        {
+          "text": {
+            "es": "Tenemos 23 cromos y los repartimos entre 5 amigos, a partes iguales. ¿Cuántos sobran?",
+            "ca": "Tenim 23 cromos i els repartim entre 5 amics, a parts iguals. Quants en sobren?"
+          },
+          "answer": 3,
+          "operator": "÷",
+          "hint": { "es": "5 × 4 = 20. ¿Cuánto va de 20 a 23?", "ca": "5 × 4 = 20. Quant hi ha de 20 a 23?" }
+        }
+      ]
+    }
+  ]
+}
