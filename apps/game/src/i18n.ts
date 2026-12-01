@@ -825,6 +825,26 @@ const STRINGS = {
     es: 'Quién ha entrado en el panel y qué ha hecho con los datos, de los últimos dos años. La dirección ve el de todo el centro.',
     ca: 'Qui ha entrat al panell i què ha fet amb les dades, dels últims dos anys. La direcció veu el de tot el centre.',
   },
+  docsCard: { es: 'Para centros públicos', ca: 'Per a centres públics' },
+  docsCardText: {
+    es: 'Contrato de encargo, evaluación de impacto, carta a las familias y seguridad (ENS), listos para tu DPD.',
+    ca: 'Contracte d’encàrrec, avaluació d’impacte, carta a les famílies i seguretat (ENS), a punt per al teu DPD.',
+  },
+  docsTitle: { es: 'Papeles para el centro', ca: 'Papers per al centre' },
+  docsHelp: {
+    es: 'Son borradores pendientes de revisión legal. Kalku no tiene anuncios ni compras, no usa analítica de terceros y guarda los datos en la UE.',
+    ca: 'Són esborranys pendents de revisió legal. Kalku no té anuncis ni compres, no fa servir analítica de tercers i guarda les dades a la UE.',
+  },
+  docsSummary: { es: 'Kalku en una página', ca: 'Kalku en una pàgina' },
+  docsContract: { es: 'Contrato de encargo de tratamiento', ca: 'Contracte d’encàrrec de tractament' },
+  docsAnnex: { es: 'Anexo: funciones de clase', ca: 'Annex: funcions de classe' },
+  docsDpia: { es: 'Evaluación de impacto (EIPD)', ca: 'Avaluació d’impacte (AIPD)' },
+  docsDpiaClass: { es: 'EIPD de las funciones de clase', ca: 'AIPD de les funcions de classe' },
+  docsFamilies: { es: 'Texto para la PGA y carta a las familias', ca: 'Text per a la PGA i carta a les famílies' },
+  docsRecord: { es: 'Registro de actividades del encargado', ca: 'Registre d’activitats de l’encarregat' },
+  docsEns: { es: 'Seguridad: Esquema Nacional de Seguridad', ca: 'Seguretat: Esquema Nacional de Seguretat' },
+  docsPrivacy: { es: 'Política de privacidad', ca: 'Política de privacitat' },
+  docsAccessibility: { es: 'Declaración de accesibilidad', ca: 'Declaració d’accessibilitat' },
   accessLogEmpty: { es: 'Todavía no hay nada.', ca: 'Encara no hi ha res.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 

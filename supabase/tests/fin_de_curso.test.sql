@@ -1,6 +1,6 @@
 -- Fin de curso (#156) y registro de accesos (#157).
 begin;
-select plan(31);
+select plan(33);
 
 -- Adultos: D (dirección del centro 1), T (docente del centro 1), O (dirección del centro 2), F (familia).
 insert into auth.users (id, aud, role, email, email_confirmed_at, is_anonymous) values
@@ -117,6 +117,12 @@ select is((select count(*) from public.class_students where class_id = 'cb000000
 select is((select count(*) from public.adult_access_log where action = 'school_delete' and school_id = '5c000000-0000-0000-0000-000000000001'), 1::bigint,
   'el borrado del centro queda en el registro');
 select ok(not exists (select 1 from public.adult_access_log where user_id::text like 'c1%'), 'los niños nunca generan registro');
+
+-- Purga de 12 meses: solo alumnos de clase sin familia. k4 (clase Z) lleva 13 meses sin jugar.
+update public.children set last_active_at = now() - interval '13 months' where id = 'c1000000-0000-0000-0000-000000000004';
+update public.children set last_active_at = now() - interval '13 months' where id = 'c1000000-0000-0000-0000-000000000002';
+select is(public.purge_inactive_class_children(), 1, 'se borra el alumno de clase inactivo');
+select is((select count(*) from public.children where id = 'c1000000-0000-0000-0000-000000000002'), 1::bigint, 'el de una familia no se toca aunque lleve un año sin jugar');
 
 select * from finish();
 rollback;

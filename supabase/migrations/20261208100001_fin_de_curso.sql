@@ -121,6 +121,46 @@ begin
 end;
 $$;
 
+-- El contrato de encargo promete que la cuenta de un alumno de clase se borra tras 12 meses sin jugar
+-- (la purga de 30 días es solo para niños sin consentimiento y sin clase). Los de una familia no:
+-- esos los decide la familia. Tarea diaria.
+create function public.purge_inactive_class_children()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer;
+begin
+  with gone as (
+    delete from auth.users u
+     using public.children c
+     where c.id = u.id
+       and c.last_active_at < now() - interval '12 months'
+       and exists (select 1 from public.class_children cc where cc.child_id = c.id)
+       and not exists (select 1 from public.family_children f where f.child_id = c.id)
+    returning u.id
+  )
+  select count(*) into n from gone;
+  return n;
+end;
+$$;
+
+revoke all on function public.purge_inactive_class_children() from public, anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.unschedule(jobid) from cron.job where jobname = 'purge-inactive-class-children';
+    perform cron.schedule('purge-inactive-class-children', '40 3 * * *', 'select public.purge_inactive_class_children()');
+  else
+    raise notice 'pg_cron no está disponible: el borrado de alumnos inactivos no se ha programado';
+  end if;
+end;
+$$;
+
 revoke all on function public.export_class(uuid) from public, anon, authenticated;
 revoke all on function public.end_class(uuid) from public, anon, authenticated;
 revoke all on function public.delete_school_data() from public, anon, authenticated;

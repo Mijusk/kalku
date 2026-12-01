@@ -17,7 +17,7 @@ export const PRIVACY_DATE = '2026-12-01';
 export const CONSENT_AGE = 14;
 
 /** Versión de la plantilla del contrato de encargo (docs/legal/) que acepta el centro al darse de alta. */
-export const CONTRACT_VERSION = '0.1';
+export const CONTRACT_VERSION = '0.2';
 
 /**
  * Mientras sea `true`, la página y las plantillas muestran «Borrador pendiente
