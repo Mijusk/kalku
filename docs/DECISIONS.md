@@ -2,6 +2,15 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Ir más rápido por el mapa: correr, bambas y bici
+
+- **Contexto:** jugando, a Luis andar se le hacía pesado. Pidió bambas por niveles, botas con alas, una bici que empiece «justita» y se mejore hasta «súper chetada», y correr con Mayúsculas. Modo autónomo: decide Claude.
+- **Correr desde el principio:** mantener Mayúsculas (o encender el botón «Correr», para móvil y tableta) va ×1,35 a pie. Así la queja de andar lento se arregla ya, sin esperar a comprar nada.
+- **Dos caminos de mejora (`content/gear.ts`):** bambas ligeras ×1,15 (nivel 2, 150 Cifras), bambas de carrera ×1,3 (nivel 3, 350), botas con alas ×1,5 (nivel 5, 700). Bici justita ×1,7 (nivel 4, 500), ruedas nuevas ×1,95 (nivel 6, 700), bici con marchas ×2,25 (nivel 8, 1000) y bici relámpago ×2,6 (nivel 10, 1400). Cada pieza pide la anterior de su camino y un nivel, así que se va ganando jugando. Las bambas se ven en los pies; cada mejora de la bici cambia su dibujo.
+- **En bici no se corre** y nada pasa de ×2,6 (más rápido no se ve el mapa ni se para a tiempo). La bici se sube y se baja con «Bici» o la tecla B.
+- **Por qué no rompe la regla 1:** solo cambia lo rápido que se anda por el mapa. Los ejercicios, los encuentros, el combate, los puntos y el dominio son iguales vayas como vayas. Se paga con Cifras, que solo se ganan resolviendo; nunca con dinero ni con anuncios.
+- **Las botas de saltos de Cima no cambian:** las sigue dando la historia de los Montes. Salen en la pestaña «Para moverte» de la tienda con su candado («Te las da Cima…»), pero no se compran.
+
 ## 2026-12-01 · Currículo estatal (RD 157/2022), primer ciclo
 
 - **Contexto:** pendiente del currículo. El anexo de Matemáticas del RD 157/2022 se cortaba en todas las copias; se ha leído el primer ciclo de una copia del anexo (competencias, 17 criterios y saberes del sentido numérico).

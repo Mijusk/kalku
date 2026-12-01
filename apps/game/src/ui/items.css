@@ -264,3 +264,60 @@
 .item-toast canvas.item-toast-furniture-2 {
   width: 64px;
 }
+
+/* Tienda · «Para moverte»: bambas y bici (solo velocidad en el mapa). */
+.wardrobe-hero.wardrobe-hero-bike {
+  width: 144px;
+  height: 126px;
+}
+
+.gear-heading {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.wardrobe-card-art.gear-card-bike {
+  width: 72px;
+  height: 63px;
+}
+
+.gear-card-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  font-size: 2.5rem;
+}
+
+.gear-card-speed {
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.gear-card-boots {
+  cursor: default;
+}
+
+/* Botones «Correr» y «Bici» del mapa, abajo a la derecha, a mano del pulgar (grandes para tocar). */
+.world-move {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+}
+
+.world-move .btn {
+  min-width: 64px;
+  min-height: 56px;
+}
+
+.world-move .btn[aria-pressed='true'] {
+  background: var(--primary);
+  color: #fff;
+}

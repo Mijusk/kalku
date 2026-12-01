@@ -1,4 +1,4 @@
-import { CREATURES, outfitPieces, shinyLook, shinySprite, type FurniturePiece, type Outfit } from '@kalku/content';
+import { bestGear, CREATURES, outfitPieces, shinyLook, shinySprite, type FurniturePiece, type Outfit } from '@kalku/content';
 import {
   CHARACTER_FRAMES,
   drawBuilding,
@@ -7,6 +7,10 @@ import {
   drawFurniture,
   drawRoom,
   drawCharacter,
+  drawBike,
+  drawRider,
+  BIKE_FRAMES,
+  type PieceArt,
   drawChest,
   MATERIAL,
   drawCreature,
@@ -26,6 +30,7 @@ import {
   type Sheet,
 } from '@kalku/art';
 import type Phaser from 'phaser';
+import { loadProgress } from '../progress';
 
 /** Tamaño de una casilla en pantalla, en píxeles del juego: los dibujos son de 16 px y se ven a tamaño real. */
 export const TILE_SIZE = TILE_PX;
@@ -61,12 +66,31 @@ function addSheet(scene: Phaser.Scene, key: string, sheet: Sheet): void {
 export const HERO_KEY = 'hero';
 
 /** (Re)crea la textura del personaje con las piezas del atuendo. Llamar al cambiar de pieza. */
-export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit): void {
+export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: readonly string[] = loadProgress().gear): void {
   // Primero se dibuja (puede lanzar si el atuendo no es válido) y solo después se sustituye la textura.
-  const art = outfitPieces(outfit).map((p) => p.art);
+  const art = heroArt(outfit, gear);
   const sheet = toSheet(Array.from({ length: CHARACTER_FRAMES }, (_, f) => drawCharacter(art, f)));
   if (scene.textures.exists(HERO_KEY)) scene.textures.remove(HERO_KEY);
   addSheet(scene, HERO_KEY, sheet);
+  createRiderTexture(scene, art, gear);
+}
+
+/** Las capas del personaje: su atuendo y, encima, sus mejores bambas (se ven en los pies). */
+export function heroArt(outfit: Outfit, gear: readonly string[]): PieceArt[] {
+  const feet = bestGear(gear, 'shoes')?.feet;
+  return [...outfitPieces(outfit).map((p) => p.art), ...(feet ? [feet] : [])];
+}
+
+/** Clave del personaje montado en su bici (solo existe si tiene bici). */
+export const RIDER_KEY = 'hero-bike';
+
+/** (Re)crea el personaje en su mejor bici: dos fotogramas, con los radios girando. */
+function createRiderTexture(scene: Phaser.Scene, art: readonly PieceArt[], gear: readonly string[]): void {
+  if (scene.textures.exists(RIDER_KEY)) scene.textures.remove(RIDER_KEY);
+  const look = bestGear(gear, 'bike')?.bike;
+  if (!look) return;
+  const hero = drawCharacter(art, 0);
+  addSheet(scene, RIDER_KEY, toSheet(Array.from({ length: BIKE_FRAMES }, (_, f) => drawRider(hero, drawBike(look, f)))));
 }
 
 /** Genera todas las texturas del mundo y las criaturas a partir de los datos. */

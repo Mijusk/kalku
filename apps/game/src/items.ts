@@ -1,5 +1,5 @@
-import { CHARACTER_PX, drawCharacter, drawFurniture, gridToRgba } from '@kalku/art';
-import { dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfitPieces, type LockReason, type Outfit, type OutfitPiece, type WardrobeState } from '@kalku/content';
+import { drawBike, drawCharacter, drawFurniture, drawRider, gridToRgba, type BikeLook, type Grid, type PieceArt } from '@kalku/art';
+import { type GearLock, dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfitPieces, type LockReason, type Outfit, type OutfitPiece, type WardrobeState } from '@kalku/content';
 import { capCoins, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
 import { tr, trf } from './i18n';
 import type { PlayerProgress } from './progress';
@@ -44,20 +44,42 @@ export function lockText(reason: LockReason, locale: Locale): string {
   }
 }
 
-/** El personaje con un atuendo, como canvas HTML de 16 px (se escala por CSS, en pixel art). */
-export function heroCanvas(outfit: Outfit, className: string, frame = 0): HTMLCanvasElement {
+/** Una rejilla como canvas HTML (en pixel art, escalado por CSS). */
+function gridCanvas(grid: Grid, className: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = className;
-  canvas.width = CHARACTER_PX;
-  canvas.height = CHARACTER_PX;
+  canvas.width = grid.width;
+  canvas.height = grid.height;
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const image = ctx.createImageData(CHARACTER_PX, CHARACTER_PX);
-    image.data.set(gridToRgba(drawCharacter(outfitPieces(outfit).map((p) => p.art), frame)));
+    const image = ctx.createImageData(grid.width, grid.height);
+    image.data.set(gridToRgba(grid));
     ctx.putImageData(image, 0, 0);
   }
   return canvas;
+}
+
+/** El personaje con un atuendo, como canvas HTML de 16 px (se escala por CSS, en pixel art). `extra`: capas de encima (las bambas). */
+export function heroCanvas(outfit: Outfit, className: string, frame = 0, extra: readonly PieceArt[] = []): HTMLCanvasElement {
+  return gridCanvas(drawCharacter([...outfitPieces(outfit).map((p) => p.art), ...extra], frame), className);
+}
+
+/** El personaje montado en una bici, como canvas HTML. */
+export function riderCanvas(outfit: Outfit, bike: BikeLook, className: string): HTMLCanvasElement {
+  return gridCanvas(drawRider(drawCharacter(outfitPieces(outfit).map((p) => p.art), 0), drawBike(bike, 0)), className);
+}
+
+/** Texto del candado del equipo: «Primero: Bambas ligeras», «Desde el nivel 5»… */
+export function gearLockText(lock: GearLock, locale: Locale): string {
+  switch (lock.kind) {
+    case 'previous':
+      return trf('gearNeedsPrevious', locale, { name: lock.item.name[locale] });
+    case 'level':
+      return trf('lockLevel', locale, { n: lock.level });
+    case 'price':
+      return trf('lockPrice', locale, { n: lock.price });
+  }
 }
 
 /** Algo nuevo para el niño: una pieza de ropa o un mueble para su casa. */

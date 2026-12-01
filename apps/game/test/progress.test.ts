@@ -122,7 +122,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'gear', 'riding'].sort());
   });
 
   it('el dominio nunca baja de 0 ni sube de 100, y los aciertos no superan los intentos', () => {
@@ -212,5 +212,14 @@ describe('objetos en el guardado', () => {
   it('los tesoros recogidos antes de esta versión ya se pueden poner', () => {
     const p = { ...defaultProgress(), treasures: ['tesoro-puerta'], outfit: { ...defaultProgress().outfit, hat: 'corona-piedra' } };
     expect(parseProgress(JSON.parse(JSON.stringify(p))).outfit.hat).toBe('corona-piedra');
+  });
+});
+
+describe('equipo para moverse', () => {
+  it('guarda bambas y bici y descarta lo que no existe o le falta la pieza anterior', () => {
+    const back = parseProgress({ ...defaultProgress(), gear: ['bambas-ligeras', 'cohete', 'bici-ruedas'], riding: true });
+    expect(back.gear).toEqual(['bambas-ligeras']);
+    expect(back.riding).toBe(true);
+    expect(parseProgress({ ...defaultProgress(), riding: 'sí' }).riding).toBe(false);
   });
 });

@@ -82,6 +82,7 @@ kalku/
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
 │   │   │   ├── objects.ts      drawGate (puerta de piedra de una zona) y drawChest (cofre cerrado y abierto)
+│   │   │   ├── gear.ts         La bici de lado (24×11, ruedas que giran, mejoras como detalles) y el personaje montado en ella
 │   │   │   ├── furniture.ts    Muebles de la casa (drawFurniture) y la habitación vacía (drawRoom)
 │   │   │   ├── character.ts    El personaje del niño por capas (espalda, piel, pelo, ropa, accesorio, sombrero)
 │   │   │   ├── portraits.ts    Retratos de 16 px de los personajes de la historia (diálogos)
@@ -111,6 +112,7 @@ kalku/
 │       │   ├── wardrobe.ts     Armario y tienda: qué piezas se tienen, candados con motivo, comprar con Cifras (solo estética)
 │       │   ├── surprise.ts     Cofre sorpresa del día: sitio fijo por fecha y región, siguiente regalo de la lista (sin azar en el premio)
 │       │   ├── companion.ts    Compañero: una criatura rescatada que acompaña (solo compañía, sin ventaja)
+│       │   ├── gear.ts         Equipo para moverse por el mapa: bambas y bici por niveles (comprar con Cifras, velocidad con tope, correr ×1,35); solo el mapa
 │       │   ├── home.ts         Casa del niño: muebles como datos, comprar, colocar y leer lo guardado
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (primer ciclo) y bloques de Kalku (habilidades → saberes → criterios)
@@ -187,6 +189,7 @@ kalku/
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
+            │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
             │   ├── RiddleScene.ts  Acertijos de Pedrolo (capítulo 4): problemas sin vida ni tiempo; salen del temario del centro si lo hay
             │   ├── ClassLoginScene.ts Entrada a la clase del QR: apodo, animal o código de la tarjeta
             │   ├── NicknameScene.ts Pantalla de apodo (paso 2 de 3; lista o escrito), solo si no hay cuenta

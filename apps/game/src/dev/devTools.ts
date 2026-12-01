@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, SPARKS, type SparkSpot } from '@kalku/content';
+import { GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, SPARKS, type SparkSpot } from '@kalku/content';
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
@@ -139,6 +139,9 @@ export function mountDevTools(game: Phaser.Game): void {
     add('Cofre sorpresa otra vez', () => apply((p) => void (p.surpriseDay = null), 'Hay cofre sorpresa'));
     add('Todos los regalos del cofre', () => apply((p) => void (p.owned = [...new Set([...p.owned, ...giftPieces().map((g) => g.id)])]), 'Regalos dados'));
     add('Todos los muebles', () => apply((p) => void (p.home = { ...p.home, owned: FURNITURE.filter((f) => f.get?.kind === 'shop').map((f) => f.id) }), 'Muebles dados'));
+
+    add('Todas las bambas y la bici', () => apply((p) => void ((p.gear = GEAR.map((g) => g.id)), (p.riding = false)), 'Bambas y bici dadas'));
+    add('Quitar bambas y bici', () => apply((p) => void ((p.gear = []), (p.riding = false)), 'Sin bambas ni bici'));
 
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);

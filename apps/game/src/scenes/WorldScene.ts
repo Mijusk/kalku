@@ -30,6 +30,7 @@ import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
 import { WorldSparks } from './worldSparks';
+import { WorldGear } from './worldGear';
 import { openSparkPanel } from '../ui/SparkPanel';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
@@ -124,6 +125,10 @@ export class WorldScene extends Phaser.Scene {
   /** Último paso del personaje (1 o 3), para alternar. */
   private stepFrame = 3;
   private tile!: Point;
+  /** Andar, correr y bici: lo rápido que va el personaje por el mapa. */
+  private gear!: WorldGear;
+  /** Pasos dados en esta visita al mapa (para decir cómo se corre tras un buen paseo). */
+  private steps = 0;
   private route: Point[] = [];
   private moving = false;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key[]>;
@@ -194,7 +199,13 @@ export class WorldScene extends Phaser.Scene {
       };
     }
     this.tile = { ...this.state.tile };
+    // Se rehace al entrar: así se ven las bambas y la bici recién compradas (o dadas desde el panel de desarrollo).
+    createHeroTexture(this, loadProgress().outfit);
     this.hero = this.add.image(this.centerOf(this.tile).x, this.centerOf(this.tile).y, 'hero', 0).setDepth(2);
+    this.gear = new WorldGear(this, this.hero);
+    const moveBar = document.getElementById('ui');
+    if (moveBar) this.gear.createButtons(moveBar);
+    this.steps = 0;
     this.createCompanion();
 
     const camera = this.cameras.main;
@@ -621,7 +632,7 @@ export class WorldScene extends Phaser.Scene {
     const { x, y } = this.centerOf(from);
     if (to.x !== from.x) c.setFlipX(to.x < from.x);
     this.tweens.killTweensOf(c);
-    this.tweens.add({ targets: c, x, y: y + 2, duration: STEP_MS + 40, delay: 30 });
+    this.tweens.add({ targets: c, x, y: y + 2, duration: this.gear.stepMs(STEP_MS) + 40, delay: 30 });
   }
 
   /** Armario o tienda, encima del mapa. El personaje no se mueve mientras está abierto. */
@@ -634,7 +645,11 @@ export class WorldScene extends Phaser.Scene {
         mode,
         onOutfit: (outfit) => {
           createHeroTexture(this, outfit);
-          this.hero.setTexture(HERO_KEY, 0);
+          this.gear.refresh();
+        },
+        onGear: () => {
+          createHeroTexture(this, loadProgress().outfit);
+          this.gear.refresh();
         },
       }),
     );
@@ -714,7 +729,7 @@ export class WorldScene extends Phaser.Scene {
     await this.tell(() =>
       openTeclaPanel(ui, (outfit) => {
         createHeroTexture(this, outfit);
-        this.hero.setTexture(HERO_KEY, 0);
+        this.gear.refresh();
       }),
     );
     this.refreshTeclaMark();
@@ -939,14 +954,16 @@ export class WorldScene extends Phaser.Scene {
     // Dos pasos alternados; con «reducir movimiento» se queda el fotograma parado.
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.stepFrame = this.stepFrame === 1 ? 3 : 1;
-      this.hero.setFrame(this.stepFrame);
+      this.hero.setFrame(this.gear.stepFrame(this.stepFrame));
     }
+    // Tras un buen paseo a pie, una vez por partida: cómo se corre.
+    if (++this.steps === 40 && !this.gear.riding()) this.gear.hintOnce((text) => banner(text, 'info', 3200));
     const { x, y } = this.centerOf(to);
     this.tweens.add({
       targets: this.hero,
       x,
       y,
-      duration: STEP_MS,
+      duration: this.gear.stepMs(STEP_MS),
       onComplete: () => {
         this.moving = false;
         this.hero.setFrame(0);
