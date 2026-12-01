@@ -102,12 +102,14 @@ Se abre al terminar el Bosque: aparece un cartel junto al campamento de Olma y, 
 
 | Cap. | Título | Qué pasa |
 |---|---|---|
-| 1 | Las botas de saltos | Cima, la del refugio, pide 3 muelles para hacer botas de saltos: se consiguen devolviendo la chispa a criaturas de los Montes. Con las botas se abre el paso de los cristales. |
+| 1 | Las botas de saltos | Cima, la del refugio, pide 3 muelles para hacer botas de saltos: se consiguen devolviendo la chispa a criaturas de los Montes. Con las botas, Cima manda a probarlas en dos saltos de piedra del camino: se sube de piedra en piedra contando de n en n (#140). Al subirlos se abre el paso de los cristales. |
 | 2 | Los cristales de hielo | Encender los 3 cristales de hielo del paso con combates. Con luz se ve el sendero a la cueva de Eco. |
 | 3 | La cueva del Eco | Eco, la marmota que lo repite todo («repetir es como multiplicar»), pone 3 acertijos y abre su cueva, que sale a la cima. |
-| 4 | El Gran Alud | Una bola de nieve enorme que baja rodando sin poder parar. Al calmarla se hace pequeña: era Bolita, que se queda en el refugio. |
+| 4 | El Gran Alud | Una bola de nieve enorme que baja rodando sin poder parar. Antes del combate se protege con un escudo de rocas: hay que subir dos veces por las piedras para romperlo, y lo roto se guarda (#141). Al calmarla se hace pequeña: era Bolita, que se queda en el refugio. |
 
 Las habilidades nuevas (tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9; problemas de multiplicar) van detrás de las del Bosque en el currículo. Las criaturas son los multiplus (signo «×») y un problemus. Después del final, Cima, Eco y Bolita dan encargos. El gran hito es la Piedra de las Tablas: una losa con un «×» y 3 filas de 4 puntos grabados.
+
+Las botas sirven también hacia atrás: en Pradera Uno (un saliente encima del lago) y en el Bosque (la copa de un árbol) hay piedras que solo se suben con ellas. Arriba hay un secreto con un tesoro para vestirse (una corona de margaritas y una de hojas). Sin botas, las piedras dicen que suben muy alto.
 
 ## Lo que ve el niño en todo momento
 

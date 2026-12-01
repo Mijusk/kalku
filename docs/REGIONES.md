@@ -14,6 +14,7 @@ Kalku crece metiendo datos (docs/JUEGO-SIN-FIN.md). Esta guía explica qué fich
 | `collect` | Ganar combates en la hierba alta (cada uno da un objeto) | `count`, `item` |
 | `crystals` | Ganar el combate de cada luz de la región | `count` (≤ luces de la región) |
 | `riddles` | Resolver acertijos del guardián (salen del temario del centro si lo hay) | `count` |
+| `stones` | Subir saltos de piedra con las botas (puzle de las tablas) | `count` (≤ `stoneSpots` de la región) |
 | `boss` | El jefe de la región | — |
 
    Cada paso lleva `objective` (lo que pone la tarjeta, es y ca) y, si quieres, `intro`/`outro` (diálogos) y `opensZone` (la zona del mapa que abre).
@@ -28,11 +29,16 @@ Kalku crece metiendo datos (docs/JUEGO-SIN-FIN.md). Esta guía explica qué fich
    - `npcs`: dónde vive cada personaje (`place` = esquina de un lugar, `zone` = esquina de una zona, `gate` = puerta de una zona, `entrance` = entrada del mapa, más `dx`/`dy` en casillas);
    - `lights` y `lightSprites`: las luces de los pasos `crystals` y su dibujo (cristales, farolillos);
    - `riddler`: quién pone los acertijos y su diálogo de presentación;
-   - `boss`: quién es el jefe, su dibujo, en qué se convierte y sus diálogos;
+   - `stoneSpots`: los saltos de piedra de los pasos `stones`, en orden;
+   - `boss`: quién es el jefe, su dibujo, en qué se convierte y sus diálogos. Con `shield` (`parts`, `intro`, `crack`), antes del combate hay que romper un escudo de rocas subiendo `parts` veces por las piedras;
    - `paths`: los carteles de camino a otras regiones; `next`: la región que se abre al terminar (tiene que tener cartel);
    - `arrival` y `afterEnding`: lo que dice Uni al llegar y al terminar.
    Un personaje nuevo necesita su retrato y su dibujo del mapa en `@kalku/art` (`portraits.ts`, `npcs.ts`), su nombre en `CHARACTERS` y, si quieres, encargos en `quests.ts`.
 5. Añádela a `REGION_STORIES`. Los tests comprueban que todo lo que pones en el mapa existe.
+
+## Un secreto
+
+Un sitio con piedras que solo se suben con las botas de saltos y un tesoro arriba. Va en `SECRETS` (`packages/content/src/secrets.ts`): región, nombre, dónde está (como los `npcs`) y el tesoro (id y nombre). Si el tesoro desbloquea ropa, añádela en `outfit.ts` con `{ kind: 'treasure', treasure: '<id>' }`. Los tests comprueban que se puede llegar andando y que ni el secreto ni el tesoro se repiten.
 
 ## Lo que nunca se puede romper
 
