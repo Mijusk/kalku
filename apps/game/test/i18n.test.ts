@@ -114,6 +114,11 @@ const PUZZLE_KEYS: StringKey[] = [
   'pizarraSavedText', 'pizarraSavedTextOne', 'pizarraMore', 'pizarraExit', 'pizarraWonTitle', 'pizarraWonText', 'pizarraAgain',
   'pizarraDiplomas', 'diplomaCount', 'diplomaLess', 'diplomaMore', 'diplomaClass', 'diplomaClassHint', 'diplomaPrint', 'diplomaSheets',
   'diplomaTitle', 'diplomaName', 'diplomaBody', 'diplomaSkill', 'diplomaClassLine',
+  // Sesión corta del docente y clase en directo (#127).
+  'teacherErrSession', 'pizarraMode', 'pizarraModeOffline', 'pizarraModeLive', 'pizarraLiveIntro', 'pizarraLiveLogin', 'pizarraLiveGoLogin',
+  'pizarraLiveNoClasses', 'pizarraLiveLoading', 'pizarraLiveOffline', 'pizarraLiveClass', 'pizarraLivePlayers', 'pizarraPlayersLess',
+  'pizarraPlayersMore', 'pizarraLivePlay', 'pizarraLiveHits', 'pizarraLiveWaiting', 'pizarraLiveStop', 'pizarraLiveEndText',
+  'pizarraLiveEndTextOne', 'classLive', 'classLiveHelp', 'sessionStart', 'sessionEnd',
 ];
 
 describe('textos de los puzles', () => {

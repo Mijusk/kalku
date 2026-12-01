@@ -1770,3 +1770,35 @@ a.btn {
 .room-hearts .heart {
   font-size: inherit;
 }
+
+/* Aviso del rato de clase (#127): arriba, sin tapar la cuenta ni cortar nada. */
+.session-toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 30;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff3b0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-align: center;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 0 var(--ink);
+  pointer-events: none;
+  animation: session-toast-in 0.35s ease-out;
+}
+
+@keyframes session-toast-in {
+  from { transform: translate(-50%, -140%); }
+  to { transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-toast {
+    animation: none;
+  }
+}

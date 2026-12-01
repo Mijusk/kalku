@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hitPizarraBoss, newPizarraGame } from '@kalku/content';
-import { PIZARRA_KEY, loadPizarra, savePizarra, wantsPizarra } from '../src/pizarra';
+import { PIZARRA_KEY, clampPlayers, liveClassFromUrl, loadPizarra, savePizarra, wantsPizarra } from '../src/pizarra';
 import { clampDiplomas, cleanClassName, diplomaSheets, diplomaText } from '../src/diplomas';
 
 class MemoryStore {
@@ -23,7 +23,7 @@ describe('modo pizarra (#125): lo que se guarda en el aparato', () => {
   it('guarda la partida a medias y lo último elegido, y lo lee igual', () => {
     const store = new MemoryStore();
     const game = hitPizarraBoss(newPizarraGame({ boss: 'pradera-uno', skill: 'sub-within-10', teams: 5, minutes: 10 }, 99), 3);
-    const setup = { skill: 'sub-within-10' as const, teams: 5, minutes: 10, boss: 'pradera-uno', sound: false, locale: 'es' as const, className: '2.º B', diplomas: 24 };
+    const setup = { skill: 'sub-within-10' as const, teams: 5, minutes: 10, boss: 'pradera-uno', sound: false, locale: 'es' as const, className: '2.º B', diplomas: 24, mode: 'offline' as const, classId: null, players: 24 };
     savePizarra(store, { game, setup });
     expect(loadPizarra(store, 'ca')).toEqual({ game, setup });
   });
@@ -52,6 +52,32 @@ describe('modo pizarra (#125): lo que se guarda en el aparato', () => {
     expect(wantsPizarra('?pizarra')).toBe(true);
     expect(wantsPizarra('?pizarra&lang=ca')).toBe(true);
     expect(wantsPizarra('?clase')).toBe(false);
+  });
+});
+
+describe('pizarra con los aparatos de la clase (#127)', () => {
+  const CLASS = 'b0000000-0000-0000-0000-000000000001';
+
+  it('por defecto, sin aparatos; recuerda el modo, la clase y los niños', () => {
+    expect(loadPizarra(new MemoryStore(), 'es').setup).toMatchObject({ mode: 'offline', classId: null });
+    const store = new MemoryStore();
+    const { setup } = loadPizarra(store, 'es');
+    savePizarra(store, { game: null, setup: { ...setup, mode: 'live', classId: CLASS, players: 22 } });
+    expect(loadPizarra(store, 'es').setup).toMatchObject({ mode: 'live', classId: CLASS, players: 22 });
+  });
+
+  it('lo que no vale se cambia: modo raro, clase vacía, niños fuera de rango', () => {
+    const store = new MemoryStore();
+    store.setItem(PIZARRA_KEY, JSON.stringify({ setup: { mode: 'magia', classId: '', players: 400 } }));
+    expect(loadPizarra(store, 'es').setup).toMatchObject({ mode: 'offline', classId: null, players: 30 });
+    expect(clampPlayers(0)).toBe(1);
+    expect(clampPlayers(Number.NaN)).toBe(1);
+  });
+
+  it('?directo= solo con un id de clase', () => {
+    expect(liveClassFromUrl(`?pizarra&directo=${CLASS}`)).toBe(CLASS);
+    expect(liveClassFromUrl('?pizarra')).toBeNull();
+    expect(liveClassFromUrl('?pizarra&directo=<script>')).toBeNull();
   });
 });
 

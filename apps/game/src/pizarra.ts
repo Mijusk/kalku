@@ -1,4 +1,4 @@
-import { PIZARRA, clampTeams, parsePizarraGame, type PizarraGame } from '@kalku/content';
+import { LIVE, PIZARRA, clampTeams, parsePizarraGame, type PizarraGame } from '@kalku/content';
 import { SKILL_IDS, type Locale, type SkillId } from '@kalku/exercises';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from './diplomas';
 
@@ -21,6 +21,18 @@ export interface PizarraSetup {
   /** Para los diplomas (#126): nombre de la clase («2.º B», puede ir vacío) y cuántos. */
   className: string;
   diplomas: number;
+  /** Clase en directo (#127): sin aparatos (equipos en papel) o con los aparatos de la clase. */
+  mode: PizarraMode;
+  /** Con aparatos: qué clase y cuántos niños juegan (para la vida del jefe). */
+  classId: string | null;
+  players: number;
+}
+
+export type PizarraMode = 'offline' | 'live';
+
+/** Niños que juegan con aparatos: de 1 a 30. */
+export function clampPlayers(n: number): number {
+  return Math.min(LIVE.maxPlayers, Math.max(LIVE.minPlayers, Math.round(Number.isFinite(n) ? n : LIVE.minPlayers)));
 }
 
 export interface PizarraSave {
@@ -29,7 +41,7 @@ export interface PizarraSave {
 }
 
 export function defaultSetup(locale: Locale): PizarraSetup {
-  return { skill: 'add-within-10', teams: PIZARRA.defaultTeams, minutes: PIZARRA.defaultMinutes, boss: null, sound: true, locale, className: '', diplomas: DIPLOMAS.default };
+  return { skill: 'add-within-10', teams: PIZARRA.defaultTeams, minutes: PIZARRA.defaultMinutes, boss: null, sound: true, locale, className: '', diplomas: DIPLOMAS.default, mode: 'offline', classId: null, players: PIZARRA.defaultTeams * 4 };
 }
 
 interface Store {
@@ -57,6 +69,9 @@ export function loadPizarra(store: Store, locale: Locale): PizarraSave {
     locale: s.locale === 'es' || s.locale === 'ca' ? s.locale : base.locale,
     className: typeof s.className === 'string' ? cleanClassName(s.className) : base.className,
     diplomas: typeof s.diplomas === 'number' ? clampDiplomas(s.diplomas) : base.diplomas,
+    mode: s.mode === 'live' ? 'live' : 'offline',
+    classId: typeof s.classId === 'string' && s.classId.length > 0 ? s.classId : null,
+    players: typeof s.players === 'number' ? clampPlayers(s.players) : base.players,
   };
   const game = parsePizarraGame(r.game);
   // Un jefe ya salvado no se guarda: al volver se empieza otra partida.
@@ -74,4 +89,10 @@ export function savePizarra(store: Store, save: PizarraSave): void {
 /** ¿Se ha pedido el modo pizarra en la dirección? (`?pizarra`, desde la página de docentes). */
 export function wantsPizarra(search: string): boolean {
   return new URLSearchParams(search).has('pizarra');
+}
+
+/** `?pizarra&directo=<clase>` (desde «Mis clases»): con los aparatos de esa clase. */
+export function liveClassFromUrl(search: string): string | null {
+  const id = new URLSearchParams(search).get('directo');
+  return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }

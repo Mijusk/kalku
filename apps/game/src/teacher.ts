@@ -31,6 +31,7 @@ export type TeacherErrorCode =
   | 'code-taken'
   | 'class-full'
   | 'invalid-student'
+  | 'invalid-session'
   | 'network';
 
 const KNOWN: readonly TeacherErrorCode[] = [
@@ -47,6 +48,7 @@ const KNOWN: readonly TeacherErrorCode[] = [
   'code-taken',
   'class-full',
   'invalid-student',
+  'invalid-session',
 ];
 
 export class TeacherError extends Error {

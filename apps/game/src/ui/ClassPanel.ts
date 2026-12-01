@@ -170,6 +170,9 @@ export class ClassPanel {
       print,
       text('panel-feedback', tr('classPrintHelp', locale)),
       ...this.progressButton(cls),
+      // Clase en directo (#127): la pizarra empieza el rato y enseña el total.
+      button('btn btn-primary', tr('classLive', locale), () => window.location.assign(`/?pizarra&directo=${encodeURIComponent(cls.id)}&lang=${locale}`)),
+      text('panel-feedback', tr('classLiveHelp', locale)),
       button('btn btn-small', tr('classBack', locale), () => void this.showClasses()),
     );
     show(this.root, ...nodes);

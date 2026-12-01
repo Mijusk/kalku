@@ -8,10 +8,11 @@ import {
   type PizarraCard,
   type PizarraGame,
 } from '@kalku/content';
-import { getHint, SKILLS, type Exercise, type Locale } from '@kalku/exercises';
-import { tr, trf } from '../i18n';
+import { getHint, getSkill, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
+import type { ClassSessionBackend } from '../classSession';
+import { tr, trf, type StringKey } from '../i18n';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
-import type { PizarraSetup } from '../pizarra';
+import { clampPlayers, type PizarraMode, type PizarraSetup } from '../pizarra';
 import { button, checkRow } from './dom';
 import './pizarra.css';
 
@@ -75,18 +76,52 @@ export interface SetupCallbacks {
   onExit(): void;
 }
 
+export interface SetupOptions {
+  /** Con un jefe guardado, primero se ofrece seguir con él. */
+  resumeOnly?: boolean;
+  /** Clase en directo (#127): el servidor del docente (`null` sin conexión configurada). */
+  backend?: ClassSessionBackend | null;
+  /** Por qué no se pudo empezar la última vez. */
+  error?: string;
+}
+
+/** Botones − y + con el número en medio (equipos, niños, diplomas). */
+function stepper(label: string, value: number, clamp: (n: number) => number, labels: { less: string; more: string }, onChange: (n: number) => void): { field: HTMLElement; set(n: number): void } {
+  let n = clamp(value);
+  const field = el('div', 'pizarra-field');
+  field.append(el('p', 'pizarra-label', label));
+  const row = el('div', 'pizarra-stepper');
+  const out = el('output', 'pizarra-stepper-value', String(n));
+  out.setAttribute('aria-live', 'polite');
+  const set = (next: number): void => {
+    n = clamp(next);
+    out.textContent = String(n);
+    onChange(n);
+  };
+  const less = button('btn pizarra-step', '−', () => set(n - 1));
+  less.setAttribute('aria-label', labels.less);
+  const more = button('btn pizarra-step', '+', () => set(n + 1));
+  more.setAttribute('aria-label', labels.more);
+  row.append(less, out, more);
+  field.append(row);
+  return { field, set };
+}
+
 /**
- * Preparar la partida, en una sola pantalla: habilidad, minutos, equipos, jefe y
+ * Preparar la partida, en una sola pantalla: sin aparatos (equipos en papel) o
+ * con los aparatos de la clase, habilidad, minutos, equipos o niños, jefe y
  * sonido. Si hay un jefe a medias, primero se ofrece seguir con él.
  */
-export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: PizarraGame | null, callbacks: SetupCallbacks, resumeOnly = saved !== null): void {
+export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: PizarraGame | null, callbacks: SetupCallbacks, options: SetupOptions = {}): void {
   const { locale } = setup;
+  const { resumeOnly = saved !== null, backend = null, error = '' } = options;
   const draft: PizarraSetup = { ...setup };
   const nodes: HTMLElement[] = [];
   const other: Locale = locale === 'es' ? 'ca' : 'es';
   const language = button('btn btn-small pizarra-language', tr('language', locale), () => callbacks.onLocale(other));
   language.lang = other;
   nodes.push(el('h1', 'pizarra-setup-title', tr('pizarraTitle', locale)), language);
+  const again = (more: SetupOptions): void => showPizarraSetup(root, draft, saved, callbacks, { backend, ...more });
 
   if (saved && resumeOnly) {
     // Seguir con el jefe guardado: solo equipos, minutos y sonido.
@@ -101,15 +136,29 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
     );
     card.append(info);
     nodes.push(card, minutesField(draft), teamsField(draft), soundField(draft));
-    const go = button('btn btn-primary pizarra-go', tr('pizarraStart', locale), () => callbacks.onStart(draft, true));
-    const fresh = button('btn btn-small', tr('pizarraNew', locale), () => showPizarraSetup(root, draft, saved, callbacks, false));
+    const go = button('btn btn-primary pizarra-go', tr('pizarraStart', locale), () => callbacks.onStart({ ...draft, mode: 'offline' }, true));
+    const fresh = button('btn btn-small', tr('pizarraNew', locale), () => again({ resumeOnly: false }));
     nodes.push(go, fresh, button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit()));
     root.replaceChildren(...nodes);
     go.focus();
     return;
   }
 
-  nodes.push(el('p', 'pizarra-intro', tr('pizarraIntro', locale)));
+  // Sin aparatos (equipos en papel) o con los aparatos de la clase (#127).
+  const live = draft.mode === 'live';
+  const modes: { value: PizarraMode; node: string }[] = [
+    { value: 'offline', node: tr('pizarraModeOffline', locale) },
+    { value: 'live', node: tr('pizarraModeLive', locale) },
+  ];
+  nodes.push(
+    toggleGroup(tr('pizarraMode', locale), modes, draft.mode, (mode) => {
+      draft.mode = mode;
+      again({ resumeOnly: false });
+    }),
+    el('p', 'pizarra-intro', tr(live ? 'pizarraLiveIntro' : 'pizarraIntro', locale)),
+  );
+  const liveSlot = el('div', 'pizarra-live-setup');
+  if (live) nodes.push(liveSlot);
 
   // Habilidad: lista por cursos, en el orden del currículo.
   const skillField = el('label', 'pizarra-field');
@@ -130,7 +179,8 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
     group.append(option);
   }
   skillField.append(select);
-  nodes.push(skillField, minutesField(draft), teamsField(draft));
+  nodes.push(skillField, minutesField(draft));
+  if (!live) nodes.push(teamsField(draft));
 
   // Jefe: el de la región de la habilidad, salvo que el docente elija otro.
   const bossSlot = el('div');
@@ -150,15 +200,78 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
     renderBosses();
   });
   renderBosses();
-  nodes.push(bossSlot, soundField(draft), el('p', 'panel-note pizarra-note', tr('pizarraNote', locale)));
+  nodes.push(bossSlot, soundField(draft));
+  if (!live) nodes.push(el('p', 'panel-note pizarra-note', tr('pizarraNote', locale)));
+  if (error) {
+    const problem = el('p', 'panel-feedback pizarra-error', error);
+    problem.setAttribute('role', 'alert');
+    problem.dataset.kind = 'bad';
+    nodes.push(problem);
+  }
 
-  const go = button('btn btn-primary pizarra-go', tr('pizarraStart', locale), () => callbacks.onStart(draft, false));
+  const go = button('btn btn-primary pizarra-go', tr('pizarraStart', locale), () => {
+    // Con aparatos, empezar pregunta al servidor: un solo toque.
+    if (live) go.disabled = true;
+    callbacks.onStart(draft, false);
+  });
   const back = saved
-    ? button('btn btn-small', tr('back', locale), () => showPizarraSetup(root, draft, saved, callbacks, true))
+    ? button('btn btn-small', tr('back', locale), () => again({ resumeOnly: true }))
     : button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit());
   nodes.push(go, back);
   root.replaceChildren(...nodes);
-  go.focus();
+  if (live) {
+    // Hasta saber qué clase, no se puede empezar.
+    go.disabled = true;
+    void fillLive();
+  } else go.focus();
+
+  /** Con aparatos: hace falta la sesión del docente y una clase suya. */
+  async function fillLive(): Promise<void> {
+    const note = (key: StringKey, withLink = false): void => {
+      const nodes: HTMLElement[] = [el('p', 'panel-note pizarra-note', tr(key, locale))];
+      if (withLink) nodes.push(button('btn btn-small', tr('pizarraLiveGoLogin', locale), () => window.location.assign(`/docentes.html?lang=${locale}`)));
+      liveSlot.replaceChildren(...nodes);
+    };
+    if (!backend) return note('pizarraLiveOffline');
+    note('pizarraLiveLoading');
+    try {
+      if (!(await backend.signedIn())) return note('pizarraLiveLogin', true);
+      const classes = await backend.listClasses();
+      if (!liveSlot.isConnected) return;
+      const first = classes[0];
+      if (!first) return note('pizarraLiveNoClasses', true);
+      if (!classes.some((c) => c.id === draft.classId)) draft.classId = first.id;
+
+      const classField = el('label', 'pizarra-field');
+      const pick = el('select', 'pizarra-select');
+      for (const c of classes) {
+        const option = el('option', '', c.name);
+        option.value = c.id;
+        option.selected = c.id === draft.classId;
+        pick.append(option);
+      }
+      classField.append(el('span', 'pizarra-label', tr('pizarraLiveClass', locale)), pick);
+      const players = stepper(tr('pizarraLivePlayers', locale), draft.players, clampPlayers, { less: tr('pizarraPlayersLess', locale), more: tr('pizarraPlayersMore', locale) }, (n) => (draft.players = n));
+      // Por defecto, todos los alumnos de la clase (el docente lo baja si faltan).
+      const countStudents = async (id: string): Promise<void> => {
+        try {
+          const status = await backend.status(id);
+          if (draft.classId === id && status.students > 0) players.set(status.students);
+        } catch {
+          // Sin el total, se queda el número de antes.
+        }
+      };
+      pick.addEventListener('change', () => {
+        draft.classId = pick.value;
+        void countStudents(pick.value);
+      });
+      liveSlot.replaceChildren(classField, players.field);
+      go.disabled = false;
+      void countStudents(draft.classId ?? first.id);
+    } catch {
+      if (liveSlot.isConnected) note('pizarraLiveOffline');
+    }
+  }
 
   function minutesField(d: PizarraSetup): HTMLElement {
     return toggleGroup(
@@ -170,22 +283,8 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
   }
 
   function teamsField(d: PizarraSetup): HTMLElement {
-    const field = el('div', 'pizarra-field');
-    field.append(el('p', 'pizarra-label', tr('pizarraTeams', locale)));
-    const row = el('div', 'pizarra-stepper');
-    const value = el('output', 'pizarra-stepper-value', String(d.teams));
-    value.setAttribute('aria-live', 'polite');
-    const change = (delta: number): void => {
-      d.teams = Math.min(PIZARRA.maxTeams, Math.max(PIZARRA.minTeams, d.teams + delta));
-      value.textContent = String(d.teams);
-    };
-    const less = button('btn pizarra-step', '−', () => change(-1));
-    less.setAttribute('aria-label', tr('pizarraTeamsLess', locale));
-    const more = button('btn pizarra-step', '+', () => change(1));
-    more.setAttribute('aria-label', tr('pizarraTeamsMore', locale));
-    row.append(less, value, more);
-    field.append(row);
-    return field;
+    const clamp = (n: number): number => Math.min(PIZARRA.maxTeams, Math.max(PIZARRA.minTeams, n));
+    return stepper(tr('pizarraTeams', locale), d.teams, clamp, { less: tr('pizarraTeamsLess', locale), more: tr('pizarraTeamsMore', locale) }, (n) => (d.teams = n)).field;
   }
 
   function soundField(d: PizarraSetup): HTMLElement {
@@ -289,14 +388,22 @@ export interface EndCallbacks {
   onDiplomas?(): void;
 }
 
-/** Final del rato: el jefe se guarda para mañana o la clase lo ha salvado. */
-export function showPizarraEnd(root: HTMLElement, game: PizarraGame, locale: Locale, callbacks: EndCallbacks): void {
+/**
+ * Final del rato: la clase ha salvado al jefe o se guarda para mañana. Con
+ * aparatos (`liveHits`), no se guarda: se dice cuántos golpes le ha dado la clase.
+ */
+export function showPizarraEnd(root: HTMLElement, game: PizarraGame, locale: Locale, callbacks: EndCallbacks, liveHits: number | null = null): void {
   const name = bossName(game.boss, locale);
   const won = game.hp <= 0;
   const box = el('div', `pizarra-end${won ? ' pizarra-end-won' : ''}`);
   if (won) {
     const rescued = pizarraNames(game.boss).rescued[locale];
     box.append(el('p', 'pizarra-end-title', trf('pizarraWonTitle', locale, { name })), el('p', 'pizarra-end-text', trf('pizarraWonText', locale, { rescued })));
+  } else if (liveHits !== null) {
+    box.append(
+      el('p', 'pizarra-end-title', tr('pizarraSavedTitle', locale)),
+      el('p', 'pizarra-end-text', liveHits === 1 ? trf('pizarraLiveEndTextOne', locale, { name }) : trf('pizarraLiveEndText', locale, { name, n: liveHits })),
+    );
   } else {
     box.append(
       el('p', 'pizarra-end-title', tr('pizarraSavedTitle', locale)),
@@ -304,13 +411,46 @@ export function showPizarraEnd(root: HTMLElement, game: PizarraGame, locale: Loc
     );
   }
   const actions = el('div', 'pizarra-actions');
-  const again = button(won ? 'btn' : 'btn btn-primary', tr(won ? 'pizarraAgain' : 'pizarraMore', locale), () => callbacks.onAgain());
+  const more = !won && liveHits === null;
+  const again = button(won ? 'btn' : 'btn btn-primary', tr(more ? 'pizarraMore' : 'pizarraAgain', locale), () => callbacks.onAgain());
   const { onDiplomas } = callbacks;
   const diplomas = won && onDiplomas ? button('btn btn-primary', tr('pizarraDiplomas', locale), () => onDiplomas()) : null;
   if (diplomas) actions.append(diplomas);
   actions.append(again, button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit()));
   root.replaceChildren(box, actions);
   (diplomas ?? again).focus();
+}
+
+export interface LiveView {
+  /** Total de aciertos de la clase y si se ha perdido la conexión. */
+  update(hits: number, waiting: boolean): void;
+}
+
+/**
+ * Con aparatos (#127): los niños juegan en su aparato; la pizarra solo dice qué
+ * se trabaja y el total de golpes de toda la clase. Nunca quién ni cuántos cada uno.
+ */
+export function showPizarraLive(root: HTMLElement, skill: SkillId, locale: Locale, onStop: () => void): LiveView {
+  const head = el('p', 'pizarra-live-play', trf('pizarraLivePlay', locale, { skill: getSkill(skill).name[locale] }));
+  const count = el('p', 'pizarra-live-hits');
+  count.setAttribute('role', 'status');
+  const waiting = el('p', 'panel-note pizarra-note', tr('pizarraLiveWaiting', locale));
+  waiting.hidden = true;
+  const stop = button('btn pizarra-stop', tr('pizarraLiveStop', locale), () => {
+    stop.disabled = true;
+    onStop();
+  });
+  const actions = el('div', 'pizarra-actions');
+  actions.append(stop);
+  root.replaceChildren(head, count, waiting, actions);
+  const view: LiveView = {
+    update(hits, offline) {
+      count.textContent = trf('pizarraLiveHits', locale, { n: hits });
+      waiting.hidden = !offline;
+    },
+  };
+  view.update(0, false);
+  return view;
 }
 
 export interface DiplomaCallbacks {
@@ -322,21 +462,7 @@ export interface DiplomaCallbacks {
 export function showDiplomaForm(root: HTMLElement, count: number, className: string, locale: Locale, callbacks: DiplomaCallbacks): void {
   let n = clampDiplomas(count);
   const form = el('div', 'pizarra-diploma-form');
-  const countField = el('div', 'pizarra-field');
-  countField.append(el('p', 'pizarra-label', tr('diplomaCount', locale)));
-  const row = el('div', 'pizarra-stepper');
-  const value = el('output', 'pizarra-stepper-value', String(n));
-  value.setAttribute('aria-live', 'polite');
-  const change = (delta: number): void => {
-    n = clampDiplomas(n + delta);
-    value.textContent = String(n);
-  };
-  const less = button('btn pizarra-step', '−', () => change(-1));
-  less.setAttribute('aria-label', tr('diplomaLess', locale));
-  const more = button('btn pizarra-step', '+', () => change(1));
-  more.setAttribute('aria-label', tr('diplomaMore', locale));
-  row.append(less, value, more);
-  countField.append(row);
+  const countField = stepper(tr('diplomaCount', locale), n, clampDiplomas, { less: tr('diplomaLess', locale), more: tr('diplomaMore', locale) }, (v) => (n = v)).field;
 
   const classField = el('label', 'pizarra-field');
   const input = el('input', 'nickname-input pizarra-class-input');

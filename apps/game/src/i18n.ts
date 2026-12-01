@@ -656,6 +656,37 @@ const STRINGS = {
   diplomaBody: { es: 'ha ayudado a salvar al {name} resolviendo cuentas con su equipo.', ca: 'ha ajudat a salvar el {name} resolent comptes amb el seu equip.' },
   diplomaSkill: { es: 'Hemos practicado: {skill}', ca: 'Hem practicat: {skill}' },
   diplomaClassLine: { es: 'Clase {name}', ca: 'Classe {name}' },
+  // Sesión corta del docente y clase en directo (#127).
+  teacherErrSession: { es: 'Elige una habilidad y 10, 15 o 20 minutos.', ca: 'Tria una habilitat i 10, 15 o 20 minuts.' },
+  pizarraMode: { es: '¿Cómo jugáis?', ca: 'Com hi jugueu?' },
+  pizarraModeOffline: { es: 'Sin aparatos', ca: 'Sense aparells' },
+  pizarraModeLive: { es: 'Con los aparatos de la clase', ca: 'Amb els aparells de la classe' },
+  pizarraLiveIntro: {
+    es: 'Cada niño juega en su aparato con su tarjeta, a su nivel. En la pizarra, el jefe pierde vida con los aciertos de toda la clase. Nunca se ve quién acierta.',
+    ca: 'Cada infant juga al seu aparell amb la seva targeta, al seu nivell. A la pissarra, el cap perd vida amb els encerts de tota la classe. Mai no es veu qui encerta.',
+  },
+  pizarraLiveLogin: { es: 'Para jugar con los aparatos, entra antes en la página de docentes con tu correo.', ca: 'Per jugar amb els aparells, entra abans a la pàgina de docents amb el teu correu.' },
+  pizarraLiveGoLogin: { es: 'Ir a la página de docentes', ca: 'Anar a la pàgina de docents' },
+  pizarraLiveNoClasses: { es: 'Aún no tienes clases. Créalas en la página de docentes.', ca: 'Encara no tens classes. Crea-les a la pàgina de docents.' },
+  pizarraLiveLoading: { es: 'Buscando tus clases…', ca: 'Buscant les teves classes…' },
+  pizarraLiveOffline: { es: 'Sin conexión: con los aparatos hace falta Internet. Sin aparatos funciona igual.', ca: 'Sense connexió: amb els aparells cal Internet. Sense aparells funciona igual.' },
+  pizarraLiveClass: { es: '¿Qué clase?', ca: 'Quina classe?' },
+  pizarraLivePlayers: { es: '¿Cuántos niños juegan?', ca: 'Quants infants hi juguen?' },
+  pizarraPlayersLess: { es: 'Menos niños', ca: 'Menys infants' },
+  pizarraPlayersMore: { es: 'Más niños', ca: 'Més infants' },
+  pizarraLivePlay: { es: '¡A jugar en vuestros aparatos! Hoy: {skill}', ca: 'A jugar als vostres aparells! Avui: {skill}' },
+  pizarraLiveHits: { es: 'Golpes de toda la clase: {n}', ca: 'Cops de tota la classe: {n}' },
+  pizarraLiveWaiting: { es: 'Sin conexión: los golpes se cuentan cuando vuelva.', ca: 'Sense connexió: els cops es compten quan torni.' },
+  pizarraLiveStop: { es: 'Terminar el rato', ca: 'Acabar l’estona' },
+  pizarraLiveEndText: { es: 'Habéis dado {n} golpes al {name}. ¡La próxima vez lo salvamos!', ca: 'Heu donat {n} cops al {name}. La propera vegada el salvem!' },
+  pizarraLiveEndTextOne: { es: 'Habéis dado 1 golpe al {name}. ¡La próxima vez lo salvamos!', ca: 'Heu donat 1 cop al {name}. La propera vegada el salvem!' },
+  classLive: { es: 'Rato de clase en la pizarra', ca: 'Estona de classe a la pissarra' },
+  classLiveHelp: {
+    es: 'Con los aparatos de la clase: eliges la habilidad y los minutos, cada niño juega a su nivel y la pizarra enseña solo el total.',
+    ca: 'Amb els aparells de la classe: tries l’habilitat i els minuts, cada infant juga al seu nivell i la pissarra mostra només el total.',
+  },
+  sessionStart: { es: '¡Rato de clase! Hoy: {skill}', ca: 'Estona de classe! Avui: {skill}' },
+  sessionEnd: { es: '¡Fin del rato de clase! Lo habéis hecho genial.', ca: 'Fi de l’estona de classe! Ho heu fet genial.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;
