@@ -24,14 +24,18 @@ import type { Exercise, SkillId } from './types.js';
  *   se sube de n en n escribiendo el número de cada piedra; la última es la
  *   respuesta (3 × 4 → 4, 8, 12). Con hueco (4 × _ = 20) se ve la piedra de
  *   arriba y se cuentan los saltos.
+ * - **Cesta del reparto** (`share`, #167): dividir. Hay peces en el muelle y
+ *   cestas en la barca; se reparten de uno en uno a cada cesta. Se pregunta
+ *   cuántos van en cada cesta (24 ÷ 4), cuántas cestas hacen falta si en cada
+ *   una van 6 (24 ÷ _ = 6) o cuántos se quedan en el muelle (23 ÷ 5, resto).
  *
  * Reglas (docs/DECISIONS.md, 1 dic 2026): sin reloj, reiniciar es gratis y
  * nunca se queda bloqueado. Un puzle resuelto suma dominio como un acierto con
  * ayuda; fallar no resta nada (solo se envían los aciertos).
  */
-export type PuzzleFamily = 'bridge' | 'scale' | 'river' | 'cart' | 'stones';
+export type PuzzleFamily = 'bridge' | 'scale' | 'river' | 'cart' | 'stones' | 'share';
 
-export const PUZZLE_FAMILIES: readonly PuzzleFamily[] = ['bridge', 'scale', 'river', 'cart', 'stones'];
+export const PUZZLE_FAMILIES: readonly PuzzleFamily[] = ['bridge', 'scale', 'river', 'cart', 'stones', 'share'];
 
 interface PuzzleBase {
   /** El ejercicio del que sale el puzle. Su respuesta es lo que hay que construir. */
@@ -96,7 +100,24 @@ export interface StonesPuzzle extends PuzzleBase {
   readonly hideLabels: boolean;
 }
 
-export type Puzzle = PiecePuzzle | RiverPuzzle | StonesPuzzle;
+/** Cesta del reparto: `total` peces en `baskets` cestas, `each` en cada una y `left` en el muelle. */
+export interface SharePuzzle extends PuzzleBase {
+  readonly family: 'share';
+  /**
+   * `each`: se ven los peces y las cestas; la respuesta es cuántos van en cada
+   * cesta. `baskets`: se sabe cuántos van en cada cesta; la respuesta es cuántas
+   * cestas hacen falta. `left`: con resto; la respuesta es cuántos se quedan en el muelle.
+   */
+  readonly mode: 'each' | 'baskets' | 'left';
+  readonly total: number;
+  readonly baskets: number;
+  readonly each: number;
+  readonly left: number;
+  /** El giro: no hay botón de repartir de uno en uno; hay que pensarlo con la tabla. */
+  readonly noDeal: boolean;
+}
+
+export type Puzzle = PiecePuzzle | RiverPuzzle | StonesPuzzle | SharePuzzle;
 
 export interface PuzzleOptions {
   /** Familia pedida (la de una sala). Si la habilidad no encaja, sale la que le va. */
@@ -110,7 +131,7 @@ const MAX_TRIES = 80;
 
 /**
  * Los problemas con enunciado (y contar, comparar y euros) no se dibujan como puzle: sale una cuenta sin texto, de la misma edad.
- * Las tablas todavía no tienen puzle propio: sale una suma hasta 100, que ya saben.
+ * Las tablas van con las piedras y dividir con la cesta del reparto (ver `stonesSkill` y `shareSkill`).
  */
 const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'word-problems-within-10': ['add-within-10', 'sub-within-10'],
@@ -119,12 +140,13 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'count-within-199': ['tens-units', 'add-within-100-no-carry'],
   'compare-within-199': ['tens-units', 'sub-within-100-no-borrow'],
   'money-within-50': ['add-within-100-no-carry', 'sub-within-100-no-borrow'],
+  // Fuera de las piedras (en una sala de otra familia), las tablas salen como sumas hasta 100.
   'mult-2-5-10': ['add-within-100-no-carry', 'add-within-100-carry'],
   'mult-3-4': ['add-within-100-no-carry', 'add-within-100-carry'],
   'mult-6-7': ['add-within-100-carry', 'sub-within-100-borrow'],
   'mult-8-9': ['add-within-100-carry', 'sub-within-100-borrow'],
   'word-problems-mult': ['add-within-100-carry', 'sub-within-100-borrow'],
-  // Dividir todavía no tiene puzle propio: salen las tablas, que es lo que se usa para dividir.
+  // Fuera de la cesta, dividir sale como la tabla que se usa para dividir (y se dibuja con piedras).
   'div-share': ['mult-2-5-10', 'mult-3-4'],
   'div-tables': ['mult-6-7', 'mult-8-9'],
   'div-remainder': ['mult-6-7', 'mult-8-9'],
@@ -157,6 +179,32 @@ export function stonesSkill(skill: SkillId, rng: Rng): { skill: SkillId; onlyRes
   return { skill: 'mult-2-5-10', onlyResult: true };
 }
 
+/** Habilidades de dividir (sin enunciado), en orden de currículo. */
+const DIV_SKILLS: readonly SkillId[] = ['div-share', 'div-tables', 'div-remainder'];
+
+/** ¿Es una habilidad de dividir (o sus problemas)? Su puzle es la cesta del reparto. */
+export function isShareSkill(skill: SkillId): boolean {
+  return DIV_SKILLS.includes(skill) || skill === 'word-problems-div';
+}
+
+/**
+ * Con qué se hace la cesta del reparto: dividir si le toca; con los problemas
+ * de dividir, las tablas al revés; con algo más difícil, una división
+ * cualquiera. Si todavía no le toca dividir (#167), repartir entre 2 o entre 5
+ * con pocos peces (`small`): es lo que se hace con las manos desde primero.
+ */
+export function shareSkill(skill: SkillId, rng: Rng): { skill: SkillId; small: boolean } {
+  if (DIV_SKILLS.includes(skill)) return { skill, small: false };
+  if (skill === 'word-problems-div') return { skill: 'div-tables', small: false };
+  if (skillDifficulty(skill) >= skillDifficulty('div-share')) return { skill: rng.pick(DIV_SKILLS), small: false };
+  return { skill: 'div-share', small: true };
+}
+
+/** ¿Vale para la cesta pequeña? Entre 2 o entre 5, se pregunta cuántos en cada cesta y como mucho 20 peces. */
+function smallShare(ex: Exercise): boolean {
+  return (ex.b === 2 || ex.b === 5) && ex.hidden === 'c' && ex.a <= 20;
+}
+
 /** El número más grande del ejercicio. */
 function biggest(ex: Exercise): number {
   return Math.max(ex.a, ex.b, ex.c);
@@ -174,7 +222,9 @@ function wholeAndParts(ex: Exercise): { whole: number; parts: readonly [number, 
 
 /** ¿Este ejercicio se puede dibujar con esta familia? */
 export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
-  if (ex.story || ex.operator === '/') return false;
+  if (ex.story) return false;
+  // Dividir solo va con la cesta, y la cesta solo con dividir (si falta el total, no: se pregunta por cestas o peces).
+  if (family === 'share' || ex.operator === '/') return family === 'share' && ex.operator === '/' && ex.hidden !== 'a';
   // Multiplicar solo va con piedras, y las piedras solo con multiplicar.
   if (family === 'stones' || ex.operator === '*') return family === 'stones' && ex.operator === '*';
   const tens = ex.skill === 'tens-units';
@@ -193,6 +243,7 @@ export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
 
 /** La familia que mejor le va a un ejercicio (en las cuentas pequeñas de resultado, río o puente/balanza a medias). */
 export function naturalFamily(ex: Exercise, rng: Rng): PuzzleFamily {
+  if (ex.operator === '/') return 'share';
   if (ex.operator === '*') return 'stones';
   if (ex.skill === 'tens-units') return 'cart';
   if (fitsFamily(ex, 'river') && rng.chance(0.5)) return 'river';
@@ -244,11 +295,13 @@ export function solution(value: number, pieces: readonly number[]): number[] {
  * sale la familia que le va). Misma `rng` → mismo puzle.
  */
 export function createPuzzle(skill: SkillId, rng: Rng, options: PuzzleOptions = {}): Puzzle {
-  // Sin familia pedida, las tablas van con piedras.
-  const wanted = options.family ?? (isTimesSkill(skill) ? 'stones' : undefined);
+  // Sin familia pedida, las tablas van con piedras y dividir con la cesta.
+  const wanted = options.family ?? (isTimesSkill(skill) ? 'stones' : isShareSkill(skill) ? 'share' : undefined);
   const stones = wanted === 'stones' ? stonesSkill(skill, rng) : undefined;
-  const real = stones ? stones.skill : puzzleSkill(skill, rng);
-  const fits = (ex: Exercise): boolean => wanted === undefined || (fitsFamily(ex, wanted) && (!stones?.onlyResult || ex.hidden === 'c'));
+  const share = wanted === 'share' ? shareSkill(skill, rng) : undefined;
+  const real = stones ? stones.skill : share ? share.skill : puzzleSkill(skill, rng);
+  const fits = (ex: Exercise): boolean =>
+    wanted === undefined || (fitsFamily(ex, wanted) && (!stones?.onlyResult || ex.hidden === 'c') && (!share?.small || smallShare(ex)));
   let seed = 0;
   let exercise: Exercise | undefined;
   for (let i = 0; i < MAX_TRIES; i++) {
@@ -281,6 +334,10 @@ export function stonesStep(ex: Exercise): number {
 export function buildPuzzle(exercise: Exercise, seed: number, family: PuzzleFamily, twist = false): Puzzle {
   if (!fitsFamily(exercise, family)) throw new RangeError(`El ejercicio ${exercise.id} no encaja con ${family}`);
   const base = { exercise, seed, answer: exercise.answer, twist };
+  if (family === 'share') {
+    const mode = exercise.hidden === 'b' ? 'baskets' : exercise.hidden === 'r' ? 'left' : 'each';
+    return { ...base, family, mode, total: exercise.a, baskets: exercise.b, each: exercise.c, left: exercise.r ?? 0, noDeal: twist };
+  }
   if (family === 'stones') {
     const step = stonesStep(exercise);
     return { ...base, family, mode: exercise.hidden === 'c' ? 'climb' : 'count', step, jumps: exercise.c / step, top: exercise.c, hideLabels: twist };
@@ -373,4 +430,21 @@ export function stoneValue(puzzle: StonesPuzzle, n: number): number {
 /** Estando en la piedra `at`, ¿es `typed` el número de la siguiente? (y no se puede pasar de arriba). */
 export function isNextStone(puzzle: StonesPuzzle, at: number, typed: number): boolean {
   return at < puzzle.jumps && typed === stoneValue(puzzle, at + 1);
+}
+
+/**
+ * Cesta del reparto: cómo quedan las cestas tras `rounds` vueltas de repartir
+ * de uno en uno (en `baskets`, llenando cestas de `each` en `each`). Nunca se
+ * reparte más de lo que hay: lo que no llega para todas se queda en el muelle.
+ */
+export function shareState(puzzle: SharePuzzle, rounds: number): { inBasket: number[]; onDock: number; done: boolean } {
+  const r = Math.max(0, Math.floor(rounds));
+  if (puzzle.mode === 'baskets') {
+    // Se llena una cesta entera por vuelta.
+    const full = Math.min(r, puzzle.baskets);
+    const inBasket = Array.from({ length: full }, () => puzzle.each);
+    return { inBasket, onDock: puzzle.total - full * puzzle.each, done: full === puzzle.baskets };
+  }
+  const per = Math.min(r, puzzle.each);
+  return { inBasket: Array.from({ length: puzzle.baskets }, () => per), onDock: puzzle.total - per * puzzle.baskets, done: per === puzzle.each };
 }

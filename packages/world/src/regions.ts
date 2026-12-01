@@ -2,17 +2,22 @@ import {
   ARBOL_GIGANTE,
   ARENA_BOSQUE,
   ARENA_MONTES,
+  ARENA_LAGO,
   ARENA_PRADERA,
   CAMPAMENTO_BOSQUE,
+  FARO_LAGO,
+  MUELLE_LAGO,
   PIEDRA_TABLAS,
   PUEBLO_PRADERA,
   REFUGIO_MONTES,
   roomPiece,
   TORRE_RELOJ,
   ZONA_ARBOL,
+  ZONA_CALA,
   ZONA_CLARO,
   ZONA_CUEVA,
   ZONA_ECO,
+  ZONA_GRUTA,
   ZONA_PASO,
   ZONA_PUENTE,
   ZONA_PUERTA,
@@ -126,8 +131,41 @@ export const MONTES_TABLAS: RegionSpec = {
   wildlife: PRADERA_UNO.wildlife,
 };
 
+/**
+ * Lago del Reparto: la cuarta región (3.º–4.º: dividir). Se baja desde los
+ * Montes y se entra por arriba. Mucha agua, con islas y pasarelas; el muelle
+ * de Remo en la orilla y el Gran Remolino abajo, en mitad del lago.
+ */
+export const LAGO_REPARTO: RegionSpec = {
+  id: 'lago-reparto',
+  seed: 4040,
+  width: 60,
+  height: 40,
+  proportions: {
+    water: 0.3,
+    tree: 0.08,
+    tallGrass: 0.2,
+    flowers: 0.04,
+  },
+  entrance: { x: 30, y: 0 },
+  places: [
+    { piece: MUELLE_LAGO, x: 26, y: 8 },
+    // Del muelle salen la cala, el faro y dos salas.
+    { piece: ZONA_CALA, x: 6, y: 6, zone: 'cala-compuertas' },
+    { piece: FARO_LAGO, x: 46, y: 4, landmark: 'faro-lago' },
+    { piece: roomPiece('sala-cestas'), x: 2, y: 18, room: 'sala-cestas' },
+    { piece: roomPiece('sala-muelle'), x: 52, y: 16, room: 'sala-muelle' },
+    { piece: ARENA_LAGO, x: 34, y: 31 },
+    // Cerca del remolino, la gruta de Nácar y otras dos salas.
+    { piece: ZONA_GRUTA, x: 14, y: 30, zone: 'gruta-nacar' },
+    { piece: roomPiece('sala-redes'), x: 4, y: 34, room: 'sala-redes' },
+    { piece: roomPiece('sala-tres-orillas'), x: 52, y: 34, room: 'sala-tres-orillas' },
+  ],
+  wildlife: PRADERA_UNO.wildlife,
+};
+
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS];
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

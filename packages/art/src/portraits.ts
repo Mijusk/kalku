@@ -8,7 +8,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export const PORTRAIT_SIZE = 16;
 
-export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita';
+export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo';
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -347,6 +347,95 @@ export const PORTRAITS: Readonly<Record<PortraitId, PortraitSpec>> = {
       '................',
     ],
     palette: { k: OUTLINE, w: '#f4f8ff', b: '#bcd4ec', g: '#8a8f99', p: '#ff9fb4' },
+  },
+  // Lago del Reparto (#166).
+  // Remo: barquero con sombrero de paja y camiseta de rayas.
+  remo: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '....kyyyyyyk....',
+      '....krrrrrrk....',
+      '..kkyyyyyyyykk..',
+      '..kyyyyyyyyyyk..',
+      '...kkssssssk....',
+      '...kskssksk.....',
+      '...ksssssssk....',
+      '...knnsppsnk....',
+      '....knnnnnk.....',
+      '..kbwbwbwbwbk...',
+      '..ksbwbwbwbsk...',
+      '...kbwbwbwbk....',
+      '....kddkddk.....',
+      '....kkkkkkk.....',
+    ],
+    palette: { k: OUTLINE, y: '#f2d27a', r: '#2f6fb0', s: '#f2c79b', n: '#8a5a2b', p: '#d98a7a', b: '#2f6fb0', w: '#ffffff', d: '#4a3a2a' },
+  },
+  // Nácar: nutria de los acertijos, con bigotes.
+  nacar: {
+    rows: [
+      '................',
+      '................',
+      '....kk....kk....',
+      '...kbbk..kbbk...',
+      '...kbbbkkbbbk...',
+      '..kbbbbbbbbbbk..',
+      '..kbkkbbbbkkbk..',
+      '..kbwkbbbbwkbk..',
+      '.kbbbbllllbbbbk.',
+      '.kwbllkkkkllbwk.',
+      '.kbbllllllllbbk.',
+      '..kbbllppllbbk..',
+      '...kbbllllbbkk..',
+      '....kbbbbbbkbbk.',
+      '....kbkkkkbkkbk.',
+      '.....k....k..k..',
+    ],
+    palette: { k: OUTLINE, b: '#6e4a2e', l: '#e6cfa8', w: '#ffffff', p: '#2a1a10' },
+  },
+  // Gran Remolino: un remolino de agua enfadado que da vueltas sin parar.
+  remolino: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '...kkddddddkk...',
+      '..kdbbbbbbdddk..',
+      '.kdbblllllbbddk.',
+      '.kbblkkwwlkkddk.',
+      '.kbblkekwlkekdk.',
+      '.kbblwwdddwwbdk.',
+      '.kbllwdbbbdwlbk.',
+      '.kbllwkkkkkwlbk.',
+      '.kbblwrrrrrwbbk.',
+      '..kbblwkkkwlbk..',
+      '..kdbbllllllbk..',
+      '...kkdbbbbbkk...',
+      '.....kkkkkk.....',
+      '................',
+    ],
+    palette: { k: OUTLINE, w: '#f2fbff', l: '#9fd8f7', b: '#4f9fe0', d: '#2c64a8', e: '#ffffff', r: '#c0516a' },
+  },
+  // Rizo: el Gran Remolino, ya pequeñito, como una gota con ondas.
+  rizo: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.......kk.......',
+      '......kwlk......',
+      '.....kwllck.....',
+      '....kwllllck....',
+      '...kllkllkllk...',
+      '...klwkllwklk...',
+      '..klllllllllck..',
+      '..kllppllppllk..',
+      '..kcllkkkkllck..',
+      '...kcllllllck...',
+      '.kkkkcccccckkkk.',
+      'kdddkkkkkkkkdddk',
+      '.kkk........kkk.',
+    ],
+    palette: { k: OUTLINE, w: '#ffffff', l: '#9fd8f7', c: '#4f9fe0', p: '#ff9fb4', d: '#7cc8f2' },
   },
 };
 

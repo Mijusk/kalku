@@ -267,3 +267,64 @@ export const PIEDRA_TABLAS: PieceSpec = {
   rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
   link: { x: 3, y: 6 },
 };
+
+/**
+ * Muelle de Remo en el Lago del Reparto: cabaña y tienda en la orilla, con
+ * un embarcadero que entra en el agua. El camino llega por arriba.
+ */
+export const MUELLE_LAGO: PieceSpec = {
+  id: 'muelle-lago',
+  rows: [
+    '*...#...*',
+    '.CCC#.SS.',
+    '.CCC#.SS.',
+    '....#....',
+    'AA..#..AA',
+    'AAA.#.AAA',
+    'AAAA#AAAA',
+    'AAAAAAAAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/**
+ * El remolino, donde espera el Gran Remolino: una plataforma de madera en
+ * mitad del agua. El camino llega por arriba, por una pasarela.
+ */
+export const ARENA_LAGO: PieceSpec = {
+  id: 'arena-lago',
+  rows: [
+    'AAAA#AAAA',
+    'AAA...AAA',
+    'AA.....AA',
+    'A...J...A',
+    'AA.....AA',
+    'AAA...AAA',
+    'AAAAAAAAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** Zona cerrada del lago: una cala con arena (hierba) y un cofre, cerrada por una compuerta (`G`) abajo. */
+function waterZonePiece(id: string): PieceSpec {
+  return {
+    id,
+    rows: [
+      'AAAAAAA',
+      'A"""""A',
+      'A".K."A',
+      'AAAGAAA',
+      '...#...',
+    ],
+    link: { x: 3, y: 4 },
+  };
+}
+export const ZONA_CALA: PieceSpec = waterZonePiece('zona-cala');
+export const ZONA_GRUTA: PieceSpec = waterZonePiece('zona-gruta');
+
+/** Gran hito del Lago: el faro, en una punta de tierra; se ve desde todo el lago. */
+export const FARO_LAGO: PieceSpec = {
+  id: 'faro-lago',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};

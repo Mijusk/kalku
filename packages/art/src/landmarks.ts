@@ -3,14 +3,15 @@ import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 import { TILE_PX } from './tiles.js';
 
 /** Grandes hitos del mapa (#120): uno por región, para orientarse de un vistazo. */
-export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas';
-export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas'];
+export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago';
+export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago'];
 
 /** Tamaño de cada hito en casillas: el de sus casillas `M` en la pieza del mapa. */
 export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; height: number }>> = {
   'torre-reloj': { width: 3, height: 5 },
   'arbol-gigante': { width: 5, height: 5 },
   'piedra-tablas': { width: 3, height: 5 },
+  'faro-lago': { width: 3, height: 5 },
 };
 
 export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
@@ -23,6 +24,7 @@ export function drawLandmark(kind: LandmarkKind): Grid {
   const g = newGrid(size.width * TILE_PX, size.height * TILE_PX);
   if (kind === 'torre-reloj') drawClockTower(g);
   else if (kind === 'arbol-gigante') drawGiantTree(g);
+  else if (kind === 'faro-lago') drawLighthouse(g);
   else drawTableStone(g);
   return g;
 }
@@ -227,4 +229,60 @@ function drawTableStone(g: Grid): void {
   }
   setPx(g, Math.floor(cx) - 14, 36, GOLD);
   setPx(g, Math.floor(cx) + 13, 58, GOLD);
+}
+
+/**
+ * Faro del Lago del Reparto (48 × 80): torre redonda que se estrecha hacia
+ * arriba, con franjas rojas y blancas, balcón, linterna dorada con su luz y
+ * cúpula roja. Abajo, rocas de la orilla. Luz desde arriba a la izquierda.
+ */
+function drawLighthouse(g: Grid): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = W / 2;
+  const stone = MATERIAL.piedra;
+  const red = MATERIAL.tejadoRojo;
+  groundShadow(g, cx, W / 2 - 2);
+
+  // Rocas de la orilla, a los dos lados de la base.
+  for (const [rx, ry, rr] of [[9, H - 8, 6], [W - 10, H - 7, 5]] as const) {
+    shape(g, rx - rr - 1, ry - rr - 1, 2 * rr + 2, 2 * rr + 2,
+      (x, y) => (x - rr - 1) ** 2 + ((y - rr - 1) * 1.4) ** 2 <= rr * rr && y <= rr + 2,
+      (x, y) => tone(stone, x + y < rr + 2 ? 1 : 2), OUTLINE);
+  }
+
+  // Torre: se estrecha hacia arriba; franjas de 8 px, rojas y blancas.
+  const top = 26;
+  const bottom = H - 4;
+  const halfAt = (y: number): number => 7 + ((y - top) / (bottom - top)) * 5;
+  shape(g, 0, 0, W, H,
+    (x, y) => y >= top && y <= bottom && Math.abs(x + 0.5 - cx) <= halfAt(y),
+    (x, y) => {
+      const u = (x + 0.5 - cx) / halfAt(y);
+      const band = Math.floor((y - top) / 8) % 2 === 0;
+      const shade = u < -0.45 ? 0 : u > 0.45 ? 2 : 1;
+      return band ? tone(red, shade) : shade === 0 ? WHITE : tone(MATERIAL.pared, shade - 1);
+    }, OUTLINE);
+
+  // Puerta en la base y una ventanita.
+  shape(g, Math.floor(cx) - 3, bottom - 10, 7, 10, (x, y) => y >= 3 || (x - 3) ** 2 + (y - 3) ** 2 <= 10, (x) => tone(MATERIAL.corteza, x < 3 ? 0 : 1), OUTLINE);
+  shape(g, Math.floor(cx) - 2, top + 18, 5, 6, () => true, (x, y) => (x + y < 3 ? tone(MATERIAL.agua, 0) : tone(MATERIAL.agua, 2)), OUTLINE);
+
+  // Balcón.
+  shape(g, 0, 0, W, H, (x, y) => y >= top - 3 && y <= top && Math.abs(x + 0.5 - cx) <= 11, (x) => tone(stone, x < cx ? 0 : 2), OUTLINE);
+  // Linterna: cristal dorado con la luz encendida.
+  shape(g, 0, 0, W, H, (x, y) => y >= top - 13 && y <= top - 4 && Math.abs(x + 0.5 - cx) <= 6,
+    (x, y) => ((x + y) % 5 === 0 ? WHITE : y < top - 9 ? GOLD : tone(MATERIAL.arena, 0)), OUTLINE);
+  // Cúpula roja con la bolita de arriba.
+  shape(g, 0, 0, W, H,
+    (x, y) => y >= top - 21 && y <= top - 14 && (x + 0.5 - cx) ** 2 + ((y - (top - 14)) * 1.1) ** 2 <= 64,
+    (x, y) => tone(red, x < cx - 2 ? 0 : x > cx + 3 ? 2 : 1), OUTLINE);
+  for (let y = 0; y < 3; y++) setPx(g, Math.floor(cx), top - 22 - y, OUTLINE);
+  setPx(g, Math.floor(cx), top - 25, GOLD);
+
+  // Rayos de luz a los lados de la linterna.
+  for (let i = 0; i < 6; i++) {
+    setPx(g, Math.floor(cx) - 8 - i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
+    setPx(g, Math.floor(cx) + 8 + i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
+  }
 }

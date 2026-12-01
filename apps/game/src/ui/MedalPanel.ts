@@ -1,8 +1,12 @@
-import { characterName, medalJoin, medalWhole, tryMedal, type MedalDefinition, type MedalsState } from '@kalku/content';
+import { characterName, medalJoin, medalWhole, tryMedal, type MedalDefinition, type MedalOp, type MedalsState } from '@kalku/content';
 import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
-import { tr, trf } from '../i18n';
+import { tr, trf, type StringKey } from '../i18n';
 import './medals.css';
+
+/** Qué tiene que dar la medalla entera y cómo pensarlo, según la cuenta. */
+const GOAL: Readonly<Record<MedalOp, StringKey>> = { '+': 'medalGoalSum', '×': 'medalGoalMul', '÷': 'medalGoalDiv' };
+const HINT: Readonly<Record<MedalOp, StringKey>> = { '+': 'medalHintSum', '×': 'medalHintMul', '÷': 'medalHintDiv' };
 
 export interface MedalPanelOptions {
   medal: MedalDefinition;
@@ -44,7 +48,7 @@ export function openMedalPanel(container: HTMLElement, options: MedalPanelOption
     const sum = el('p', 'medal-equation');
     const blank = el('span', 'medal-blank', '?');
     sum.append(document.createTextNode(`${medal.theirs} ${medal.op} `), blank, document.createTextNode(` = ${whole}`));
-    const goal = el('p', 'medal-goal', trf(medal.op === '+' ? 'medalGoalSum' : 'medalGoalMul', locale, { whole, theirs: medal.theirs }));
+    const goal = el('p', 'medal-goal', trf(GOAL[medal.op], locale, { whole, theirs: medal.theirs }));
     const feedback = el('p', 'panel-feedback');
     feedback.setAttribute('role', 'status');
     const answers = el('div', 'row medal-answers');
@@ -89,8 +93,11 @@ export function openMedalPanel(container: HTMLElement, options: MedalPanelOption
         b.disabled = true;
         left.delete(half.id);
         const got = medalJoin(medal, half.mine);
-        const why = trf(got > whole ? 'medalTooMuch' : 'medalTooLittle', locale, { a: medal.theirs, op: medal.op, b: half.mine, n: got, whole });
-        const how = trf(medal.op === '+' ? 'medalHintSum' : 'medalHintMul', locale, { theirs: medal.theirs, whole });
+        // Al dividir puede no salir justo (24 ÷ 5): se dice así, sin decimales.
+        const why = Number.isInteger(got)
+          ? trf(got > whole ? 'medalTooMuch' : 'medalTooLittle', locale, { a: medal.theirs, op: medal.op, b: half.mine, n: got, whole })
+          : trf('medalNotExact', locale, { a: medal.theirs, b: half.mine });
+        const how = trf(HINT[medal.op], locale, { theirs: medal.theirs, whole });
         // Si ya no le queda ninguna que probar, la suya sigue escondida por el mapa.
         feedback.textContent = left.size === 0 ? `${tr('medalWrong', locale)} ${why} ${tr('medalNoneFits', locale)}` : `${tr('medalWrong', locale)} ${why} ${how}`;
         feedback.dataset.kind = 'bad';

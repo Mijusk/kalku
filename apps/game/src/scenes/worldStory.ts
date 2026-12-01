@@ -21,7 +21,9 @@ import {
   creaturesForSkill,
   currentStep,
   getCreature,
-  hasBoots,
+  hasTool,
+  regionTool,
+  type ToolId,
   isStoryDone,
   shieldLeft,
   secretsIn,
@@ -61,10 +63,19 @@ export type StoryAction =
   | { type: 'riddles' }
   /** El cartel del camino a otra región. */
   | { type: 'travel'; to: string }
-  /** Subir unas piedras con las botas de saltos (un salto de la historia, un secreto o el escudo del jefe). `intro`: diálogo de antes. */
+  /**
+   * El puzle de la herramienta en un sitio del mapa (un salto o una compuerta
+   * de la historia, un secreto o el escudo del jefe). `intro`: diálogo de antes.
+   */
   | { type: 'climb'; climb: PuzzleClimb; intro?: SceneId }
-  /** Unas piedras altas sin botas todavía. */
-  | { type: 'needBoots' };
+  /** Unas piedras altas sin botas o una compuerta sin cesta todavía. */
+  | { type: 'needTool'; tool: ToolId };
+
+/** Dibujo de un sitio de la herramienta: piedras de saltos (botas) o compuerta (cesta), sin hacer y hecho. */
+const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: MapSpriteId }>> = {
+  boots: { todo: 'stone-steps', done: 'stone-steps-done' },
+  basket: { todo: 'sluice', done: 'sluice-open' },
+};
 
 const key = (p: Point): string => `${p.x},${p.y}`;
 const dist = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -161,12 +172,12 @@ export class WorldStory {
       const tile = this.anchorTile(spot);
       if (!tile) continue;
       this.stoneTiles.push(tile);
-      this.stoneSprites.push(scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey('stone-steps')).setDepth(1.6));
+      this.stoneSprites.push(scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey(SPOT_SPRITES[regionTool(this.at)].todo)).setDepth(1.6));
     }
     for (const def of secretsIn(this.at)) {
       const tile = this.anchorTile(def.anchor);
       if (!tile) continue;
-      this.secrets.push({ def, tile, sprite: scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey('stone-steps')).setDepth(1.6) });
+      this.secrets.push({ def, tile, sprite: scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey(SPOT_SPRITES[def.tool ?? 'boots'].todo)).setDepth(1.6) });
     }
 
     this.uni = scene.add.image(hero.x - 10, hero.y - 12, mapSpriteKey('uni')).setDepth(3);
@@ -291,10 +302,12 @@ export class WorldStory {
       sprite.setTexture(mapSpriteKey(on ? this.data.lightSprites.on : this.data.lightSprites.off));
     });
     this.caveShade?.setFillStyle(0x0b0a14, 0.6 * (1 - lit / Math.max(1, this.crystalSprites.length)));
-    // Saltos de piedra subidos (todos, una vez pasado ese paso) y secretos ya descubiertos: con banderita.
-    this.stoneSprites.forEach((sprite, i) => sprite.setTexture(mapSpriteKey(this.stoneClimbed(i) ? 'stone-steps-done' : 'stone-steps')));
+    // Saltos subidos o compuertas abiertas (todos, una vez pasado ese paso) y secretos ya descubiertos: con banderita.
+    const spot = SPOT_SPRITES[regionTool(this.at)];
+    this.stoneSprites.forEach((sprite, i) => sprite.setTexture(mapSpriteKey(this.stoneClimbed(i) ? spot.done : spot.todo)));
     for (const secret of this.secrets) {
-      secret.sprite.setTexture(mapSpriteKey(progress.treasures.includes(secret.def.treasure.id) ? 'stone-steps-done' : 'stone-steps'));
+      const sprites = SPOT_SPRITES[secret.def.tool ?? 'boots'];
+      secret.sprite.setTexture(mapSpriteKey(progress.treasures.includes(secret.def.treasure.id) ? sprites.done : sprites.todo));
     }
 
     // Primer Sumus Brote, solo en su paso.
@@ -421,17 +434,18 @@ export class WorldStory {
         return { type: 'battle', encounter: { wandererId: -1, data: { creature, skill: pick.skill, slot: pick.slot }, story: { where: 'crystal', crystal: i } } };
       }
     }
-    // Piedras altas: con botas se suben (un salto de la historia o un secreto); sin botas, Uni avisa una vez.
+    // Piedras altas o compuertas: con su herramienta se hacen (un sitio de la historia o un secreto); sin ella, Uni avisa una vez.
     const stone = this.stoneTiles.findIndex((t) => key(t) === here);
     const secret = this.secrets.find((sec) => key(sec.tile) === here);
     if (stone >= 0 || secret) {
       const progress = loadProgress();
       const done = secret ? progress.treasures.includes(secret.def.treasure.id) : this.stoneClimbed(stone);
       if (done) return undefined;
-      if (!hasBoots(progress.story)) {
+      const tool = secret ? (secret.def.tool ?? 'boots') : regionTool(this.at);
+      if (!hasTool(progress.story, tool)) {
         if (this.lastBootsTile === here) return undefined;
         this.lastBootsTile = here;
-        return { type: 'needBoots' };
+        return { type: 'needTool', tool };
       }
       if (secret) return { type: 'climb', climb: { kind: 'secret', id: secret.def.id } };
       if (step?.kind === 'stones') return { type: 'climb', climb: { kind: 'story', spot: stone } };
@@ -439,7 +453,7 @@ export class WorldStory {
     }
     this.lastBootsTile = undefined;
     if (step?.kind === 'boss' && this.bossTile && dist(tile, this.bossTile) <= 1) {
-      // El escudo de rocas (#141): antes del combate, subir por las piedras. Lo roto se queda roto.
+      // El escudo del jefe (#141, #168): antes del combate, el puzle de la herramienta. Lo roto se queda roto.
       const shield = this.data.boss.shield;
       if (shield && shieldLeft(this.story) > 0) {
         const part = Array.from({ length: shield.parts }, (_, i) => i).find((i) => !this.story.crystals.includes(i)) ?? 0;
