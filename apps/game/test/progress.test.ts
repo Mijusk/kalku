@@ -84,6 +84,20 @@ describe('zonas abiertas y tesoros al cargar', () => {
   });
 });
 
+describe('cadena de favores al cargar (#148)', () => {
+  it('un guardado tocado no salta eslabones ni da el árbol sin terminarla', () => {
+    // Pradera Uno sin terminar: la cadena no ha empezado.
+    stubStorage({ ...defaultProgress(), favors: { step: 99 }, treasures: ['arbol-favores', 'tesoro-cueva'] });
+    expect(loadProgress().favors).toEqual({ step: 0 });
+    expect(loadProgress().treasures).toEqual(['tesoro-cueva']);
+    // En los Montes, terminada, sí.
+    const montes = { region: 'montes-tablas', step: 0, count: 0, crystals: [] };
+    stubStorage({ ...defaultProgress(), story: montes, at: 'montes-tablas', favors: { step: 7 }, treasures: ['arbol-favores'] });
+    expect(loadProgress().favors).toEqual({ step: 7 });
+    expect(loadProgress().treasures).toEqual(['arbol-favores']);
+  });
+});
+
 describe('XP del personaje', () => {
   it('un guardado antiguo sin xp empieza en 0', () => {
     expect(parseProgress({ version: 1, coins: 5 }).xp).toBe(0);
@@ -122,7 +136,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors'].sort());
   });
 
   it('el dominio nunca baja de 0 ni sube de 100, y los aciertos no superan los intentos', () => {

@@ -1,14 +1,17 @@
+import type { MapSpriteId } from '@kalku/art';
 import type { Localized, Rng } from '@kalku/exercises';
-import type { CharacterId } from './story/scenes.js';
+import type { Band, CharacterId } from './story/scenes.js';
 
 /**
  * Encargos repetibles de los personajes (docs/JUEGO-SIN-FIN.md §3): cuando
  * se acaba la historia de una región, sus personajes siguen pidiendo
  * favores, generados por reglas con semilla. Nunca se acaban.
  *
- * Reglas (con test): solo se cumplen aprendiendo (combates ganados,
- * rescates, acertijos), fallar no resta nada y ninguno pide rapidez.
- * El premio son Cifras (cosmética), nunca XP: la XP solo sale de acertar.
+ * Reglas (con test): fallar no resta nada y ninguno pide rapidez. El
+ * premio son Cifras (cosmética), nunca XP: la XP solo sale de acertar.
+ * Contar no cuenta para el dominio (no es ninguna habilidad del currículo).
+ * Cada personaje tiene al menos dos tipos y el siguiente intenta no repetir
+ * tipo (#147).
  */
 export type QuestKind =
   /** Ganar combates en la hierba alta (cada uno trae un objeto). */
@@ -18,7 +21,24 @@ export type QuestKind =
   /** Resolver acertijos con el guardián. */
   | 'riddles'
   /** Ganar combates, sin más. */
-  | 'battles';
+  | 'battles'
+  /** Llevar algo a otro personaje de la misma región: se cumple al llegar a él (#147). */
+  | 'deliver'
+  /** Contar cosas del mapa alrededor de quien lo pide y decirle cuántas son (#147). */
+  | 'count'
+  /** Buscar algo perdido con una pista de pasos: se encuentra al pisarlo (#147). */
+  | 'find';
+
+/** Qué se cuenta en un encargo de contar. */
+export interface CountSpec {
+  /** El dibujo del mapa. */
+  sprite: MapSpriteId;
+  /** Cuántas, según la edad: menos para Brote; más, en filas de 5, para Aventura. */
+  young: readonly [number, number];
+  older: readonly [number, number];
+  /** La pregunta del teclado («¿Cuántas setas rojas hay alrededor de Olma?»). */
+  question: Localized;
+}
 
 export interface QuestTemplate {
   id: string;
@@ -30,8 +50,14 @@ export interface QuestTemplate {
   ask: Localized;
   /** Lo que pone la tarjeta, con `{n}`. */
   objective: Localized;
-  /** Lo que dice al terminarlo. */
+  /** Lo que dice al terminarlo (en uno de llevar, lo dice quien lo recibe). `{n}`, la cantidad. */
   thanks: Localized;
+  /** Llevar: a quién. */
+  to?: CharacterId;
+  /** Contar: qué y cuántas. */
+  count?: CountSpec;
+  /** Buscar: desde quién se cuentan los pasos (si no, desde quien lo pide). `{pista}` en `ask` y `objective`. */
+  from?: CharacterId;
 }
 
 export interface Quest {
@@ -44,9 +70,18 @@ export interface Quest {
   accepted: boolean;
   /** Cifras al terminarlo. */
   reward: number;
+  /** Contar y buscar: semilla de dónde están las cosas (con la misma, salen igual). */
+  seed?: number;
 }
 
-export type QuestEvent = { type: 'battleWon'; rescued: boolean } | { type: 'riddleSolved' } | { type: 'talked'; npc: CharacterId };
+export type QuestEvent =
+  | { type: 'battleWon'; rescued: boolean }
+  | { type: 'riddleSolved' }
+  | { type: 'talked'; npc: CharacterId }
+  /** Contar: el número que ha escrito. Si no es, no pasa nada: se vuelve a contar. */
+  | { type: 'counted'; answer: number }
+  /** Buscar: ha pisado la casilla de lo perdido. */
+  | { type: 'found' };
 
 const t = (es: string, ca: string): Localized => ({ es, ca });
 
@@ -153,14 +188,159 @@ export const QUEST_TEMPLATES: readonly QuestTemplate[] = [
     objective: t('Rescata {n} criaturas para Bolita', 'Rescata {n} criatures per a la Boleta'),
     thanks: t('¡Gracias! Ya no tienen miedo de la nieve.', 'Gràcies! Ja no tenen por de la neu.'),
   },
+  // Llevar, contar y buscar (#147): un segundo tipo para cada personaje.
+  {
+    id: 'bruno-hammer',
+    npc: 'bruno',
+    kind: 'find',
+    min: 1,
+    max: 1,
+    ask: t('¡He perdido mi martillo nuevo! Lo dejé por aquí: desde donde estoy, {pista}. ¿Me lo buscas?', "He perdut el meu martell nou! El vaig deixar per aquí: des d'on soc, {pista}. Me'l busques?"),
+    objective: t('Busca el martillo: desde Bruno, {pista}', "Busca el martell: des d'en Bruno, {pista}"),
+    thanks: t('¡Mi martillo! Ya puedo seguir con la caseta. Toma, por la ayuda.', "El meu martell! Ja puc seguir amb la caseta. Té, per l'ajuda."),
+  },
+  {
+    id: 'lina-ladybugs',
+    npc: 'lina',
+    kind: 'count',
+    min: 1,
+    max: 1,
+    count: {
+      sprite: 'ladybug',
+      young: [4, 9],
+      older: [12, 24],
+      question: t('¿Cuántas mariquitas hay alrededor de Lina?', 'Quantes marietes hi ha al voltant de la Lina?'),
+    },
+    ask: t('¡Mira cuántas mariquitas hay a mi alrededor! Quiero apuntarlas en mi diario. ¿Las cuentas y me dices cuántas son?', 'Mira quantes marietes hi ha al meu voltant! Les vull apuntar al meu diari. Les comptes i em dius quantes són?'),
+    objective: t('Cuenta las mariquitas y díselo a Lina', 'Compta les marietes i digues-ho a la Lina'),
+    thanks: t('¡{n} mariquitas! Ya están en mi diario. Gracias.', '{n} marietes! Ja són al meu diari. Gràcies.'),
+  },
+  {
+    id: 'pedrolo-stone',
+    npc: 'pedrolo',
+    kind: 'deliver',
+    min: 1,
+    max: 1,
+    to: 'tecla',
+    ask: t('Grrr… He encontrado una piedra brillante. ¿Se la llevas a la abuela Tecla? A mí me da vergüenza.', "Grrr… He trobat una pedra brillant. La portes a l'àvia Tecla? A mi em fa vergonya."),
+    objective: t('Lleva la piedra brillante a la abuela Tecla', "Porta la pedra brillant a l'àvia Tecla"),
+    thanks: t('¡Qué piedra tan bonita! Dile a Pedrolo que gracias. Toma, por traérmela.', 'Quina pedra tan bonica! Digues a en Pedrolo que gràcies. Té, per portar-me-la.'),
+  },
+  {
+    id: 'tecla-scarf',
+    npc: 'tecla',
+    kind: 'deliver',
+    min: 1,
+    max: 1,
+    to: 'lina',
+    ask: t('He tejido una bufanda para Lina, que explora con mucho viento. ¿Se la llevas?', 'He teixit una bufanda per a la Lina, que explora amb molt de vent. Li portes?'),
+    objective: t('Lleva la bufanda a Lina', 'Porta la bufanda a la Lina'),
+    thanks: t('¡Una bufanda de la abuela Tecla! Ya no tendré frío. ¡Gracias!', "Una bufanda de l'àvia Tecla! Ja no tindré fred. Gràcies!"),
+  },
+  {
+    id: 'olma-mushrooms',
+    npc: 'olma',
+    kind: 'count',
+    min: 1,
+    max: 1,
+    count: {
+      sprite: 'mushroom',
+      young: [4, 9],
+      older: [12, 24],
+      question: t('¿Cuántas setas rojas hay alrededor de Olma?', "Quants bolets vermells hi ha al voltant de l'Olma?"),
+    },
+    ask: t('Han salido setas rojas por todo el bosque. ¿Cuántas hay a mi alrededor? No se comen, ¡solo se cuentan!', "Han sortit bolets vermells per tot el bosc. Quants n'hi ha al meu voltant? No es mengen, només es compten!"),
+    objective: t('Cuenta las setas rojas y díselo a Olma', "Compta els bolets vermells i digues-ho a l'Olma"),
+    thanks: t('¡{n}! Justo las que yo había contado. Gracias.', '{n}! Just els que jo havia comptat. Gràcies.'),
+  },
+  {
+    id: 'cuco-feather',
+    npc: 'cuco',
+    kind: 'find',
+    min: 1,
+    max: 1,
+    ask: t('Uh-uh… Se me ha caído una pluma. Desde mi rama: {pista}. ¿Me la buscas?', "Uh-uh… Se m'ha caigut una ploma. Des de la meva branca: {pista}. Me la busques?"),
+    objective: t('Busca la pluma: desde Cuco, {pista}', "Busca la ploma: des d'en Cuco, {pista}"),
+    thanks: t('Uh-uh. Mi pluma favorita. Gracias por buscarla con calma.', 'Uh-uh. La meva ploma preferida. Gràcies per buscar-la amb calma.'),
+  },
+  {
+    id: 'ovillo-blanket',
+    npc: 'ovillo',
+    kind: 'deliver',
+    min: 1,
+    max: 1,
+    to: 'olma',
+    ask: t('He hecho una manta de lana para Olma. ¿Se la llevas? Si la llevo yo, se me enreda.', "He fet una manta de llana per a l'Olma. Li portes? Si la porto jo, se m'embolica."),
+    objective: t('Lleva la manta de lana a Olma', "Porta la manta de llana a l'Olma"),
+    thanks: t('¡Qué manta tan suave! Dale las gracias a Ovillo. Toma, por traérmela.', 'Quina manta tan suau! Dona les gràcies al Cabdell. Té, per portar-me-la.'),
+  },
+  {
+    id: 'cima-rope',
+    npc: 'cima',
+    kind: 'deliver',
+    min: 1,
+    max: 1,
+    to: 'eco',
+    ask: t('Eco quiere subir a la cima más alta. ¿Le llevas esta cuerda?', "L'Eco vol pujar al cim més alt. Li portes aquesta corda?"),
+    objective: t('Lleva la cuerda a Eco', "Porta la corda a l'Eco"),
+    thanks: t('¡Una cuerda! ¡Cuerda! ¡Cuerda! Dale las gracias a Cima.', 'Una corda! Corda! Corda! Dona les gràcies a la Cima.'),
+  },
+  {
+    id: 'eco-stone',
+    npc: 'eco',
+    kind: 'find',
+    min: 1,
+    max: 1,
+    ask: t('He perdido mi piedra que canta… canta… canta. Desde aquí: {pista}.', "He perdut la meva pedra que canta… canta… canta. Des d'aquí: {pista}."),
+    objective: t('Busca la piedra que canta: desde Eco, {pista}', "Busca la pedra que canta: des de l'Eco, {pista}"),
+    thanks: t('¡Mi piedra! ¡Piedra! ¡Piedra! Gracias.', 'La meva pedra! Pedra! Pedra! Gràcies.'),
+  },
+  {
+    id: 'bolita-snowballs',
+    npc: 'bolita',
+    kind: 'count',
+    min: 1,
+    max: 1,
+    count: {
+      sprite: 'snowball',
+      young: [4, 9],
+      older: [12, 24],
+      question: t('¿Cuántas bolas de nieve hay alrededor de Bolita?', 'Quantes boles de neu hi ha al voltant de la Boleta?'),
+    },
+    ask: t('He hecho bolas de nieve como yo, pero más pequeñas. ¿Cuántas hay a mi alrededor?', "He fet boles de neu com jo, però més petites. Quantes n'hi ha al meu voltant?"),
+    objective: t('Cuenta las bolas de nieve y díselo a Bolita', 'Compta les boles de neu i digues-ho a la Boleta'),
+    thanks: t('¡{n}! ¡Toda mi familia de nieve! Gracias.', '{n}! Tota la meva família de neu! Gràcies.'),
+  },
 ];
 
-/** Encargo siguiente: de otro personaje que el anterior, con semilla. */
-export function nextQuest(rng: Rng, previous?: Quest, templates: readonly QuestTemplate[] = QUEST_TEMPLATES): Quest {
-  const pool = templates.filter((q) => q.npc !== previous?.npc);
-  const template = rng.pick(pool.length > 0 ? pool : templates);
-  const need = rng.int(template.min, template.max);
-  return { template: template.id, npc: template.npc, kind: template.kind, need, have: 0, accepted: false, reward: 10 * need + 10 };
+/** Tipos de encargo que van con semilla (dónde están las cosas). */
+const SEEDED: ReadonlySet<QuestKind> = new Set(['count', 'find']);
+
+/** Cifras de un encargo: más cuanto más largo; llevar, contar y buscar, fijas. */
+export function questReward(kind: QuestKind, need: number): number {
+  if (kind === 'deliver') return 20;
+  if (kind === 'count' || kind === 'find') return 30;
+  return 10 * need + 10;
+}
+
+/** Cuántas cosas puede haber que contar (de las dos edades): para leer el guardado. */
+function countRange(spec: CountSpec): [number, number] {
+  return [Math.min(spec.young[0], spec.older[0]), Math.max(spec.young[1], spec.older[1])];
+}
+
+/**
+ * Encargo siguiente, con semilla: de otro personaje que el anterior y, si
+ * puede, de otro tipo. En los de contar, cuántas cosas depende de la edad.
+ */
+export function nextQuest(rng: Rng, previous?: Quest, templates: readonly QuestTemplate[] = QUEST_TEMPLATES, band: Band = 'young'): Quest {
+  const otherNpc = templates.filter((q) => q.npc !== previous?.npc);
+  const otherKind = otherNpc.filter((q) => q.kind !== previous?.kind);
+  const pool = otherKind.length > 0 ? otherKind : otherNpc.length > 0 ? otherNpc : templates;
+  const template = rng.pick(pool);
+  const range = template.count?.[band] ?? [template.min, template.max];
+  const need = rng.int(range[0], range[1]);
+  const quest: Quest = { template: template.id, npc: template.npc, kind: template.kind, need, have: 0, accepted: false, reward: questReward(template.kind, need) };
+  return SEEDED.has(template.kind) ? { ...quest, seed: rng.int(0, 2 ** 31 - 1) } : quest;
 }
 
 /** Aplica un evento al encargo. No muta. `done` = terminado ahora. */
@@ -169,6 +349,12 @@ export function advanceQuest(quest: Quest, event: QuestEvent): { quest: Quest; c
     if (event.type === 'talked' && event.npc === quest.npc) return { quest: { ...quest, accepted: true }, changed: true, done: false };
     return { quest, changed: false, done: false };
   }
+  // Llevar, contar y buscar se cumplen de una vez.
+  const whole =
+    (event.type === 'talked' && quest.kind === 'deliver' && event.npc === questTemplate(quest.template)?.to) ||
+    (event.type === 'counted' && quest.kind === 'count' && event.answer === quest.need) ||
+    (event.type === 'found' && quest.kind === 'find');
+  if (whole) return { quest: { ...quest, have: quest.need }, changed: true, done: true };
   const counts =
     (event.type === 'battleWon' && (quest.kind === 'collect' || quest.kind === 'battles')) ||
     (event.type === 'battleWon' && event.rescued && quest.kind === 'rescue') ||
@@ -182,9 +368,14 @@ export function questTemplate(id: string): QuestTemplate | undefined {
   return QUEST_TEMPLATES.find((q) => q.id === id);
 }
 
-/** Texto con `{n}` cambiado. */
-export function questText(text: Localized, need: number, locale: 'es' | 'ca'): string {
-  return text[locale].split('{n}').join(String(need));
+/** Texto con `{n}` cambiado (y `{pista}`, en los de buscar). */
+export function questText(text: Localized, need: number, locale: 'es' | 'ca', clue = ''): string {
+  return text[locale].split('{n}').join(String(need)).split('{pista}').join(clue);
+}
+
+/** Si la tarjeta enseña «2/3»: en los de contar sería decir la respuesta, y llevar o buscar es de una vez. */
+export function questShowsCounter(kind: QuestKind): boolean {
+  return kind === 'collect' || kind === 'rescue' || kind === 'riddles' || kind === 'battles';
 }
 
 /** Lee el encargo guardado; lo que no sea válido se descarta (se genera otro). */
@@ -193,9 +384,15 @@ export function parseQuest(raw: unknown): Quest | null {
   const r = raw as Record<string, unknown>;
   const template = typeof r.template === 'string' ? questTemplate(r.template) : undefined;
   if (!template) return null;
-  const need = typeof r.need === 'number' && Number.isInteger(r.need) ? Math.min(Math.max(r.need, template.min), template.max) : template.min;
+  const [min, max] = template.count ? countRange(template.count) : [template.min, template.max];
+  const need = typeof r.need === 'number' && Number.isInteger(r.need) ? Math.min(Math.max(r.need, min), max) : min;
   const have = typeof r.have === 'number' && Number.isInteger(r.have) ? Math.min(Math.max(0, r.have), need - 1) : 0;
-  return { template: template.id, npc: template.npc, kind: template.kind, need, have, accepted: r.accepted === true, reward: 10 * need + 10 };
+  const quest: Quest = { template: template.id, npc: template.npc, kind: template.kind, need, have, accepted: r.accepted === true, reward: questReward(template.kind, need) };
+  if (!SEEDED.has(template.kind)) return quest;
+  // Sin su semilla no se sabe dónde están las cosas: se descarta y sale otro.
+  const seed = r.seed;
+  if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 2 ** 31 - 1) return null;
+  return { ...quest, seed };
 }
 
 export function validateQuests(templates: readonly QuestTemplate[] = QUEST_TEMPLATES): string[] {
@@ -205,7 +402,17 @@ export function validateQuests(templates: readonly QuestTemplate[] = QUEST_TEMPL
     if (ids.has(q.id)) errors.push(`${q.id}: repetido`);
     ids.add(q.id);
     if (!(q.min >= 1 && q.max >= q.min)) errors.push(`${q.id}: cantidades`);
-    for (const text of [q.ask, q.objective, q.thanks]) if (!text.es.trim() || !text.ca.trim()) errors.push(`${q.id}: falta texto es o ca`);
+    for (const text of [q.ask, q.objective, q.thanks, ...(q.count ? [q.count.question] : [])]) if (!text.es.trim() || !text.ca.trim()) errors.push(`${q.id}: falta texto es o ca`);
+    if (q.kind === 'deliver' && (!q.to || q.to === q.npc)) errors.push(`${q.id}: llevar necesita a quién (otro personaje)`);
+    if (q.kind === 'count' && !q.count) errors.push(`${q.id}: contar necesita qué`);
+    if (q.count && !(q.count.young[0] >= 1 && q.count.young[1] >= q.count.young[0] && q.count.older[1] >= q.count.older[0] && q.count.older[0] >= 1)) errors.push(`${q.id}: cantidades de contar`);
+    if (q.kind === 'find') for (const text of [q.ask, q.objective]) if (!text.es.includes('{pista}') || !text.ca.includes('{pista}')) errors.push(`${q.id}: falta {pista}`);
+    if (q.kind === 'count' && (q.ask.es.includes('{n}') || q.objective.es.includes('{n}') || q.ask.ca.includes('{n}') || q.objective.ca.includes('{n}'))) errors.push(`${q.id}: contar no puede decir cuántas antes`);
+    if ((q.kind === 'deliver' || q.kind === 'find' || q.kind === 'count') && !(q.min === 1 && q.max === 1)) errors.push(`${q.id}: es de una vez`);
+  }
+  // Cada personaje, al menos dos tipos de encargo.
+  for (const npc of new Set(templates.map((q) => q.npc))) {
+    if (new Set(templates.filter((q) => q.npc === npc).map((q) => q.kind)).size < 2) errors.push(`${npc}: necesita al menos dos tipos de encargo`);
   }
   if (new Set(templates.map((q) => q.npc)).size < 2) errors.push('hacen falta encargos de al menos dos personajes');
   return errors;

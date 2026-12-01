@@ -22,10 +22,12 @@ export type FurnitureArt =
   | 'easel'
   | 'aquarium'
   | 'trophy'
-  | 'telescope';
+  | 'telescope'
+  /** El árbol de los favores (#148): un arbolito con un regalo de cada vecino colgado. */
+  | 'favortree';
 
 export const FURNITURE_ARTS: readonly FurnitureArt[] = [
-  'bed', 'table', 'chair', 'plant', 'lamp', 'rug', 'bookcase', 'sofa', 'cushion', 'toybox', 'easel', 'aquarium', 'trophy', 'telescope',
+  'bed', 'table', 'chair', 'plant', 'lamp', 'rug', 'bookcase', 'sofa', 'cushion', 'toybox', 'easel', 'aquarium', 'trophy', 'telescope', 'favortree',
 ];
 
 /** Alto del dibujo de un mueble: una casilla y media, para que lo alto (estantería, lámpara) asome por encima. */
@@ -216,6 +218,35 @@ export function drawFurniture(art: FurnitureArt, color: RampName, width: 1 | 2):
         return Math.abs(u) <= 7 && Math.abs(v) <= 2.2;
       }, (x, y, px, py) => tone(main, light((x - 8) / 8, (y - 9) / 6, px, py)), OUTLINE);
       setPx(g, 13, 4, GOLD);
+      break;
+    }
+    case 'favortree': {
+      floorShadow(g, 3, W - 4, bottom);
+      // Maceta del color elegido y tronco.
+      box(g, 4, 17, 8, 6, main, 1);
+      hline(g, 5, 10, 18, tone(main, 0));
+      box(g, 7, 12, 2, 6, WOOD);
+      // Copa redonda.
+      shape(g, 0, 0, W, H, (x, y) => (x - 8) ** 2 / 49 + (y - 7) ** 2 / 36 <= 1,
+        (x, y, px, py) => tone(MATERIAL.hoja, light((x - 8) / 7, (y - 7) / 6, px, py)), OUTLINE);
+      // Un regalito de cada vecino: huevo, cuerda, pluma, bola de nieve, seta y una estrella arriba.
+      const gifts: readonly (readonly [number, number, number])[] = [
+        [4, 6, WHITE],
+        [11, 5, tone(CREATURE_RAMPS.rosa, 2)],
+        [6, 10, tone(CREATURE_RAMPS.azul, 2)],
+        [10, 9, tone(CREATURE_RAMPS.naranja, 2)],
+        [8, 4, tone(MATERIAL.tejadoRojo, 1)],
+      ];
+      for (const [x, y, c] of gifts) {
+        setPx(g, x, y, c);
+        setPx(g, x + 1, y, c);
+        setPx(g, x, y + 1, c);
+        setPx(g, x + 1, y + 1, OUTLINE);
+      }
+      setPx(g, 8, 0, GOLD);
+      setPx(g, 7, 1, GOLD);
+      setPx(g, 8, 1, GOLD);
+      setPx(g, 9, 1, GOLD);
       break;
     }
   }

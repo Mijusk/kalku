@@ -3,6 +3,11 @@ import type { Point, RegionMap } from '@kalku/world';
 /** Casillas por las que se anda (sin abrir zonas: las puertas cerradas no lo son). */
 const WALK: ReadonlySet<string> = new Set(['grass', 'tallGrass', 'flowers', 'path', 'chest', 'boss']);
 
+/** ¿Se anda por esta casilla? (sin abrir zonas). */
+export function isWalkTile(kind: string | undefined): boolean {
+  return WALK.has(kind ?? '');
+}
+
 /**
  * Casillas a las que se llega andando desde la entrada del mapa, sin abrir
  * zonas. `reach[y * width + x]` vale 1 si se llega.

@@ -110,7 +110,7 @@ export function applyQuestEvent(event: QuestEvent | undefined, progress: PlayerP
   let changed = false;
   const here = (npc: string): boolean => templates.some((q) => q.npc === npc);
   if (!progress.quest || (!progress.quest.accepted && !here(progress.quest.npc))) {
-    progress.quest = nextQuest(createRng(randomSeed()), undefined, templates);
+    progress.quest = nextQuest(createRng(randomSeed()), undefined, templates, progress.band);
     changed = true;
   }
   let done: Quest | undefined;
@@ -122,7 +122,7 @@ export function applyQuestEvent(event: QuestEvent | undefined, progress: PlayerP
       if (out.done) {
         done = out.quest;
         progress.coins += out.quest.reward;
-        progress.quest = nextQuest(createRng(randomSeed()), out.quest, templates);
+        progress.quest = nextQuest(createRng(randomSeed()), out.quest, templates, progress.band);
       }
     }
   }

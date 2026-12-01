@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
 import {
+  favorStatus,
+  anchorPoint,
+  clueText,
+  countSpots,
+  findClue,
+  questShowsCounter,
+  takenTiles,
+  type FindClue,
   characterName,
   questTemplate,
   questText,
@@ -29,7 +37,8 @@ import { pickSkill, type Rng } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
 import type { MapSpriteId } from '@kalku/art';
 import { mapSpriteKey, TILE_SIZE } from '../art/textures';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
+import { favorCardText } from '../ui/FavorPanel';
 import { loadProgress } from '../progress';
 import { reducedMotion } from '../ui/fx';
 import type { EncounterData } from '../worldState';
@@ -44,6 +53,10 @@ export type StoryAction =
   | { type: 'talk'; npc: MapNpc; target: boolean }
   /** Hablar con quien da el encargo (lo acepta). */
   | { type: 'quest'; npc: MapNpc }
+  /** Llegar con lo que se lleva a quien lo recibe (#147). */
+  | { type: 'deliver'; npc: MapNpc }
+  /** Volver con quien pidió contar: decirle cuántas son (#147). */
+  | { type: 'count'; npc: MapNpc }
   | { type: 'battle'; encounter: EncounterData }
   | { type: 'riddles' }
   /** El cartel del camino a otra región. */
@@ -55,15 +68,6 @@ export type StoryAction =
 
 const key = (p: Point): string => `${p.x},${p.y}`;
 const dist = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-
-/** Esquina del lugar o de la zona, o puerta de la zona, de un punto de los datos. */
-function anchorBase(region: RegionMap, anchor: Anchor): Point | undefined {
-  if (anchor.entrance) return region.entrance;
-  if (anchor.place) return region.places.find((p) => p.id === anchor.place);
-  if (anchor.zone) return region.places.find((p) => p.zone === anchor.zone);
-  if (anchor.gate) return region.places.find((p) => p.zone === anchor.gate)?.gate;
-  return undefined;
-}
 
 /** Cuánto gris le queda al mundo: 70 % al principio y nada al final. `story` = la de la región del mapa (`storyIn`). */
 export function greyFor(story: StoryState): number {
@@ -174,9 +178,62 @@ export class WorldStory {
   }
 
   /** Casilla de un punto de los datos: esquina de un lugar o puerta de una zona, más el desplazamiento. */
-  private anchorTile(anchor: Anchor): Point | undefined {
-    const base = anchorBase(this.region, anchor);
-    return base ? { x: base.x + anchor.dx, y: base.y + anchor.dy } : undefined;
+  anchorTile(anchor: Anchor): Point | undefined {
+    return anchorPoint(this.region, anchor);
+  }
+
+  /** Casillas ocupadas por algo de la región (para no poner ahí las cosas de un encargo). */
+  private taken: Set<string> | undefined;
+  /** Lo calculado para el encargo de ahora (contar o buscar): con la misma semilla sale igual. */
+  private questSpots: { id: string; count: Point[]; clue: FindClue | undefined } | undefined;
+
+  /** El encargo es de alguien de esta región (sus cosas están en este mapa). */
+  private questHere(q: Quest | null): q is Quest {
+    return q !== null && this.data.npcs[q.npc] !== undefined;
+  }
+
+  private spotsFor(q: Quest): { count: Point[]; clue: FindClue | undefined } {
+    const seed = q.seed ?? 0;
+    const id = `${q.template}:${seed}:${q.need}`;
+    if (this.questSpots?.id === id) return this.questSpots;
+    this.taken ??= takenTiles(this.region, this.at);
+    const template = questTemplate(q.template);
+    const giver = this.npcTiles.get(q.npc);
+    const from = this.npcTiles.get(template?.from ?? q.npc);
+    const count = q.kind === 'count' && giver ? countSpots(this.region, giver, q.need, seed, this.taken) : [];
+    const clue = q.kind === 'find' && from ? findClue(this.region, from, seed, loadProgress().band, this.taken) : undefined;
+    this.questSpots = { id, count, clue };
+    return this.questSpots;
+  }
+
+  /** Las cosas que contar del encargo de ahora (aceptado y de esta región), o ninguna. */
+  questCount(): Point[] {
+    const q = isStoryDone(this.story) ? this.quest : null;
+    return this.questHere(q) && q.accepted && q.kind === 'count' ? this.spotsFor(q).count : [];
+  }
+
+  /** Dónde está lo perdido del encargo de buscar de ahora (aceptado o no, si es de esta región). */
+  questClue(): FindClue | undefined {
+    const q = isStoryDone(this.story) ? this.quest : null;
+    return this.questHere(q) && q.kind === 'find' ? this.spotsFor(q).clue : undefined;
+  }
+
+  /** Si este personaje tiene ahora algo de la historia o del encargo (va antes que su media medalla). */
+  wantsToTalk(npc: CharacterId): boolean {
+    const step = currentStep(this.story);
+    if (step?.kind === 'talk' && step.npc === npc) return true;
+    if (step?.kind === 'riddles' && npc === this.riddler) return true;
+    const q = isStoryDone(this.story) ? this.quest : null;
+    if (!q) return false;
+    if (!q.accepted) return q.npc === npc;
+    if ((q.kind === 'riddles' || q.kind === 'count') && q.npc === npc) return true;
+    return q.kind === 'deliver' && questTemplate(q.template)?.to === npc;
+  }
+
+  /** El centro de las cosas que contar (quien lo pide). */
+  questCountCenter(): Point | undefined {
+    const q = this.quest;
+    return q && q.kind === 'count' ? this.npcTiles.get(q.npc) : undefined;
   }
 
   private cx(p: Point): number {
@@ -260,7 +317,11 @@ export class WorldStory {
       this.bossSprite = undefined;
     }
     this.renderCard();
+    this.onRefresh?.();
   }
+
+  /** Se llama tras cada repintado (para las cosas del encargo, que dibuja el mapa). */
+  onRefresh: (() => void) | undefined;
 
   /** ¿Ya se ha subido el salto de piedra `i` de la historia? */
   private stoneClimbed(i: number): boolean {
@@ -302,7 +363,12 @@ export class WorldStory {
     const q = this.quest;
     if (!q) return undefined;
     if (!q.accepted) return this.npcTiles.get(q.npc as MapNpc);
-    if (q.kind === 'riddles') return this.npcTiles.get(q.npc);
+    if (q.kind === 'riddles' || q.kind === 'count') return this.npcTiles.get(q.npc);
+    // Llevar: a quien lo recibe. Buscar: a quien hay que mirar para seguir la pista (lo perdido no se enseña).
+    if (q.kind === 'deliver' || q.kind === 'find') {
+      const template = questTemplate(q.template);
+      return this.npcTiles.get((q.kind === 'deliver' ? template?.to : template?.from) ?? q.npc);
+    }
     let best: Point | undefined;
     for (const w of wanderers) if (!best || dist(w.tile, from) < dist(best, from)) best = w.tile;
     return best;
@@ -312,7 +378,8 @@ export class WorldStory {
   private targetIsWild(): boolean {
     const step = currentStep(this.story);
     if (step) return step.kind === 'collect';
-    return this.quest !== null && this.quest.accepted && this.quest.kind !== 'riddles';
+    const kind = this.quest?.kind;
+    return this.quest !== null && this.quest.accepted && (kind === 'collect' || kind === 'rescue' || kind === 'battles');
   }
 
   /** Mueve a Uni detrás del personaje, la marca «!» y la flecha. Se llama cada fotograma. */
@@ -391,13 +458,17 @@ export class WorldStory {
       if (this.data.npcs[npc]?.afterEnd && !isStoryDone(this.story)) continue;
       const questGiver = q !== null && !q.accepted && q.npc === npc;
       const questRiddles = q !== null && q.accepted && q.kind === 'riddles' && npc === q.npc;
-      const isTarget = (step?.kind === 'talk' && step.npc === npc) || (step?.kind === 'riddles' && npc === this.riddler) || questGiver || questRiddles;
+      const questDeliver = q !== null && q.accepted && q.kind === 'deliver' && npc === questTemplate(q.template)?.to;
+      const questCount = q !== null && q.accepted && q.kind === 'count' && npc === q.npc;
+      const isTarget = (step?.kind === 'talk' && step.npc === npc) || (step?.kind === 'riddles' && npc === this.riddler) || questGiver || questRiddles || questDeliver || questCount;
       const d = dist(t, tile);
       if ((isTarget && d <= 1) || d === 0) {
         if (this.lastTalk === npc) return undefined;
         this.lastTalk = npc;
         if (isTarget && (step?.kind === 'riddles' || questRiddles)) return { type: 'riddles' };
         if (questGiver) return { type: 'quest', npc };
+        if (questDeliver) return { type: 'deliver', npc };
+        if (questCount) return { type: 'count', npc };
         return { type: 'talk', npc, target: isTarget };
       }
     }
@@ -406,6 +477,25 @@ export class WorldStory {
 
   /** Tarjeta de misión arriba a la izquierda: capítulo, objetivo y contador. */
   private renderCard(): void {
+    this.renderMainCard();
+    const line = this.favorLine();
+    if (line) this.card?.append(line);
+  }
+
+  /** La línea de la cadena de favores (#148): a quién ayudar ahora, o que espera a que se abra la región. */
+  private favorLine(): HTMLElement | undefined {
+    const progress = loadProgress();
+    const status = favorStatus(progress.favors, progress.story);
+    if (status.kind === 'closed' || status.kind === 'done') return undefined;
+    const { link } = status;
+    const here = this.at === link.region;
+    const line = document.createElement('p');
+    line.className = 'quest-favor';
+    line.textContent = `🔗 ${favorCardText(link, status.kind === 'waiting', here, regionStory(link.region).name[progress.locale], progress.locale)}`;
+    return line;
+  }
+
+  private renderMainCard(): void {
     const ui = document.getElementById('ui');
     if (!ui) return;
     const locale = loadProgress().locale;
@@ -434,9 +524,16 @@ export class WorldStory {
       }
       const who = characterName(q.npc)[locale];
       chapter.textContent = away ? `${tr('questFrom', locale)} ${who} · ${regionOf(q.npc)?.name[locale] ?? ''}` : `${tr('questFrom', locale)} ${who}`;
-      title.textContent = q.accepted ? questText(template.objective, q.need, locale) : `${tr('talkTo', locale)} ${who}`;
+      const clue = this.questClue();
+      // La pista de buscar sale de la casa de quien lo pidió: desde otra región, solo se dice adónde ir.
+      const lost = q.accepted && q.kind === 'find' && !clue;
+      title.textContent = lost
+        ? trf('questThere', locale, { region: regionOf(q.npc)?.name[locale] ?? '' })
+        : q.accepted
+          ? questText(template.objective, q.need, locale, clue ? clueText(clue, locale) : '')
+          : `${tr('talkTo', locale)} ${who}`;
       this.card.replaceChildren(chapter, title);
-      if (q.accepted) {
+      if (q.accepted && questShowsCounter(q.kind)) {
         const counter = document.createElement('p');
         counter.className = 'quest-counter';
         counter.textContent = `${q.have}/${q.need}`;
