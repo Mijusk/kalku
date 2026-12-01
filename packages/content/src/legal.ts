@@ -7,8 +7,14 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.5';
+export const PRIVACY_VERSION = '0.6';
 export const PRIVACY_DATE = '2026-12-01';
+
+/**
+ * Edad a partir de la cual un niño puede dar por sí mismo el consentimiento
+ * (LOPDGDD, art. 7: 14 años). Todos los textos que la mencionan salen de aquí.
+ */
+export const CONSENT_AGE = 14;
 
 /** Versión de la plantilla del contrato de encargo (docs/legal/) que acepta el centro al darse de alta. */
 export const CONTRACT_VERSION = '0.1';
@@ -158,8 +164,8 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
       ca: 'La prova del consentiment dels pares: quin infant, quin adult el va donar, el correu d’aquest adult, la versió de la política que va acceptar i la data. És l’únic lloc on es guarda un correu fora del sistema d’accés, i ningú no el pot llegir des del joc.',
     },
     purpose: {
-      es: 'Poder demostrar que una madre, padre o tutor consintió, como exige la ley para menores de 14 años.',
-      ca: 'Poder demostrar que una mare, pare o tutor va consentir, com exigeix la llei per a menors de 14 anys.',
+      es: `Poder demostrar que una madre, padre o tutor consintió, como exige la ley para menores de ${CONSENT_AGE} años.`,
+      ca: `Poder demostrar que una mare, pare o tutor va consentir, com exigeix la llei per a menors de ${CONSENT_AGE} anys.`,
     },
     retention: {
       es: 'Hasta que se retire el consentimiento (se borra al niño con todos sus datos), se suelte al niño de la familia o se borre la cuenta del adulto.',
@@ -360,12 +366,16 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
     heading: { es: '4. Por qué podemos usar estos datos', ca: '4. Per què podem fer servir aquestes dades' },
     paragraphs: [
       {
-        es: 'En casa, con el consentimiento de los padres o tutores (los menores de 14 años no pueden darlo por sí mismos): al unir al niño a su familia, el adulto confirma con su correo que es su madre, padre o tutor y acepta esta política; guardamos la fecha, la versión y su correo como prueba. En clase, el centro educativo actúa como responsable y nosotros como encargados del tratamiento, según el contrato del artículo 28 del RGPD.',
-        ca: 'A casa, amb el consentiment dels pares o tutors (els menors de 14 anys no el poden donar per si mateixos): en unir l’infant a la seva família, l’adult confirma amb el seu correu que és la seva mare, pare o tutor i accepta aquesta política; en guardem la data, la versió i el seu correu com a prova. A classe, el centre educatiu actua com a responsable i nosaltres com a encarregats del tractament, segons el contracte de l’article 28 del RGPD.',
+        es: `En casa, con el consentimiento de los padres o tutores (los menores de ${CONSENT_AGE} años no pueden darlo por sí mismos): al unir al niño a su familia, el adulto confirma con su correo que es su madre, padre o tutor y acepta esta política; guardamos la fecha, la versión y su correo como prueba. En clase, el centro educativo actúa como responsable y nosotros como encargados del tratamiento, según el contrato del artículo 28 del RGPD.`,
+        ca: `A casa, amb el consentiment dels pares o tutors (els menors de ${CONSENT_AGE} anys no el poden donar per si mateixos): en unir l’infant a la seva família, l’adult confirma amb el seu correu que és la seva mare, pare o tutor i accepta aquesta política; en guardem la data, la versió i el seu correu com a prova. A classe, el centre educatiu actua com a responsable i nosaltres com a encarregats del tractament, segons el contracte de l’article 28 del RGPD.`,
       },
       {
         es: 'En clase, el centro es el responsable de los datos de sus alumnos y Kalku actúa como encargado del tratamiento, según el contrato de encargo que el centro acepta al darse de alta. Un docente sin centro que crea una clase gratuita (hasta 30 alumnos) es quien responde de ella.',
         ca: 'A classe, el centre és el responsable de les dades dels seus alumnes i Kalku actua com a encarregat del tractament, segons el contracte d’encàrrec que el centre accepta en donar-se d’alta. Un docent sense centre que crea una classe gratuïta (fins a 30 alumnes) és qui en respon.',
+      },
+      {
+        es: 'Funciones de clase en línea (el rato de clase con los aparatos de los niños y el reto de la semana): solo funcionan cuando el docente las pone en marcha para su clase, y el reto viene apagado. No usan ningún dato nuevo de los niños: la pizarra, el docente y los niños solo ven el total de aciertos de la clase, nunca quién ha acertado ni cuánto lleva cada uno. El modo pizarra sin aparatos no guarda nada de los niños. Las condiciones están en el anexo del contrato de encargo.',
+        ca: 'Funcions de classe en línia (l’estona de classe amb els aparells dels infants i el repte de la setmana): només funcionen quan el docent les posa en marxa per a la seva classe, i el repte ve desactivat. No fan servir cap dada nova dels infants: la pissarra, el docent i els infants només veuen el total d’encerts de la classe, mai qui ha encertat ni quant en porta cadascun. El mode pissarra sense aparells no desa res dels infants. Les condicions són a l’annex del contracte d’encàrrec.',
       },
     ],
   },

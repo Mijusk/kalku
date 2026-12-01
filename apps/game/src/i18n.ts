@@ -1,3 +1,4 @@
+import { CONSENT_AGE } from '@kalku/content';
 import type { Locale } from '@kalku/exercises';
 
 /**
@@ -319,8 +320,8 @@ const STRINGS = {
   familyNext: { es: 'Siguiente', ca: 'Següent' },
   familyConsentTitle: { es: 'Tu permiso como madre, padre o tutor', ca: 'El teu permís com a mare, pare o tutor' },
   familyConsentWhy: {
-    es: 'Para guardar la partida de un niño menor de 14 años necesitamos el permiso de su madre, padre o tutor.',
-    ca: 'Per desar la partida d’un infant menor de 14 anys necessitem el permís de la seva mare, pare o tutor.',
+    es: `Para guardar la partida de un niño menor de ${CONSENT_AGE} años necesitamos el permiso de su madre, padre o tutor.`,
+    ca: `Per desar la partida d’un infant menor de ${CONSENT_AGE} anys necessitem el permís de la seva mare, pare o tutor.`,
   },
   familyConsentSave: { es: 'Guardamos su apodo, sus respuestas y cómo avanza.', ca: 'Desem el seu malnom, les seves respostes i com avança.' },
   familyConsentNot: { es: 'No guardamos su nombre, ni fotos, ni dónde está. No hay anuncios.', ca: 'No desem el seu nom, ni fotos, ni on és. No hi ha anuncis.' },
@@ -679,6 +680,10 @@ const STRINGS = {
   pizarraLiveWaiting: { es: 'Sin conexión: los golpes se cuentan cuando vuelva.', ca: 'Sense connexió: els cops es compten quan torni.' },
   pizarraLiveStop: { es: 'Terminar el rato', ca: 'Acabar l’estona' },
   pizarraLiveEndText: { es: 'Habéis dado {n} golpes al {name}. ¡La próxima vez lo salvamos!', ca: 'Heu donat {n} cops al {name}. La propera vegada el salvem!' },
+  pizarraLiveSignOut: {
+    es: 'Si este ordenador también lo usan los niños, al terminar sal de tu cuenta en la página de docentes.',
+    ca: 'Si aquest ordinador també el fan servir els infants, en acabar surt del teu compte a la pàgina de docents.',
+  },
   pizarraLiveEndTextOne: { es: 'Habéis dado 1 golpe al {name}. ¡La próxima vez lo salvamos!', ca: 'Heu donat 1 cop al {name}. La propera vegada el salvem!' },
   classLive: { es: 'Rato de clase en la pizarra', ca: 'Estona de classe a la pissarra' },
   classLiveHelp: {

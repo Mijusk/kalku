@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CONSENT_AGE,
   DRAFT_NOTICE,
   KIDS_SUMMARY,
   LEGAL_DRAFT,
@@ -132,12 +133,32 @@ describe('subencargados', () => {
   });
 });
 
+/** «menores de 14 años», «menors de 14 anys», «menor de 14 años»… */
+const AGE_TEXT = /menor(?:es|s)? de (\d+) (?:años|anys)/;
+
+describe('edad de consentimiento (#129)', () => {
+  it('sale de un solo sitio: ningún texto escribe el número a mano', () => {
+    expect(readFileSync(join(__dirname, '../src/legal.ts'), 'utf8')).not.toMatch(AGE_TEXT);
+    const texts = allLocalized().flatMap((t) => [t.es, t.ca]).filter((t) => AGE_TEXT.test(t));
+    expect(texts.length).toBeGreaterThanOrEqual(4);
+    for (const t of texts) expect(t.match(AGE_TEXT)?.[1]).toBe(String(CONSENT_AGE));
+  });
+
+  it('es la de la LOPDGDD (art. 7)', () => {
+    expect(CONSENT_AGE).toBe(14);
+  });
+});
+
 describe('aviso de borrador', () => {
-  it('las plantillas de contrato llevan el aviso mientras LEGAL_DRAFT sea true', () => {
+  it('las plantillas de contrato, el anexo y la EIPD llevan el aviso mientras LEGAL_DRAFT sea true', () => {
     if (!LEGAL_DRAFT) return;
     for (const [file, notice] of [
       ['contrato-encargo-tratamiento.es.md', DRAFT_NOTICE.es],
       ['contrato-encargo-tratamiento.ca.md', DRAFT_NOTICE.ca],
+      ['anexo-funciones-clase.es.md', DRAFT_NOTICE.es],
+      ['anexo-funciones-clase.ca.md', DRAFT_NOTICE.ca],
+      ['eipd-funciones-clase.es.md', DRAFT_NOTICE.es],
+      ['eipd-funciones-clase.ca.md', DRAFT_NOTICE.ca],
     ] as const) {
       expect(readFileSync(join(CONTRACTS, file), 'utf8')).toContain(notice);
     }

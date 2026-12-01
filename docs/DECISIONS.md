@@ -579,3 +579,11 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - **Solo totales.** El niño ve en sus misiones «¡Tu clase lleva 340 golpes esta semana!» y lo que le queda al jefe; el docente ve «340 de 750 golpes». Nadie ve quién ha acertado ni cuánto cada uno (regla 5), y las funciones del servidor solo devuelven el total (tests de base de datos).
 - Fallar no resta golpes (regla 2) y no hay ranking ni comparación entre niños ni entre clases. El lunes llega otro jefe y no se pierde nada.
 - No da Cifras ni nada que dé ventaja: es un objetivo compartido, no una recompensa. Si más adelante se decide premiar algo, será cosmético y para toda la clase.
+
+## Papeles de las funciones de clase (#129, 2026-12-01)
+
+- **Borradores para el abogado**, en castellano y catalán, en `docs/legal/`: el anexo 1 al contrato de encargo (funciones de clase en línea: solo funcionan si el docente las pone en marcha, el reto viene apagado y solo se ven totales de la clase) y la evaluación de impacto (EIPD) del modo pizarra, los diplomas, el rato de clase y el reto de la semana. Riesgo que queda: bajo. Llevan el aviso de borrador y marcadores `[PENDIENTE: …]`.
+- **La edad de consentimiento es un dato** (`CONSENT_AGE = 14`, LOPDGDD art. 7, en `packages/content/src/legal.ts`). Todos los textos que la mencionan la toman de ahí, y unos tests fallan si alguien vuelve a escribir el número a mano.
+- La política de privacidad pasa a la versión 0.6: explica el rato de clase y el reto de la semana.
+- Como medida de la EIPD, al terminar un rato con aparatos la pizarra recuerda salir de la cuenta del docente si el ordenador lo usan también los niños.
+- **«Jugar con mi clase» (permiso de las familias) queda para más adelante.** Lo de este hito solo enseña totales de la clase y está cubierto por el contrato con el centro. Cualquier función que enseñe algo de un niño a otros niños (por ejemplo, duelos entre alumnos) necesitará además ese interruptor en Familia, un anexo nuevo y otra EIPD. No entra en este hito.
