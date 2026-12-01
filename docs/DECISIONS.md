@@ -2,6 +2,12 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Ciclos medio y superior, e informe para la familia
+
+- **Contexto:** pendiente del currículo («seguimos»). Modo autónomo: decide Claude.
+- **Criterios de los tres ciclos en los dos currículos** y saberes del sentido numérico del ciclo medio. Las tablas quedan ligadas a «CM 4.3, CM 5.1» (Cataluña: patrones y conexiones) y «C2 3.1, C2 5.1» (estatal). Textos resumidos; códigos oficiales.
+- **Informe de la familia:** lo mismo que ve el docente, solo de su hijo (`family_exams`). Es del plan Familia, pero **mientras no haya pagos está abierto** a toda familia con cuenta: cobrar lo decide Luis cuando se monten los pagos. No compara con otros niños.
+
 ## 2026-12-01 · Currículo estatal (RD 157/2022), primer ciclo
 
 - **Contexto:** pendiente del currículo. El anexo de Matemáticas del RD 157/2022 se cortaba en todas las copias; se ha leído el primer ciclo de una copia del anexo (competencias, 17 criterios y saberes del sentido numérico).

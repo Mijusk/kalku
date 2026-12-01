@@ -1,6 +1,6 @@
 import { SKILL_IDS, type Localized, type SkillId } from '@kalku/exercises';
 import { levelFor, type ExamLevel } from './bossExam.js';
-import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock, type CurriculumId } from './curriculum.js';
+import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock, type CurriculumId, type Cycle } from './curriculum.js';
 
 /**
  * Informe por criterio para el docente (#137). Lógica pura: el servidor da, por alumno y prueba
@@ -53,12 +53,18 @@ export function reportBlocks(): readonly CurriculumBlock[] {
   return CURRICULUM_BLOCKS;
 }
 
+/** Marca del ciclo delante del código cuando no es el inicial («CM 4.3» en Cataluña, «C2 3.1» en el estatal). */
+const CYCLE_TAG: Record<CurriculumId, Record<Cycle, string>> = {
+  cat: { inicial: '', mitja: 'CM ', superior: 'CS ' },
+  es: { inicial: '', mitja: 'C2 ', superior: 'C3 ' },
+};
+
 /** Los códigos oficiales de los criterios de un bloque en un currículo («1.1, 2.1, 2.3»). */
 export function blockCriteriaCodes(block: CurriculumBlock, curriculum: CurriculumId = 'cat'): string {
   return block.criteria
     .map((id) => criterion(id))
     .filter((c) => c?.curriculum === curriculum)
-    .map((c) => c?.code ?? '')
+    .map((c) => (c ? `${CYCLE_TAG[c.curriculum][c.cycle]}${c.code}` : ''))
     .join(', ');
 }
 
