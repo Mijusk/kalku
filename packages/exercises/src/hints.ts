@@ -128,15 +128,20 @@ function multHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
 
 /**
  * Tablas con hueco (4 × _ = 20): son saltos. ¿Cuántos saltos de 4 hacen falta
- * para llegar a 20? El nivel 3 enseña todos los saltos y deja contarlos.
+ * para llegar a 20? El nivel 2 dice cómo contarlos con los dedos y el 3 enseña
+ * todos los saltos y deja contarlos.
  */
 function multMissingHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
   const known = ex.hidden === 'a' ? ex.b : ex.a;
   const jumps = ex.answer;
   if (level === 1) return t(locale, `¿Cuántos saltos de ${known} hay que dar para llegar a ${ex.c}?`, `Quants salts de ${known} cal fer per arribar a ${ex.c}?`);
+  // Sin la lista de saltos: en 2 × _ = 8, «2, 4…» enseñaría un 4, que es la respuesta.
   if (level === 2) {
-    const shown = skipCount(known, Math.floor((jumps - 1) / 2) + 1);
-    return t(locale, `Cuenta de ${known} en ${known}: ${shown}…`, `Compta de ${known} en ${known}: ${shown}…`);
+    return t(
+      locale,
+      `Cuenta de ${known} en ${known} hasta ${ex.c} y levanta un dedo en cada salto.`,
+      `Compta de ${known} en ${known} fins a ${ex.c} i aixeca un dit a cada salt.`,
+    );
   }
   return t(locale, `${skipCount(known, jumps)}: ¿cuántos números has dicho?`, `${skipCount(known, jumps)}: quants números has dit?`);
 }

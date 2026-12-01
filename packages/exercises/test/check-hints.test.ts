@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkAnswer, createRng, generateExercise, getHint, parseAnswer, SKILLS, type Exercise } from '../src/index.js';
+import { checkAnswer, createRng, formatExercise, generateExercise, getHint, parseAnswer, SKILLS, type Exercise } from '../src/index.js';
 
 const carry: Exercise = {
   id: 'x',
@@ -189,7 +189,7 @@ describe('pistas de las tablas', () => {
   it('con hueco son saltos: cuántos saltos hacen falta para llegar', () => {
     const hole = mult(4, 5, { format: 'missing', hidden: 'b', answer: 5 });
     expect(getHint(hole, 1, 'es').text).toBe('¿Cuántos saltos de 4 hay que dar para llegar a 20?');
-    expect(getHint(hole, 2, 'ca').text).toBe('Compta de 4 en 4: 4, 8, 12…');
+    expect(getHint(hole, 2, 'ca').text).toBe('Compta de 4 en 4 fins a 20 i aixeca un dit a cada salt.');
     expect(getHint(hole, 3, 'es').text).toBe('4, 8, 12, 16, 20: ¿cuántos números has dicho?');
   });
 
@@ -206,6 +206,24 @@ describe('pistas de las tablas', () => {
             expect(numbers, `${e.a} × ${e.b}: ${text}`).not.toContain(e.answer);
           }
           expect(getHint(e, level, 'es').text === getHint(e, level, 'ca').text && level === 1).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('con hueco, las pistas 1 y 2 no dicen la respuesta (salvo si ya está en la cuenta: 4 × _ = 16)', () => {
+    const rng = createRng(32);
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'] as const) {
+      for (let i = 0; i < 500; i++) {
+        const e = generateExercise(skill, rng, { format: 'missing' });
+        const shown = (['a', 'b', 'c'] as const).filter((k) => k !== e.hidden).map((k) => e[k]);
+        if (shown.includes(e.answer)) continue;
+        for (const level of [1, 2] as const) {
+          for (const locale of ['es', 'ca'] as const) {
+            const text = getHint(e, level, locale).text;
+            const numbers = (text.match(/\d+/g) ?? []).map(Number);
+            expect(numbers, `${formatExercise(e, '_', 'es')}: ${text}`).not.toContain(e.answer);
+          }
         }
       }
     }
