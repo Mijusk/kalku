@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import {
+  builtValue,
+  buildPuzzle,
+  canPlace,
+  createProfile,
+  createPuzzle,
+  createRng,
+  fitsFamily,
+  formatExercise,
+  generateExercise,
+  hidesWhole,
+  minPieces,
+  nextPiece,
+  pickSkill,
+  PUZZLE_FAMILIES,
+  riverTarget,
+  scaleTilt,
+  solution,
+  SKILLS,
+  validateAnswer,
+  type PiecePuzzle,
+  type Puzzle,
+  type PuzzleFamily,
+  type SkillId,
+} from '../src/index.js';
+
+const SAMPLES = 1_500;
+
+function puzzles(skill: SkillId, options: { family?: PuzzleFamily; twist?: boolean } = {}, seed = 7): Puzzle[] {
+  const rng = createRng(seed);
+  return Array.from({ length: SAMPLES }, () => createPuzzle(skill, rng, options));
+}
+
+/** Resuelve un puzle de piezas poniendo una pieza tras otra como lo haría Uni. */
+function solveWithHints(p: PiecePuzzle): number[] {
+  const placed: number[] = [];
+  for (let i = 0; i < 40; i++) {
+    const next = nextPiece(p, placed);
+    if (next === undefined) break;
+    expect(canPlace(p, placed, next)).toBe(true);
+    placed.push(next);
+  }
+  return placed;
+}
+
+describe('puzles de números', () => {
+  it('la respuesta del puzle es siempre la del ejercicio y el ejercicio sale de su semilla', () => {
+    for (const skill of SKILLS) {
+      for (const p of puzzles(skill.id)) {
+        expect(p.answer).toBe(p.exercise.answer);
+        const again = generateExercise(p.exercise.skill, createRng(p.seed));
+        expect({ a: again.a, b: again.b, c: again.c, hidden: again.hidden }).toEqual({ a: p.exercise.a, b: p.exercise.b, c: p.exercise.c, hidden: p.exercise.hidden });
+        expect(p.exercise.story).toBeUndefined();
+      }
+    }
+  });
+
+  it('el servidor acepta la respuesta de un puzle resuelto como cualquier respuesta', () => {
+    const profile = createProfile();
+    for (const p of puzzles('sub-within-20-borrow').slice(0, 200)) {
+      const ex = p.exercise;
+      const result = validateAnswer(profile, {
+        skill: ex.skill,
+        seed: String(p.seed),
+        given: p.answer,
+        exercise: { a: ex.a, b: ex.b, c: ex.c, hidden: ex.hidden },
+        helped: true,
+        slot: 'current',
+        hintsUsed: 0,
+      });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.records[0]?.correct).toBe(true);
+    }
+  });
+
+  it('los problemas con enunciado salen como su cuenta sin texto, de la misma edad', () => {
+    for (const p of puzzles('word-problems-within-10')) expect(['add-within-10', 'sub-within-10']).toContain(p.exercise.skill);
+    for (const p of puzzles('word-problems-within-100')) expect(p.exercise.skill).not.toMatch(/word/);
+  });
+
+  it('cada puzle de piezas tiene solución con sus piezas (y con el límite de clavos)', () => {
+    for (const skill of SKILLS) {
+      for (const twist of [false, true]) {
+        for (const p of puzzles(skill.id, { twist })) {
+          if (p.family === 'river') continue;
+          const need = minPieces(p.answer, p.pieces);
+          expect(Number.isFinite(need)).toBe(true);
+          if (p.limit !== undefined) expect(need).toBeLessThanOrEqual(p.limit);
+          const placed = solveWithHints(p);
+          expect(builtValue(placed)).toBe(p.answer);
+          expect(builtValue(solution(p.answer, p.pieces))).toBe(p.answer);
+        }
+      }
+    }
+  });
+
+  it('el giro quita la pieza que ya es la respuesta y deja los clavos justos', () => {
+    for (const p of puzzles('add-within-10', { family: 'bridge', twist: true })) {
+      if (p.family !== 'bridge') continue;
+      if (p.answer > 1) expect(p.pieces).not.toContain(p.answer);
+      expect(p.limit).toBe(minPieces(p.answer, p.pieces));
+    }
+  });
+
+  it('se pide una familia y sale esa siempre que la habilidad encaja', () => {
+    for (const family of PUZZLE_FAMILIES) {
+      const skill: SkillId = family === 'cart' ? 'tens-units' : family === 'river' ? 'add-within-20-carry' : 'sub-within-10';
+      for (const p of puzzles(skill, { family })) expect(p.family).toBe(family);
+    }
+    // Las restas hasta 100 casi nunca caben en el río (hasta 20): sale otra familia que sí encaja.
+    for (const p of puzzles('sub-within-100-borrow', { family: 'river' })) {
+      expect(fitsFamily(p.exercise, p.family)).toBe(true);
+      if (p.family === 'river') expect(Math.max(p.exercise.a, p.exercise.b, p.exercise.c)).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it('puente: falta una parte; el hueco es el total y ya hay un tablón con la otra', () => {
+    for (const p of puzzles('add-within-20-carry', { family: 'bridge' })) {
+      if (p.family !== 'bridge') throw new Error('debería ser un puente');
+      expect(p.mode).toBe('complete');
+      expect(hidesWhole(p.exercise)).toBe(false);
+      expect(p.known + p.answer).toBe(p.whole);
+      expect(p.known).toBeGreaterThan(0);
+      // El tablón que no cabe no se puede poner.
+      expect(canPlace(p, [], p.answer + 1)).toBe(false);
+    }
+  });
+
+  it('balanza: se ven las dos partes y se construye el total; solo dice hacia dónde se inclina', () => {
+    for (const p of puzzles('add-within-10', { family: 'scale' })) {
+      if (p.family !== 'scale') throw new Error('debería ser una balanza');
+      expect(p.mode).toBe('build');
+      expect(p.parts[0] + p.parts[1]).toBe(p.answer);
+      expect(scaleTilt(p, [])).toBe(-1);
+      expect(scaleTilt(p, solution(p.answer, p.pieces))).toBe(0);
+      expect(scaleTilt(p, [...solution(p.answer, p.pieces), 1])).toBe(1);
+    }
+  });
+
+  it('río: la rana salta hacia delante en las sumas y hacia atrás en las restas, sin salirse del río', () => {
+    for (const skill of ['add-within-10', 'sub-within-10', 'add-within-20-carry', 'sub-within-20-borrow'] as const) {
+      for (const p of puzzles(skill, { family: 'river' })) {
+        if (p.family !== 'river') throw new Error('debería ser un río');
+        expect(riverTarget(p)).toBe(p.answer);
+        expect(Math.sign(p.jump)).toBe(p.exercise.operator === '+' ? 1 : -1);
+        for (const stone of [p.start, riverTarget(p)]) {
+          expect(stone).toBeGreaterThanOrEqual(0);
+          expect(stone).toBeLessThanOrEqual(p.length);
+        }
+      }
+    }
+  });
+
+  it('río con giro: en el río del 0 al 20 solo se ven los números de 5 en 5', () => {
+    for (const p of puzzles('add-within-20-carry', { family: 'river', twist: true })) {
+      if (p.family !== 'river') continue;
+      expect(p.labels).toBe('fives');
+    }
+  });
+
+  it('carretilla: decenas y unidades con barras de diez y cubos', () => {
+    for (const p of puzzles('tens-units')) {
+      if (p.family !== 'cart') throw new Error('debería ser una carretilla');
+      expect(p.pieces).toEqual([10, 1]);
+      if (p.mode === 'build') expect(p.parts[0] + p.parts[1]).toBe(p.answer);
+      else expect(p.known + p.answer).toBe(p.whole);
+    }
+  });
+
+  it('misma semilla, mismo puzle', () => {
+    // El id del ejercicio lleva un contador; todo lo demás es igual.
+    const strip = (p: Puzzle) => ({ ...p, exercise: { ...p.exercise, id: '' } });
+    const one = createPuzzle('add-within-20-carry', createRng(99), { family: 'bridge', twist: true });
+    const two = createPuzzle('add-within-20-carry', createRng(99), { family: 'bridge', twist: true });
+    expect(strip(two)).toEqual(strip(one));
+  });
+
+  it('con la mezcla de siempre (pickSkill) todos los puzles se pueden dibujar', () => {
+    const rng = createRng(3);
+    const profile = createProfile();
+    for (let i = 0; i < 500; i++) {
+      const pick = pickSkill(profile, rng);
+      const p = createPuzzle(pick.skill, rng);
+      expect(fitsFamily(p.exercise, p.family)).toBe(true);
+      expect(formatExercise(p.exercise)).toContain('_');
+    }
+  });
+
+  it('minPieces y solution', () => {
+    expect(minPieces(7, [5, 2])).toBe(2);
+    expect(minPieces(3, [5, 2])).toBe(Number.POSITIVE_INFINITY);
+    expect(solution(47, [10, 1])).toEqual([10, 10, 10, 10, 1, 1, 1, 1, 1, 1, 1]);
+    expect(buildPuzzle(generateExercise('add-within-10', createRng(1), { format: 'result' }), 1, 'scale').family).toBe('scale');
+  });
+});

@@ -88,3 +88,24 @@ describe('textos del panel de dominio', () => {
     }
   });
 });
+
+// Puzles de números (#117): todos los textos en es y ca, con las mismas marcas.
+const PUZZLE_KEYS: StringKey[] = [
+  'puzzleBridge', 'puzzleScale', 'puzzleRiver', 'puzzleCart', 'puzzleBridgeHow', 'puzzleScaleHow', 'puzzleRiverHow',
+  'puzzleCartBuild', 'puzzleCartFill', 'puzzleLimit', 'puzzleRiverFives', 'puzzleUndo', 'puzzleReset', 'puzzleReady',
+  'puzzleHere', 'puzzleHopBack', 'puzzleHopForward', 'puzzlePlank', 'puzzleWeight', 'puzzleBar', 'puzzleCube',
+  'puzzlePlaced', 'puzzleBarsCubes', 'puzzleNoFit', 'puzzleNoMore', 'puzzleCartFull', 'puzzleRegroup', 'puzzleTooLight',
+  'puzzleTooHeavy', 'puzzleRiverWrong', 'puzzleUniPlaces', 'puzzleUniRemoves', 'puzzleUniHops', 'puzzleReveal',
+  'puzzleSolved', 'puzzleAnother', 'puzzleBalanced', 'puzzleBridgeDone', 'puzzleCartDone', 'puzzleFrogDone',
+];
+
+describe('textos de los puzles', () => {
+  it('existen en castellano y catalán, con las mismas marcas', () => {
+    const marks = (text: string): string[] => text.match(/\{\w+\}/g) ?? [];
+    for (const key of PUZZLE_KEYS) {
+      expect(tr(key, 'es').trim().length, `${key} es`).toBeGreaterThan(0);
+      expect(tr(key, 'ca').trim().length, `${key} ca`).toBeGreaterThan(0);
+      expect(marks(tr(key, 'ca')), key).toEqual(marks(tr(key, 'es')));
+    }
+  });
+});

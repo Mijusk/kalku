@@ -25,7 +25,8 @@ export type MapSpriteId =
   | 'signpost'
   | 'plank'
   | 'bridge-broken'
-  | 'bridge-fixed';
+  | 'bridge-fixed'
+  | 'frog';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -465,6 +466,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       'kkkkkkkkkkkkkkkk',
     ].map((r) => r.slice(0, 16)),
     palette: { k: K, o: '#c98a4b', d: '#8a5a2b' },
+  },
+  // Rana de los puzles del río (#117): verde, luz arriba a la izquierda.
+  frog: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '...kkk....kkk...',
+      '..kwwwk..kwwwk..',
+      '..kwkwkkkkwkwk..',
+      '.klllgggggggggk.',
+      '.klgggggggggggk.',
+      '.kgkkkkkkkkkkgk.',
+      '.kgggyyyyyygggk.',
+      '..kgggyyyygggk..',
+      '.kgdkkkkkkkkdgk.',
+      'kgdk........kdgk',
+      'kkk..........kkk',
+      '................',
+    ],
+    palette: { k: K, w: '#ffffff', l: '#9be36b', g: '#4fb04a', d: '#2f7a33', y: '#e8f0a0' },
   },
 };
 
