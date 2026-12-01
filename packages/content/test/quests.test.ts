@@ -147,7 +147,8 @@ describe('encargos de llevar, contar y buscar (#147)', () => {
         }
       }
     }
-  });
+    // Recorre 60 semillas por encargo: en la CI pasa de los 5 s por defecto.
+  }, 30_000);
 
   it('buscar: la pista lleva, paso a paso, a una casilla a la que se llega andando', () => {
     for (const t of QUEST_TEMPLATES.filter((q) => q.kind === 'find')) {
