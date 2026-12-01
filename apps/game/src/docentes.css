@@ -206,8 +206,11 @@ body.teacher #ui:has(.progress-table) {
 .progress-cell.exam-notYet { background: #f7dcd0; }
 .progress-cell.exam-notPractised { color: #6b6b6b; }
 .curriculum-table th[scope='col'] { white-space: normal; min-width: 9rem; }
+.exam-launcher { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+.exam-launcher > .panel-feedback { flex-basis: 100%; }
 
 @media print {
   .curriculum-table { font-size: 11px; }
   button { display: none !important; }
+  .no-print { display: none !important; }
 }

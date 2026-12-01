@@ -222,10 +222,10 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
   },
   {
     table: 'classes',
-    columns: ['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at', 'weekly_challenge'],
+    columns: ['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at', 'weekly_challenge', 'session_exam'],
     what: {
-      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación. Del último rato de clase con los aparatos: qué habilidad, cuántos minutos y cuándo empezó y acabó. Si el docente ha encendido el reto de la semana.',
-      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació. De l’última estona de classe amb els aparells: quina habilitat, quants minuts i quan va començar i acabar. Si el docent ha activat el repte de la setmana.',
+      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación. Del último rato de clase con los aparatos: qué habilidad, cuántos minutos, cuándo empezó y acabó y, si era una prueba de clase, de qué región. Si el docente ha encendido el reto de la semana.',
+      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació. De l’última estona de classe amb els aparells: quina habilitat, quants minuts, quan va començar i acabar i, si era una prova de classe, de quina regió. Si el docent ha activat el repte de la setmana.',
     },
     purpose: {
       es: 'Que el docente vea el progreso de su grupo y que, durante un rato de clase, los aparatos de los niños sepan qué practicar y la pizarra y el reto de la semana enseñen solo el total de aciertos de la clase (nunca por niño).',

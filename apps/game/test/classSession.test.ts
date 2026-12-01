@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeSessionSkill, readMySession, sessionChange, SESSION_KEY, writeMySession } from '../src/classSession';
+import { activeClassExam, activeSessionSkill, markClassExamDone, readMySession, sessionChange, SESSION_KEY, writeMySession } from '../src/classSession';
 
 class MemoryStore {
   data = new Map<string, string>();
@@ -47,5 +47,24 @@ describe('rato de clase en el aparato del alumno (#127)', () => {
     expect(sessionChange(ON, undefined, NOW)).toBeNull();
     expect(sessionChange(null, undefined, NOW)).toBeNull();
     expect(sessionChange(ON, undefined, ON.endsAt)).toEqual({ kind: 'end' });
+  });
+
+  it('la prueba de clase sale una vez por rato, y otra vez si el docente lanza otra', () => {
+    const store = new MemoryStore();
+    const exam = { ...ON, exam: 'bosque-decenas', startedAt: NOW - 60_000 };
+    expect(activeClassExam(NOW, store)).toBeNull();
+    writeMySession(ON, store);
+    expect(activeClassExam(NOW, store)).toBeNull();
+    writeMySession(exam, store);
+    expect(activeClassExam(NOW, store)).toBe('bosque-decenas');
+    expect(activeClassExam(exam.endsAt, store)).toBeNull();
+    markClassExamDone(store);
+    expect(activeClassExam(NOW, store)).toBeNull();
+    writeMySession({ ...exam, startedAt: NOW }, store);
+    expect(activeClassExam(NOW, store)).toBe('bosque-decenas');
+  });
+
+  it('avisa cuando un rato pasa a ser prueba', () => {
+    expect(sessionChange(ON, { ...ON, exam: 'pradera-uno' }, NOW)).toMatchObject({ kind: 'start' });
   });
 });

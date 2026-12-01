@@ -39,6 +39,15 @@ En el panel de la clase, «Currículum (Decret 175)» enseña una tabla alumnos 
 
 Lo lee `class_exams(p_class)` en el servidor: solo números agregados por alumno, prueba y habilidad, y solo su docente o la dirección del centro.
 
+## Prueba de clase que lanza el docente
+
+En la misma vista «Currículum», el docente pulsa «Lanzar prueba» de una región. Durante 20 minutos (es un rato de clase, `start_class_exam`), el **siguiente combate normal** de cada alumno empieza con la prueba de esa región: las mismas 12 preguntas que la del jefe, con las mismas reglas de nota. Al acabar, el niño ve sus estrellas de «Prueba de clase» y el docente lo ve en la tabla (sale como cualquier prueba de esa región).
+
+- Se hace **una vez por rato** en cada aparato. Si el docente lanza otra, se puede volver a hacer; el informe se queda con la última.
+- Mientras dura la prueba la criatura no se escapa ni se rinde: el niño nunca baja de un corazón, la criatura aguanta con 1 de vida y no se ofrece rescatarla hasta la pregunta 12. Así todos llegan al final. Luego el combate sigue como siempre.
+- La prueba es la misma para toda la clase porque el docente la elige a sabiendas (decisión de Luis: «aún no practicado» es para lo que no ha hecho; aquí sí lo hace).
+- Al terminar, el rato sigue con la primera habilidad de la región, a su nivel (`classSessionSkill`).
+
 ## Añadir algo
 
 - **Una habilidad nueva:** ponla en un bloque de `CURRICULUM_BLOCKS` (o crea uno con sus saberes y criterios). Un test falla si alguna habilidad no tiene bloque.

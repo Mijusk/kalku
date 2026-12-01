@@ -21,6 +21,10 @@ function fakeBackend(): ClassProgressBackend {
     async exams() {
       return [];
     },
+    async startExam() {
+      return { endsAt: Date.parse('2026-12-01T09:20:00Z') };
+    },
+    async stopExam() {},
   };
 }
 

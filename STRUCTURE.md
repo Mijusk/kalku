@@ -114,7 +114,7 @@ kalku/
 │       │   ├── home.ts         Casa del niño: muebles como datos, comprar, colocar y leer lo guardado
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y bloques de Kalku (habilidades → saberes → criterios)
-│       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca
+│       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
 │       │   ├── examReport.ts   Informe por criterio del docente: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay)
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest
@@ -166,7 +166,7 @@ kalku/
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
-            ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage
+            ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage y si hay prueba de clase por hacer
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)

@@ -112,6 +112,34 @@ export function activeSessionSkill(now = Date.now(), store: Store | undefined = 
   return session && session.endsAt > now ? session.skill : null;
 }
 
+/** Prueba de clase ya hecha en este aparato: `región@inicio`, para no repetirla en el mismo rato. */
+export const CLASS_EXAM_DONE_KEY = 'kalku:class-exam-done';
+
+const examKey = (session: MySession): string => `${session.exam ?? ''}@${session.startedAt ?? session.endsAt}`;
+
+/** La región de la prueba de clase en marcha si este niño aún no la ha hecho; si no, null. */
+export function activeClassExam(now = Date.now(), store: Store | undefined = sessionStore()): string | null {
+  const session = readMySession(store);
+  if (!session?.exam || session.endsAt <= now) return null;
+  try {
+    if (store?.getItem(CLASS_EXAM_DONE_KEY) === examKey(session)) return null;
+  } catch {
+    // Sin almacenamiento se puede hacer: el informe se queda con la última.
+  }
+  return session.exam;
+}
+
+/** Apunta que este niño ya ha hecho la prueba del rato en marcha. */
+export function markClassExamDone(store: Store | undefined = sessionStore()): void {
+  const session = readMySession(store);
+  if (!session?.exam) return;
+  try {
+    store?.setItem(CLASS_EXAM_DONE_KEY, examKey(session));
+  } catch {
+    // Nada.
+  }
+}
+
 /** Pregunta al servidor (con la cuenta del alumno) si su clase tiene un rato en marcha. Sin red, deja lo que hubiera. */
 export async function fetchMySession(client: SupabaseClient | null = getSupabase()): Promise<MySession | null | undefined> {
   if (!client) return undefined;
@@ -128,14 +156,14 @@ export type SessionChange = { kind: 'start'; session: MySession } | { kind: 'end
 
 /**
  * Qué ha cambiado entre lo que había y lo que dice el servidor: un rato que
- * empieza (o cambia de habilidad) o uno que se acaba. `undefined` del servidor
+ * empieza (o cambia de habilidad o de prueba) o uno que se acaba. `undefined` del servidor
  * es «sin red»: no cambia nada.
  */
 export function sessionChange(before: MySession | null, after: MySession | null | undefined, now: number): SessionChange | null {
   if (after === undefined) return before && before.endsAt <= now ? { kind: 'end' } : null;
   const wasOn = before !== null && before.endsAt > now;
   const isOn = after !== null && after.endsAt > now;
-  if (isOn && (!wasOn || before?.skill !== after.skill)) return { kind: 'start', session: after };
+  if (isOn && (!wasOn || before?.skill !== after.skill || before?.exam !== after.exam)) return { kind: 'start', session: after };
   if (wasOn && !isOn) return { kind: 'end' };
   if (!wasOn && before !== null && !isOn) return { kind: 'end' };
   return null;

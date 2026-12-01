@@ -1,3 +1,4 @@
+import { regionStory } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { activeClassId } from './classDevice';
 import { fetchMySession, readMySession, sessionChange, writeMySession, type SessionChange } from './classSession';
@@ -23,7 +24,9 @@ function toast(message: string): void {
 
 function announce(change: SessionChange): void {
   const { locale } = loadProgress();
-  if (change.kind === 'start') toast(trf('sessionStart', locale, { skill: getSkill(change.session.skill).name[locale] }));
+  if (change.kind === 'start' && change.session.exam) {
+    toast(trf('classExamStart', locale, { region: regionStory(change.session.exam).name[locale] }));
+  } else if (change.kind === 'start') toast(trf('sessionStart', locale, { skill: getSkill(change.session.skill).name[locale] }));
   else toast(tr('sessionEnd', locale));
 }
 

@@ -1,6 +1,6 @@
 import { SKILLS, type Locale, type SkillId } from '@kalku/exercises';
-import { blockCriteriaCodes, blockResultLabel, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
-import { tr } from '../i18n';
+import { BOSS_EXAM_SKILLS, REGION_STORIES, blockCriteriaCodes, blockResultLabel, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
+import { tr, trf } from '../i18n';
 import type { ClassProgressBackend } from '../classProgress';
 import { toTeacherError } from '../teacher';
 import { button, say, show, status, text } from './dom';
@@ -140,10 +140,50 @@ export class ClassProgressPanel {
     else nodes.push(wrap);
     nodes.push(
       text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${missing.join(' · ')}`),
+      ...this.examLauncher(),
       button('btn btn-small', tr('curriculumPrint', locale), () => window.print()),
       button('btn btn-small', tr('progressBackToTable', locale), () => void this.showTable()),
     );
     show(this.root, ...nodes);
+  }
+
+  /**
+   * Prueba de clase: el docente elige una región y toda la clase la hace en su próximo combate
+   * (20 minutos). La misma prueba que la del jefe; su resultado sale en esta tabla.
+   */
+  private examLauncher(): HTMLElement[] {
+    const { locale } = this;
+    const { backend, classId } = this.options;
+    const feedback = status('', 'info');
+    const box = document.createElement('div');
+    box.className = 'exam-launcher no-print';
+    const regions = REGION_STORIES.filter((r) => (BOSS_EXAM_SKILLS[r.id]?.length ?? 0) > 0);
+    const launch = async (regionId: string, name: string): Promise<void> => {
+      const skill = BOSS_EXAM_SKILLS[regionId]?.[0];
+      if (!skill) return;
+      try {
+        const { endsAt } = await backend.startExam(classId, regionId, skill);
+        const until = new Date(endsAt).toLocaleTimeString(locale === 'ca' ? 'ca-ES' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
+        say(feedback, trf('classExamLaunched', locale, { region: name, until }), 'good');
+      } catch (e) {
+        say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
+      }
+    };
+    const stop = async (): Promise<void> => {
+      try {
+        await backend.stopExam(classId);
+        say(feedback, tr('classExamStopped', locale), 'info');
+      } catch (e) {
+        say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
+      }
+    };
+    box.append(
+      text('panel-feedback', tr('classExamIntro', locale)),
+      ...regions.map((r) => button('btn btn-small', trf('classExamLaunch', locale, { region: r.name[locale] }), () => void launch(r.id, r.name[locale]))),
+      button('btn btn-small', tr('classExamStop', locale), () => void stop()),
+      feedback,
+    );
+    return [box];
   }
 
   private showStudent(s: StudentProgress): void {

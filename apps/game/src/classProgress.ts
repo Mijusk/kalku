@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { SKILL_IDS, type SkillId } from '@kalku/exercises';
 import { asSkillId, type DayRow, type ExamRow, type MasteryRow } from '@kalku/content';
 import { getAdultSupabase } from './supabase';
-import { toTeacherError } from './teacher';
+import { TeacherError, toTeacherError } from './teacher';
 
 /** Dominio de la clase (#55): el docente lee totales del servidor, nunca respuestas sueltas. */
 export interface ClassProgressBackend {
@@ -10,6 +10,10 @@ export interface ClassProgressBackend {
   days(classId: string): Promise<DayRow[]>;
   /** Pruebas de jefe de la clase, por alumno y habilidad (#137). */
   exams(classId: string): Promise<ExamRow[]>;
+  /** Lanza la prueba de una región para toda la clase (20 minutos). `skill` es la que se juega al acabarla. */
+  startExam(classId: string, region: string, skill: SkillId): Promise<{ endsAt: number }>;
+  /** Para el rato o la prueba de clase en marcha. */
+  stopExam(classId: string): Promise<void>;
 }
 
 function asSkill(v: unknown): SkillId | null {
@@ -53,6 +57,17 @@ export function supabaseClassProgressBackend(adult: SupabaseClient): ClassProgre
         questions: Number(r.questions ?? 0),
         firstTry: Number(r.first_try ?? 0),
       }));
+    },
+    async startExam(classId, region, skill) {
+      const { data, error } = await adult.rpc('start_class_exam', { p_class: classId, p_region: region, p_skill: skill });
+      if (error) throw toTeacherError(error);
+      const endsAt = Date.parse(String((data as { ends_at?: unknown } | null)?.ends_at ?? ''));
+      if (!Number.isFinite(endsAt)) throw new TeacherError('network');
+      return { endsAt };
+    },
+    async stopExam(classId) {
+      const { error } = await adult.rpc('stop_class_session', { p_class: classId });
+      if (error) throw toTeacherError(error);
     },
   };
 }
