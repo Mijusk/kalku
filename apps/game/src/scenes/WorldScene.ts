@@ -46,6 +46,7 @@ import { currentDayTime, currentWeather } from '../sky';
 const SURPRISE_HINT_KEY = 'surpriseHinted';
 /** Para decir solo una vez por partida «Esta es tu casa» al pasar cerca. */
 const HOME_HINT_KEY = 'homeHinted';
+const HEAL_HINT_KEY = 'healHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
 /** Ya ha cerrado el aviso de girar el móvil (sessionStorage: vuelve a salir en otra sesión). */
@@ -163,6 +164,8 @@ export class WorldScene extends Phaser.Scene {
   private shopDoors: Point[] = [];
   /** Puerta de su casa (la primera casa de Pradera Uno). */
   private homeDoor: Point | undefined;
+  /** Puerta de la casa del corazón, donde la enfermera cura (una por región). */
+  private healDoor: Point | undefined;
   /** La criatura que le acompaña (elegida en la Colección), un paso por detrás. */
   private companion: Phaser.GameObjects.Image | undefined;
   /** El cofre sorpresa de hoy en este mapa, si aún no se ha abierto. */
@@ -608,12 +611,13 @@ export class WorldScene extends Phaser.Scene {
     const hearts = document.createElement('button');
     hearts.type = 'button';
     hearts.className = 'world-hearts';
-    hearts.setAttribute('aria-label', trf('heartsWorldLabel', progress.locale, { n: left, max }));
+    const heartsText = (): string => trf('heartsWorldLabel', loadProgress().locale, { n: left, max });
+    hearts.setAttribute('aria-label', heartsText());
     hearts.innerHTML = Array.from({ length: max }, (_, i) => `<span class="heart${i < left ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`).join('');
     hearts.addEventListener('pointerdown', (e) => e.stopPropagation());
-    hearts.addEventListener('click', () => this.showMessage(trf('heartsWorldLabel', loadProgress().locale, { n: left, max })));
-    // Con pocos corazones, «Mi casa» late para que se vea dónde descansar.
-    if (left <= 2) home.classList.add('world-button-alert');
+    hearts.addEventListener('click', () => this.showMessage(heartsText()));
+    // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.
+    if (left <= 2) hearts.classList.add('world-button-alert');
     ui.replaceChildren(button, missions, wardrobe, home, map, hearts);
     // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
     // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
@@ -787,6 +791,15 @@ export class WorldScene extends Phaser.Scene {
       sfx('chest');
       this.scene.start('surprise');
       return true;
+    }
+    const heal = this.healDoor;
+    if (heal && this.route.length === 0 && heal.x === this.tile.x && heal.y === this.tile.y) {
+      this.enterHealer();
+      return true;
+    }
+    if (heal && !this.registry.get(HEAL_HINT_KEY) && Math.abs(heal.x - this.tile.x) + Math.abs(heal.y - this.tile.y) <= 3) {
+      this.registry.set(HEAL_HINT_KEY, true);
+      this.showMessage(tr('healHint', loadProgress().locale));
     }
     const door = this.homeDoor;
     if (door && this.route.length === 0 && door.x === this.tile.x && door.y === this.tile.y) {
@@ -1109,6 +1122,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Entra en su casa (desde la puerta o el botón). Al salir vuelve al mismo sitio del mapa. */
+  /** Entra en su casa a decorarla (andando o con el botón «Mi casa»). Aquí no se cura. */
   private enterHome(): void {
     if (this.storyBusy || this.encounterStarted || dialogOpen()) return;
     this.state.tile = { ...this.tile };
@@ -1119,16 +1133,33 @@ export class WorldScene extends Phaser.Scene {
     this.scene.start('home');
   }
 
+  /** La casa del corazón: la enfermera le pide una cuenta y le cura (`RestScene`). */
+  private enterHealer(): void {
+    if (this.storyBusy || this.encounterStarted || dialogOpen()) return;
+    this.state.tile = { ...this.tile };
+    this.registry.set(WORLD_STATE_KEY, this.state);
+    this.encounterStarted = true;
+    this.route = [];
+    sfx('door');
+    this.scene.start('rest');
+  }
+
   /** Casas y tienda: cada edificio entero encima del suelo (el suelo de debajo es hierba). */
   private createBuildings(): void {
     this.shopDoors = findBuildings(this.region)
       .filter((b) => b.kind === 'shop')
       .map((b) => ({ x: b.x + Math.floor(b.width / 2), y: b.y + b.height }));
-    const house = this.spec.id === FIRST_REGION ? findBuildings(this.region).find((b) => b.kind === 'house') : undefined;
-    this.homeDoor = house ? { x: house.x + Math.floor(house.width / 2), y: house.y + house.height } : undefined;
-    if (house) {
-      // Un corazón encima del tejado: esta es su casa.
-      const mark = this.add.image((house.x + house.width / 2) * TILE_SIZE, house.y * TILE_SIZE - 4, HOME_MARK_TEXTURE).setDepth(1.5);
+    // En Pradera Uno la primera casa es la suya y la segunda, la del corazón; en las demás
+    // regiones, su única casa es la del corazón (así siempre hay dónde curarse cerca).
+    const houses = findBuildings(this.region).filter((b) => b.kind === 'house');
+    const home = this.spec.id === FIRST_REGION ? houses[0] : undefined;
+    const healer = this.spec.id === FIRST_REGION ? houses[1] : houses[0];
+    const doorOf = (b: { x: number; y: number; width: number; height: number }): Point => ({ x: b.x + Math.floor(b.width / 2), y: b.y + b.height });
+    this.homeDoor = home ? doorOf(home) : undefined;
+    this.healDoor = healer ? doorOf(healer) : undefined;
+    if (healer) {
+      // Un corazón encima del tejado: aquí te curan.
+      const mark = this.add.image((healer.x + healer.width / 2) * TILE_SIZE, healer.y * TILE_SIZE - 4, HOME_MARK_TEXTURE).setDepth(1.5);
       if (!reducedMotionNow()) this.tweens.add({ targets: mark, y: mark.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     for (const building of findBuildings(this.region)) {
