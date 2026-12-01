@@ -11,6 +11,12 @@ Registro de decisiones del proyecto: qué se decidió, por qué y qué alternati
 - **Por qué no rompe la regla 1:** solo cambia lo rápido que se anda por el mapa. Los ejercicios, los encuentros, el combate, los puntos y el dominio son iguales vayas como vayas. Se paga con Cifras, que solo se ganan resolviendo; nunca con dinero ni con anuncios.
 - **Las botas de saltos de Cima no cambian:** las sigue dando la historia de los Montes. Salen en la pestaña «Para moverte» de la tienda con su candado («Te las da Cima…»), pero no se compran.
 
+## 2026-12-01 · Ciclos medio y superior, e informe para la familia
+
+- **Contexto:** pendiente del currículo («seguimos»). Modo autónomo: decide Claude.
+- **Criterios de los tres ciclos en los dos currículos** y saberes del sentido numérico del ciclo medio. Las tablas quedan ligadas a «CM 4.3, CM 5.1» (Cataluña: patrones y conexiones) y «C2 3.1, C2 5.1» (estatal). Textos resumidos; códigos oficiales.
+- **Informe de la familia:** lo mismo que ve el docente, solo de su hijo (`family_exams`). Es del plan Familia, pero **mientras no haya pagos está abierto** a toda familia con cuenta: cobrar lo decide Luis cuando se monten los pagos. No compara con otros niños.
+
 ## 2026-12-01 · Currículo estatal (RD 157/2022), primer ciclo
 
 - **Contexto:** pendiente del currículo. El anexo de Matemáticas del RD 157/2022 se cortaba en todas las copias; se ha leído el primer ciclo de una copia del anexo (competencias, 17 criterios y saberes del sentido numérico).

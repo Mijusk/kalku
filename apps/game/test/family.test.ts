@@ -43,6 +43,9 @@ function fakeFamily(overrides: Partial<FamilyBackend> = {}): FamilyBackend & { e
     async enterAsChild(id: string) {
       f.entered.push(id);
     },
+    async exams() {
+      return [];
+    },
     ...overrides,
   };
   return f;

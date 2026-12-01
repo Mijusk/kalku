@@ -7,7 +7,8 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 - El **Estado** fija un mínimo ([Real Decreto 157/2022](https://www.boe.es/boe/dias/2022/03/02/pdfs/BOE-A-2022-3296.pdf)) y cada **comunidad** escribe el suyo encima. En Cataluña es el [Decret 175/2022](https://www.sindicat.net/wp-content/uploads/2023/05/decret175_annex_2_Matematiques.pdf) (annex 2, Matemàtiques).
 - Va por **ciclos de dos cursos** (inicial 1.º–2.º, medio 3.º–4.º, superior 5.º–6.º), no por curso. Qué va en 1.º y qué en 2.º lo decide cada centro (lo puede decir en su [temario](TEMARIO.md)).
 - Hay **saberes** (lo que se aprende), **criterios de evaluación** numerados por competencia (1.1, 2.1…) y ocho **competencias específicas**.
-- Están los dos: el de Cataluña, leído entero, y el estatal, del que se ha leído el **primer ciclo** (competencias, criterios y saberes del sentido numérico; anexo II del RD 157/2022). Los otros ciclos del estatal se añadirán cuando se lean: no se cita nada sin verificar.
+- Están los dos, con los **criterios de los tres ciclos** y los **saberes del sentido numérico** de los ciclos inicial y medio (el superior no lo trabaja Kalku). Cataluña: annex 2 leído entero. Estatal: anexo II del RD 157/2022 leído de una copia completa de esa parte.
+- En el informe, los criterios de un ciclo que no es el inicial llevan delante su ciclo: «CM 4.3» (cicle mitjà) o «C2 3.1» (segundo ciclo).
 - Los códigos de los criterios son los oficiales. Los textos largos están resumidos; el oficial está en la norma.
 
 ## Bloques de Kalku → currículo de Cataluña (ciclo inicial)
@@ -18,7 +19,7 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 | Decenas y unidades | `tens-units` (hasta 99) | Lectura, composició i descomposició; base deu; representació (el 10) | 1.2, 5.1 |
 | Sumas y restas hasta 100 | sumas y restas hasta 100, sin y con llevada | Suma i resta en situacions contextualitzades; base deu | 2.1, 5.1 |
 | Problemas | problemas hasta 10 y hasta 100, y de multiplicar | Suma i resta en context; estimacions raonades; les quatre operacions (cicle mitjà) | 1.1, 2.1, 2.3 |
-| Tablas de multiplicar (ciclo medio) | tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9 | Les quatre operacions amb nombres naturals, taules de multiplicar i càlcul aproximat | aún sin criterios: los del ciclo medio se añadirán cuando se lean |
+| Tablas de multiplicar (ciclo medio) | tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9 | Construcció de les taules de multiplicar; càlcul mental; relacions entre operacions (cicle mitjà) | CM 4.3, CM 5.1 |
 
 **Aún no** (saberes del ciclo inicial que Kalku no trabaja): contar hasta 199, comparar y ordenar, el sistema monetario (euros). Tampoco medida, geometría ni datos. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
 
@@ -30,7 +31,7 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 | Decenas y unidades | Lectura, composición y descomposición hasta 999; base diez; representación de una cantidad | 1.2, 5.1 |
 | Sumas y restas hasta 100 | Suma y resta con flexibilidad y sentido; base diez | 2.1, 5.1 |
 | Problemas | Suma y resta en contexto; estimaciones razonadas | 1.1, 2.1, 2.2 |
-| Tablas de multiplicar | (segundo ciclo, aún sin leer) | — |
+| Tablas de multiplicar | Construcción de las tablas; cálculo mental; relaciones entre multiplicación y división (segundo ciclo) | C2 3.1, C2 5.1 |
 
 **Aún no** según el estatal: contar hasta 999, comparar y ordenar, y el sistema monetario (monedas de 1 y 2 € y billetes hasta 100 €). El estatal pide números hasta 999 en el primer ciclo (Cataluña, hasta 199): Kalku llega a 100.
 
@@ -62,6 +63,10 @@ En la misma vista «Currículum», el docente pulsa «Lanzar prueba» de una reg
 - Mientras dura la prueba la criatura no se escapa ni se rinde: el niño nunca baja de un corazón, la criatura aguanta con 1 de vida y no se ofrece rescatarla hasta la pregunta 12. Así todos llegan al final. Luego el combate sigue como siempre.
 - La prueba es la misma para toda la clase porque el docente la elige a sabiendas (decisión de Luis: «aún no practicado» es para lo que no ha hecho; aquí sí lo hace).
 - Al terminar, el rato sigue con la primera habilidad de la región, a su nivel (`classSessionSkill`).
+
+## Informe para la familia
+
+En «Familia», cada hijo tiene un botón «Currículo»: la misma tabla del docente, solo de su hijo, en una lista por bloque, con el cambio entre Cataluña y estatal y para imprimir. Lo lee `family_exams(p_child)`, que solo responde al adulto de su familia y solo da números por prueba y habilidad. Es parte del plan Familia (4,99 €/mes o 39,99 €/año); en el piloto está abierto porque aún no hay pagos.
 
 ## Añadir algo
 

@@ -71,6 +71,112 @@ const ci = (code: string, competence: number, ca: string, es: string): Criterion
   text: { ca, es },
 });
 
+const CAT_CYCLES = { ci: 'inicial', cm: 'mitja', cs: 'superior' } as const;
+const STATE_CYCLES = { c1: 'inicial', c2: 'mitja', c3: 'superior' } as const;
+
+/** Criterio de Cataluña de los ciclos medio y superior: texto `ca` oficial (resumido) y `es` nuestro. */
+const cc = (prefix: 'cm' | 'cs', code: string, competence: number, ca: string, es: string): Criterion => ({
+  id: `cat.${prefix}.${code}`,
+  curriculum: 'cat',
+  cycle: CAT_CYCLES[prefix],
+  code,
+  competence,
+  text: { ca, es },
+});
+
+/** Criterio estatal de los ciclos segundo y tercero: texto `es` oficial (resumido) y `ca` nuestro. */
+const ecn = (prefix: 'c2' | 'c3', code: string, competence: number, es: string, ca: string): Criterion => ({
+  id: `es.${prefix}.${code}`,
+  curriculum: 'es',
+  cycle: STATE_CYCLES[prefix],
+  code,
+  competence,
+  text: { es, ca },
+});
+
+/** Criterios de evaluación de los ciclos medio y superior (Decret 175/2022, annex 2). */
+const CAT_LATER_CRITERIA: readonly Criterion[] = [
+  cc('cm', '1.1', 1, 'Interpretar la informació d\'un problema o d\'una situació de la vida quotidiana, responent a les preguntes plantejades o formulant-ne de noves.', 'Interpretar la información de un problema o de una situación de la vida cotidiana, respondiendo a las preguntas planteadas o formulando otras nuevas.'),
+  cc('cm', '1.2', 1, 'Proposar representacions matemàtiques, amb recursos manipulatius, gràfics i digitals, que ajudin a resoldre problemes i situacions de la vida quotidiana.', 'Proponer representaciones matemáticas, con recursos manipulativos, gráficos y digitales, que ayuden a resolver problemas y situaciones de la vida cotidiana.'),
+  cc('cm', '2.1', 2, 'Emprar estratègies i formes de raonament diverses per resoldre un problema i explicar-ne el procés.', 'Emplear estrategias y formas de razonar diversas para resolver un problema y explicar el proceso.'),
+  cc('cm', '2.2', 2, 'Explorar, compartir i resoldre un mateix problema a partir de diferents propostes, parlant-ne sense biaix de gènere.', 'Explorar, compartir y resolver un mismo problema a partir de distintas propuestas, hablando de ello sin sesgo de género.'),
+  cc('cm', '2.3', 2, 'Demostrar la correcció matemàtica de les solucions d\'un problema i la seva coherència amb el context plantejat.', 'Demostrar la corrección matemática de las soluciones de un problema y su coherencia con el contexto planteado.'),
+  cc('cm', '3.1', 3, 'Formular conjectures matemàtiques senzilles investigant patrons, propietats i relacions, fent deduccions i comprovant-les.', 'Formular conjeturas matemáticas sencillas investigando patrones, propiedades y relaciones, haciendo deducciones y comprobándolas.'),
+  cc('cm', '3.2', 3, 'Proposar exemples de problemes i situacions i explicar com es poden resoldre, raonant i argumentant.', 'Proponer ejemplos de problemas y situaciones y explicar cómo se pueden resolver, razonando y argumentando.'),
+  cc('cm', '3.3', 3, 'Incorporar la visualització i el raonament geomètric per entendre i gestionar la informació sobre l\'espai.', 'Incorporar la visualización y el razonamiento geométrico para entender y gestionar la información sobre el espacio.'),
+  cc('cm', '4.1', 4, 'Descriure rutines i activitats senzilles que es facin pas a pas, a l\'aula i en la vida quotidiana.', 'Describir rutinas y actividades sencillas que se hagan paso a paso, en el aula y en la vida cotidiana.'),
+  cc('cm', '4.2', 4, 'Descompondre un problema o situació de la vida quotidiana en tasques concretes, abordant-les una a una per trobar la solució global.', 'Descomponer un problema o situación de la vida cotidiana en tareas concretas, abordándolas una a una para encontrar la solución global.'),
+  cc('cm', '4.3', 4, 'Reconèixer patrons, semblances i tendències en els problemes o situacions que es volen resoldre.', 'Reconocer patrones, semejanzas y tendencias en los problemas o situaciones que se quieren resolver.'),
+  cc('cm', '4.4', 4, 'Definir instruccions pas a pas per resoldre un problema i d\'altres de similars, provant-les amb dispositius digitals i sense.', 'Definir instrucciones paso a paso para resolver un problema y otros parecidos, probándolas con dispositivos digitales y sin ellos.'),
+  cc('cm', '5.1', 5, 'Realitzar connexions entre els diferents elements matemàtics, valorant-ne la utilitat per raonar i fixar coneixements.', 'Hacer conexiones entre los distintos elementos matemáticos, valorando su utilidad para razonar y fijar conocimientos.'),
+  cc('cm', '5.2', 5, 'Interpretar situacions de contextos diversos reconeixent les connexions entre les matemàtiques i la vida quotidiana.', 'Interpretar situaciones de contextos diversos reconociendo las conexiones entre las matemáticas y la vida cotidiana.'),
+  cc('cm', '6.1', 6, 'Reconèixer i usar el llenguatge matemàtic present en l\'entorn, donant-li significat.', 'Reconocer y usar el lenguaje matemático presente en el entorno, dándole significado.'),
+  cc('cm', '6.2', 6, 'Explicar idees i processos matemàtics usats en la resolució d\'un problema, o justificar-ne la solució, de forma verbal, amb gestos o amb representació gràfica i digital.', 'Explicar ideas y procesos matemáticos usados al resolver un problema, o justificar la solución, de palabra, con gestos o con representación gráfica y digital.'),
+  cc('cm', '7.1', 7, 'Identificar les pròpies emocions en abordar nous reptes matemàtics, sent proactiu en la cerca de solucions i demanant ajuda, si cal, amb una pregunta ben formulada.', 'Identificar las propias emociones ante nuevos retos matemáticos, buscando soluciones y pidiendo ayuda, si hace falta, con una pregunta bien formulada.'),
+  cc('cm', '7.2', 7, 'Mostrar actituds positives davant de nous reptes matemàtics, com l\'esforç i la flexibilitat, i entendre l\'error com una oportunitat d\'aprenentatge.', 'Mostrar actitudes positivas ante nuevos retos matemáticos, como el esfuerzo y la flexibilidad, y entender el error como una oportunidad de aprendizaje.'),
+  cc('cm', '8.1', 8, 'Col·laborar en el treball en equip, presencial i virtual, assumint-ne responsabilitats per construir coneixement matemàtic.', 'Colaborar en el trabajo en equipo, presencial y virtual, asumiendo responsabilidades para construir conocimiento matemático.'),
+  cc('cm', '8.2', 8, 'Implicar-se amb el grup, amb empatia i respecte, compartint opinions i estratègies i reconeixent les aportacions dels altres.', 'Implicarse con el grupo, con empatía y respeto, compartiendo opiniones y estrategias y reconociendo las aportaciones de los demás.'),
+  cc('cs', '1.1', 1, 'Interpretar i reformular de forma verbal i gràfica problemes i situacions de la vida quotidiana, responent a les preguntes o formulant-ne de noves.', 'Interpretar y reformular de forma verbal y gráfica problemas y situaciones de la vida cotidiana, respondiendo a las preguntas o formulando otras nuevas.'),
+  cc('cs', '1.2', 1, 'Elaborar representacions matemàtiques eficaces, amb recursos manipulatius, gràfics i digitals, que portin a resoldre problemes i situacions de la vida quotidiana.', 'Elaborar representaciones matemáticas eficaces, con recursos manipulativos, gráficos y digitales, que lleven a resolver problemas y situaciones de la vida cotidiana.'),
+  cc('cs', '2.1', 2, 'Seleccionar entre diferents estratègies per resoldre un problema, i compartir i justificar l\'estratègia escollida.', 'Seleccionar entre distintas estrategias para resolver un problema, y compartir y justificar la elegida.'),
+  cc('cs', '2.2', 2, 'Compartir i obtenir possibles solucions d\'un problema triant entre diverses opcions i justificant l\'escollida, sense biaix de gènere.', 'Compartir y obtener posibles soluciones de un problema eligiendo entre varias opciones y justificando la elegida, sin sesgo de género.'),
+  cc('cs', '2.3', 2, 'Argumentar la correcció matemàtica de les solucions d\'un problema i la seva coherència amb el context, generant si escau noves preguntes i reptes.', 'Argumentar la corrección matemática de las soluciones de un problema y su coherencia con el contexto, generando si procede nuevas preguntas y retos.'),
+  cc('cs', '3.1', 3, 'Analitzar conjectures matemàtiques senzilles investigant patrons, propietats i relacions, fent deduccions i comprovant-les.', 'Analizar conjeturas matemáticas sencillas investigando patrones, propiedades y relaciones, haciendo deducciones y comprobándolas.'),
+  cc('cs', '3.2', 3, 'Crear exemples de problemes i situacions, justificant que es poden resoldre amb raonaments i arguments propis.', 'Crear ejemplos de problemas y situaciones, justificando que se pueden resolver con razonamientos y argumentos propios.'),
+  cc('cs', '3.3', 3, 'Incorporar la visualització i el raonament geomètric per entendre i gestionar la informació sobre l\'espai.', 'Incorporar la visualización y el razonamiento geométrico para entender y gestionar la información sobre el espacio.'),
+  cc('cs', '4.1', 4, 'Descompondre un problema o situació de la vida quotidiana en tasques, abordant-les una a una per trobar la solució global, també amb dispositius digitals.', 'Descomponer un problema o situación de la vida cotidiana en tareas, abordándolas una a una para encontrar la solución global, también con dispositivos digitales.'),
+  cc('cs', '4.2', 4, 'Reconèixer patrons, semblances i tendències en els problemes o situacions que es volen resoldre.', 'Reconocer patrones, semejanzas y tendencias en los problemas o situaciones que se quieren resolver.'),
+  cc('cs', '4.3', 4, 'Trobar els principis que generen els patrons d\'un problema, descartant les dades irrellevants i identificant-ne les parts més importants.', 'Encontrar los principios que generan los patrones de un problema, descartando los datos irrelevantes e identificando las partes más importantes.'),
+  cc('cs', '4.4', 4, 'Definir instruccions pas a pas per resoldre un problema i d\'altres de similars, provant i duent a terme possibles solucions amb dispositius digitals.', 'Definir instrucciones paso a paso para resolver un problema y otros parecidos, probando y llevando a cabo posibles soluciones con dispositivos digitales.'),
+  cc('cs', '5.1', 5, 'Connectar diferents elements de les matemàtiques, valorant-ne la utilitat per relacionar i ampliar coneixements.', 'Conectar distintos elementos de las matemáticas, valorando su utilidad para relacionar y ampliar conocimientos.'),
+  cc('cs', '5.2', 5, 'Utilitzar les connexions entre les matemàtiques, altres àrees i situacions de contextos no matemàtics, desenvolupant la capacitat crítica, creativa i innovadora.', 'Usar las conexiones entre las matemáticas, otras áreas y situaciones de contextos no matemáticos, desarrollando la capacidad crítica, creativa e innovadora.'),
+  cc('cs', '6.1', 6, 'Interpretar i usar el llenguatge matemàtic adequat, donant-li significat.', 'Interpretar y usar el lenguaje matemático adecuado, dándole significado.'),
+  cc('cs', '6.2', 6, 'Representar conceptes, procediments i resultats matemàtics amb diferents eines i formes de representació, també la digital.', 'Representar conceptos, procedimientos y resultados matemáticos con distintas herramientas y formas de representación, también la digital.'),
+  cc('cs', '6.3', 6, 'Explicar idees i processos d\'un problema, o argumentar la solució obtinguda, de forma verbal, amb gestos o amb representació gràfica i digital.', 'Explicar ideas y procesos de un problema, o argumentar la solución obtenida, de palabra, con gestos o con representación gráfica y digital.'),
+  cc('cs', '7.1', 7, 'Regular les pròpies emocions i desenvolupar l\'autoconfiança per abordar nous reptes matemàtics, identificant fortaleses i superant debilitats.', 'Regular las propias emociones y desarrollar la autoconfianza ante nuevos retos matemáticos, identificando fortalezas y superando debilidades.'),
+  cc('cs', '7.2', 7, 'Mantenir actituds positives davant de nous reptes matemàtics, com la perseverança i la flexibilitat, i entendre l\'error com una oportunitat d\'aprenentatge.', 'Mantener actitudes positivas ante nuevos retos matemáticos, como la perseverancia y la flexibilidad, y entender el error como una oportunidad de aprendizaje.'),
+  cc('cs', '8.1', 8, 'Col·laborar i aportar estratègies i raonaments matemàtics en el treball en equip, presencial i virtual, construint coneixement de manera conjunta.', 'Colaborar y aportar estrategias y razonamientos matemáticos en el trabajo en equipo, presencial y virtual, construyendo conocimiento de forma conjunta.'),
+  cc('cs', '8.2', 8, 'Equilibrar les necessitats personals amb les del grup, des de l\'empatia i el respecte, reconeixent el valor de les aportacions dels altres.', 'Equilibrar las necesidades personales con las del grupo, desde la empatía y el respeto, reconociendo el valor de las aportaciones de los demás.'),
+];
+
+/** Criterios de evaluación de los ciclos segundo y tercero (RD 157/2022, anexo II). */
+const STATE_LATER_CRITERIA: readonly Criterion[] = [
+  ecn('c2', '1.1', 1, 'Interpretar, de forma verbal o gráfica, problemas de la vida cotidiana, comprendiendo las preguntas planteadas a través de diferentes estrategias o herramientas, incluidas las tecnológicas.', 'Interpretar, de manera verbal o gràfica, problemes de la vida quotidiana, comprenent les preguntes plantejades amb diferents estratègies o eines, també tecnològiques.'),
+  ecn('c2', '1.2', 1, 'Producir representaciones matemáticas a través de esquemas o diagramas que ayuden en la resolución de una situación problematizada.', 'Produir representacions matemàtiques amb esquemes o diagrames que ajudin a resoldre una situació problematitzada.'),
+  ecn('c2', '2.1', 2, 'Comparar entre diferentes estrategias para resolver un problema de forma pautada.', 'Comparar diferents estratègies per resoldre un problema de manera pautada.'),
+  ecn('c2', '2.2', 2, 'Obtener posibles soluciones de un problema siguiendo alguna estrategia conocida.', 'Obtenir possibles solucions d\'un problema seguint alguna estratègia coneguda.'),
+  ecn('c2', '2.3', 2, 'Demostrar la corrección matemática de las soluciones de un problema y su coherencia en el contexto planteado.', 'Demostrar la correcció matemàtica de les solucions d\'un problema i la seva coherència en el context plantejat.'),
+  ecn('c2', '3.1', 3, 'Analizar conjeturas matemáticas sencillas investigando patrones, propiedades y relaciones de forma pautada.', 'Analitzar conjectures matemàtiques senzilles investigant patrons, propietats i relacions de manera pautada.'),
+  ecn('c2', '3.2', 3, 'Dar ejemplos de problemas sobre situaciones cotidianas que se resuelven matemáticamente.', 'Donar exemples de problemes sobre situacions quotidianes que es resolen matemàticament.'),
+  ecn('c2', '4.1', 4, 'Automatizar situaciones sencillas de la vida cotidiana que se realicen paso a paso o sigan una rutina, con principios básicos del pensamiento computacional de forma pautada.', 'Automatitzar situacions senzilles de la vida quotidiana que es facin pas a pas o segueixin una rutina, amb principis bàsics del pensament computacional de manera pautada.'),
+  ecn('c2', '4.2', 4, 'Emplear herramientas tecnológicas adecuadas en el proceso de resolución de problemas.', 'Emprar eines tecnològiques adequades en el procés de resolució de problemes.'),
+  ecn('c2', '5.1', 5, 'Realizar conexiones entre los diferentes elementos matemáticos, aplicando conocimientos y experiencias propios.', 'Fer connexions entre els diferents elements matemàtics, aplicant coneixements i experiències pròpies.'),
+  ecn('c2', '5.2', 5, 'Interpretar situaciones en contextos diversos, reconociendo las conexiones entre las matemáticas y la vida cotidiana.', 'Interpretar situacions en contextos diversos, reconeixent les connexions entre les matemàtiques i la vida quotidiana.'),
+  ecn('c2', '6.1', 6, 'Reconocer el lenguaje matemático sencillo presente en la vida cotidiana en diferentes formatos, con vocabulario específico básico y comprendiendo el mensaje.', 'Reconèixer el llenguatge matemàtic senzill present en la vida quotidiana en diferents formats, amb vocabulari específic bàsic i comprenent el missatge.'),
+  ecn('c2', '6.2', 6, 'Explicar los procesos e ideas matemáticas, los pasos seguidos en la resolución de un problema o los resultados, con lenguaje matemático sencillo en diferentes formatos.', 'Explicar els processos i les idees matemàtiques, els passos seguits en la resolució d\'un problema o els resultats, amb llenguatge matemàtic senzill en diferents formats.'),
+  ecn('c2', '7.1', 7, 'Identificar las emociones propias al abordar retos matemáticos, pidiendo ayuda solo cuando sea necesario y desarrollando la autoconfianza.', 'Identificar les emocions pròpies davant reptes matemàtics, demanant ajuda només quan calgui i desenvolupant l\'autoconfiança.'),
+  ecn('c2', '7.2', 7, 'Mostrar actitudes positivas ante retos matemáticos tales como el esfuerzo y la flexibilidad, valorando el error como una oportunidad de aprendizaje.', 'Mostrar actituds positives davant reptes matemàtics com l\'esforç i la flexibilitat, valorant l\'error com una oportunitat d\'aprenentatge.'),
+  ecn('c2', '8.1', 8, 'Trabajar en equipo activa y respetuosamente, comunicándose adecuadamente, respetando la diversidad del grupo y con relaciones saludables basadas en la igualdad y la resolución pacífica de conflictos.', 'Treballar en equip de manera activa i respectuosa, comunicant-se bé, respectant la diversitat del grup i amb relacions saludables basades en la igualtat i la resolució pacífica de conflictes.'),
+  ecn('c2', '8.2', 8, 'Participar en el reparto de tareas, asumiendo y respetando las responsabilidades individuales asignadas, con estrategias sencillas de trabajo en equipo para objetivos compartidos.', 'Participar en el repartiment de tasques, assumint i respectant les responsabilitats individuals assignades, amb estratègies senzilles de treball en equip per a objectius compartits.'),
+  ecn('c3', '1.1', 1, 'Comprender problemas de la vida cotidiana a través de la reformulación de la pregunta, de forma verbal y gráfica.', 'Comprendre problemes de la vida quotidiana reformulant la pregunta, de manera verbal i gràfica.'),
+  ecn('c3', '1.2', 1, 'Elaborar representaciones matemáticas que ayuden en la búsqueda y elección de estrategias y herramientas, incluidas las tecnológicas, para resolver una situación problematizada.', 'Elaborar representacions matemàtiques que ajudin a buscar i triar estratègies i eines, també tecnològiques, per resoldre una situació problematitzada.'),
+  ecn('c3', '2.1', 2, 'Seleccionar entre diferentes estrategias para resolver un problema, justificando la elección.', 'Seleccionar entre diferents estratègies per resoldre un problema, justificant-ne l\'elecció.'),
+  ecn('c3', '2.2', 2, 'Obtener posibles soluciones de un problema, seleccionando entre varias estrategias conocidas de forma autónoma.', 'Obtenir possibles solucions d\'un problema, triant entre diverses estratègies conegudes de manera autònoma.'),
+  ecn('c3', '2.3', 2, 'Comprobar la corrección matemática de las soluciones de un problema y su coherencia en el contexto planteado.', 'Comprovar la correcció matemàtica de les solucions d\'un problema i la seva coherència en el context plantejat.'),
+  ecn('c3', '3.1', 3, 'Formular conjeturas matemáticas sencillas investigando patrones, propiedades y relaciones de forma guiada.', 'Formular conjectures matemàtiques senzilles investigant patrons, propietats i relacions de manera guiada.'),
+  ecn('c3', '3.2', 3, 'Plantear nuevos problemas sobre situaciones cotidianas que se resuelvan matemáticamente.', 'Plantejar problemes nous sobre situacions quotidianes que es resolguin matemàticament.'),
+  ecn('c3', '4.1', 4, 'Modelizar situaciones de la vida cotidiana utilizando, de forma pautada, principios básicos del pensamiento computacional.', 'Modelitzar situacions de la vida quotidiana utilitzant, de manera pautada, principis bàsics del pensament computacional.'),
+  ecn('c3', '4.2', 4, 'Emplear herramientas tecnológicas adecuadas en la investigación y resolución de problemas.', 'Emprar eines tecnològiques adequades en la investigació i resolució de problemes.'),
+  ecn('c3', '5.1', 5, 'Utilizar conexiones entre diferentes elementos matemáticos movilizando conocimientos y experiencias propios.', 'Utilitzar connexions entre diferents elements matemàtics mobilitzant coneixements i experiències pròpies.'),
+  ecn('c3', '5.2', 5, 'Utilizar las conexiones entre las matemáticas, otras áreas y la vida cotidiana para resolver problemas en contextos no matemáticos.', 'Utilitzar les connexions entre les matemàtiques, altres àrees i la vida quotidiana per resoldre problemes en contextos no matemàtics.'),
+  ecn('c3', '6.1', 6, 'Interpretar el lenguaje matemático sencillo presente en la vida cotidiana en diferentes formatos, con vocabulario apropiado y comprendiendo el mensaje.', 'Interpretar el llenguatge matemàtic senzill present en la vida quotidiana en diferents formats, amb vocabulari apropiat i comprenent el missatge.'),
+  ecn('c3', '6.2', 6, 'Comunicar en diferentes formatos las conjeturas y procesos matemáticos, utilizando lenguaje matemático adecuado.', 'Comunicar en diferents formats les conjectures i els processos matemàtics, utilitzant llenguatge matemàtic adequat.'),
+  ecn('c3', '7.1', 7, 'Autorregular las emociones propias y reconocer algunas fortalezas y debilidades, desarrollando la autoconfianza ante retos matemáticos.', 'Autoregular les emocions pròpies i reconèixer algunes fortaleses i debilitats, desenvolupant l\'autoconfiança davant reptes matemàtics.'),
+  ecn('c3', '7.2', 7, 'Elegir actitudes positivas ante retos matemáticos, tales como la perseverancia y la responsabilidad, valorando el error como una oportunidad de aprendizaje.', 'Triar actituds positives davant reptes matemàtics, com la perseverança i la responsabilitat, valorant l\'error com una oportunitat d\'aprenentatge.'),
+  ecn('c3', '8.1', 8, 'Trabajar en equipo activa, respetuosa y responsablemente, mostrando iniciativa, comunicándose de forma efectiva, valorando la diversidad y con relaciones saludables.', 'Treballar en equip de manera activa, respectuosa i responsable, mostrant iniciativa, comunicant-se bé, valorant la diversitat i amb relacions saludables.'),
+  ecn('c3', '8.2', 8, 'Colaborar en el reparto de tareas, asumiendo y respetando las responsabilidades individuales asignadas, con estrategias sencillas de trabajo en equipo para objetivos compartidos.', 'Col·laborar en el repartiment de tasques, assumint i respectant les responsabilitats individuals assignades, amb estratègies senzilles de treball en equip per a objectius compartits.'),
+];
+
 /** Criterios de evaluación del ciclo inicial (Decret 175/2022, annex 2). */
 const CAT_CRITERIA: readonly Criterion[] = [
   ci('1.1', 1, "Iniciar-se en la interpretació de la informació d'un problema i d'una situació de la vida quotidiana, responent a les preguntes plantejades o fent-ne de noves.", 'Iniciarse en la interpretación de la información de un problema y de una situación de la vida cotidiana, respondiendo a las preguntas planteadas o haciendo otras nuevas.'),
@@ -135,8 +241,20 @@ const STATE_CRITERIA: readonly Criterion[] = [
 
 const es1 = (name: string, es: string, ca: string): Saber => ({ id: `es.c1.num.${name}`, curriculum: 'es', cycle: 'inicial', sense: 'numeric', text: { es, ca } });
 
-/** Saberes básicos del primer ciclo, A. Sentido numérico (RD 157/2022, anexo II). */
+const es2 = (name: string, es: string, ca: string): Saber => ({ id: `es.c2.num.${name}`, curriculum: 'es', cycle: 'mitja', sense: 'numeric', text: { es, ca } });
+
+/** Saberes básicos del primer y segundo ciclo, A. Sentido numérico (RD 157/2022, anexo II). */
 const STATE_SABERS: readonly Saber[] = [
+  es2('conteo', 'Estrategias variadas de conteo, recuento sistemático y adaptación del conteo al tamaño de los números, hasta 9999.', 'Estratègies variades de comptatge, recompte sistemàtic i adaptació al tamany dels nombres, fins al 9999.'),
+  es2('lectura', 'Lectura, representación (recta numérica y material manipulativo), composición y descomposición de naturales hasta 9999.', 'Lectura, representació (recta numèrica i material manipulatiu), composició i descomposició de naturals fins al 9999.'),
+  es2('fracciones', 'Fracciones propias con denominador hasta 12 en contextos de la vida cotidiana.', 'Fraccions pròpies amb denominador fins al 12 en contextos de la vida quotidiana.'),
+  es2('calculo-mental', 'Estrategias de cálculo mental con números naturales y fracciones.', 'Estratègies de càlcul mental amb nombres naturals i fraccions.'),
+  es2('operaciones', 'Qué operaciones (suma, resta, multiplicación, división como reparto y partición) sirven en cada situación.', 'Quines operacions (suma, resta, multiplicació, divisió com a repartiment i partició) serveixen en cada situació.'),
+  es2('tablas', 'Construcción de las tablas de multiplicar apoyándose en número de veces, suma repetida o disposición en cuadrículas.', 'Construcció de les taules de multiplicar a partir del nombre de vegades, la suma repetida o la disposició en quadrícules.'),
+  es2('cuatro-operaciones', 'Suma, resta, multiplicación y división de naturales con flexibilidad y sentido: estrategias, herramientas y propiedades.', 'Suma, resta, multiplicació i divisió de naturals amb flexibilitat i sentit: estratègies, eines i propietats.'),
+  es2('comparacion', 'Números naturales y fracciones en la vida cotidiana: comparación y ordenación.', 'Nombres naturals i fraccions en la vida quotidiana: comparació i ordenació.'),
+  es2('relaciones', 'Relaciones entre la suma y la resta, y entre la multiplicación y la división, en contextos cotidianos.', 'Relacions entre la suma i la resta, i entre la multiplicació i la divisió, en contextos quotidians.'),
+  es2('monetario', 'Cálculo y estimación de cantidades y cambios (euros y céntimos de euro) en problemas de la vida cotidiana.', "Càlcul i estimació de quantitats i canvis (euros i cèntims d'euro) en problemes de la vida quotidiana."),
   es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
   es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
   es1('lectura', 'Lectura, representación (recta numérica y materiales manipulativos), composición, descomposición y recomposición de números naturales hasta 999.', 'Lectura, representació (recta numèrica i materials manipulatius), composició, descomposició i recomposició de nombres naturals fins al 999.'),
@@ -161,11 +279,20 @@ const CAT_SABERS: readonly Saber[] = [
   sn('inicial', 'ci', 'comparacio', 'Comparació i ordenació de nombres naturals en situacions de la vida quotidiana.', 'Comparación y ordenación de naturales en la vida cotidiana.'),
   sn('inicial', 'ci', 'relacio-suma-resta', 'Relacions entre la suma i la resta.', 'Relaciones entre la suma y la resta.'),
   sn('inicial', 'ci', 'monetari', 'Sistema monetari europeu: monedes i bitllets d\'1, 2, 5, 10, 20 i 50 euros; valor i equivalència.', 'Sistema monetario europeo: monedas y billetes de 1, 2, 5, 10, 20 y 50 euros; valor y equivalencia.'),
-  sn('mitja', 'cm', 'operacions', 'Les quatre operacions amb nombres naturals, taules de multiplicar i càlcul aproximat.', 'Las cuatro operaciones con naturales, tablas de multiplicar y cálculo aproximado.'),
+  sn('mitja', 'cm', 'operacions', 'Ús estratègic de la suma, la resta, la multiplicació i la divisió en situacions contextualitzades.', 'Uso estratégico de la suma, la resta, la multiplicación y la división en situaciones con contexto.'),
+  sn('mitja', 'cm', 'comptatge', 'Estratègies variades de comptatge i recompte sistemàtic fins al 9.999.', 'Estrategias variadas de conteo y recuento sistemático hasta 9.999.'),
+  sn('mitja', 'cm', 'lectura', 'Lectura, representació (recta numèrica), composició i descomposició de nombres naturals fins al 9.999.', 'Lectura, representación (recta numérica), composición y descomposición de naturales hasta 9.999.'),
+  sn('mitja', 'cm', 'fraccions', 'Fraccions pròpies de denominador fins al 10 en contextos de la vida quotidiana.', 'Fracciones propias de denominador hasta 10 en la vida cotidiana.'),
+  sn('mitja', 'cm', 'calcul-mental', 'Càlcul mental amb nombres naturals i amb fraccions senzilles com a part d\'una col·lecció.', 'Cálculo mental con naturales y con fracciones sencillas como parte de una colección.'),
+  sn('mitja', 'cm', 'taules', 'Construcció de les taules de multiplicar (suma repetida, nombre de vegades, quadrícules) i automatització dels resultats més freqüents.', 'Construcción de las tablas de multiplicar (suma repetida, número de veces, cuadrículas) y automatización de los resultados más frecuentes.'),
+  sn('mitja', 'cm', 'quatre-operacions', 'Suma, resta, multiplicació i divisió de nombres naturals amb flexibilitat, mentalment, per escrit o amb calculadora, i càlcul aproximat.', 'Suma, resta, multiplicación y división de naturales con flexibilidad, de cabeza, por escrito o con calculadora, y cálculo aproximado.'),
+  sn('mitja', 'cm', 'comparacio', 'Comparació i ordenació de nombres naturals en la vida quotidiana, observant el patró del sistema decimal.', 'Comparación y ordenación de naturales en la vida cotidiana, observando el patrón del sistema decimal.'),
+  sn('mitja', 'cm', 'relacions', 'Ús de les relacions entre les operacions per entendre-les i agilitzar el càlcul.', 'Uso de las relaciones entre las operaciones para entenderlas y agilizar el cálculo.'),
+  sn('mitja', 'cm', 'monetari', 'Càlcul i estimació de quantitats i canvis (euros i cèntims) en la vida quotidiana.', 'Cálculo y estimación de cantidades y cambios (euros y céntimos) en la vida cotidiana.'),
 ];
 
 /** Todos los criterios y saberes, de los dos currículos (cada uno con su prefijo: `cat.`, `es.`). */
-export const CRITERIA: readonly Criterion[] = [...CAT_CRITERIA, ...STATE_CRITERIA];
+export const CRITERIA: readonly Criterion[] = [...CAT_CRITERIA, ...CAT_LATER_CRITERIA, ...STATE_CRITERIA, ...STATE_LATER_CRITERIA];
 export const SABERS: readonly Saber[] = [...CAT_SABERS, ...STATE_SABERS];
 
 /**
@@ -200,16 +327,16 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     id: 'problems',
     name: { es: 'Problemas', ca: 'Problemes' },
     skills: ['word-problems-within-10', 'word-problems-within-100', 'word-problems-mult'],
-    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions', 'es.c1.num.suma-resta', 'es.c1.num.estimacion'],
+    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions', 'es.c1.num.suma-resta', 'es.c1.num.estimacion', 'es.c2.num.operaciones'],
     criteria: ['cat.ci.1.1', 'cat.ci.2.1', 'cat.ci.2.3', 'es.c1.1.1', 'es.c1.2.1', 'es.c1.2.2'],
   },
   {
-    // Ciclo medio (3.º–4.º). Sus criterios se añadirán cuando se lean en el Decret y en el RD: aquí no se cita nada sin verificar.
+    // Ciclo medio (3.º–4.º): sus criterios son los de ese ciclo (en el informe salen con «CM» o «C2»).
     id: 'mult',
     name: { es: 'Tablas de multiplicar', ca: 'Taules de multiplicar' },
     skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
-    sabers: ['cat.cm.num.operacions'],
-    criteria: [],
+    sabers: ['cat.cm.num.taules', 'cat.cm.num.calcul-mental', 'cat.cm.num.relacions', 'es.c2.num.tablas', 'es.c2.num.calculo-mental', 'es.c2.num.relaciones'],
+    criteria: ['cat.cm.4.3', 'cat.cm.5.1', 'es.c2.3.1', 'es.c2.5.1'],
     scope: { es: 'Tablas del 2 al 10 (ciclo medio); dividir, todavía no.', ca: 'Taules del 2 al 10 (cicle mitjà); dividir, encara no.' },
   },
 ];

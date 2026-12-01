@@ -1,6 +1,6 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { SKILL_IDS, type Locale } from '@kalku/exercises';
-import { PRIVACY_VERSION } from '@kalku/content';
+import { asSkillId, PRIVACY_VERSION, type ExamRow } from '@kalku/content';
 import { appBackend, clearAnswerQueue, LOCAL_KEYS, OWNER_KEY, pullProgress, type KeyValueStore } from './sync';
 import { getAdultSupabase, getSupabase } from './supabase';
 
@@ -106,6 +106,8 @@ export interface FamilyBackend {
   setSummaryPrefs(prefs: SummaryPrefs): Promise<void>;
   /** Pide al servidor una sesión de ese niño y la pone en este aparato. */
   enterAsChild(childId: string): Promise<void>;
+  /** Pruebas del niño (del jefe o de clase), por habilidad: para el informe del currículo. */
+  exams(child: { id: string; nickname: string }): Promise<ExamRow[]>;
 }
 
 export function supabaseFamilyBackend(child: SupabaseClient, adult: SupabaseClient): FamilyBackend {
@@ -174,6 +176,24 @@ export function supabaseFamilyBackend(child: SupabaseClient, adult: SupabaseClie
     async setSummaryPrefs(prefs) {
       const { error } = await adult.rpc('set_summary_preferences', { p_locale: prefs.locale, p_enabled: prefs.enabled });
       if (error) throw toFamilyError(error);
+    },
+    async exams(c) {
+      const { data, error } = await adult.rpc('family_exams', { p_child: c.id });
+      if (error) throw toFamilyError(error);
+      const rows = ((data ?? []) as Record<string, unknown>[]).map(
+        (r): ExamRow => ({
+          studentId: c.id,
+          nickname: c.nickname,
+          examId: typeof r.exam_id === 'string' ? r.exam_id : null,
+          region: typeof r.region === 'string' ? r.region : null,
+          takenAt: typeof r.taken_at === 'string' ? r.taken_at : null,
+          skill: asSkillId(r.skill),
+          questions: Number(r.questions ?? 0),
+          firstTry: Number(r.first_try ?? 0),
+        }),
+      );
+      // Sin pruebas, una fila vacía para que el informe salga con «aún no practicado».
+      return rows.length ? rows : [{ studentId: c.id, nickname: c.nickname, examId: null, region: null, takenAt: null, skill: null, questions: 0, firstTry: 0 }];
     },
     async enterAsChild(childId) {
       const { data, error } = await adult.functions.invoke('child-session', { body: { childId } });

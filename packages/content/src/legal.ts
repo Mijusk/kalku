@@ -105,12 +105,12 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
     table: 'answers',
     columns: ['id', 'child_id', 'skill', 'seed', 'given', 'correct', 'hints_used', 'created_at', 'exam_id', 'exam_region', 'exam_index'],
     what: {
-      es: 'Cada respuesta: la habilidad, la semilla del ejercicio (para regenerarlo), el número respondido, si era correcto, cuántas pistas se usaron y la fecha. Si es de la prueba de un jefe, también qué prueba es (un código al azar), la región y el número de pregunta.',
-      ca: 'Cada resposta: l’habilitat, la llavor de l’exercici (per regenerar-lo), el número respost, si era correcte, quantes pistes es van fer servir i la data. Si és de la prova d’un cap, també quina prova és (un codi a l’atzar), la regió i el número de pregunta.',
+      es: 'Cada respuesta: la habilidad, la semilla del ejercicio (para regenerarlo), el número respondido, si era correcto, cuántas pistas se usaron y la fecha. Si es de una prueba (del jefe o de clase), también qué prueba es (un código al azar), la región y el número de pregunta.',
+      ca: 'Cada resposta: l’habilitat, la llavor de l’exercici (per regenerar-lo), el número respost, si era correcte, quantes pistes es van fer servir i la data. Si és d’una prova (del cap o de classe), també quina prova és (un codi a l’atzar), la regió i el número de pregunta.',
     },
     purpose: {
-      es: 'Comprobar en el servidor que las respuestas son reales y detectar en qué se atasca cada niño.',
-      ca: 'Comprovar al servidor que les respostes són reals i detectar en què s’encalla cada infant.',
+      es: 'Comprobar en el servidor que las respuestas son reales y detectar en qué se atasca cada niño. De las pruebas, su docente y su familia ven solo el resultado por bloque del currículo, nunca las respuestas sueltas.',
+      ca: 'Comprovar al servidor que les respostes són reals i detectar en què s’encalla cada infant. De les proves, el seu docent i la seva família només en veuen el resultat per bloc del currículum, mai les respostes soltes.',
     },
     retention: RETENTION_CHILD,
   },

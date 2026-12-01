@@ -114,7 +114,7 @@ export class ClassProgressPanel {
     for (const b of blocks) {
       const th = document.createElement('th');
       th.scope = 'col';
-      // Los bloques del ciclo medio aún no tienen criterios: solo el nombre.
+      // Un bloque sin criterios en este currículo sale solo con el nombre.
       const codes = blockCriteriaCodes(b, curriculum);
       th.textContent = codes ? `${b.name[locale]} · ${codes}` : b.name[locale];
       head.append(th);

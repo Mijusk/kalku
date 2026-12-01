@@ -1,4 +1,5 @@
 import type { Locale } from '@kalku/exercises';
+import { CURRICULA, blockCriteriaCodes, blockResultLabel, buildExamReport, reportBlocks, uncoveredSabers, type CurriculumId } from '@kalku/content';
 import { enterAsChildHere, guardianConsent, joinThisDevice, LINK_CODE_LENGTH, MAX_CHILDREN, normalizeLinkCode, toFamilyError, type FamilyBackend, type FamilyChild, type FamilyErrorCode, type SummaryPrefs } from '../family';
 import { tr, trf, type StringKey } from '../i18n';
 import { NICKNAME_KEY } from '../sync';
@@ -205,6 +206,7 @@ export class FamilyPanel {
         ),
       );
     }
+    actions.append(button('btn btn-small btn-compact', tr('familyCurriculum', locale), () => void this.showCurriculum(backend, child)));
     actions.append(button('btn btn-small btn-compact', tr('familyOptions', locale), () => this.showChildOptions(backend, child)));
     card.append(badge, info, actions);
     return card;
@@ -294,6 +296,51 @@ export class FamilyPanel {
       this.backButton(back ?? (() => void this.showHome(backend))),
     );
     // Lo primero que se lee es la explicación, no la casilla.
+    this.root.scrollTop = 0;
+  }
+
+  /**
+   * Informe del currículo de un hijo: la última prueba (del jefe o de clase) de cada región, por bloque y
+   * con los criterios oficiales. Lo mismo que ve el docente, solo de su hijo. Sin comparar con nadie.
+   */
+  private async showCurriculum(backend: FamilyBackend, child: FamilyChild, curriculum: CurriculumId = 'cat'): Promise<void> {
+    const { locale } = this;
+    const law = CURRICULA.find((c) => c.id === curriculum)?.law ?? '';
+    const other = CURRICULA.find((c) => c.id !== curriculum);
+    const title = text('panel-title', trf('familyCurriculumTitle', locale, { name: child.nickname, law }));
+    const feedback = status();
+    show(this.root, title, text('panel-feedback', tr('familyWorking', locale)));
+    let report: ReturnType<typeof buildExamReport> = [];
+    try {
+      report = buildExamReport(await backend.exams(child));
+    } catch (e) {
+      say(feedback, this.errorText(e), 'bad');
+    }
+    const results = report[0]?.blocks;
+    const list = document.createElement('ul');
+    list.className = 'curriculum-list';
+    for (const b of reportBlocks()) {
+      const result = results?.get(b.id);
+      const item = document.createElement('li');
+      item.className = `exam-${result?.kind === 'done' ? result.level : 'notPractised'}`;
+      const codes = blockCriteriaCodes(b, curriculum);
+      const name = document.createElement('strong');
+      name.textContent = codes ? `${b.name[locale]} · ${codes}` : b.name[locale];
+      item.append(name, document.createTextNode(` ${blockResultLabel(result, locale)}`));
+      list.append(item);
+    }
+    const missing = uncoveredSabers('inicial', curriculum).map((s) => s.text[locale]);
+    show(
+      this.root,
+      title,
+      feedback,
+      text('panel-note', trf('familyCurriculumIntro', locale, { law })),
+      list,
+      text('panel-note', `${tr('curriculumNotCovered', locale)} ${missing.join(' · ')}`),
+      ...(other ? [button('btn btn-small', trf('curriculumSwitch', locale, { name: other.name[locale], law: other.law }), () => void this.showCurriculum(backend, child, other.id))] : []),
+      button('btn btn-small', tr('curriculumPrint', locale), () => window.print()),
+      this.backButton(() => void this.showHome(backend)),
+    );
     this.root.scrollTop = 0;
   }
 
