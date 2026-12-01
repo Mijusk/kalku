@@ -235,6 +235,52 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
     return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
   },
 
+  // Contar hasta 199: el número que va después o antes (más a menudo al cruzar una decena o el 100)
+  // y seguir una serie de 10 en 10. Es una cuenta de verdad: n + 1, n − 1 o el último + 10.
+  'count-within-199': (rng) => {
+    const roll = rng.next();
+    if (roll < 0.4) {
+      // Después: 129 → 130, 99 → 100. Las decenas que se cruzan, a menudo.
+      const n = rng.chance(0.4) ? 10 * rng.int(9, 18) + 9 : rng.int(95, 198);
+      return { a: n, b: 1, c: n + 1, operator: '+', story: countStory('after', n) };
+    }
+    if (roll < 0.7) {
+      // Antes: 130 → 129, 100 → 99.
+      const n = rng.chance(0.4) ? 10 * rng.int(10, 19) : rng.int(96, 199);
+      return { a: n, b: 1, c: n - 1, operator: '-', story: countStory('before', n) };
+    }
+    // De 10 en 10: 104, 114, 124… ¿cuál sigue? (el último que se ve + 10, sin pasar de 199).
+    const first = rng.int(80, 159);
+    const last = first + 20;
+    return { a: last, b: 10, c: last + 10, operator: '+', story: countStory('tens', first) };
+  },
+
+  // Comparar hasta 199: «¿qué número es mayor (o menor): 147 o 174?». No es una cuenta, pero se guarda
+  // como una para que la respuesta cuadre siempre: mayor = menor + diferencia; menor = mayor − diferencia.
+  // A menudo con las mismas cifras cambiadas o la misma centena, que es donde se equivocan.
+  'compare-within-199': (rng) => {
+    const [x, y] = comparePair(rng);
+    const big = Math.max(x, y);
+    const small = Math.min(x, y);
+    if (rng.chance(0.5)) return { a: small, b: big - small, c: big, operator: '+', story: compareStory('bigger', x, y) };
+    return { a: big, b: big - small, c: small, operator: '-', story: compareStory('smaller', x, y) };
+  },
+
+  // Euros hasta 50 (monedas de 1 y 2 € y billetes de 5, 10, 20 y 50 €): juntar dos y pagar.
+  'money-within-50': (rng) => {
+    if (rng.chance(0.5)) {
+      for (;;) {
+        const a = rng.pick(MONEY);
+        const b = rng.pick(MONEY);
+        if (a === b || a + b > 70) continue;
+        return { a, b, c: a + b, operator: '+', story: moneyJoinStory(rng.pick(NAMES), a, b) };
+      }
+    }
+    const have = rng.pick([5, 10, 20, 50] as const);
+    const price = rng.int(have <= 10 ? 1 : 3, have - 1);
+    return { a: have, b: price, c: have - price, operator: '-', story: moneySpendStory(rng.pick(NAMES), have, price, rng.pick(BUYS)) };
+  },
+
   // Tablas (Montes de las Tablas).
   'mult-2-5-10': (rng) => tableOperation(rng, 'mult-2-5-10'),
   'mult-3-4': (rng) => tableOperation(rng, 'mult-3-4'),
@@ -263,6 +309,85 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
     return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
   },
 };
+
+function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {
+  if (kind === 'after') return { es: `¿Qué número va justo después del ${n}?`, ca: `Quin nombre va just després del ${n}?` };
+  if (kind === 'before') return { es: `¿Qué número va justo antes del ${n}?`, ca: `Quin nombre va just abans del ${n}?` };
+  const seq = `${n}, ${n + 10}, ${n + 20}`;
+  return { es: `Cuenta de 10 en 10: ${seq}… ¿Qué número sigue?`, ca: `Compta de 10 en 10: ${seq}… Quin nombre ve ara?` };
+}
+
+/** Dos números distintos hasta 199: cifras cambiadas (147 y 174), misma centena y decena, o al azar. */
+function comparePair(rng: Rng): [number, number] {
+  for (;;) {
+    const roll = rng.next();
+    let x: number;
+    let y: number;
+    if (roll < 0.35) {
+      const h = rng.int(0, 1);
+      const t = rng.int(1, 9);
+      const u = rng.int(1, 9);
+      x = 100 * h + 10 * t + u;
+      y = 100 * h + 10 * u + t;
+    } else if (roll < 0.6) {
+      const base = 10 * rng.int(2, 19);
+      x = base + rng.int(0, 9);
+      y = base + rng.int(0, 9);
+    } else {
+      x = rng.int(10, 199);
+      y = rng.int(10, 199);
+    }
+    if (x !== y && x <= 199 && y <= 199 && x >= 10 && y >= 10) return [x, y];
+  }
+}
+
+function compareStory(kind: 'bigger' | 'smaller', x: number, y: number): Localized {
+  return kind === 'bigger'
+    ? { es: `¿Qué número es mayor: ${x} o ${y}?`, ca: `Quin nombre és més gran: ${x} o ${y}?` }
+    : { es: `¿Qué número es menor: ${x} o ${y}?`, ca: `Quin nombre és més petit: ${x} o ${y}?` };
+}
+
+/** Monedas y billetes de euro del ciclo inicial. */
+const MONEY = [1, 2, 5, 10, 20, 50] as const;
+
+/** En catalán «de» se apostrofa delante de 1 y 11: «d'1 euro», «d'11 euros». */
+function deCa(n: number): string {
+  return n === 1 || n === 11 ? `d'${n}` : `de ${n}`;
+}
+
+/** «una moneda de 2 euros», «un billete de 10 euros». */
+function piece(value: number): Localized {
+  const unit = value === 1 ? { es: 'euro', ca: 'euro' } : { es: 'euros', ca: 'euros' };
+  return value <= 2
+    ? { es: `una moneda de ${value} ${unit.es}`, ca: `una moneda ${deCa(value)} ${unit.ca}` }
+    : { es: `un billete de ${value} ${unit.es}`, ca: `un bitllet ${deCa(value)} ${unit.ca}` };
+}
+
+function moneyJoinStory(name: string, a: number, b: number): Localized {
+  const pa = piece(a);
+  const pb = piece(b);
+  return {
+    es: `${name} tiene ${pa.es} y ${pb.es}. ¿Cuántos euros tiene?`,
+    ca: `${name} té ${pa.ca} i ${pb.ca}. Quants euros té?`,
+  };
+}
+
+/** Cosas que se compran (en las dos lenguas con el mismo género, para «un»/«una»). */
+const BUYS: readonly Localized[] = [
+  { es: 'un cuento', ca: 'un conte' },
+  { es: 'una pelota', ca: 'una pilota' },
+  { es: 'un helado', ca: 'un gelat' },
+  { es: 'una libreta', ca: 'una llibreta' },
+  { es: 'un puzle', ca: 'un trencaclosques' },
+];
+
+function moneySpendStory(name: string, have: number, price: number, thing: Localized): Localized {
+  const unit = (n: number): string => (n === 1 ? 'euro' : 'euros');
+  return {
+    es: `${name} tiene ${have} euros y compra ${thing.es} de ${price} ${unit(price)}. ¿Cuántos euros le quedan?`,
+    ca: `${name} té ${have} euros i compra ${thing.ca} ${deCa(price)} ${unit(price)}. Quants euros li queden?`,
+  };
+}
 
 export function hasGenerator(skill: SkillId): boolean {
   return skill in GENERATORS;

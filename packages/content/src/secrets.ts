@@ -1,5 +1,6 @@
 import type { Localized } from '@kalku/exercises';
 import type { Anchor } from './story/regions.js';
+import { FAVORS_SOURCE, FAVORS_TREASURE } from './favors.js';
 import { parseKnownIds, ZONES, type ZoneTreasure } from './zones.js';
 
 /**
@@ -50,10 +51,11 @@ export interface TreasureSource {
   treasure: ZoneTreasure;
 }
 
-/** Todos los tesoros que se pueden ganar, con su sitio: primero los de las zonas y luego los secretos. */
+/** Todos los tesoros que se pueden ganar, con su sitio: primero los de las zonas, luego los secretos y el de la cadena de favores (#148). */
 export const TREASURE_SOURCES: readonly TreasureSource[] = [
   ...ZONES.map((z) => ({ id: z.id, name: z.name, treasure: z.treasure })),
   ...SECRETS.map((s) => ({ id: s.id, name: s.name, treasure: s.treasure })),
+  { id: FAVORS_SOURCE.id, name: FAVORS_SOURCE.name, treasure: FAVORS_TREASURE },
 ];
 
 /** El sitio de un tesoro (por su id). */

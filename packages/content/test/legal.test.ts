@@ -102,7 +102,7 @@ describe('datos del servidor', () => {
   const tables = migrationColumns();
 
   it('lee las tablas de las migraciones', () => {
-    expect([...tables.keys()].sort()).toEqual(['answers', 'children', 'class_children', 'class_login_limits', 'class_students', 'classes', 'families', 'family_children', 'link_codes', 'parental_consents', 'progress', 'school_contracts', 'schools', 'teachers']);
+    expect([...tables.keys()].sort()).toEqual(['adult_access_log', 'answers', 'children', 'class_children', 'class_login_limits', 'class_students', 'classes', 'families', 'family_children', 'link_codes', 'parental_consents', 'progress', 'school_contracts', 'schools', 'teachers']);
   });
 
   it('cada columna de las migraciones aparece en la política, y al revés', () => {
@@ -150,17 +150,33 @@ describe('edad de consentimiento (#129)', () => {
 });
 
 describe('aviso de borrador', () => {
-  it('las plantillas de contrato, el anexo y la EIPD llevan el aviso mientras LEGAL_DRAFT sea true', () => {
+  const DOSSIER = [
+    'contrato-encargo-tratamiento',
+    'anexo-funciones-clase',
+    'eipd-funciones-clase',
+    'eipd-servicio',
+    'registro-actividades-encargado',
+    'ficha-para-centros',
+    'texto-pga-y-familias',
+    'ens-categoria-basica',
+  ] as const;
+
+  it('todos los documentos del dosier llevan el aviso mientras LEGAL_DRAFT sea true', () => {
     if (!LEGAL_DRAFT) return;
-    for (const [file, notice] of [
-      ['contrato-encargo-tratamiento.es.md', DRAFT_NOTICE.es],
-      ['contrato-encargo-tratamiento.ca.md', DRAFT_NOTICE.ca],
-      ['anexo-funciones-clase.es.md', DRAFT_NOTICE.es],
-      ['anexo-funciones-clase.ca.md', DRAFT_NOTICE.ca],
-      ['eipd-funciones-clase.es.md', DRAFT_NOTICE.es],
-      ['eipd-funciones-clase.ca.md', DRAFT_NOTICE.ca],
-    ] as const) {
-      expect(readFileSync(join(CONTRACTS, file), 'utf8')).toContain(notice);
+    for (const doc of DOSSIER) {
+      for (const locale of ['es', 'ca'] as const) {
+        const text = readFileSync(join(CONTRACTS, `${doc}.${locale}.md`), 'utf8');
+        expect(text, `${doc}.${locale}`).toContain(DRAFT_NOTICE[locale]);
+      }
+    }
+  });
+
+  it('la EIPD del servicio y el registro de actividades nombran todas las tablas del servidor', () => {
+    for (const doc of ['eipd-servicio', 'registro-actividades-encargado']) {
+      for (const locale of ['es', 'ca']) {
+        const text = readFileSync(join(CONTRACTS, `${doc}.${locale}.md`), 'utf8');
+        for (const row of SERVER_DATA) expect(text, `${doc}.${locale}: ${row.table}`).toContain(`\`${row.table}\``);
+      }
     }
   });
 

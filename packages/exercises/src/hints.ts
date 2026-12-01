@@ -10,6 +10,9 @@ import type { Exercise, Hint, Locale } from './types.js';
  * Fallar nunca quita monedas: da una pista y otra oportunidad.
  */
 export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale): Hint {
+  if (exercise.skill === 'count-within-199') return { level, text: countHint(exercise, level, locale) };
+  if (exercise.skill === 'compare-within-199') return { level, text: compareHint(exercise, level, locale) };
+  if (exercise.skill === 'money-within-50' && level === 1) return { level, text: moneyHint(exercise, locale) };
   if (exercise.story) return { level, text: storyHint(exercise, level, locale) };
   if (exercise.operator === '*') {
     const text = exercise.format === 'missing' ? multMissingHint(exercise, level, locale) : multHint(exercise, level, locale);
@@ -21,6 +24,75 @@ export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale
 }
 
 const t = (locale: Locale, es: string, ca: string): string => (locale === 'ca' ? ca : es);
+
+/**
+ * Contar hasta 199 (n + 1, n − 1 o la serie de 10 en 10): primero cómo se cuenta y luego qué cifra
+ * cambia. Las dos primeras pistas no dicen el número.
+ */
+function countHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const tens = ex.b === 10;
+  if (tens) {
+    if (level === 1) return t(locale, 'De 10 en 10, sube una decena cada vez y las unidades no cambian.', 'De 10 en 10, puja una desena cada vegada i les unitats no canvien.');
+    if (level === 2) return t(locale, `Suma 10 al último: ${ex.a} + 10`, `Suma 10 a l'últim: ${ex.a} + 10`);
+    return t(locale, `Las unidades siguen siendo ${ex.a % 10}. ¿Qué decena va después de la de ${ex.a}?`, `Les unitats continuen sent ${ex.a % 10}. Quina desena ve després de la de ${ex.a}?`);
+  }
+  const after = ex.operator === '+';
+  if (level === 1) {
+    return after
+      ? t(locale, 'Es el número que dices justo después al contar.', 'És el nombre que dius just després en comptar.')
+      : t(locale, 'Es el número que dices justo antes al contar.', 'És el nombre que dius just abans en comptar.');
+  }
+  if (level === 2) return after ? t(locale, `Uno más: ${ex.a} + 1`, `Un més: ${ex.a} + 1`) : t(locale, `Uno menos: ${ex.a} − 1`, `Un menys: ${ex.a} − 1`);
+  const u = ex.a % 10;
+  if (after && u === 9) return t(locale, 'Después del 9 las unidades vuelven a 0 y sube una decena.', 'Després del 9 les unitats tornen a 0 i puja una desena.');
+  if (!after && u === 0) return t(locale, 'Antes del 0 las unidades pasan a 9 y baja una decena.', 'Abans del 0 les unitats passen a 9 i baixa una desena.');
+  return after
+    ? t(locale, `Las unidades pasan de ${u} a ${u + 1}; lo demás no cambia.`, `Les unitats passen de ${u} a ${u + 1}; la resta no canvia.`)
+    : t(locale, `Las unidades pasan de ${u} a ${u - 1}; lo demás no cambia.`, `Les unitats passen de ${u} a ${u - 1}; la resta no canvia.`);
+}
+
+/** Centenas, decenas y unidades de un número hasta 199. */
+function places(n: number): [number, number, number] {
+  return [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10];
+}
+
+/**
+ * Comparar hasta 199: se mira de izquierda a derecha y decide la primera cifra distinta.
+ * El ejercicio guarda los dos números como menor + diferencia (o mayor − diferencia).
+ */
+function compareHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const bigger = ex.operator === '+';
+  const big = bigger ? ex.c : ex.a;
+  const small = bigger ? ex.a : ex.c;
+  if (level === 1) {
+    return t(
+      locale,
+      'Mira primero las centenas; si son iguales, las decenas; y si también, las unidades.',
+      'Mira primer les centenes; si són iguals, les desenes; i si també, les unitats.',
+    );
+  }
+  const [bh, bt, bu] = places(big);
+  const [sh, st, su] = places(small);
+  const describe = (n: number, [h, d, u]: [number, number, number]): string =>
+    t(locale, `${n}: ${h} centenas, ${d} decenas y ${u} unidades`, `${n}: ${h} centenes, ${d} desenes i ${u} unitats`);
+  // El orden de la pista no dice cuál gana (va por las unidades, no por el tamaño).
+  if (level === 2) {
+    const first = bu <= su ? ([big, [bh, bt, bu]] as const) : ([small, [sh, st, su]] as const);
+    const second = first[0] === big ? ([small, [sh, st, su]] as const) : ([big, [bh, bt, bu]] as const);
+    return `${describe(first[0], [...first[1]])}. ${describe(second[0], [...second[1]])}.`;
+  }
+  const place = bh !== sh ? t(locale, 'las centenas', 'les centenes') : bt !== st ? t(locale, 'las decenas', 'les desenes') : t(locale, 'las unidades', 'les unitats');
+  return bigger
+    ? t(locale, `Deciden ${place}: gana el que tiene más.`, `Decideixen ${place}: guanya el que en té més.`)
+    : t(locale, `Deciden ${place}: gana el que tiene menos.`, `Decideixen ${place}: guanya el que en té menys.`);
+}
+
+/** Euros: primero, si se junta dinero o se paga. Luego, como cualquier problema. */
+function moneyHint(ex: Exercise, locale: Locale): string {
+  return ex.operator === '+'
+    ? t(locale, 'Junta lo que vale cada moneda y cada billete: es una suma.', 'Ajunta el que val cada moneda i cada bitllet: és una suma.')
+    : t(locale, 'Al pagar, el dinero que tienes baja: es una resta.', 'En pagar, els diners que tens baixen: és una resta.');
+}
 
 /**
  * Problemas con enunciado: primero ayudan a decidir la operación y solo

@@ -109,12 +109,16 @@ export interface PuzzleOptions {
 const MAX_TRIES = 80;
 
 /**
- * Los problemas con enunciado no se dibujan como puzle: sale su cuenta sin texto, de la misma edad.
+ * Los problemas con enunciado (y contar, comparar y euros) no se dibujan como puzle: sale una cuenta sin texto, de la misma edad.
  * Las tablas todavía no tienen puzle propio: sale una suma hasta 100, que ya saben.
  */
 const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'word-problems-within-10': ['add-within-10', 'sub-within-10'],
   'word-problems-within-100': ['add-within-100-no-carry', 'sub-within-100-no-borrow'],
+  // Contar, comparar y los euros son preguntas con texto: sale una cuenta de su misma edad.
+  'count-within-199': ['tens-units', 'add-within-100-no-carry'],
+  'compare-within-199': ['tens-units', 'sub-within-100-no-borrow'],
+  'money-within-50': ['add-within-100-no-carry', 'sub-within-100-no-borrow'],
   'mult-2-5-10': ['add-within-100-no-carry', 'add-within-100-carry'],
   'mult-3-4': ['add-within-100-no-carry', 'add-within-100-carry'],
   'mult-6-7': ['add-within-100-carry', 'sub-within-100-borrow'],

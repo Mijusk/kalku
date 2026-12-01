@@ -48,11 +48,11 @@ describe('currículo oficial (Decret 175/2022)', () => {
     for (const c of inicial) expect(c.code.startsWith(`${c.competence}.`)).toBe(true);
   });
 
-  it('dice con honestidad lo que aún no se trabaja (comparar, contar hasta 199, euros)', () => {
-    const missing = uncoveredSabers().map((s) => s.id);
-    expect(missing).toContain('cat.ci.num.comparacio');
-    expect(missing).toContain('cat.ci.num.monetari');
-    expect(missing).toContain('cat.ci.num.comptatge');
+  it('ya trabaja todo el sentido numérico del ciclo inicial de Cataluña (contar, comparar y euros incluidos)', () => {
+    expect(uncoveredSabers()).toEqual([]);
+    expect(blockOfSkill('count-within-199').id).toBe('base-ten');
+    expect(blockOfSkill('compare-within-199').id).toBe('base-ten');
+    expect(blockOfSkill('money-within-50').id).toBe('money');
   });
 });
 
@@ -70,9 +70,9 @@ describe('currículo estatal (RD 157/2022)', () => {
     }
   });
 
-  it('dice lo que aún no se trabaja según el estatal (contar hasta 999, comparar, euros)', () => {
-    expect(uncoveredSabers('inicial', 'es').map((s) => s.id)).toEqual(['es.c1.num.conteo', 'es.c1.num.comparacion', 'es.c1.num.monetario']);
-    expect(uncoveredSabers().every((s) => s.curriculum === 'cat')).toBe(true);
+  it('cita todos los saberes numéricos del primer ciclo estatal (con su alcance: Kalku llega a 199)', () => {
+    expect(uncoveredSabers('inicial', 'es')).toEqual([]);
+    expect(CURRICULUM_BLOCKS.find((b) => b.id === 'base-ten')?.scope?.es).toContain('999');
   });
 });
 

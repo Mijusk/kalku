@@ -110,6 +110,29 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '2.º',
     prerequisites: ['word-problems-within-10', 'add-within-100-no-carry', 'sub-within-100-no-borrow'],
   },
+  // Lo que pide el currículo del ciclo inicial y aún faltaba (docs/CURRICULO.md): contar y comparar
+  // hasta 199 y el dinero (euros). Son preguntas con enunciado (operador `mixed`, criaturas problemus).
+  {
+    id: 'count-within-199',
+    operator: 'mixed',
+    name: { es: 'Contar hasta 199', ca: 'Comptar fins a 199' },
+    grade: '2.º',
+    prerequisites: ['tens-units'],
+  },
+  {
+    id: 'compare-within-199',
+    operator: 'mixed',
+    name: { es: 'Comparar números hasta 199', ca: 'Comparar nombres fins a 199' },
+    grade: '2.º',
+    prerequisites: ['count-within-199'],
+  },
+  {
+    id: 'money-within-50',
+    operator: 'mixed',
+    name: { es: 'Euros: monedas y billetes', ca: 'Euros: monedes i bitllets' },
+    grade: '2.º',
+    prerequisites: ['add-within-100-no-carry', 'sub-within-100-no-borrow'],
+  },
   // Montes de las Tablas (2.º–3.º): multiplicar. Primero las tablas fáciles (2, 5 y 10: dobles y contar
   // de 5 en 5 y de 10 en 10) y luego las que se apoyan en ellas.
   {

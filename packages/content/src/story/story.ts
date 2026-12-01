@@ -299,6 +299,14 @@ export function storyIn(state: StoryState, at: string | undefined): StoryState {
   return state;
 }
 
+/** Si la historia de la región `id` ya está terminada: las anteriores a la actual, y la actual al acabarla. */
+export function regionDone(state: StoryState, id: string): boolean {
+  const i = regionIndex(id);
+  const current = regionIndex(regionStory(state.region).id);
+  if (i < 0) return false;
+  return i < current || (i === current && isStoryDone(state));
+}
+
 /** Si se puede ir a una región: las ya empezadas y la siguiente cuando se termina la actual. Nunca con Cifras. */
 export function regionOpen(state: StoryState, id: string): boolean {
   const target = regionIndex(id);

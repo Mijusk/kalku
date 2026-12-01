@@ -7,7 +7,7 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.6';
+export const PRIVACY_VERSION = '0.7';
 export const PRIVACY_DATE = '2026-12-01';
 
 /**
@@ -17,7 +17,7 @@ export const PRIVACY_DATE = '2026-12-01';
 export const CONSENT_AGE = 14;
 
 /** Versión de la plantilla del contrato de encargo (docs/legal/) que acepta el centro al darse de alta. */
-export const CONTRACT_VERSION = '0.1';
+export const CONTRACT_VERSION = '0.2';
 
 /**
  * Mientras sea `true`, la página y las plantillas muestran «Borrador pendiente
@@ -49,7 +49,7 @@ const RETENTION_CHILD: Localized = {
 
 export interface ServerDataItem {
   /** Tabla de Supabase. `auth.users` es el login anónimo. */
-  table: 'children' | 'progress' | 'answers' | 'families' | 'family_children' | 'link_codes' | 'parental_consents' | 'schools' | 'teachers' | 'school_contracts' | 'classes' | 'class_children' | 'class_students' | 'class_login_limits' | 'auth.users';
+  table: 'children' | 'progress' | 'answers' | 'families' | 'family_children' | 'link_codes' | 'parental_consents' | 'schools' | 'teachers' | 'school_contracts' | 'classes' | 'class_children' | 'class_students' | 'class_login_limits' | 'adult_access_log' | 'auth.users';
   /** Columnas tal como están en `supabase/migrations/` (un test las comprueba). */
   columns: readonly string[];
   what: Localized;
@@ -279,6 +279,22 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
     retention: {
       es: 'Hasta que el docente borre la clase o su cuenta.',
       ca: 'Fins que el docent esborri la classe o el seu compte.',
+    },
+  },
+  {
+    table: 'adult_access_log',
+    columns: ['id', 'at', 'user_id', 'school_id', 'action', 'class_id', 'detail'],
+    what: {
+      es: 'Registro de lo que hacen los adultos de un centro: qué docente o director (solo su identificador), cuándo, qué hizo (entrar en el panel, ver el progreso de una clase, exportarla, terminar el curso o borrar el centro), en qué clase y cuántos alumnos o cuentas afectó. Los niños nunca aparecen.',
+      ca: 'Registre del que fan els adults d’un centre: quin docent o director (només el seu identificador), quan, què va fer (entrar al panell, veure el progrés d’una classe, exportar-la, acabar el curs o esborrar el centre), a quina classe i quants alumnes o comptes va afectar. Els infants no hi surten mai.',
+    },
+    purpose: {
+      es: 'Seguridad: poder saber quién ha visto o borrado datos de los alumnos, como pide el Esquema Nacional de Seguridad, y que el centro tenga justificante de los borrados.',
+      ca: 'Seguretat: poder saber qui ha vist o esborrat dades dels alumnes, com demana l’Esquema Nacional de Seguretat, i que el centre tingui justificant dels esborraments.',
+    },
+    retention: {
+      es: 'Dos años; después se borra solo.',
+      ca: 'Dos anys; després s’esborra sol.',
     },
   },
 ];

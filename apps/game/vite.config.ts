@@ -18,13 +18,14 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Phaser ocupa ~1 MB; es normal y se cachea con el service worker.
     chunkSizeWarningLimit: 2000,
-    // Cuatro entradas: el juego, /privacidad, /docentes y /baja (sin Phaser).
+    // Cinco entradas: el juego, /privacidad, /docentes, /baja y /accesibilidad (sin Phaser).
     rollupOptions: {
       input: {
         main: 'index.html',
         privacidad: 'privacidad.html',
         docentes: 'docentes.html',
         baja: 'baja.html',
+        accesibilidad: 'accesibilidad.html',
       },
     },
   },
@@ -46,8 +47,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        // /privacidad, /docentes y /baja son páginas propias: no se sustituyen por index.html.
-        navigateFallbackDenylist: [/^\/privacidad/, /^\/docentes/, /^\/baja/],
+        // /privacidad, /docentes, /baja y /accesibilidad son páginas propias: no se sustituyen por index.html.
+        navigateFallbackDenylist: [/^\/privacidad/, /^\/docentes/, /^\/baja/, /^\/accesibilidad/],
       },
     }),
   ],

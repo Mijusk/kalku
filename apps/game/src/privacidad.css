@@ -104,3 +104,10 @@ td {
     margin-bottom: 12px;
   }
 }
+
+/* Foco visible con teclado (#154, WCAG 2.4.7). */
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #1d5fd1;
+  outline-offset: 3px;
+}
