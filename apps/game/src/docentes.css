@@ -198,3 +198,16 @@ body.teacher #ui:has(.progress-table) {
   font-weight: 700;
   color: var(--bad);
 }
+
+/* Informe por criterio (#137): el nivel va escrito, el color solo acompaña. */
+.progress-cell.exam-excellent { background: #cdebd2; }
+.progress-cell.exam-notable { background: #e1f1d6; }
+.progress-cell.exam-satisfactory { background: #f6edc9; }
+.progress-cell.exam-notYet { background: #f7dcd0; }
+.progress-cell.exam-notPractised { color: #6b6b6b; }
+.curriculum-table th[scope='col'] { white-space: normal; min-width: 9rem; }
+
+@media print {
+  .curriculum-table { font-size: 11px; }
+  button { display: none !important; }
+}

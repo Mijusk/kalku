@@ -32,6 +32,7 @@ function request(skill: SkillId, seed: number, pick: (answer: number) => number,
   };
 }
 const right = (n: number) => n;
+const EXAM_ID = '0b6c9a52-3f1e-4d2a-9c7b-1e2f3a4b5c6d';
 const wrong = (n: number) => n + 1;
 
 describe('validateAnswer', () => {
@@ -137,8 +138,20 @@ describe('parseAnswerRequest', () => {
     ['reto inventado', { slot: 'gratis' }],
     ['ayuda sin booleano', { helped: 'no' }],
     ['demasiadas pistas', { hintsUsed: 4 }],
+    ['prueba sin uuid', { exam: { id: 'abc', region: 'pradera-uno', index: 0 } }],
+    ['prueba con región rara', { exam: { id: EXAM_ID, region: 'Pradera Uno', index: 0 } }],
+    ['prueba con pregunta fuera de rango', { exam: { id: EXAM_ID, region: 'pradera-uno', index: 32 } }],
   ])('rechaza %s', (_name, patch) => {
     expect(parseAnswerRequest({ ...good, ...patch }).ok).toBe(false);
+  });
+
+  it('acepta y conserva la marca de prueba de jefe (#136)', () => {
+    const exam = { id: EXAM_ID, region: 'pradera-uno', index: 3 };
+    const parsed = parseAnswerRequest({ ...good, exam });
+    expect(parsed).toEqual({ ok: true, value: { ...good, exam } });
+    if (!parsed.ok) return;
+    const result = validateAnswer(createProfile(), parsed.value);
+    expect(result.ok && result.records[0]?.exam).toEqual(exam);
   });
 
   it.each([null, 'hola', 3, [], undefined])('rechaza un cuerpo que no es un objeto: %s', (body) => {

@@ -92,7 +92,17 @@ Deno.serve(async (req) => {
 
   const { error: saveError } = await admin.rpc('record_answers', {
     p_child: childId,
-    p_answers: result.records.map((r) => ({ skill: r.skill, seed: r.seed, given: r.given, correct: r.correct, hints_used: r.hintsUsed })),
+    p_answers: result.records.map((r) => ({
+      skill: r.skill,
+      seed: r.seed,
+      given: r.given,
+      correct: r.correct,
+      hints_used: r.hintsUsed,
+      // Prueba del jefe (#136): el informe del docente la lee con `class_exams`.
+      exam_id: r.exam?.id ?? null,
+      exam_region: r.exam?.region ?? null,
+      exam_index: r.exam?.index ?? null,
+    })),
     p_progress: result.changed.map((skill) => ({ skill, ...result.profile[skill] })),
   });
   if (saveError) {

@@ -1853,3 +1853,12 @@ a.btn {
   font-weight: 800;
   font-size: 1.1rem;
 }
+
+/* Estrellas de la prueba del jefe (#136): grandes y en letra clara. */
+.exam-stars {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #c98a00;
+  text-align: center;
+}

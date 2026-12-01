@@ -1,0 +1,98 @@
+import { SKILL_IDS, type Localized, type SkillId } from '@kalku/exercises';
+import { levelFor, type ExamLevel } from './bossExam.js';
+import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock } from './curriculum.js';
+
+/**
+ * Informe por criterio para el docente (#137). Lógica pura: el servidor da, por alumno y prueba
+ * de jefe, cuántas preguntas hubo de cada habilidad y cuántas acertó a la primera; aquí se junta
+ * por bloque del currículo. Reglas:
+ * - De cada región cuenta la última prueba (lo que sabe ahora), no la media de todas.
+ * - Un bloque sin pruebas es «aún no practicado», nunca «todavía no»: no suspende lo que no ha visto.
+ * - Orden alfabético por apodo, sin rankings. Sin tiempos.
+ * - Es evidencia orientativa: la nota la pone el docente.
+ */
+
+/** Una fila de `class_exams`. Sin prueba: `examId`, `region` y `skill` nulos. */
+export interface ExamRow {
+  studentId: string;
+  nickname: string;
+  examId: string | null;
+  region: string | null;
+  /** ISO de la primera respuesta de la prueba. */
+  takenAt: string | null;
+  skill: SkillId | null;
+  questions: number;
+  firstTry: number;
+}
+
+export type BlockResult =
+  | { kind: 'done'; questions: number; firstTry: number; percent: number; level: ExamLevel; /** AAAA-MM-DD */ date: string }
+  | { kind: 'notPractised' };
+
+export interface StudentExamReport {
+  studentId: string;
+  nickname: string;
+  blocks: Map<string, BlockResult>;
+}
+
+/** Nombres de la escala para el adulto: la de los informes de Cataluña. */
+export const EXAM_LEVEL_NAMES: Readonly<Record<ExamLevel | 'notPractised', Localized>> = {
+  excellent: { es: 'Excelente', ca: 'Assoliment excel·lent' },
+  notable: { es: 'Notable', ca: 'Assoliment notable' },
+  satisfactory: { es: 'Satisfactorio', ca: 'Assoliment satisfactori' },
+  notYet: { es: 'Todavía no', ca: 'Encara no' },
+  notPractised: { es: 'Aún no practicado', ca: 'Encara no practicat' },
+};
+
+export function asSkillId(v: unknown): SkillId | null {
+  return typeof v === 'string' && (SKILL_IDS as readonly string[]).includes(v) ? (v as SkillId) : null;
+}
+
+/** Los bloques que salen en el informe, con sus criterios en el título («Problemas · 1.1, 2.1, 2.3»). */
+export function reportBlocks(): readonly CurriculumBlock[] {
+  return CURRICULUM_BLOCKS;
+}
+
+export function blockCriteriaCodes(block: CurriculumBlock): string {
+  return block.criteria.map((id) => criterion(id)?.code ?? id).join(', ');
+}
+
+export function buildExamReport(rows: readonly ExamRow[]): StudentExamReport[] {
+  const students = new Map<string, { nickname: string; rows: ExamRow[] }>();
+  for (const r of rows) {
+    const s = students.get(r.studentId) ?? { nickname: r.nickname, rows: [] };
+    if (r.examId && r.region && r.skill && r.takenAt) s.rows.push(r);
+    students.set(r.studentId, s);
+  }
+  const out: StudentExamReport[] = [];
+  for (const [studentId, s] of students) {
+    // La última prueba de cada región.
+    const latest = new Map<string, { examId: string; takenAt: string }>();
+    for (const r of s.rows) {
+      const prev = latest.get(r.region as string);
+      if (!prev || (r.takenAt as string) > prev.takenAt) latest.set(r.region as string, { examId: r.examId as string, takenAt: r.takenAt as string });
+    }
+    const kept = s.rows.filter((r) => latest.get(r.region as string)?.examId === r.examId);
+    const blocks = new Map<string, BlockResult>();
+    for (const block of CURRICULUM_BLOCKS) {
+      const mine = kept.filter((r) => blockOfSkill(r.skill as SkillId).id === block.id);
+      const questions = mine.reduce((n, r) => n + r.questions, 0);
+      if (questions === 0) {
+        blocks.set(block.id, { kind: 'notPractised' });
+        continue;
+      }
+      const firstTry = mine.reduce((n, r) => n + r.firstTry, 0);
+      const percent = Math.round((firstTry / questions) * 100);
+      const date = mine.map((r) => r.takenAt as string).sort().at(-1)?.slice(0, 10) ?? '';
+      blocks.set(block.id, { kind: 'done', questions, firstTry, percent, level: levelFor(percent), date });
+    }
+    out.push({ studentId, nickname: s.nickname, blocks });
+  }
+  return out.sort((a, b) => a.nickname.localeCompare(b.nickname, 'es'));
+}
+
+/** Texto de una casilla: nivel y, si hay prueba, el porcentaje y cuántas a la primera. */
+export function blockResultLabel(result: BlockResult | undefined, locale: 'es' | 'ca'): string {
+  if (!result || result.kind === 'notPractised') return EXAM_LEVEL_NAMES.notPractised[locale];
+  return `${EXAM_LEVEL_NAMES[result.level][locale]} · ${result.percent} % (${result.firstTry}/${result.questions})`;
+}

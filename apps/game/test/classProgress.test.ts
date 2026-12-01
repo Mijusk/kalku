@@ -18,6 +18,9 @@ function fakeBackend(): ClassProgressBackend {
     async days(classId) {
       return days[classId] ?? [];
     },
+    async exams() {
+      return [];
+    },
   };
 }
 

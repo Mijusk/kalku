@@ -19,6 +19,7 @@ import {
   type Exercise,
   type Hint,
   type Rng,
+  type SkillId,
   type Slot,
 } from '@kalku/exercises';
 import {
@@ -62,6 +63,17 @@ import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, ty
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeSessionSkill } from '../classSession';
+import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+
+/** Prueba del jefe en curso (#136): las primeras preguntas salen de una cola fija. */
+interface BossExam {
+  id: string;
+  region: string;
+  queue: SkillId[];
+  /** Cuántas preguntas de la cola ya han salido. */
+  asked: number;
+  answers: ExamAnswer[];
+}
 
 export const GAME_WIDTH = 480;
 export const GAME_HEIGHT = 270;
@@ -112,6 +124,8 @@ interface Turn {
   tries: number;
   hintLevel: 0 | Hint['level'];
   startedAt: number;
+  /** Número de pregunta de la prueba del jefe, si lo es. */
+  examIndex: number | undefined;
 }
 
 /**
@@ -159,6 +173,12 @@ export class BattleScene extends Phaser.Scene {
     this.tutorial = this.storyBattle?.where === 'first' ? { tip: false, hit: false, rescue: false } : undefined;
     this.bossPhase = 0;
     this.won = false;
+    this.exam = undefined;
+    if (this.boss) {
+      const region = loadProgress().at;
+      const queue = examQueue(region, randomSeed());
+      if (queue.length > 0) this.exam = { id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
+    }
     // El jefe no es una criatura: no se rescata ni sale en la colección.
     this.creature = this.encounter && !this.boss ? getCreature(this.encounter.data.creature) : undefined;
     this.turn = undefined;
@@ -403,7 +423,14 @@ export class BattleScene extends Phaser.Scene {
     const profile = this.progress.profile;
     const fromCreature = this.encounter?.data;
     const session = activeSessionSkill();
-    const pick = rescue && this.creature
+    const exam = this.exam;
+    const examSkill = exam && !rescue ? exam.queue[exam.asked] : undefined;
+    const examIndex = examSkill && exam ? exam.asked : undefined;
+    if (exam && examSkill) exam.asked += 1;
+    const pick = examSkill
+      ? // Prueba del jefe: la habilidad toca por la cola, sea chispa o rayo (el rayo solo hace más daño).
+        { skill: examSkill, slot: 'current' as const }
+      : rescue && this.creature
       ? // La invitada de un evento no tiene habilidad propia: se rescata con lo que le toca al niño.
         { skill: this.creature.guest !== undefined && fromCreature ? fromCreature.skill : this.creature.skill, slot: fromCreature?.slot ?? ('current' as const) }
       : strong
@@ -417,7 +444,7 @@ export class BattleScene extends Phaser.Scene {
     // Cada ejercicio sale de su propia semilla, para que el servidor pueda regenerarlo.
     const seed = randomSeed();
     const exercise = generateExercise(pick.skill, createRng(seed));
-    this.turn = { exercise, slot: pick.slot, strong, rescue, seed, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now() };
+    this.turn = { exercise, slot: pick.slot, strong, rescue, seed, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now(), examIndex };
 
     const locale = this.progress.locale;
     const tag = pick.slot === 'challenge' ? tr('challenge', locale) : pick.slot === 'review' ? tr('review', locale) : undefined;
@@ -479,6 +506,8 @@ export class BattleScene extends Phaser.Scene {
     this.busy = true;
     const helped = turn.tries > 0 || turn.hintLevel > 0;
     const skill = turn.exercise.skill;
+    // Para la nota solo cuenta acertar a la primera sin pista. El tiempo no se mira.
+    if (turn.examIndex !== undefined) this.exam?.answers.push({ skill, firstTry: correct && !helped });
 
     const skillBefore = this.progress.profile[skill];
     const wasMastered = isMastered(skillBefore);
@@ -589,6 +618,7 @@ export class BattleScene extends Phaser.Scene {
       helped,
       slot: turn.slot,
       hintsUsed: turn.hintLevel,
+      ...(turn.examIndex !== undefined && this.exam ? { exam: { id: this.exam.id, region: this.exam.region, index: turn.examIndex } } : {}),
     }).then((skills) => {
       if (!skills) return;
       applyServerSkills(progress, skills);
@@ -788,7 +818,8 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     this.won = won;
     if (won) this.rewardPerfect();
-    if (won && this.boss) return this.bossDefeated();
+    const exam = this.finishExam();
+    if (won && this.boss) return this.bossDefeated(exam);
     if (won) this.celebrate(this.rescuedNow !== undefined);
     else this.creatureEscapes();
     // Perder seguidas cuenta para el corazón de más; ganar lo pone a cero.
@@ -801,6 +832,7 @@ export class BattleScene extends Phaser.Scene {
       rescued ? tr('rescued', locale) : won ? tr('victory', locale) : trf('escaped', locale, { name: this.enemyName }),
       rescued ? `${tr(rescued === 'new' ? 'rescuedNew' : 'rescuedAgain', locale)} ${coins}` : won ? coins : `${tr('escapedNote', locale)} ${coins}`,
       this.encounter ? tr('backToMap', locale) : tr('nextBattle', locale),
+      exam,
     );
   }
 
@@ -829,6 +861,8 @@ export class BattleScene extends Phaser.Scene {
   private storyBattle: StoryBattle | undefined;
   private boss = false;
   private bossPhase = 0;
+  /** Prueba del jefe en curso, o undefined (#136). */
+  private exam: BossExam | undefined;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
   private tutorial: { tip: boolean; hit: boolean; rescue: boolean } | undefined;
@@ -883,7 +917,36 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Fin del jefe: se encoge del todo y se convierte en lo que era (Borroncito, Ovillo). */
-  private bossDefeated(): void {
+  /**
+   * Cierra la prueba del jefe: guarda la mejor marca (nunca baja) y devuelve el
+   * texto amable para el niño (estrellas y un ánimo, sin números), o undefined.
+   */
+  private finishExam(): { stars: string; note: string } | undefined {
+    const exam = this.exam;
+    this.exam = undefined;
+    if (!exam) return undefined;
+    const result = gradeExam(exam.answers);
+    if (!result) return undefined;
+    const before = this.progress.exams[exam.region];
+    const best = bestExam(before, { stars: result.stars, percent: result.percent, date: new Date().toISOString().slice(0, 10) });
+    this.progress.exams = { ...this.progress.exams, [exam.region]: best };
+    saveProgress(this.progress);
+    return this.examText(result, before !== undefined && best !== before);
+  }
+
+  private examText(result: ExamResult, record: boolean): { stars: string; note: string } {
+    const locale = this.progress.locale;
+    const stars = `${tr('examStars', locale)} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`;
+    const { best, toPractise } = examHighlights(result);
+    const name = (block: string): string => CURRICULUM_BLOCKS.find((b) => b.id === block)?.name[locale] ?? block;
+    const parts: string[] = [];
+    if (record) parts.push(tr('examRecord', locale));
+    if (best) parts.push(trf('examBest', locale, { block: name(best) }));
+    if (toPractise) parts.push(trf('examPractise', locale, { block: name(toPractise).toLowerCase() }));
+    return { stars, note: parts.join(' ') };
+  }
+
+  private bossDefeated(exam?: { stars: string; note: string }): void {
     const locale = this.progress.locale;
     sfx('win');
     confetti(120);
@@ -892,7 +955,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemy.sprite.setTexture(mapSpriteKey(this.bossInfo.becomes));
     this.grey?.reset();
     if (!reducedMotion()) this.tweens.add({ targets: this.enemy.sprite, scale: 4, y: this.enemy.home.y + 20, duration: 600, ease: 'Back.easeOut' });
-    this.panel.showResult(tr('bossDone', locale), `${this.progress.coins} ${tr('coins', locale)}`, tr('backToMap', locale));
+    this.panel.showResult(tr('bossDone', locale), `${this.progress.coins} ${tr('coins', locale)}`, tr('backToMap', locale), exam);
   }
 
   private settingsOpen = false;

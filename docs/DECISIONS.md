@@ -2,6 +2,14 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Currículo oficial, jefe como prueba y dos capas de estadísticas
+
+- **Contexto:** una profesora le dijo a Luis que lo que más pedirán los colegios es que el juego siga el temario oficial, con pruebas con nota. Investigación en [docs/CURRICULO.md](CURRICULO.md). Luis aprobó las tres recomendaciones el 1 dic 2026.
+- **Currículo como datos:** cada habilidad está en un bloque de Kalku ligado a saberes y criterios del Decret 175/2022 (ciclo inicial). Se habla de ciclos, no de cursos. Lo estatal (RD 157/2022) queda pendiente hasta leer su anexo: no se inventa.
+- **Jefe = prueba de bloque:** 12 preguntas fijas de la región. Cuenta el primer intento sin pista; el tiempo nunca. Cortes 90/75/50 (excelente, notable, satisfactorio, «todavía no»). El niño ve 1–3 estrellas (3 desde 75 %, 2 desde 50 %), nunca 0, y la mejor marca no baja. Fallar sigue costando corazones dentro del combate como antes; no se quita nada ganado.
+- **Prueba común frente a «cada niño a su nivel»:** al jefe solo se llega al terminar la región, así que ya es su nivel. En el informe, un bloque no practicado sale como «aún no practicado», no como «todavía no».
+- **Dos capas:** el niño ve estrellas y ánimos (gratis). El adulto ve el resultado por bloque y criterio. Planes propuestos: Docente gratis (1 clase, panel y pruebas de clase), Centro 2 € por alumno y año con mínimo de 99 € (informe por criterio imprimible, histórico, dirección), Familia 4,99 €/mes o 39,99 €/año (informe de su hijo). Nada de esto da ventaja en el juego.
+
 ## 2026-11-27 · Tiempo y hora en el mapa
 
 - **Contexto:** Luis pidió seguir («vale siguientes pasos»). El mapa era igual siempre; un mundo que cambia invita a volver cada día sin premiar las rachas. Modo autónomo: decide Claude.
