@@ -158,6 +158,7 @@ kalku/
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
+            ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias y lo último elegido) y ?pizarra
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
@@ -194,7 +195,8 @@ kalku/
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo
                 ├── TeclaPanel.ts     El cambio de la abuela Tecla: chispitas por ropa, sin Cifras ni dinero
-                ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (habilidad, minutos, equipos, jefe), las tres cuentas en grande, soluciones y final
+                ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (habilidad, minutos, equipos, jefe), las tres cuentas en grande, soluciones, final y diplomas
+                ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
                 ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio

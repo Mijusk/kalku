@@ -639,6 +639,23 @@ const STRINGS = {
   pizarraWonTitle: { es: '¡La clase ha salvado al {name}!', ca: 'La classe ha salvat el {name}!' },
   pizarraWonText: { es: 'Ahora es {rescued} y es amigo de toda la clase.', ca: 'Ara és {rescued} i és amic de tota la classe.' },
   pizarraAgain: { es: 'Otra partida', ca: 'Una altra partida' },
+  // Diplomas de la clase (#126): se imprimen y el nombre se escribe a mano.
+  pizarraDiplomas: { es: 'Imprimir diplomas', ca: 'Imprimir diplomes' },
+  diplomaCount: { es: '¿Cuántos diplomas? (uno por niño)', ca: 'Quants diplomes? (un per infant)' },
+  diplomaLess: { es: 'Menos diplomas', ca: 'Menys diplomes' },
+  diplomaMore: { es: 'Más diplomas', ca: 'Més diplomes' },
+  diplomaClass: { es: 'Nombre de la clase (si quieres)', ca: 'Nom de la classe (si vols)' },
+  diplomaClassHint: {
+    es: 'Por ejemplo, «2.º B». El nombre de cada niño se escribe a mano: no se guarda ninguno.',
+    ca: 'Per exemple, «2n B». El nom de cada infant s’escriu a mà: no se’n desa cap.',
+  },
+  diplomaPrint: { es: 'Imprimir', ca: 'Imprimir' },
+  diplomaSheets: { es: 'Salen dos por hoja A4, para recortar.', ca: 'En surten dos per full A4, per retallar.' },
+  diplomaTitle: { es: 'Diploma de rescate', ca: 'Diploma de rescat' },
+  diplomaName: { es: 'Nombre', ca: 'Nom' },
+  diplomaBody: { es: 'ha ayudado a salvar al {name} resolviendo cuentas con su equipo.', ca: 'ha ajudat a salvar el {name} resolent comptes amb el seu equip.' },
+  diplomaSkill: { es: 'Hemos practicado: {skill}', ca: 'Hem practicat: {skill}' },
+  diplomaClassLine: { es: 'Clase {name}', ca: 'Classe {name}' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;

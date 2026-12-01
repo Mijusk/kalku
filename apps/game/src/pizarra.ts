@@ -1,5 +1,6 @@
 import { PIZARRA, clampTeams, parsePizarraGame, type PizarraGame } from '@kalku/content';
 import { SKILL_IDS, type Locale, type SkillId } from '@kalku/exercises';
+import { clampDiplomas, cleanClassName, DIPLOMAS } from './diplomas';
 
 /**
  * Lo que el modo pizarra (#125) guarda en el aparato del aula: la partida a medias
@@ -17,6 +18,9 @@ export interface PizarraSetup {
   boss: string | null;
   sound: boolean;
   locale: Locale;
+  /** Para los diplomas (#126): nombre de la clase («2.º B», puede ir vacío) y cuántos. */
+  className: string;
+  diplomas: number;
 }
 
 export interface PizarraSave {
@@ -25,7 +29,7 @@ export interface PizarraSave {
 }
 
 export function defaultSetup(locale: Locale): PizarraSetup {
-  return { skill: 'add-within-10', teams: PIZARRA.defaultTeams, minutes: PIZARRA.defaultMinutes, boss: null, sound: true, locale };
+  return { skill: 'add-within-10', teams: PIZARRA.defaultTeams, minutes: PIZARRA.defaultMinutes, boss: null, sound: true, locale, className: '', diplomas: DIPLOMAS.default };
 }
 
 interface Store {
@@ -51,6 +55,8 @@ export function loadPizarra(store: Store, locale: Locale): PizarraSave {
     boss: typeof s.boss === 'string' ? s.boss : null,
     sound: typeof s.sound === 'boolean' ? s.sound : base.sound,
     locale: s.locale === 'es' || s.locale === 'ca' ? s.locale : base.locale,
+    className: typeof s.className === 'string' ? cleanClassName(s.className) : base.className,
+    diplomas: typeof s.diplomas === 'number' ? clampDiplomas(s.diplomas) : base.diplomas,
   };
   const game = parsePizarraGame(r.game);
   // Un jefe ya salvado no se guarda: al volver se empieza otra partida.
