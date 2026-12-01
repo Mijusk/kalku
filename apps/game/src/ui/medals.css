@@ -1,0 +1,125 @@
+/* ---------- Medallas partidas (#146) ---------- */
+.medal-pieces {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  transition: gap 0.4s ease-out;
+}
+
+.medal-piece {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 128px;
+  box-sizing: border-box;
+  border: 4px solid var(--ink);
+  /* Un solo disco para las dos mitades: cada una enseña su lado, y al juntarse se ve entero. */
+  background: radial-gradient(circle at 35% 30%, #fff8d0 0 12%, #ffd84d 13% 62%, #c99b20 63%);
+  background-origin: border-box;
+  background-size: 128px 128px;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.medal-piece-theirs {
+  border-right-style: dashed;
+  border-radius: 128px 0 0 128px;
+  padding-left: 12px;
+  background-position: 0 0;
+}
+
+.medal-piece-mine {
+  border-left-style: dashed;
+  border-radius: 0 128px 128px 0;
+  padding-right: 12px;
+  background-position: 100% 0;
+}
+
+.medal-piece.is-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+
+.medal-pieces.is-joined {
+  gap: 0;
+}
+
+.medal-pieces.is-joined .medal-piece {
+  border-style: solid;
+  animation: medal-shine 0.8s ease-out;
+}
+
+.medal-pieces.is-joined .medal-piece-theirs {
+  border-right: 0;
+}
+
+.medal-pieces.is-joined .medal-piece-mine {
+  border-left: 0;
+}
+
+@keyframes medal-shine {
+  0% { filter: brightness(1); }
+  40% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
+}
+
+.medal-equation {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.medal-blank {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.2em;
+  border: 3px dashed var(--muted);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.medal-blank.is-filled {
+  border-style: solid;
+  border-color: var(--ink);
+  background: #ffd84d;
+}
+
+.medal-goal,
+.medal-question {
+  max-width: 520px;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.medal-question {
+  font-weight: 700;
+}
+
+.medal-answers .medal-choice {
+  min-width: 88px;
+  min-height: 64px;
+  font-size: 1.75rem;
+}
+
+/* Álbum: las nueve medallas. */
+.medal-sprite {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-pieces {
+    transition: none;
+  }
+
+  .medal-pieces.is-joined .medal-piece {
+    animation: none;
+  }
+}

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -18,7 +18,7 @@ import {
   type RegionSpec,
 } from '@kalku/world';
 import { playMusic, sfx } from '../audio/sound';
-import { tr, type StringKey } from '../i18n';
+import { tr, trf, type StringKey } from '../i18n';
 import { currentEvent } from '../events';
 import { loadProgress, saveProgress } from '../progress';
 import { ARRIVAL_KEY, WORLD_STATE_KEY, BATTLE_RESULT_KEY, PENDING_OUTCOME_KEY, PENDING_QUEST_KEY, type BattleResult, type EncounterData, type WildData, type WorldState } from '../worldState';
@@ -31,6 +31,8 @@ import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
 import { WorldSparks } from './worldSparks';
 import { openSparkPanel } from '../ui/SparkPanel';
+import { openMedalPanel } from '../ui/MedalPanel';
+import { WorldMedals } from './worldMedals';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { currentDayTime, currentWeather } from '../sky';
@@ -72,6 +74,8 @@ import { openWardrobe } from '../ui/WardrobePanel';
  * perder el contorno, que a la mitad se pierde en la hierba alta.
  */
 const WILD_SCALE = 0.75;
+/** Medalla cuya criatura brillante se está intentando rescatar. */
+const PENDING_MEDAL_KEY = 'pendingMedal';
 
 /** El compañero se ve algo más pequeño que las criaturas salvajes, para no confundirlo con ellas. */
 const COMPANION_SCALE = 0.55;
@@ -154,6 +158,8 @@ export class WorldScene extends Phaser.Scene {
   private rooms!: WorldRooms;
   /** Chispitas perdidas que quedan por recoger en esta región (#119). */
   private sparks!: WorldSparks;
+  /** Medallas partidas de esta región (#146). */
+  private medals!: WorldMedals;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
 
@@ -202,6 +208,7 @@ export class WorldScene extends Phaser.Scene {
     camera.startFollow(this.hero, true);
     camera.setRoundPixels(true);
     this.story = new WorldStory(this, this.region, this.hero);
+    this.medals = new WorldMedals(this, this.story, this.spec.id);
     this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());
@@ -289,6 +296,9 @@ export class WorldScene extends Phaser.Scene {
   private afterBattle(): void {
     const result = this.registry.get(BATTLE_RESULT_KEY) as BattleResult | undefined;
     this.registry.remove(BATTLE_RESULT_KEY);
+    const medal = this.registry.get(PENDING_MEDAL_KEY) as string | undefined;
+    this.registry.remove(PENDING_MEDAL_KEY);
+    if (medal && result) this.afterMedalBattle(medal, result);
     const pending = this.registry.get(PENDING_OUTCOME_KEY) as StoryOutcome | undefined;
     this.registry.remove(PENDING_OUTCOME_KEY);
     if (pending) {
@@ -686,6 +696,90 @@ export class WorldScene extends Phaser.Scene {
     return false;
   }
 
+  /**
+   * Medallas partidas (#146): recoger una mitad del suelo, probarla con el
+   * vecino que guarda la otra o recoger el premio que ha aparecido.
+   */
+  private handleMedals(): boolean {
+    if (this.storyBusy || this.encounterStarted || dialogOpen()) return false;
+    const spot = this.medals.at(this.tile);
+    if (!spot) return false;
+    const progress = loadProgress();
+    const locale = progress.locale;
+    const { medal } = spot;
+    if (spot.kind === 'half') {
+      progress.medals = pickHalf(progress.medals, medal.id);
+      saveProgress(progress);
+      sfx('quest');
+      this.medals.refresh();
+      this.showMessage(trf('medalHalfFound', locale, { n: medal.mine }));
+      return true;
+    }
+    if (spot.kind === 'reward') {
+      if (medal.reward.kind === 'chest') {
+        progress.coins += MEDAL_CHEST_COINS;
+        progress.medals = claimMedal(progress.medals, medal.id);
+        saveProgress(progress);
+        sfx('chest');
+        confetti(30);
+        this.medals.refresh();
+        this.showMessage(`${tr('medalChest', locale)} +${MEDAL_CHEST_COINS} ${tr('coins', locale)}`);
+        return true;
+      }
+      // La criatura brillante: un combate como los demás, con ejercicios de su nivel.
+      const pick = pickSkill(progress.profile, this.state.rng);
+      this.registry.set(PENDING_MEDAL_KEY, medal.id);
+      this.startBattle({ wandererId: -1, data: { creature: medal.reward.creature, skill: pick.skill, slot: pick.slot, shiny: true }, story: { where: 'wild' } });
+      return true;
+    }
+    // Quien guarda la otra mitad: sin mitades en la mochila, lo cuenta una vez por partida.
+    this.medals.seen(medal);
+    const introKey = `medalIntro:${medal.id}`;
+    if (halvesInBag(progress.medals).length === 0 && this.registry.get(introKey)) return false;
+    this.registry.set(introKey, true);
+    void this.openMedal(medal);
+    return true;
+  }
+
+  private async openMedal(medal: MedalDefinition): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    const progress = loadProgress();
+    sfx('talk');
+    let fits = false;
+    await this.tell(async () => {
+      fits = await openMedalPanel(ui, {
+        medal,
+        bag: halvesInBag(progress.medals),
+        locale: progress.locale,
+        state: progress.medals,
+        onFit: (state) => {
+          const now = loadProgress();
+          now.medals = state;
+          saveProgress(now);
+        },
+      });
+    });
+    if (!fits) return;
+    // Algo cambia en el mapa: se mira dónde ha aparecido el premio.
+    this.medals.refresh();
+    const tile = this.medals.rewardTile(medal.id);
+    if (tile) await this.tell(() => new Promise<void>((resolve) => this.story.focusOn(tile, resolve)));
+  }
+
+  /** Vuelta del combate con la criatura brillante de una medalla: si se ha rescatado, el premio está recogido. */
+  private afterMedalBattle(id: string, result: BattleResult): void {
+    const progress = loadProgress();
+    if (result.won && result.rescued) {
+      progress.medals = claimMedal(progress.medals, id);
+      saveProgress(progress);
+      this.medals.refresh();
+      return;
+    }
+    // Si no se ha rescatado, sigue esperando en su sitio: no se pierde nada.
+    this.time.delayedCall(600, () => this.showMessage(tr('medalCreatureWaits', progress.locale)));
+  }
+
   /** Acertijo de una chispita perdida: al resolverlo se guarda y desaparece del mapa. */
   private async openSpark(spot: SparkSpot): Promise<void> {
     const ui = document.getElementById('ui');
@@ -951,7 +1045,7 @@ export class WorldScene extends Phaser.Scene {
         this.moving = false;
         this.hero.setFrame(0);
         this.refreshZones();
-        if (!this.handleStory() && !this.checkPlaces()) this.checkEncounter();
+        if (!this.handleMedals() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
     });
   }

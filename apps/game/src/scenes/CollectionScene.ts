@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
+import { characterName, MEDALS, regionDone, albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
-import { drawChest, gridToRgba, OBJECT_PX } from '@kalku/art';
+import { drawChest, drawMapSprite, gridToRgba, OBJECT_PX } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
 import { sfx } from '../audio/sound';
 import { gemCanvas } from '../ui/gemCanvas';
+import '../ui/medals.css';
 
 /** Color de la silueta de las criaturas que faltan. */
 const SILHOUETTE = '#1b2a1f';
@@ -193,9 +194,74 @@ export class CollectionScene extends Phaser.Scene {
       treasureGrid.append(item);
     }
 
-    root.append(gemsTitle, gemGrid, treasuresTitle, treasureGrid, outfit, back);
+    root.append(gemsTitle, gemGrid, treasuresTitle, treasureGrid, ...this.medalSection(locale), outfit, back);
     ui.append(root);
     refreshCompanion();
+  }
+
+  /**
+   * Medallas partidas (#146): las hechas, enteras; las mitades que lleva en la
+   * mochila, con quién tiene la otra; y las demás, en silueta con dónde buscar.
+   */
+  private medalSection(locale: Locale): HTMLElement[] {
+    const progress = loadProgress();
+    const state = progress.medals;
+    const title = document.createElement('p');
+    title.className = 'panel-title';
+    title.textContent = `${tr('medalsTitle', locale)} · ${state.done.length}/${MEDALS.length}`;
+    const grid = document.createElement('ul');
+    grid.className = 'collection-grid gem-grid medal-grid';
+    for (const medal of MEDALS) {
+      const done = state.done.includes(medal.id);
+      const half = !done && state.halves.includes(medal.id);
+      const item = document.createElement('li');
+      item.className = 'collection-item gem-item';
+      item.dataset.earned = String(done);
+      item.dataset.medal = medal.id;
+      const name = document.createElement('span');
+      name.className = 'collection-name';
+      name.textContent = done ? medal.name[locale] : half ? trf('medalInBag', locale, { n: medal.mine }) : '?';
+      item.append(this.medalCanvas(done ? 'whole' : half ? 'half' : 'none'), name);
+      if (!done) {
+        const region = regionStory(medal.region).name[locale];
+        const open = regionDone(progress.story, medal.region);
+        const hint = document.createElement('span');
+        hint.className = 'gem-hint';
+        hint.textContent = half
+          ? trf('medalHolderHint', locale, { npc: characterName(medal.npc)[locale], region })
+          : trf(open ? 'medalHiddenHint' : 'medalLockedHint', locale, { region });
+        item.append(hint);
+      }
+      grid.append(item);
+    }
+    return [title, grid];
+  }
+
+  /** La medalla entera, la media que lleva o la silueta de la medalla. */
+  private medalCanvas(kind: 'whole' | 'half' | 'none'): HTMLCanvasElement {
+    const grid = drawMapSprite(kind === 'half' ? 'medal-half' : 'medal');
+    const canvas = document.createElement('canvas');
+    canvas.className = 'medal-sprite';
+    canvas.width = grid.width;
+    canvas.height = grid.height;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const image = ctx.createImageData(grid.width, grid.height);
+      const data = gridToRgba(grid);
+      if (kind === 'none') {
+        // Silueta: solo la forma, del color de las criaturas que faltan.
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          data[i] = 0x1b;
+          data[i + 1] = 0x2a;
+          data[i + 2] = 0x1f;
+        }
+      }
+      image.data.set(data);
+      ctx.putImageData(image, 0, 0);
+    }
+    return canvas;
   }
 
   /** Rango de exploración (#145): la lupa que tiene, sus puntos y cuánto falta para la siguiente. */

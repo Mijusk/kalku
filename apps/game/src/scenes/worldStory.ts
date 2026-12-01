@@ -174,7 +174,7 @@ export class WorldStory {
   }
 
   /** Casilla de un punto de los datos: esquina de un lugar o puerta de una zona, más el desplazamiento. */
-  private anchorTile(anchor: Anchor): Point | undefined {
+  anchorTile(anchor: Anchor): Point | undefined {
     const base = anchorBase(this.region, anchor);
     return base ? { x: base.x + anchor.dx, y: base.y + anchor.dy } : undefined;
   }
