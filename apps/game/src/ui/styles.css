@@ -1899,3 +1899,130 @@ textarea:focus-visible,
     cursor: pointer;
   }
 }
+
+/* ---------- Duelo «Leer al bicho»: lo que anuncia la criatura y los hechizos ---------- */
+.battle-intent {
+  position: absolute;
+  z-index: 2;
+  max-width: 46%;
+  width: max-content;
+  translate: -50% -100%;
+  padding: 6px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fffaf0;
+  color: var(--ink);
+  font: 800 1.1rem/1.2 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 3px 0 rgb(27 42 31 / 0.35);
+  animation: intent-pop 0.25s ease-out;
+}
+
+/* Piquito del bocadillo, hacia la criatura. */
+.battle-intent::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  border: 8px solid transparent;
+  border-top-color: var(--ink);
+  translate: -50% 0;
+}
+
+.battle-intent:empty {
+  display: none;
+}
+
+.panel-intent span {
+  font-weight: 600;
+}
+
+.battle-intent[data-intent='smash'] {
+  background: #ffe1d6;
+  border-color: #b8432f;
+  color: #7a1f10;
+}
+
+.battle-intent[data-intent='charge'] {
+  background: #fff1b8;
+}
+
+.battle-intent[data-intent='heal'] {
+  background: #dff5dc;
+}
+
+.battle-intent[data-intent='hide'] {
+  background: #e3e8f0;
+}
+
+@keyframes intent-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+
+.panel-intent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: #fff1d6;
+  font-weight: 700;
+  text-align: center;
+  max-width: 34ch;
+}
+
+.spell-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(360px, 100%);
+}
+
+.spell-grid .btn-spell {
+  position: relative;
+  min-width: 0;
+  min-height: 64px;
+}
+
+.btn-spell-chispa {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-spell-rayo {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-spell-escudo {
+  background: #3b6fb6;
+  color: #fff;
+}
+
+.btn-spell-enredo {
+  background: #4c6b1a;
+  color: #fff;
+}
+
+/* Pista de los pequeños: el hechizo que mejor contesta brilla un poco. */
+.btn-spell[data-suggested='true'] {
+  box-shadow: 0 0 0 4px #ffd23f, 0 4px 0 var(--ink);
+}
+
+.spell-idea {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  font-size: 1.1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-intent {
+    animation: none;
+  }
+}

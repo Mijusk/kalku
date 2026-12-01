@@ -693,3 +693,40 @@ Luis quiere poder vender Kalku a colegios públicos y administraciones. La inves
   - **Fallar no quita nada**: «todavía no», una pista con los mismos números y otra vez. Se puede salir con «Ahora no» y volver cuando se quiera.
   - **El premio es un mueble para Mi casa**, el Árbol de los favores, con regalitos y una estrella. Solo se puede tener con la cadena terminada (el guardado lo comprueba) y no se vende (regla 1). No da XP ni Cifras: el premio es cerrar la historia de los vecinos.
 - **Los avisos grandes** («¡Cadena de favores completa!», «¡Encargo cumplido!») pasan a dos líneas en el móvil en vez de salirse por los lados.
+
+## Duelo «Leer al bicho» y álbum a pantalla completa (2026-12-01)
+
+Luis vio que el duelo siempre era elegir entre Chispa y Rayo («muy justito»), y pidió estrategia. De tres propuestas eligió la A: ver lo que hará la criatura y elegir el hechizo que mejor le contesta. Las reglas están en `packages/content/src/duel.ts`, con tests.
+
+- **Lo que anuncia la criatura** sale en un bocadillo encima de ella (HTML, letra clara) y repetido en el panel con lo que significa:
+  - **Atacar**: si fallas, pierdes un corazón.
+  - **Cargar**: no hace nada ahora, pero en el turno siguiente da un golpe fuerte.
+  - **Golpe fuerte**: si fallas, pierdes 2 corazones.
+  - **Curarse**: al acabar el turno recupera 8 de vida.
+  - **Esconderse**: ese turno la Chispa y el Rayo no le dan.
+- **Hechizos**. Cada uno es un ejercicio a su nivel, sin reloj:
+  - **Chispa**: 8 de daño, con la habilidad de ahora.
+  - **Rayo**: 12 de daño, con un ejercicio de reto (como antes).
+  - **Escudo**: sin daño, con un repaso de algo que ya domina. Para el siguiente golpe, y el golpe fuerte rebota en él y le hace 12 de daño a la criatura.
+  - **Enredo**: solo de 8 a 12 años. Hace 4 de daño y le frena el plan: no carga, no se cura y no se puede esconder.
+  - La debilidad (×1,5) sigue igual. Cada botón dice en pequeño lo que hará ahora; por ejemplo, «escondida: no le da» o «¡lo hace rebotar!».
+- **Acertar nunca cuesta un corazón.** Solo lo cuesta el primer fallo de cada cuenta, como antes (regla 2). El golpe anunciado se esquiva acertando. Lo que cambia según lo que elijas es cuánto dura el combate y el riesgo: lanzar un Rayo de reto contra un golpe fuerte arriesga 2 corazones, y el Escudo es seguro. Nada de esto toca Cifras, XP ni dominio.
+- **Cada familia se comporta distinto**:
+  - Los Sumus cargan.
+  - Los Restus se esconden.
+  - Los Multiplus cargan y se curan.
+  - Los Problemus cambian de plan.
+  - El primer turno siempre es un ataque, y nunca se cura con la vida llena. Tras cargar siempre llega el golpe fuerte, salvo que la frene el Enredo.
+- **Jefes**: un patrón fijo por fase que se repite y se puede aprender. Con el Enredo, el golpe fuerte que se ha quedado sin carga pasa a ser un ataque.
+- **De 5 a 8 años** hay solo tres hechizos (sin Enredo), y la criatura solo ataca, carga y da el golpe fuerte. Una bombilla marca el hechizo que mejor contesta cuando no es la Chispa.
+- **Primer combate (tutorial)**: solo Chispa y Rayo, y la criatura solo ataca. Sin bocadillo.
+- **Pendiente para más adelante**: los escudos por operación («solo lo rompe una resta»). Pedirían elegir qué operación sale en el ejercicio y eso toca la mezcla 60/25/15, así que se deja para hablarlo.
+
+**Álbum**: era una columna a la derecha y la mitad de la pantalla se quedaba vacía. Ahora es un libro de pegatinas a pantalla completa:
+
+- Tiene pestañas por región, invitados, gemas, tesoros y medallas.
+- A la izquierda están las pegatinas. A la derecha se ve en grande la que has tocado, con su ficha de estudio y «Que me acompañe».
+- En el móvil en vertical se ve una sola página y la pegatina se abre encima.
+- Revisando las demás pantallas salieron dos huecos más:
+  - La casa en horizontal (el panel no llegaba abajo).
+  - El mapa en el móvil en vertical (se queda en una franja estrecha; sale un aviso para girarlo).
