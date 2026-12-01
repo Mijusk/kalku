@@ -48,6 +48,7 @@ kalku/
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
 │   │   │   ├── placement.ts    Prueba de nivel: sube/baja por el currículo y da el dominio inicial (sin tiempo, sin quitar nada)
 │   │   │   ├── selection.ts    Qué habilidad toca: 60 % actual, 25 % repaso, 15 % reto
+│   │   │   ├── puzzles.ts      Puzles de números (puente, balanza, río, vagoneta): un ejercicio con semilla dibujado como piezas; solución, pistas de Uni y giro
 │   │   │   ├── validate.ts     Validación en el servidor: regenera el ejercicio desde la semilla, corrige y aplica el dominio (respuesta y prueba de nivel)
 │   │   │   ├── levels.ts       Nivel del personaje: curva de XP en datos, XP por acierto (sin rapidez ni racha) y nivel calculado solo desde la XP
 │   │   │   ├── speech.ts       Texto para leer el ejercicio en voz alta («cinco más tres son…»), es/ca
@@ -167,6 +168,7 @@ kalku/
             │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón
             │   ├── CreateScene.ts  Crea tu personaje (también desde la Colección: «Cambiar mi personaje»)
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
+            │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── RiddleScene.ts  Acertijos de Pedrolo (capítulo 4): problemas sin vida ni tiempo; salen del temario del centro si lo hay
@@ -180,6 +182,8 @@ kalku/
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), se abre desde el mapa
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
+                ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
+                ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio
                 ├── fx.ts             Efectos en HTML sobre el canvas: números que saltan, carteles y confeti
                 ├── DialogBox.ts      Diálogos con retrato, texto que se escribe solo, voz y «Saltar»

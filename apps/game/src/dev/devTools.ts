@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { EVENTS, FURNITURE, giftPieces, REGION_STORIES, regionIndex, regionStory } from '@kalku/content';
 import type { Point } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
+import type { PuzzleSceneData } from '../scenes/PuzzleScene';
 import { DEV_DAYTIME_KEY, DEV_WEATHER_KEY } from '../sky';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
@@ -52,8 +53,8 @@ export function mountDevTools(game: Phaser.Game): void {
 
   /** Guarda y vuelve a montar el mapa (en otra pantalla, se verá al volver). */
   function apply(change: (p: PlayerProgress) => boolean | void, message: string, options: { arrival?: string } = {}): void {
-    // El combate y los acertijos guardan su propia copia al terminar y pisarían el cambio.
-    if (active('battle') || active('riddle')) return void banner('Vuelve al mapa primero', 'info');
+    // El combate, los acertijos y los puzles guardan su propia copia al terminar y pisarían el cambio.
+    if (active('battle') || active('riddle') || active('puzzle')) return void banner('Vuelve al mapa primero', 'info');
     const progress = loadProgress();
     if (change(progress) === false) return void banner('Nada que hacer', 'info');
     saveProgress(progress);
@@ -82,11 +83,19 @@ export function mountDevTools(game: Phaser.Game): void {
       const battle = active('battle') as (Phaser.Scene & { devWin?: () => void }) | undefined;
       const riddle = active('riddle') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
       const surprise = active('surprise') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
+      const puzzle = active('puzzle') as (Phaser.Scene & { devSolve?: () => void }) | undefined;
       if (battle?.devWin) battle.devWin();
       else if (riddle?.devSolve) riddle.devSolve();
       else if (surprise?.devSolve) surprise.devSolve();
+      else if (puzzle?.devSolve) puzzle.devSolve();
       else banner('No hay combate ni acertijo', 'info');
     });
+
+    section('Puzles');
+    for (const [family, label] of [['bridge', 'Puente'], ['scale', 'Balanza'], ['river', 'Río'], ['cart', 'Vagoneta']] as const) {
+      add(`Puzle: ${label}`, () => startPuzzle({ family }));
+      add(`Puzle: ${label} con giro`, () => startPuzzle({ family, twist: true }));
+    }
 
     section('Historia');
     add('Pasar este paso', () => apply(skipStep, 'Paso saltado'));
@@ -152,6 +161,19 @@ export function mountDevTools(game: Phaser.Game): void {
       window.location.reload();
     });
     reset.classList.add('dev-danger');
+  }
+
+  /** Abre un puzle desde el mapa (guardando dónde estaba, como al pisar el cofre). */
+  function startPuzzle(data: PuzzleSceneData): void {
+    if (active('battle') || active('riddle')) return void banner('Vuelve al mapa primero', 'info');
+    const world = active('world') as (Phaser.Scene & { state?: WorldState; tile?: Point }) | undefined;
+    if (world?.state && world.tile) {
+      world.state.tile = { ...world.tile };
+      game.registry.set(WORLD_STATE_KEY, world.state);
+    }
+    const from = world ?? game.scene.getScenes(true)[0];
+    from?.scene.start('puzzle', data);
+    panel.hidden = true;
   }
 
   function readKey(key: string): string | null {

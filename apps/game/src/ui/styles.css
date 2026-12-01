@@ -1674,3 +1674,87 @@ a.btn {
   color: #c99b20;
 }
 
+
+/* Puzles de números (#117): números sobre el dibujo, en letra redonda y clara. */
+.puzzle-tag {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 0 0.45em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.puzzle-tag-missing {
+  background: #f4c542;
+}
+
+.puzzle-tag-start {
+  background: #5fd35f;
+}
+
+.puzzle-tag-sign {
+  border-radius: 6px;
+  background: #f6e7c4;
+}
+
+/* Números pequeños (las piedras del río): sin caja, con borde oscuro para leerse sobre el agua. */
+.puzzle-tag-small {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-shadow: 0 0 3px var(--ink), 0 0 2px var(--ink), 0 1px 0 var(--ink);
+}
+
+.puzzle-panel {
+  gap: 8px;
+}
+
+.puzzle-equation {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+}
+
+.puzzle-equation-done {
+  color: var(--good);
+}
+
+.puzzle-placed {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.puzzle-pieces .btn-piece {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 56px;
+  padding: 4px 14px;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.piece-swatch {
+  display: block;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+}
+
+.puzzle-locked {
+  opacity: 0.85;
+}

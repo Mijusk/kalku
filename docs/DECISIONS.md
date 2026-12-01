@@ -493,3 +493,28 @@ Petición de Luis: «la gracia de un juego es que también tenga un toque de dif
 - **Ayuda silenciosa:** tras perder 2 combates seguidos, el siguiente empieza con un corazón más, sin avisar. Se cuenta en la sesión (no se guarda).
 - **Primer combate (tutorial):** nunca baja de un corazón, para que el primer rescate siempre salga. Uni explica los corazones en su primer consejo.
 - **Combate perfecto** (28 nov): ganar (o rescatar) sin perder ningún corazón da 10 Cifras de más (25 contra el jefe) y los corazones brillan en dorado. Parar un golpe con el escudo no cuenta como perder. Es un premio por acertar, nunca resta nada.
+
+## Hito 5 «El mundo es un puzle»: decisiones de partida (2026-12-01)
+
+Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con su regla de modo autónomo, Claude tomó la opción recomendada en las seis decisiones abiertas:
+
+1. **Se empieza por el hito 5** (puzles, salas, chispitas y pantalla de mapa).
+2. **Los puzles suman dominio y nunca restan.** En un puzle probar y equivocarse es parte del juego, así que solo se envía al servidor el puzle resuelto.
+3. **Corazones extra por piezas de corazón:** 4 fragmentos dan un corazón más en los combates, como mucho 2.
+4. **Montes de las Tablas (multiplicar) va antes del piloto,** en el hito 7, después de «Juntos en clase».
+5. **Modo pizarra (hito 6):** la cuenta es de toda la clase, con 3 dificultades por mesa. Toca la regla 4 («cada niño a su nivel»): se compensa con las tres dificultades.
+6. **Nombres provisionales** en es/ca hasta que Luis los cambie.
+
+## Puzles de números (#117, 2026-12-01)
+
+- **Un puzle es un ejercicio de siempre dibujado como algo que se hace con las manos** (`packages/exercises/src/puzzles.ts`). Sale de `pickSkill` y `generateExercise` con semilla, así que el servidor lo regenera y lo corrige como una respuesta del combate. No hay contenido nuevo que validar.
+- **Cuatro familias:** puente de tablones (falta una parte: se completa el hueco), balanza (falta el total hasta 20: se equilibra), piedras del río (cuentas hasta 20 que piden el resultado: la rana salta de uno en uno) y vagoneta de la mina (decenas y unidades, y totales hasta 100, con barras de 10 y cubos de 1). Los problemas con enunciado salen como su cuenta sin texto, de la misma edad.
+- **Resuelto = acierto con ayuda (+5 de dominio), siempre.** El dibujo ya ayuda a contar, así que un puzle no puede subir el dominio como una cuenta de cabeza (+8). Cifras y XP también como acierto con ayuda.
+- **Fallar no resta nunca:** solo se envían los puzles resueltos. Tras 3 intentos fallidos con «¡Listo!» o «¡Aquí!», o al pedir la tercera pista, se enseña cómo se hace y sale otro puzle de la misma familia, sin premio y sin quitar nada.
+- **Pistas en tres pasos:** una frase (las pistas de siempre), Uni pone (o quita) una pieza o da el primer salto, y al final se enseña la solución.
+- **Sin reloj, empezar de nuevo es gratis y nunca se queda bloqueado:** se puede quitar la última pieza, empezar de nuevo o salir en cualquier momento.
+- **El puente y la balanza se resuelven solos** al cerrar el hueco o equilibrarse (el dibujo ya dice si está bien). La vagoneta sin cartel y el río piden «¡Listo!» o «¡Aquí!», porque ahí el niño tiene que decidir cuándo ha llegado.
+- **Vagoneta:** al poner 10 cubos se cambian solos por una barra («¡10 cubos son 1 barra!»): es «llevar» hecho con las manos.
+- **El giro** (la tercera parte de una sala, #118): la pieza que es la respuesta no está y solo se pueden usar las piezas justas; en el río hasta 20, solo tienen número las piedras de 5 en 5.
+- Las salas que los ponen en el mapa son la siguiente tarea (#118). Mientras tanto se prueban desde el panel DEV («Puzles»).
+
