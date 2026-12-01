@@ -1911,7 +1911,7 @@ textarea:focus-visible,
   }
 }
 
-/* ---------- Duelo «Leer al bicho»: lo que anuncia la criatura y los hechizos ---------- */
+/* ---------- Duelo de operaciones: lo que anuncia la criatura y los hechizos ---------- */
 .battle-intent {
   position: absolute;
   z-index: 2;
@@ -1959,12 +1959,13 @@ textarea:focus-visible,
   background: #fff1b8;
 }
 
-.battle-intent[data-intent='heal'] {
-  background: #dff5dc;
+.battle-intent[data-intent='rest'] {
+  background: #e3e8f0;
 }
 
-.battle-intent[data-intent='hide'] {
-  background: #e3e8f0;
+.battle-intent[data-intent='guard'] {
+  background: #dcecff;
+  border-color: #2f5f9e;
 }
 
 @keyframes intent-pop {
@@ -2000,8 +2001,28 @@ textarea:focus-visible,
   min-height: 64px;
 }
 
-.btn-spell-chispa {
-  background: var(--primary);
+.btn-spell-add {
+  background: #2e6b36;
+  color: #fff;
+}
+
+.btn-spell-sub {
+  background: #2f5f9e;
+  color: #fff;
+}
+
+.btn-spell-mult {
+  background: #7a3f99;
+  color: #fff;
+}
+
+.btn-spell-div {
+  background: #1f6b6b;
+  color: #fff;
+}
+
+.btn-spell-think {
+  background: #8a5a00;
   color: #fff;
 }
 
@@ -2011,13 +2032,38 @@ textarea:focus-visible,
 }
 
 .btn-spell-escudo {
-  background: #3b6fb6;
+  background: #4f5b66;
   color: #fff;
 }
 
-.btn-spell-enredo {
-  background: #4c6b1a;
-  color: #fff;
+/* Se recarga o el escudo ya está puesto: se ve, pero apagado. */
+.btn-spell:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* «×2» en el hechizo de su debilidad. */
+.spell-badge {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  padding: 1px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #ffd23f;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.spell-note {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 /* Pista de los pequeños: el hechizo que mejor contesta brilla un poco. */
@@ -2028,12 +2074,48 @@ textarea:focus-visible,
 .spell-idea {
   position: absolute;
   top: -10px;
-  right: -6px;
+  left: -6px;
   font-size: 1.1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .battle-intent {
     animation: none;
+  }
+}
+
+/* Duelo de operaciones: el nombre del hechizo en una línea (✖️ Multiplicar cabe) y, si el Escudo queda solo, ocupa la fila. */
+.spell-grid .spell-label {
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.spell-grid .btn-spell:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+/* Móvil en horizontal: todo el turno cabe sin desplazar. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .spell-grid {
+    gap: 6px;
+  }
+
+  .spell-grid .btn-spell {
+    min-height: 50px;
+    padding-block: 4px;
+  }
+
+  .panel-intent {
+    padding: 4px 10px;
+    font-size: 0.9rem;
+  }
+
+  .panel-actions-title {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .spell-note {
+    font-size: 0.75rem;
   }
 }

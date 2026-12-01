@@ -46,8 +46,9 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Devuélvele la chispa y quizá hable. Yo te cubro.', 'Torna-li l’espurna i potser parlarà. Jo et cobreixo.'),
   ],
   'first-battle-tip': [
-    l('uni', 'Sin chispa ni te reconoce. Lanza una «Chispa» y resuelve la cuenta. Tranqui, no muerde. Mucho.', 'Sense espurna ni et reconeix. Llança una «Espurna» i resol el compte. Tranqui, no mossega. Gaire.'),
-    l('uni', 'Cada fallo, un golpe: pierdes un corazón. Tres aciertos seguidos y ganas un escudo. Sin corazones, se escapa.', 'Cada error, un cop: perds un cor. Tres encerts seguits i guanyes un escut. Sense cors, s’escapa.'),
+    l('uni', 'Sin chispa ni te reconoce. Tus hechizos son las operaciones que sabes: lanza una «Suma» y resuelve la cuenta.', 'Sense espurna ni et reconeix. Els teus encanteris són les operacions que saps: llança una «Suma» i resol el compte.'),
+    l('uni', 'El bocadillo dice lo que hará en su turno. Si ataca, pierdes un corazón; el Escudo lo para. Sin corazones, se escapa.', 'La bafarada diu què farà al seu torn. Si ataca, perds un cor; l’Escut l’atura. Sense cors, s’escapa.'),
+    l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
   ],
   'first-battle-hit': [l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.')],
   'first-battle-rescue': [

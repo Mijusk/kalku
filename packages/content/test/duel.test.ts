@@ -1,77 +1,263 @@
 import { describe, expect, it } from 'vitest';
-import { createRng } from '@kalku/exercises';
-import { castSpell, counterSpell, DUEL, endTurn, FAMILIES, nextIntent, spellsFor, spellSlot, type IntentContext, type IntentId } from '../src/index.js';
+import { createProfile, createRng, SKILLS, type MasteryProfile, type Rng, type SkillId } from '@kalku/exercises';
+import {
+  breakStreak,
+  canRescue,
+  rescuableDamage,
+  CREATURES,
+  creatureAction,
+  DUEL,
+  FAMILIES,
+  HEARTS,
+  nextIntent,
+  scoreHit,
+  spellBook,
+  spellEffect,
+  spellReady,
+  startHearts,
+  suggestSpell,
+  takeHit,
+  useShield,
+  weakOperator,
+  guardableOperators,
+  type CreatureDefinition,
+  type Intent,
+  type IntentContext,
+  type IntentId,
+  type Spell,
+} from '../src/index.js';
 
-const base: IntentContext = { band: 'older', who: 'sumus', previous: 'attack', stopped: false, hurt: true, turn: 0, phase: 0, tutorial: false };
+/** Perfil que domina todas las habilidades hasta `upTo` (sin incluirla): esa es la de ahora. */
+function profileAt(upTo: SkillId): MasteryProfile {
+  const profile = createProfile();
+  for (const skill of SKILLS) {
+    if (skill.id === upTo) break;
+    profile[skill.id] = { mastery: 100, attempts: 20, correct: 18 };
+  }
+  return profile;
+}
+
+const BEGINNER = createProfile();
+const AT_CARRY = profileAt('add-within-20-carry');
+const AT_TABLES = profileAt('mult-6-7');
+const AT_DIVISION = profileAt('div-tables');
+
+const base: IntentContext = { band: 'older', who: 'sumus', previous: 'attack', turn: 0, phase: 0, tutorial: false, guardable: ['+', '-'], weakTo: '-' };
 
 /** Muchos turnos seguidos de una criatura, como en un combate largo. */
-function run(ctx: Partial<IntentContext>, turns = 2000, seed = 7): IntentId[] {
+function run(ctx: Partial<IntentContext>, turns = 2000, seed = 7): Intent[] {
   const rng = createRng(seed);
-  const out: IntentId[] = [];
+  const out: Intent[] = [];
   let previous: IntentId | undefined = ctx.previous;
   for (let turn = 0; turn < turns; turn += 1) {
     const intent = nextIntent({ ...base, ...ctx, previous, turn }, rng);
     out.push(intent);
-    previous = intent;
+    previous = intent.id;
   }
   return out;
 }
 
-describe('duelo: lo que anuncia la criatura', () => {
-  it('los de 5–8 años tienen tres hechizos y los de 8–12, cuatro', () => {
-    expect(spellsFor('young')).toEqual(['chispa', 'rayo', 'escudo']);
-    expect(spellsFor('older')).toEqual(['chispa', 'rayo', 'escudo', 'enredo']);
-    expect(spellSlot('rayo')).toBe('challenge');
-    expect(spellSlot('escudo')).toBe('review');
-    expect(spellSlot('chispa')).toBe('current');
-    expect(spellSlot('enredo')).toBe('current');
-  });
+type Policy = 'plain' | 'smart';
 
-  it('empieza atacando y en el primer combate solo ataca', () => {
-    expect(nextIntent({ ...base, previous: undefined }, createRng(1))).toBe('attack');
-    expect(run({ tutorial: true }, 200).every((i) => i === 'attack')).toBe(true);
-  });
-
-  it('tras cargar siempre llega el golpe fuerte, salvo que el Enredo la frene', () => {
-    for (const who of [...FAMILIES.map((f) => f.id), 'boss' as const]) {
-      expect(nextIntent({ ...base, who, previous: 'charge' }, createRng(3))).toBe('smash');
-      expect(nextIntent({ ...base, who, previous: 'charge', stopped: true }, createRng(3))).not.toBe('smash');
+/**
+ * Un combate entero simulado. `accuracy` es la probabilidad de acertar cada
+ * intento; `plain` usa siempre la primera operación que le hace daño (sin
+ * mirar debilidades ni escudos) y `smart` lee a la criatura.
+ */
+function battle(o: { band: 'young' | 'older'; creature: CreatureDefinition; profile: MasteryProfile; seed: number; accuracy: number; policy: Policy }): { won: boolean; turns: number; slots: Spell['slot'][] } {
+  const rng: Rng = createRng(o.seed);
+  const spells = spellBook(o.profile);
+  const weakTo = weakOperator(o.creature);
+  const guardable = guardableOperators(spells);
+  let hearts = startHearts(o.band, false, 0);
+  let hp = o.creature.hp;
+  const slots: Spell['slot'][] = [];
+  let intent = nextIntent({ band: o.band, who: o.creature.family, previous: undefined, turn: 0, phase: 0, tutorial: false, guardable, weakTo }, rng);
+  let last: Spell | undefined;
+  for (let turn = 1; turn < 200; turn += 1) {
+    const ctx = { weakTo, intent: intent.id, guard: intent.guard };
+    const ready = spells.filter((s) => spellReady(s, last));
+    const attacks = ready.filter((s) => s.id !== 'escudo');
+    let spell: Spell;
+    if (o.policy === 'plain') {
+      // Operaciones antes que el Rayo, y la primera que le haga daño.
+      spell = [...attacks.filter((s) => s.id !== 'rayo'), ...attacks.filter((s) => s.id === 'rayo')].find((s) => spellEffect(s, ctx).damage > 0) ?? (ready[0] as Spell);
+    } else {
+      const idea = suggestSpell(spells, ctx, hearts.shield, last);
+      const best = [...attacks].sort((a, b) => spellEffect(b, ctx).damage - spellEffect(a, ctx).damage)[0] as Spell;
+      spell = ready.find((s) => s.id === idea) ?? best;
     }
-    // Y nunca hay un golpe fuerte sin carga antes.
+    last = spell;
+    // Si ya se puede rescatar, se rescata (si acierta, el combate acaba bien).
+    if (canRescue(o.creature, hp, o.creature.hp)) {
+      if ([rng.chance(o.accuracy), rng.chance(o.accuracy), rng.chance(o.accuracy)].some(Boolean)) return { won: true, turns: turn, slots };
+      spell = spells.find((s) => s.id === 'escudo') as Spell;
+    }
+    slots.push(spell.slot);
+    // Hasta tres intentos; acertar con ayuda deja el hechizo a medias.
+    const tries = [rng.chance(o.accuracy), rng.chance(o.accuracy), rng.chance(o.accuracy)];
+    const firstTry = tries[0] === true;
+    const solved = tries.some(Boolean);
+    if (solved) {
+      const effect = spellEffect(spell, { ...ctx, helped: !firstTry });
+      if (effect.shield) hearts = { ...hearts, shield: true };
+      hp -= rescuableDamage(hp, o.creature.hp, effect.damage);
+    }
+    hearts = firstTry ? scoreHit(hearts).state : breakStreak(hearts);
+    if (hp <= 0) return { won: true, turns: turn, slots };
+    const act = creatureAction(intent.id, hearts.shield);
+    if (act.blocked) hearts = useShield(hearts);
+    hp -= rescuableDamage(hp, o.creature.hp, act.bounce);
+    if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
+    if (hp <= 0) return { won: true, turns: turn, slots };
+    if (hearts.hearts <= 0) return { won: false, turns: turn, slots };
+    intent = nextIntent({ band: o.band, who: o.creature.family, previous: intent.id, turn, phase: 0, tutorial: false, guardable, weakTo }, rng);
+  }
+  return { won: false, turns: 200, slots };
+}
+
+/** Criaturas que puede encontrarse un niño con ese perfil (de su operación o anteriores). */
+const WILD = CREATURES.filter((c) => c.boss !== true);
+
+describe('duelo de operaciones: los hechizos', () => {
+  it('al empezar solo hay suma, el Rayo de reto y el Escudo', () => {
+    const book = spellBook(BEGINNER);
+    expect(book.map((s) => s.id)).toEqual(['add', 'rayo', 'escudo']);
+    expect(book[0]).toMatchObject({ skill: 'add-within-10', slot: 'current', operator: '+' });
+    expect(book[1]).toMatchObject({ skill: 'sub-within-10', slot: 'challenge', operator: '-' });
+  });
+
+  it('cada operación pide lo de ahora si toca y, si no, lo más alto que ya domina', () => {
+    const book = spellBook(AT_TABLES);
+    expect(book.map((s) => s.id)).toEqual(['add', 'sub', 'mult', 'rayo', 'escudo']);
+    expect(book.find((s) => s.id === 'add')).toMatchObject({ skill: 'add-within-100-carry', slot: 'review' });
+    expect(book.find((s) => s.id === 'sub')).toMatchObject({ skill: 'sub-within-100-borrow', slot: 'review' });
+    expect(book.find((s) => s.id === 'mult')).toMatchObject({ skill: 'mult-6-7', slot: 'current' });
+    expect(book.find((s) => s.id === 'escudo')).toMatchObject({ skill: 'mult-6-7', slot: 'current' });
+  });
+
+  it('si lo de ahora es de pensar (problemas, decenas…), sale el hechizo 💡', () => {
+    const book = spellBook(profileAt('word-problems-within-10'));
+    expect(book.find((s) => s.id === 'think')).toMatchObject({ skill: 'word-problems-within-10', slot: 'current', operator: undefined });
+  });
+
+  it('en una prueba o un rato de clase solo hay un hechizo, con la habilidad obligada', () => {
+    const book = spellBook(AT_TABLES, { forced: 'sub-within-20-borrow' });
+    expect(book.map((s) => [s.id, s.skill])).toEqual([
+      ['sub', 'sub-within-20-borrow'],
+      ['escudo', 'sub-within-20-borrow'],
+    ]);
+    expect(spellBook(BEGINNER, { shield: false }).some((s) => s.id === 'escudo')).toBe(false);
+  });
+
+  it('la operación contraria hace el doble, la protegida no hace nada y con ayuda sale a medias', () => {
+    const [add, sub] = spellBook(AT_CARRY) as [Spell, Spell];
+    const vsSumus = { weakTo: '-' as const, intent: 'attack' as const, guard: undefined };
+    expect(spellEffect(add, vsSumus)).toEqual({ damage: DUEL.damage.normal, guarded: false, weak: false, shield: false });
+    expect(spellEffect(sub, vsSumus)).toMatchObject({ damage: DUEL.damage.normal * 2, weak: true });
+    expect(spellEffect(sub, { ...vsSumus, intent: 'guard', guard: '-' })).toMatchObject({ damage: 0, guarded: true, weak: false });
+    expect(spellEffect(add, { ...vsSumus, helped: true }).damage).toBe(DUEL.damage.normal / 2);
+    const rayo = spellBook(AT_CARRY).find((s) => s.id === 'rayo') as Spell;
+    expect(spellEffect(rayo, { weakTo: undefined, intent: 'attack', guard: undefined }).damage).toBe(DUEL.damage.rayo);
+  });
+
+  it('el Escudo no hace daño: para el siguiente golpe y el golpe fuerte rebota', () => {
+    const shield = spellBook(BEGINNER).find((s) => s.id === 'escudo') as Spell;
+    expect(spellEffect(shield, { weakTo: '-', intent: 'attack', guard: undefined })).toEqual({ damage: 0, guarded: false, weak: false, shield: true });
+    expect(creatureAction('attack', true)).toEqual({ hearts: 0, blocked: true, bounce: 0 });
+    expect(creatureAction('smash', true)).toEqual({ hearts: 0, blocked: true, bounce: DUEL.bounce });
+    expect(creatureAction('smash', false)).toEqual({ hearts: 2, blocked: false, bounce: 0 });
+    expect(creatureAction('guard', false).hearts).toBe(1);
+    expect(creatureAction('rest', true)).toEqual({ hearts: 0, blocked: false, bounce: 0 });
+    expect(creatureAction('charge', false).hearts).toBe(0);
+  });
+
+  it('los repasos y el Rayo se recargan con un turno de lo que está aprendiendo', () => {
+    const book = spellBook(AT_TABLES);
+    const byId = (id: string): Spell => book.find((s) => s.id === id) as Spell;
+    expect(spellReady(byId('mult'), byId('mult'))).toBe(true);
+    expect(spellReady(byId('escudo'), byId('sub'))).toBe(true);
+    expect(spellReady(byId('sub'), byId('sub'))).toBe(false);
+    expect(spellReady(byId('rayo'), byId('add'))).toBe(false);
+    expect(spellReady(byId('sub'), byId('mult'))).toBe(true);
+    expect(spellReady(byId('rayo'), byId('escudo'))).toBe(true);
+    expect(spellReady(byId('add'), undefined)).toBe(true);
+  });
+
+  it('un golpe nunca se salta el momento de rescatar: la deja con 1 de vida', () => {
+    expect(rescuableDamage(30, 30, 10)).toBe(10);
+    expect(rescuableDamage(10, 30, 10)).toBe(9);
+    expect(rescuableDamage(20, 20, 20)).toBe(19);
+    // Ya casi sin chispa (25 % o menos), se puede rematar.
+    expect(rescuableDamage(5, 20, 10)).toBe(5);
+    expect(rescuableDamage(0, 20, 10)).toBe(0);
+  });
+
+  it('la bombilla de los pequeños: Escudo contra el golpe fuerte y, si no, el hechizo que más daño hace', () => {
+    const book = spellBook(AT_CARRY);
+    expect(suggestSpell(book, { weakTo: '-', intent: 'smash', guard: undefined }, false)).toBe('escudo');
+    expect(suggestSpell(book, { weakTo: '-', intent: 'smash', guard: undefined }, true)).toBe('sub');
+    expect(suggestSpell(book, { weakTo: '-', intent: 'attack', guard: undefined }, false)).toBe('sub');
+    // Si la resta se está recargando, no hay bombilla en ella.
+    const sub = book.find((s) => s.id === 'sub');
+    expect(suggestSpell(book, { weakTo: '-', intent: 'attack', guard: undefined }, false, sub)).toBeUndefined();
+    // Sin debilidad, todos igual: sin bombilla.
+    expect(suggestSpell(book, { weakTo: undefined, intent: 'attack', guard: undefined }, false)).toBeUndefined();
+  });
+});
+
+describe('duelo de operaciones: lo que anuncia la criatura', () => {
+  it('empieza atacando, y en el primer combate ataca y descansa por turnos', () => {
+    expect(nextIntent({ ...base, previous: undefined }, createRng(1))).toEqual({ id: 'attack' });
+    const seq = run({ tutorial: true, previous: undefined }, 10).map((i) => i.id);
+    expect(seq).toEqual(['attack', 'rest', 'attack', 'rest', 'attack', 'rest', 'attack', 'rest', 'attack', 'rest']);
+  });
+
+  it('tras cargar siempre llega el golpe fuerte, y nunca hay golpe fuerte sin carga', () => {
+    for (const who of [...FAMILIES.map((f) => f.id), 'boss' as const]) {
+      expect(nextIntent({ ...base, who, previous: 'charge' }, createRng(3)).id).toBe('smash');
+    }
     for (const band of ['young', 'older'] as const) {
       for (const family of FAMILIES) {
-        const seq = run({ band, who: family.id });
+        const seq = run({ band, who: family.id }).map((i) => i.id);
         seq.forEach((intent, i) => {
           if (intent === 'smash') expect(seq[i - 1]).toBe('charge');
         });
       }
+      const boss = Array.from({ length: 3 }, (_, phase) => run({ band, who: 'boss', phase, previous: undefined }, 40).map((i) => i.id)).flat();
+      boss.forEach((intent, i) => {
+        if (intent === 'smash') expect(boss[i - 1]).toBe('charge');
+      });
     }
   });
 
-  it('cada familia se comporta distinto y nunca se cura con la vida llena', () => {
-    const share = (seq: IntentId[], id: IntentId): number => seq.filter((i) => i === id).length / seq.length;
-    const sumus = run({ who: 'sumus' });
-    const restus = run({ who: 'restus' });
-    expect(share(sumus, 'charge')).toBeGreaterThan(share(restus, 'charge'));
-    expect(share(restus, 'hide')).toBeGreaterThan(share(sumus, 'hide'));
-    expect(run({ who: 'multiplus', hurt: false }).includes('heal')).toBe(false);
-    // No se esconde dos veces seguidas.
-    restus.forEach((intent, i) => {
-      if (intent === 'hide') expect(restus[i - 1]).not.toBe('hide');
+  it('se protege de una operación que tenga el niño, más a menudo de su debilidad, y solo si le queda otra', () => {
+    const guards = run({ who: 'restus', weakTo: '+', guardable: ['+', '-', '*'] }).filter((i) => i.id === 'guard');
+    expect(guards.length).toBeGreaterThan(100);
+    expect(guards.every((g) => g.guard !== undefined && ['+', '-', '*'].includes(g.guard))).toBe(true);
+    expect(guards.filter((g) => g.guard === '+').length / guards.length).toBeGreaterThan(0.5);
+    // Con una sola operación no se protege nunca (le dejaría sin nada).
+    expect(run({ who: 'restus', guardable: ['+'] }).some((i) => i.id === 'guard')).toBe(false);
+    // Nunca dos veces seguidas.
+    const seq = run({ who: 'repartus', guardable: ['+', '-', '*', '/'] }).map((i) => i.id);
+    seq.forEach((id, i) => {
+      if (id === 'guard') expect(seq[i - 1]).not.toBe('guard');
     });
   });
 
-  it('los de 5–8 años solo ven atacar, cargar y el golpe fuerte', () => {
+  it('cada familia se comporta distinto, y los de 5–8 años solo ven atacar, cargar y descansar', () => {
+    const share = (seq: Intent[], id: IntentId): number => seq.filter((i) => i.id === id).length / seq.length;
+    expect(share(run({ who: 'sumus' }), 'charge')).toBeGreaterThan(share(run({ who: 'restus' }), 'charge'));
+    expect(share(run({ who: 'restus' }), 'guard')).toBeGreaterThan(share(run({ who: 'sumus' }), 'guard'));
     for (const family of FAMILIES) {
-      expect(new Set(run({ band: 'young', who: family.id }))).toEqual(new Set(['attack', 'charge', 'smash']));
+      expect(new Set(run({ band: 'young', who: family.id, guardable: ['+', '-'] }).map((i) => i.id))).toEqual(new Set(['attack', 'charge', 'smash', 'rest']));
     }
   });
 
-  it('el jefe sigue un patrón fijo por fase que se repite', () => {
-    const phase0 = Array.from({ length: 8 }, (_, turn) => nextIntent({ ...base, who: 'boss', turn, previous: turn === 0 ? undefined : 'attack' }, createRng(turn)));
+  it('el jefe sigue un patrón fijo por fase que se repite y se puede aprender', () => {
+    const phase0 = Array.from({ length: 8 }, (_, turn) => nextIntent({ ...base, who: 'boss', turn, previous: turn === 0 ? undefined : 'attack' }, createRng(turn)).id);
     expect(phase0.slice(0, 4)).toEqual(phase0.slice(4, 8));
-    // Con la misma semilla o con otra, el patrón es el mismo: se puede aprender.
-    expect(nextIntent({ ...base, who: 'boss', turn: 1, phase: 1 }, createRng(1))).toBe(nextIntent({ ...base, who: 'boss', turn: 1, phase: 1 }, createRng(99)));
+    expect(nextIntent({ ...base, who: 'boss', turn: 3, phase: 2 }, createRng(1)).id).toBe(nextIntent({ ...base, who: 'boss', turn: 3, phase: 2 }, createRng(99)).id);
   });
 
   it('es reproducible con la misma semilla', () => {
@@ -79,46 +265,53 @@ describe('duelo: lo que anuncia la criatura', () => {
   });
 });
 
-describe('duelo: hechizos y final del turno', () => {
-  it('cada hechizo hace su daño, con la debilidad', () => {
-    expect(castSpell('chispa', 'attack', 1).damage).toBe(DUEL.damage.chispa);
-    expect(castSpell('rayo', 'attack', 1.5).damage).toBe(Math.round(DUEL.damage.rayo * 1.5));
-    expect(castSpell('escudo', 'attack', 1)).toEqual({ damage: 0, dodged: false, stopped: false, shield: true });
+describe('duelo de operaciones: combates simulados', () => {
+  const cases = [
+    { band: 'young' as const, profile: BEGINNER },
+    { band: 'young' as const, profile: AT_CARRY },
+    { band: 'older' as const, profile: AT_CARRY },
+    { band: 'older' as const, profile: AT_TABLES },
+    { band: 'older' as const, profile: AT_DIVISION },
+  ];
+
+  it('acertando todo a la primera con hechizos normales se gana siempre, contra cualquier criatura', () => {
+    for (const { band, profile } of cases) {
+      for (const creature of WILD) {
+        for (let seed = 1; seed <= 60; seed += 1) {
+          expect(battle({ band, creature, profile, seed, accuracy: 1, policy: 'plain' }).won, `${band} ${creature.id} ${seed}`).toBe(true);
+        }
+      }
+    }
+    // Lo peor que puede pasar: un golpe por turno. Hay corazones para todos los turnos que hacen falta.
+    const maxHp = Math.max(...WILD.map((c) => c.hp));
+    expect(Math.ceil(maxHp / DUEL.damage.normal)).toBeLessThanOrEqual(Math.min(HEARTS.base.young, HEARTS.base.older));
   });
 
-  it('escondida, la Chispa y el Rayo no le dan, pero el Enredo sí y la saca', () => {
-    expect(castSpell('chispa', 'hide', 1)).toMatchObject({ damage: 0, dodged: true });
-    expect(castSpell('rayo', 'hide', 1)).toMatchObject({ damage: 0, dodged: true });
-    expect(castSpell('enredo', 'hide', 1)).toMatchObject({ damage: DUEL.damage.enredo, dodged: false, stopped: true });
-  });
-
-  it('el Enredo frena cargar y curarse, pero no un ataque', () => {
-    expect(castSpell('enredo', 'charge', 1).stopped).toBe(true);
-    expect(castSpell('enredo', 'heal', 1).stopped).toBe(true);
-    expect(castSpell('enredo', 'attack', 1).stopped).toBe(false);
-    expect(endTurn('heal', { stopped: true, shield: false, smashLanded: false }).heal).toBe(0);
-    expect(endTurn('heal', { stopped: false, shield: false, smashLanded: false }).heal).toBe(DUEL.heal);
-  });
-
-  it('el golpe fuerte rebota en el escudo; sin escudo, acertando se esquiva', () => {
-    expect(endTurn('smash', { stopped: false, shield: true, smashLanded: false })).toEqual({ bounce: DUEL.bounce, dodgedSmash: false, heal: 0 });
-    expect(endTurn('smash', { stopped: false, shield: false, smashLanded: false })).toEqual({ bounce: 0, dodgedSmash: true, heal: 0 });
-    // Si ya cayó por un fallo, no vuelve a caer al acabar el turno.
-    expect(endTurn('smash', { stopped: false, shield: true, smashLanded: true }).bounce).toBe(0);
-  });
-
-  it('acertar nunca cuesta corazones: solo el fallo, y el golpe fuerte quita 2', () => {
-    expect(DUEL.missHearts.smash).toBe(2);
-    for (const id of ['attack', 'charge', 'heal', 'hide'] as const) expect(DUEL.missHearts[id]).toBe(1);
-    for (const spell of spellsFor('older')) for (const intent of ['attack', 'charge', 'smash', 'heal', 'hide'] as const) {
-      expect(castSpell(spell, intent, 1).damage).toBeGreaterThanOrEqual(0);
+  it('con un 75 % de aciertos se gana la gran mayoría, y leyendo a la criatura todavía más', () => {
+    for (const { band, profile } of cases) {
+      let plain = 0;
+      let smart = 0;
+      let total = 0;
+      for (const creature of WILD) {
+        for (let seed = 1; seed <= 40; seed += 1) {
+          total += 1;
+          if (battle({ band, creature, profile, seed, accuracy: 0.75, policy: 'plain' }).won) plain += 1;
+          if (battle({ band, creature, profile, seed, accuracy: 0.75, policy: 'smart' }).won) smart += 1;
+        }
+      }
+      expect(plain / total, `${band} normal`).toBeGreaterThan(0.85);
+      expect(smart / total, `${band} leyendo`).toBeGreaterThanOrEqual(plain / total);
     }
   });
 
-  it('la pista para los pequeños es el hechizo que mejor contesta', () => {
-    expect(counterSpell('smash', spellsFor('young'))).toBe('escudo');
-    expect(counterSpell('charge', spellsFor('young'))).toBe('escudo');
-    expect(counterSpell('attack', spellsFor('young'))).toBe('chispa');
-    expect(counterSpell('heal', spellsFor('older'))).toBe('enredo');
+  it('aunque busque siempre la debilidad, sigue practicando lo que está aprendiendo', () => {
+    for (const { band, profile } of cases.slice(1)) {
+      const slots: Spell['slot'][] = [];
+      for (const creature of WILD) {
+        for (let seed = 1; seed <= 20; seed += 1) slots.push(...battle({ band, creature, profile, seed, accuracy: 0.8, policy: 'smart' }).slots);
+      }
+      const current = slots.filter((s) => s === 'current').length / slots.length;
+      expect(current, band).toBeGreaterThan(0.3);
+    }
   });
 });

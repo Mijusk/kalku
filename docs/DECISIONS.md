@@ -751,3 +751,40 @@ Luis vio que el duelo siempre era elegir entre Chispa y Rayo («muy justito»), 
 - Revisando las demás pantallas salieron dos huecos más:
   - La casa en horizontal (el panel no llegaba abajo).
   - El mapa en el móvil en vertical (se queda en una franja estrecha; sale un aviso para girarlo).
+
+## Duelo de operaciones (2026-12-01)
+
+Sustituye al duelo «Leer al bicho». Luis vio dos fallos. Como acertar nunca costaba nada, el Escudo siempre convenía. Y el cartel «débil a la resta» no servía de nada, porque era el juego quien elegía la operación. Pidió estudiar cómo combaten Pokémon y Prodigy; la propuesta y el prototipo están en https://claude.ai/artifact/25kyefBNkwcx9nC5KhTATr. Luis aprobó cambiar las dos reglas que hacía falta tocar. Las reglas están en `packages/content/src/duel.ts`, con tests que simulan combates enteros.
+
+- **Los hechizos son las operaciones que ya sabe el niño**: ➕ ➖ ✖️ ➗ y, si lo que está aprendiendo es de pensar (problemas, decenas, euros…), 💡.
+  - Cada hechizo pide un ejercicio a su nivel en esa operación: lo que está aprendiendo si es de esa operación y, si no, lo más alto que ya domina de ella (repaso).
+  - Además están el **⚡ Rayo**, con un ejercicio de reto y 15 de daño, y el **🛡️ Escudo**, con lo que está aprendiendo.
+  - Las operaciones hacen 10 de daño.
+- **La operación contraria hace el doble** (×2; antes ×1,5). El botón lo dice («¡doble! · 20», con un «×2»), para que la debilidad se pueda usar.
+- **La criatura actúa cada turno** y lo avisa antes en el bocadillo:
+  - Atacar: −1 ♥.
+  - Cargar: no ataca, pero el turno siguiente da un golpe fuerte, que quita 2 ♥.
+  - Descansar: no hace nada.
+  - Protegerse de una operación: esa operación no le hace nada, y además ataca (−1 ♥). Solo de 8 a 12 años, solo de operaciones que tenga el niño y solo si le queda otra. Se protege más de su debilidad.
+  - **Cambio de regla aprobado por Luis:** se pueden perder corazones aunque se acierte. Nunca se pierde nada de lo ganado.
+- **Escudo**: ese turno no atacas, pero para el siguiente golpe. Si es un golpe fuerte, rebota y le hace 10 de daño a la criatura. Ahora tiene un coste, y conviene usarlo en el momento justo.
+- **Fallar ya no quita corazones** (cambia la regla del 27 de noviembre). Da la pista y otra oportunidad, como siempre. Si se acierta con ayuda, el hechizo sale a medias. Tras tres intentos se enseña la respuesta y se pierde el turno.
+- **Los repasos y el Rayo se recargan.** Después de usar uno, el turno siguiente toca lo que está aprendiendo o el Escudo.
+  - **Cambio de regla aprobado por Luis:** la mezcla 60/25/15 depende de lo que elija el niño.
+  - La recarga y la guardia hacen que, aunque busque siempre la debilidad, en las simulaciones al menos un 40 % de los ejercicios sea de lo que está aprendiendo. El resto son repasos y retos, que también cuentan para el dominio.
+- **Corazones**: 6 para todas las edades (antes 4 y 3), porque ahora la criatura ataca cada turno.
+  - Contra el jefe hay uno más, y se rellenan en cada fase.
+  - El escudo de regalo (3 aciertos seguidos) solo cuenta aciertos a la primera.
+  - El combate perfecto pide no perder ningún corazón en todo el combate.
+- **Se gana acertando.** Lo peor que puede hacer una criatura es un golpe por turno, y ninguna necesita más de 6 hechizos, así que acertándolo todo con hechizos normales se gana siempre. El test lo comprueba con todas las criaturas.
+  - Con un 75 % de aciertos se gana más del 95 % de los combates.
+  - Con un 60 %, alrededor del 90 %.
+- **Rescatar**: un golpe nunca deja a 0 de golpe a una criatura que aún no estaba casi sin chispa; la deja con 1 de vida. Así siempre hay ocasión de rescatarla.
+- **Familias** (8 a 12 años):
+  - Los Sumus y los Multiplus cargan golpes fuertes.
+  - Los Restus y los Repartus se protegen.
+  - Los Problemus cambian de plan.
+  - De 5 a 8 años solo atacan, cargan y descansan, y una bombilla marca el Escudo ante un golpe fuerte o la operación que más daño hace.
+- **Pruebas del jefe y de clase, y rato de clase**: hay un solo hechizo con la habilidad que toca, más el Escudo con la misma, para que la nota y el temario del docente no cambien.
+- **Primer combate**: la criatura ataca y descansa por turnos y nunca deja al niño sin corazones. Uni explica el bocadillo, el Escudo y que equivocarse no quita nada.
+- Se arregló de paso que el golpe de la criatura caía dos veces en la animación: el rebote hacía el doble de daño.

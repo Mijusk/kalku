@@ -4,9 +4,11 @@ import type { Band } from './story/scenes.js';
  * Corazones del combate (27 nov 2026, petición de Luis: que fallar tenga
  * consecuencias y el juego tenga un toque de dificultad).
  *
- * - Si fallas una cuenta, la criatura te ataca y pierdes un corazón. Luego
- *   llegan la pista y otra oportunidad, como siempre: los siguientes intentos
- *   de la misma cuenta ya no quitan corazones.
+ * - Duelo de operaciones (1 dic 2026, ver `duel.ts`): la criatura actúa cada
+ *   turno y avisa antes; si ataca, pierdes un corazón (dos con el golpe
+ *   fuerte) aunque aciertes. Fallar ya no quita corazones: da la pista y otra
+ *   oportunidad, y el hechizo sale a medias. Por eso hay más corazones que
+ *   antes (6 en vez de 4 y 3), y contra el jefe se rellenan en cada fase.
  * - Sin corazones, la criatura se escapa: ese combate no da victoria ni
  *   rescate. **No se pierde nada de lo ganado** (Cifras, XP, dominio,
  *   colección): la regla 2 se mantiene.
@@ -22,7 +24,7 @@ import type { Band } from './story/scenes.js';
  */
 export const HEARTS = {
   /** Corazones por combate según el inicio de la historia (5–8 años y 8–12 años). */
-  base: { young: 4, older: 3 } as Readonly<Record<Band, number>>,
+  base: { young: 6, older: 6 } as Readonly<Record<Band, number>>,
   /** Contra el jefe el combate es más largo (tres fases): un corazón más. */
   bossExtra: 1,
   /** Aciertos seguidos para ganar un escudo. */
@@ -50,12 +52,17 @@ export function startHearts(band: Band, boss: boolean, lossStreak: number, extra
 export type HitResult = { readonly state: HeartsState; readonly blocked: boolean };
 
 /**
- * La criatura ataca tras un fallo: el escudo lo para entero; si no, se pierden
- * `power` corazones (1, o 2 con el golpe fuerte del duelo), nunca por debajo de 0.
+ * La criatura ataca: el escudo lo para entero; si no, se pierden `power`
+ * corazones (1, o 2 con el golpe fuerte del duelo), nunca por debajo de 0.
  */
 export function takeHit(state: HeartsState, power = 1): HitResult {
-  if (state.shield) return { state: { ...state, shield: false, streak: 0 }, blocked: true };
-  return { state: { ...state, hearts: Math.max(0, state.hearts - Math.max(1, Math.floor(power))), streak: 0 }, blocked: false };
+  if (state.shield) return { state: { ...state, shield: false }, blocked: true };
+  return { state: { ...state, hearts: Math.max(0, state.hearts - Math.max(1, Math.floor(power))) }, blocked: false };
+}
+
+/** Un fallo corta la racha de aciertos (los golpes de la criatura no: llegan aunque aciertes). */
+export function breakStreak(state: HeartsState): HeartsState {
+  return { ...state, streak: 0 };
 }
 
 /** El Escudo del duelo: se levanta (si ya lo había, se queda igual; nunca hay dos). */
@@ -66,6 +73,11 @@ export function raiseShield(state: HeartsState): HeartsState {
 /** El escudo se gasta sin quitar nada (cuando el golpe fuerte rebota en él). */
 export function useShield(state: HeartsState): HeartsState {
   return { ...state, shield: false };
+}
+
+/** Corazones llenos otra vez (el jefe cambia de fase). El escudo y la racha se quedan. */
+export function refillHearts(state: HeartsState): HeartsState {
+  return { ...state, hearts: state.max };
 }
 
 /** Un acierto: suma a la racha y, cada `shieldStreak` seguidos, da un escudo si no lo tiene. */
