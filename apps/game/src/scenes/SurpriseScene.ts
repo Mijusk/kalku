@@ -16,6 +16,7 @@ import {
   type Slot,
 } from '@kalku/exercises';
 import { playMusic, sfx } from '../audio/sound';
+import { gotPiece, showItemGet } from '../ui/itemToast';
 import { createHeroTexture, HERO_KEY, SURPRISE_TEXTURES } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { addAnswerCoins } from '../items';
@@ -205,7 +206,8 @@ export class SurpriseScene extends Phaser.Scene {
       const detail = gift?.gift
         ? trf('surpriseGift', locale, { item: gift.gift.name[locale] })
         : trf('surpriseCoins', locale, { n: gift?.coins ?? 0 });
-      banner(tr('surpriseTitle', locale), 'win', 1600);
+      if (gift?.gift) void showItemGet([gotPiece(gift.gift, 'itemGotWearing')]);
+      else banner(tr('surpriseTitle', locale), 'win', 1600);
       this.time.delayedCall(900, () => this.panel.showResult(detail, tr('surpriseTomorrow', locale), tr('backToMap', locale)));
     });
   }

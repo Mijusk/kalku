@@ -7,6 +7,7 @@ import { DEV_DAYTIME_KEY, DEV_WEATHER_KEY } from '../sky';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
+import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/itemToast';
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
 
@@ -136,6 +137,19 @@ export function mountDevTools(game: Phaser.Game): void {
     add('Completar las misiones', () => apply((p) => completeMissions(p) > 0, 'Misiones completadas'));
 
     section('Objetos');
+    add('Ver «¡Has conseguido…!» (5 objetos)', () => {
+      const hat = giftPieces()[0];
+      const furniture = FURNITURE.find((f) => f.width === 2);
+      const bike = GEAR.find((g) => g.track === 'bike');
+      const shoes = GEAR.find((g) => g.track === 'shoes');
+      void showItemGet([
+        ...(hat ? [gotPiece(hat)] : []),
+        ...(furniture ? [gotFurniture(furniture)] : []),
+        ...(shoes ? [gotGear(shoes)] : []),
+        ...(bike ? [gotGear(bike)] : []),
+        gotTool('boots'),
+      ]);
+    });
     add('Cofre sorpresa otra vez', () => apply((p) => void (p.surpriseDay = null), 'Hay cofre sorpresa'));
     add('Todos los regalos del cofre', () => apply((p) => void (p.owned = [...new Set([...p.owned, ...giftPieces().map((g) => g.id)])]), 'Regalos dados'));
     add('Todos los muebles', () => apply((p) => void (p.home = { ...p.home, owned: FURNITURE.filter((f) => f.get?.kind === 'shop').map((f) => f.id) }), 'Muebles dados'));

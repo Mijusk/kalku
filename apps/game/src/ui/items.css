@@ -143,38 +143,6 @@
   top: 120px;
 }
 
-/* Aviso de objeto nuevo (al subir de nivel, gema o tesoro). */
-.item-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 96px;
-  z-index: 12;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: max-content;
-  max-width: min(480px, calc(100% - 32px));
-  padding: 8px 14px;
-  border: 3px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: 0 4px 0 var(--ink);
-  transform: translateX(-50%);
-  font-weight: 700;
-}
-
-.item-toast canvas {
-  width: 48px;
-  height: 48px;
-  image-rendering: pixelated;
-}
-
-.item-toast-text {
-  margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.25;
-}
-
 /* Botón «Que me acompañe» de cada criatura rescatada (colección). */
 .btn.companion-button {
   min-height: 48px;
@@ -256,15 +224,6 @@
   top: 176px;
 }
 
-/* Aviso de mueble nuevo: el dibujo mide 16 o 32 × 24 px. */
-.item-toast canvas.item-toast-furniture-1 {
-  width: 32px;
-}
-
-.item-toast canvas.item-toast-furniture-2 {
-  width: 64px;
-}
-
 /* Tienda · «Para moverte»: bambas y bici (solo velocidad en el mapa). */
 .wardrobe-hero.wardrobe-hero-bike {
   width: 144px;
@@ -333,5 +292,188 @@
     flex-wrap: wrap;
     justify-content: center;
     overflow-x: visible;
+  }
+}
+
+/* ---------- «¡Has conseguido…!»: el personaje levanta el objeto nuevo ---------- */
+.item-get {
+  /* Tamaño de un píxel del personaje; el objeto usa --ratio para caber encima. */
+  --px: 7px;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 42%, rgb(40 58 44 / 0.55), rgb(14 22 17 / 0.82) 70%);
+  cursor: pointer;
+  animation: item-get-in 0.18s ease-out;
+  touch-action: none;
+}
+
+.item-get.is-leaving {
+  opacity: 0;
+  transition: opacity 0.22s ease-in;
+}
+
+.item-get-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.item-get canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.item-get-hero {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  animation: item-get-hop 0.32s ease-out;
+}
+
+/* El objeto, encima de las manos: aparece desde ellas y sube un poco. */
+.item-get-object {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--w) * var(--px) * var(--ratio));
+  height: calc(var(--h) * var(--px) * var(--ratio));
+  margin-bottom: calc(var(--px) * -0.5);
+  filter: drop-shadow(0 0 6px rgb(255 232 140 / 0.9));
+  animation:
+    item-get-rise 0.42s cubic-bezier(0.2, 1.4, 0.5, 1) both,
+    item-get-float 1.4s ease-in-out 0.42s infinite;
+}
+
+/* Brillo detrás del objeto: rayos suaves que giran despacio. */
+.item-get-held {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.item-get-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--px) * 24);
+  height: calc(var(--px) * 24);
+  margin: calc(var(--px) * -12) 0 0 calc(var(--px) * -12);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgb(255 236 150 / 0.75) 0 10%, rgb(255 216 77 / 0.25) 30%, transparent 60%),
+    repeating-conic-gradient(rgb(255 236 150 / 0.3) 0 10deg, transparent 10deg 30deg);
+  mask: radial-gradient(circle, #000 30%, transparent 68%);
+  pointer-events: none;
+  animation: item-get-spin 6s linear infinite, item-get-in 0.3s ease-out;
+}
+
+.item-get-card {
+  position: relative;
+  z-index: 1;
+  max-width: min(440px, 100%);
+  padding: 12px 22px 10px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 4px 0 var(--ink);
+  text-align: center;
+  animation: item-get-pop 0.3s cubic-bezier(0.2, 1.4, 0.5, 1) 0.12s both;
+}
+
+.item-get-card p {
+  margin: 0;
+}
+
+.item-get-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--muted, #5b6b5f);
+}
+
+.item-get-name {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.item-get-hint {
+  margin-top: 4px !important;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.item-get-skip {
+  margin-top: 6px !important;
+  font-size: 0.875rem;
+  color: var(--muted, #5b6b5f);
+}
+
+/* Pantallas bajitas (móvil en horizontal): todo en una fila. */
+@media (max-height: 480px) {
+  .item-get {
+    --px: 5px;
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .item-get-card {
+    max-width: min(360px, 55vw);
+  }
+}
+
+@media (max-width: 380px) {
+  .item-get {
+    --px: 6px;
+  }
+}
+
+.item-get.is-still,
+.item-get.is-still * {
+  animation: none !important;
+}
+
+@keyframes item-get-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes item-get-hop {
+  40% {
+    transform: translateY(calc(var(--px) * -2));
+  }
+}
+
+@keyframes item-get-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * 6)) scale(0.4);
+  }
+}
+
+@keyframes item-get-float {
+  50% {
+    transform: translateY(calc(var(--px) * -1));
+  }
+}
+
+@keyframes item-get-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes item-get-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
   }
 }
