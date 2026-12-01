@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, gemStatus, getEvent, regionStory, shinySprite, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
+import { albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
+import { getSkill } from '@kalku/exercises';
 import { drawChest, gridToRgba, OBJECT_PX } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
 import { sfx } from '../audio/sound';
 import { gemCanvas } from '../ui/gemCanvas';
@@ -43,7 +44,7 @@ export class CollectionScene extends Phaser.Scene {
     const note = document.createElement('p');
     note.className = 'panel-note';
     note.textContent = tr('companionNote', locale);
-    root.append(title);
+    root.append(title, this.rankLine(locale));
     if (rescued > 0) root.append(note);
     const companionButtons: { id: string; button: HTMLButtonElement }[] = [];
     const refreshCompanion = (): void => {
@@ -79,6 +80,13 @@ export class CollectionScene extends Phaser.Scene {
         const picture = this.drawCreature(creature, has, locale, shiny);
         if (!has) picture.setAttribute('aria-hidden', 'true');
         item.append(picture, name);
+        const card = studyCard(progress.study, creature.id);
+        if (card?.complete) {
+          const done = document.createElement('span');
+          done.className = 'album-study-done';
+          done.textContent = `⭐ ${tr('studyCompleteTag', locale)}`;
+          item.append(done);
+        }
         if (has) {
           // Compañero: solo compañía por el mapa y en el combate, sin ventaja.
           const pick = document.createElement('button');
@@ -101,11 +109,23 @@ export class CollectionScene extends Phaser.Scene {
           item.append(badge);
         }
         const event = creature.guest === undefined ? undefined : getEvent(creature.guest);
-        if (!has && event) {
+        if (!has) {
+          // Pista de dónde sale: el evento de las invitadas o lo que hay que practicar.
           const hint = document.createElement('span');
           hint.className = 'gem-hint';
-          hint.textContent = `${tr('guestHint', locale)}: ${event.name[locale]}`;
+          hint.textContent = event ? `${tr('guestHint', locale)}: ${event.name[locale]}` : `${tr('studyHint', locale)}: ${getSkill(creature.skill).name[locale]}`;
           item.append(hint);
+        }
+        if (card) {
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.className = 'btn btn-small study-button';
+          open.textContent = `📖 ${tr('studyOpen', locale)} ${card.done}/${card.tasks.length}`;
+          open.addEventListener('click', () => {
+            sfx('tap');
+            this.showStudy(creature, has, shiny, locale, root);
+          });
+          item.append(open);
         }
         grid.append(item);
       }
@@ -176,6 +196,75 @@ export class CollectionScene extends Phaser.Scene {
     root.append(gemsTitle, gemGrid, treasuresTitle, treasureGrid, outfit, back);
     ui.append(root);
     refreshCompanion();
+  }
+
+  /** Rango de exploración (#145): la lupa que tiene, sus puntos y cuánto falta para la siguiente. */
+  private rankLine(locale: Locale): HTMLElement {
+    const study = loadProgress().study;
+    const rank = EXPLORER_RANKS[explorerRank(study)];
+    const missing = pointsToNextRank(study);
+    const next = EXPLORER_RANKS[explorerRank(study) + 1];
+    const line = document.createElement('p');
+    line.className = 'study-rank';
+    line.textContent = `🔍 ${tr('studyRank', locale)}: ${rank?.name[locale] ?? ''} · ${trf('studyPoints', locale, { n: studyPoints(study) })}. ${
+      missing !== undefined && next ? trf('studyNext', locale, { n: missing, rank: next.name[locale].toLowerCase() }) : tr('studyTopRank', locale)
+    }`;
+    return line;
+  }
+
+  /** Ficha de estudio de una criatura (#145): sus tareas, hechas o no, y el dato curioso si está completa. */
+  private showStudy(creature: CreatureDefinition, rescued: boolean, shiny: boolean, locale: Locale, root: HTMLElement): void {
+    const card = studyCard(loadProgress().study, creature.id);
+    if (!card) return;
+    root.querySelector('.study-overlay')?.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'study-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    const box = document.createElement('div');
+    box.className = 'study-card';
+    const title = document.createElement('p');
+    title.className = 'study-title';
+    title.textContent = `${tr('studyTitle', locale)} · ${rescued ? creature.name[locale] : '?'}`;
+    overlay.setAttribute('aria-label', title.textContent);
+    const picture = this.drawCreature(creature, rescued, locale, shiny);
+    picture.classList.add('study-sprite');
+    const about = document.createElement('p');
+    about.className = 'study-about';
+    about.textContent = rescued ? creature.description[locale] : tr('studyUnknown', locale);
+    const list = document.createElement('ul');
+    list.className = 'study-tasks';
+    for (const { task, done, count } of card.tasks) {
+      const li = document.createElement('li');
+      li.dataset.done = String(done);
+      const counted = task.n !== undefined && !done ? ` (${count}/${task.n})` : '';
+      li.textContent = `${done ? '✅' : '⬜'} ${studyTaskText(task, creature)[locale]}${counted}`;
+      list.append(li);
+    }
+    const fact = document.createElement('p');
+    fact.className = 'study-fact';
+    fact.dataset.open = String(card.complete);
+    fact.textContent = card.complete ? `⭐ ${tr('studyFact', locale)}: ${card.entry.fact[locale]}` : `🔒 ${tr('studyFactLocked', locale)}`;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn btn-primary';
+    close.textContent = tr('studyClose', locale);
+    const shut = (): void => {
+      overlay.remove();
+      window.removeEventListener('keydown', onKey);
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') shut();
+    };
+    close.addEventListener('click', shut);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) shut();
+    });
+    window.addEventListener('keydown', onKey);
+    box.append(title, picture, about, list, fact, close);
+    overlay.append(box);
+    root.append(overlay);
+    close.focus();
   }
 
   /** Cofre dibujado por código: abierto si ya tienes el tesoro, cerrado si no. */
