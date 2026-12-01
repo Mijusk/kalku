@@ -38,7 +38,7 @@ export class TeacherPanel {
   private async start(): Promise<void> {
     const { backend } = this.options;
     if (!backend) {
-      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.backButton());
+      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.pizarraCard(), this.backButton());
       return;
     }
     try {
@@ -81,6 +81,12 @@ export class TeacherPanel {
     });
   }
 
+  /** Modo pizarra (#125): no necesita cuenta, así que sale en todas las pantallas. */
+  private pizarraCard(): HTMLButtonElement {
+    const { locale } = this;
+    return choiceCard(tr('adultsPizarraCard', locale), tr('teacherPizarraText', locale), () => window.location.assign(`/?pizarra&lang=${locale}`), 'gold');
+  }
+
   private signOutButton(backend: TeacherBackend): HTMLButtonElement {
     return button('btn btn-small', tr('teacherSignOut', this.locale), () => {
       void backend.signOut().then(() => this.showLogin(backend));
@@ -98,6 +104,7 @@ export class TeacherPanel {
       invalidText: tr('teacherEmailInvalid', locale),
       send: (email) => backend.sendLoginLink(email, `${window.location.origin}${window.location.pathname}`),
       errorText: (e) => this.errorText(e),
+      extra: [this.pizarraCard()],
       back: this.backButton(),
     });
   }
@@ -117,7 +124,7 @@ export class TeacherPanel {
           new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
       );
     }
-    nodes.push(this.signOutButton(backend), this.backButton());
+    nodes.push(this.pizarraCard(), this.signOutButton(backend), this.backButton());
     show(this.root, ...nodes);
   }
 
@@ -185,6 +192,7 @@ export class TeacherPanel {
     if (newCode) nodes.push(box(text('big-code', formatSchoolCode(newCode)), text('panel-note', tr('teacherCodeOnce', locale))));
     const classes = this.classesButton(() => this.showSchool(backend, school));
     if (classes) nodes.push(classes);
+    nodes.push(this.pizarraCard());
     nodes.push(button('btn btn-small', tr('teacherMore', locale), () => this.showSchoolOptions(backend, school)), this.backButton());
     show(this.root, ...nodes);
   }

@@ -99,6 +99,13 @@ export class TitleScene extends Phaser.Scene {
       content.removeAttribute('inert');
       this.render(root, content, loadProgress());
     };
-    new AdultsPanel(panel, progress.locale, { onClose: close, onDeleted: () => window.location.reload() });
+    new AdultsPanel(panel, progress.locale, {
+      onClose: close,
+      onDeleted: () => window.location.reload(),
+      onPizarra: () => {
+        panel.remove();
+        this.scene.start('pizarra');
+      },
+    });
   }
 }

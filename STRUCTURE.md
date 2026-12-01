@@ -94,6 +94,7 @@ kalku/
 │       │   ├── zones.ts        Zonas cerradas como datos (requisito de gemas y/o nivel, tesoro es/ca), isZoneOpen (nunca por monedas), missingForZone y lectura del guardado
 │       │   ├── rooms.ts        Salas de una idea como datos (región, nombre e idea es/ca, familia de cada uno de los 3 puzles) y trocitos de corazón (4 = un corazón más, como mucho 2)
 │       │   ├── sparks.ts       Chispitas perdidas: dónde están (12 por región, con semilla), sus 5 acertijos por curso y el cambio de la abuela Tecla (1, 2, 3, 5 y 8)
+│       │   ├── pizarra.ts      Modo pizarra: las tres cuentas de cada turno (repaso, la de hoy, reto), la vida del jefe según equipos y minutos, golpes y partida guardada
 │       │   ├── mapSpots.ts     Casillas a las que se llega desde la entrada, distancia a los lugares y medias pantallas (regla de «algo cada media pantalla»)
 │       │   ├── creatures.ts    Familias (sumus, restus, problemus) y criaturas de Pradera Uno con sus piezas (`look`); creaturesForSkill; validateCreatures
 │       │   ├── collection.ts   Rescate y colección: canRescue (25 % de vida, nunca jefes), addToCollection sin mutar, parseCollection, collectionStatus
@@ -157,6 +158,7 @@ kalku/
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
+            ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias y lo último elegido) y ?pizarra
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
@@ -166,7 +168,7 @@ kalku/
             ├── art/
             │   └── textures.ts Pasa los dibujos de @kalku/art a texturas de Phaser: tilesets, criaturas, edificios, personaje, retratos y personajes del mapa
             ├── scenes/         Escenas de Phaser
-            │   ├── BootScene.ts    Genera las texturas y va a la pantalla de inicio (o a la clase con ?clase, o combate con ?combate)
+            │   ├── BootScene.ts    Genera las texturas y va a la pantalla de inicio (o a la clase con ?clase, al modo pizarra con ?pizarra, o combate con ?combate)
             │   ├── TitleScene.ts   Pantalla de inicio: fondo animado, «Empezar/Seguir jugando», «Entro con mi clase», idioma y «Familias y docentes»
             │   ├── GradeScene.ts   «¿En qué curso estás?» (paso 1 de 3 del niño nuevo): elige el tono de la historia
             │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón
@@ -184,6 +186,7 @@ kalku/
             │   ├── worldRooms.ts   Salas de una idea en el mapa: portal de piedra gris, amarillo (vista) o azul (hecha); se descubren al acercarse
             │   ├── worldSparks.ts  Chispitas perdidas en el mapa: estrellitas que parpadean hasta que se recogen
             │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
+            │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes, se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), se abre desde el mapa
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»)
@@ -191,6 +194,7 @@ kalku/
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo
                 ├── TeclaPanel.ts     El cambio de la abuela Tecla: chispitas por ropa, sin Cifras ni dinero
+                ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (habilidad, minutos, equipos, jefe), las tres cuentas en grande, soluciones y final
                 ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio

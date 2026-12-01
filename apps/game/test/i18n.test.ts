@@ -106,6 +106,12 @@ const PUZZLE_KEYS: StringKey[] = [
   'teclaOwned', 'teclaNeed', 'teclaNeedOne', 'teclaThanks', 'teclaBye', 'lockSparks',
   'mapButton', 'mapTitle', 'mapClose', 'mapYou', 'mapRoomOff', 'mapRoomOn', 'mapRoomDone', 'mapSpark', 'mapSparks', 'mapRooms',
   'mapHearts', 'mapVillage', 'mapCamp', 'mapArena', 'landmarkTower', 'landmarkTree', 'mapHint',
+  'adultsPizarraCard', 'adultsPizarraCardText', 'teacherPizarraText', 'pizarraTitle', 'pizarraIntro', 'pizarraNote', 'pizarraSkill',
+  'pizarraMinutes', 'pizarraMinutesN', 'pizarraTeams', 'pizarraTeamsLess', 'pizarraTeamsMore', 'pizarraBoss', 'pizarraSoundOn',
+  'pizarraStart', 'pizarraContinue', 'pizarraContinueLeft', 'pizarraNew', 'pizarraLevel1', 'pizarraLevel2', 'pizarraLevel3',
+  'pizarraTurn', 'pizarraChoose', 'pizarraReveal', 'pizarraHow', 'pizarraAsk', 'pizarraHits', 'pizarraOneHit', 'pizarraNoHits',
+  'pizarraLeft', 'pizarraLeftOne', 'pizarraMinutesLeft', 'pizarraLastTurn', 'pizarraShrinks', 'pizarraStop', 'pizarraSavedTitle',
+  'pizarraSavedText', 'pizarraSavedTextOne', 'pizarraMore', 'pizarraExit', 'pizarraWonTitle', 'pizarraWonText', 'pizarraAgain',
 ];
 
 describe('textos de los puzles', () => {

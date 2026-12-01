@@ -6,6 +6,7 @@ import { CollectionScene } from './scenes/CollectionScene';
 import { BootScene } from './scenes/BootScene';
 import { NicknameScene } from './scenes/NicknameScene';
 import { PlacementScene } from './scenes/PlacementScene';
+import { PizarraScene } from './scenes/PizarraScene';
 import { PrologueScene } from './scenes/PrologueScene';
 import { PuzzleScene } from './scenes/PuzzleScene';
 import { CreateScene } from './scenes/CreateScene';
@@ -46,7 +47,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, TitleScene, GradeScene, PrologueScene, CreateScene, ClassLoginScene, NicknameScene, PlacementScene, WorldScene, BattleScene, RiddleScene, SurpriseScene, PuzzleScene, HomeScene, CollectionScene],
+  scene: [BootScene, TitleScene, GradeScene, PrologueScene, CreateScene, ClassLoginScene, NicknameScene, PlacementScene, WorldScene, BattleScene, RiddleScene, SurpriseScene, PuzzleScene, HomeScene, CollectionScene, PizarraScene],
 });
 // Para probar la historia entera con Playwright (en local y en la web con ?prueba). No da ventajas:
 // las respuestas que cuentan las vuelve a comprobar el servidor.
