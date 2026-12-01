@@ -1862,3 +1862,13 @@ a.btn {
   color: #c98a00;
   text-align: center;
 }
+
+/* Informe del currículo de la familia: un bloque por línea, color y texto (nunca solo color). */
+.curriculum-list { list-style: none; margin: 0.5rem 0; padding: 0; display: grid; gap: 0.4rem; text-align: left; }
+.curriculum-list li { padding: 0.5rem 0.75rem; border-radius: 8px; background: #f3efe4; color: #1f2a22; }
+.curriculum-list strong { display: block; }
+.curriculum-list li.exam-excellent { background: #cdebd2; }
+.curriculum-list li.exam-notable { background: #e1f1d6; }
+.curriculum-list li.exam-satisfactory { background: #f6edc9; }
+.curriculum-list li.exam-notYet { background: #f7dcd0; }
+.curriculum-list li.exam-notPractised { color: #5a5a5a; }

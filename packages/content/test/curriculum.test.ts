@@ -7,6 +7,7 @@ import {
   REGION_STORIES,
   SABERS,
   bestExam,
+  blockCriteriaCodes,
   blockOfSkill,
   examHighlights,
   examQueue,
@@ -72,6 +73,22 @@ describe('currículo estatal (RD 157/2022)', () => {
   it('dice lo que aún no se trabaja según el estatal (contar hasta 999, comparar, euros)', () => {
     expect(uncoveredSabers('inicial', 'es').map((s) => s.id)).toEqual(['es.c1.num.conteo', 'es.c1.num.comparacion', 'es.c1.num.monetario']);
     expect(uncoveredSabers().every((s) => s.curriculum === 'cat')).toBe(true);
+  });
+});
+
+describe('ciclos medio y superior', () => {
+  it('tienen sus criterios oficiales: Cataluña 20 y 21, estatal 17 y 17', () => {
+    const count = (curriculum: string, cycle: string) => CRITERIA.filter((c) => c.curriculum === curriculum && c.cycle === cycle).length;
+    expect([count('cat', 'mitja'), count('cat', 'superior'), count('es', 'mitja'), count('es', 'superior')]).toEqual([20, 21, 17, 17]);
+    for (const c of CRITERIA) expect(c.code.startsWith(`${c.competence}.`)).toBe(true);
+  });
+
+  it('las tablas citan criterios y saberes del ciclo medio de los dos currículos', () => {
+    const mult = CURRICULUM_BLOCKS.find((b) => b.id === 'mult');
+    expect(mult && blockCriteriaCodes(mult)).toBe('CM 4.3, CM 5.1');
+    expect(mult && blockCriteriaCodes(mult, 'es')).toBe('C2 3.1, C2 5.1');
+    expect(mult?.sabers).toContain('cat.cm.num.taules');
+    expect(mult?.sabers).toContain('es.c2.num.tablas');
   });
 });
 
