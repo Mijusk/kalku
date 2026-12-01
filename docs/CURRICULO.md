@@ -1,0 +1,39 @@
+# Kalku y el currículo oficial
+
+Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder presentarlo a un colegio con honestidad. Los datos están en [`packages/content/src/curriculum.ts`](../packages/content/src/curriculum.ts); este fichero lo resume. Investigación completa: [doc del currículo](https://claude.ai/artifact/CvwUNLHaGL4Jb5mie8jr2o).
+
+## Cómo funciona el currículo
+
+- El **Estado** fija un mínimo ([Real Decreto 157/2022](https://www.boe.es/boe/dias/2022/03/02/pdfs/BOE-A-2022-3296.pdf)) y cada **comunidad** escribe el suyo encima. En Cataluña es el [Decret 175/2022](https://www.sindicat.net/wp-content/uploads/2023/05/decret175_annex_2_Matematiques.pdf) (annex 2, Matemàtiques).
+- Va por **ciclos de dos cursos** (inicial 1.º–2.º, medio 3.º–4.º, superior 5.º–6.º), no por curso. Qué va en 1.º y qué en 2.º lo decide cada centro (lo puede decir en su [temario](TEMARIO.md)).
+- Hay **saberes** (lo que se aprende), **criterios de evaluación** numerados por competencia (1.1, 2.1…) y ocho **competencias específicas**.
+- De momento solo está el de Cataluña, que se ha leído entero. El estatal se añadirá cuando se lea su anexo de Matemáticas: no se cita nada sin verificar.
+
+## Bloques de Kalku → currículo de Cataluña (ciclo inicial)
+
+| Bloque de Kalku | Habilidades | Saberes (sentido numérico) | Criterios |
+| --- | --- | --- | --- |
+| Cálculo mental hasta 20 | sumas y restas hasta 10 y hasta 20, sin y con llevada | Càlcul mental fins al 199 (rang 1–20); relacions entre suma i resta | 2.1, 5.1 |
+| Decenas y unidades | `tens-units` (hasta 99) | Lectura, composició i descomposició; base deu; representació (el 10) | 1.2, 5.1 |
+| Sumas y restas hasta 100 | sumas y restas hasta 100, sin y con llevada | Suma i resta en situacions contextualitzades; base deu | 2.1, 5.1 |
+| Problemas | problemas hasta 10 y hasta 100 | Suma i resta en context; estimacions raonades | 1.1, 2.1, 2.3 |
+
+**Aún no** (saberes del ciclo inicial que Kalku no trabaja): contar hasta 199, comparar y ordenar, el sistema monetario (euros). Tampoco medida, geometría ni datos. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
+
+**La frase para presentar:** «Kalku trabaja el sentido numérico del ciclo inicial del Decret 175/2022, y cada ejercicio está ligado a sus criterios de evaluación». No decir que cubre todas las matemáticas.
+
+## El jefe como prueba de bloque
+
+Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas las habilidades de la región (`content/bossExam.ts`).
+
+- Solo cuenta acertar **al primer intento y sin pista**. El tiempo nunca cuenta.
+- Nota para el adulto: 90 % o más **excelente**, 75–89 % **notable**, 50–74 % **satisfactorio**, menos **«todavía no»**. Es evidencia orientativa: la nota la pone el docente.
+- Lo que ve el niño: de 1 a 3 estrellas (3 desde el 75 %, 2 desde el 50 %) y un ánimo («¡Lo que mejor te sale: sumas y restas hasta 100!»). Sin números, sin comparar con nadie.
+- Repetir nunca baja nada: se guarda la mejor marca de cada región.
+- Cada respuesta de la prueba llega al servidor con su marca (`exam_id`, `exam_region`, `exam_index` en `answers`), validada como las demás.
+
+## Añadir algo
+
+- **Una habilidad nueva:** ponla en un bloque de `CURRICULUM_BLOCKS` (o crea uno con sus saberes y criterios). Un test falla si alguna habilidad no tiene bloque.
+- **Una región nueva:** añade sus habilidades a `BOSS_EXAM_SKILLS`. Un test falla si una región no tiene prueba.
+- **Otro currículo (estatal u otra comunidad):** nuevos criterios y saberes con su prefijo (`es.`…), y los bloques citan los dos.

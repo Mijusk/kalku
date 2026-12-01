@@ -103,10 +103,10 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
   },
   {
     table: 'answers',
-    columns: ['id', 'child_id', 'skill', 'seed', 'given', 'correct', 'hints_used', 'created_at'],
+    columns: ['id', 'child_id', 'skill', 'seed', 'given', 'correct', 'hints_used', 'created_at', 'exam_id', 'exam_region', 'exam_index'],
     what: {
-      es: 'Cada respuesta: la habilidad, la semilla del ejercicio (para regenerarlo), el número respondido, si era correcto, cuántas pistas se usaron y la fecha.',
-      ca: 'Cada resposta: l’habilitat, la llavor de l’exercici (per regenerar-lo), el número respost, si era correcte, quantes pistes es van fer servir i la data.',
+      es: 'Cada respuesta: la habilidad, la semilla del ejercicio (para regenerarlo), el número respondido, si era correcto, cuántas pistas se usaron y la fecha. Si es de la prueba de un jefe, también qué prueba es (un código al azar), la región y el número de pregunta.',
+      ca: 'Cada resposta: l’habilitat, la llavor de l’exercici (per regenerar-lo), el número respost, si era correcte, quantes pistes es van fer servir i la data. Si és de la prova d’un cap, també quina prova és (un codi a l’atzar), la regió i el número de pregunta.',
     },
     purpose: {
       es: 'Comprobar en el servidor que las respuestas son reales y detectar en qué se atasca cada niño.',

@@ -29,6 +29,7 @@ kalku/
 ├── docs/
 │   ├── DESIGN.md             Resumen del documento de diseño del juego
 │   ├── HISTORIA.md           Guion de la historia de Pradera Uno: personajes, tono y capítulos
+│   ├── CURRICULO.md          Qué parte del currículo oficial trabaja Kalku (Decret 175/2022), la prueba del jefe y cómo añadir habilidades o currículos
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
 │   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
@@ -112,6 +113,8 @@ kalku/
 │       │   ├── companion.ts    Compañero: una criatura rescatada que acompaña (solo compañía, sin ventaja)
 │       │   ├── home.ts         Casa del niño: muebles como datos, comprar, colocar y leer lo guardado
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
+│       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y bloques de Kalku (habilidades → saberes → criterios)
+│       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest
 │       │   ├── missions.ts     Misiones del día y de la semana: iguales para todos según la fecha (Europe/Madrid)
