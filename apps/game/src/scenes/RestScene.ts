@@ -127,7 +127,7 @@ export class RestScene extends Phaser.Scene {
     createHeroTexture(this, this.progress.outfit);
     this.hero = this.add.image(GAME_WIDTH / 2 - 90, floorY, HERO_KEY, 0).setScale(5).setDepth(50);
     // Un corazón flotando sobre la enfermera: aquí te curan.
-    const mark = this.add.image(this.nurse.x, this.nurse.y - 12, HOME_MARK_TEXTURE).setScale(3).setDepth(51);
+    const mark = this.add.image(this.nurse.x, this.nurse.y - 55, HOME_MARK_TEXTURE).setScale(3).setDepth(51);
     if (!reducedMotion()) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
