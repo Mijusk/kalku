@@ -1,0 +1,465 @@
+/* ---------- Modo pizarra (#125): se lee desde el fondo de la clase ---------- */
+
+/* En la pizarra (pantalla ancha) el jefe va arriba y las cuentas debajo, a todo lo ancho. */
+body.pizarra-mode #app {
+  flex-direction: column;
+}
+
+body.pizarra-mode #ui:has(> .panel) {
+  width: auto;
+  overflow: visible;
+}
+
+.pizarra-panel.panel {
+  min-height: 0;
+  gap: clamp(8px, 1.4vh, 16px);
+  padding: clamp(10px, 1.6vh, 18px) clamp(12px, 2vw, 28px) calc(clamp(10px, 1.6vh, 18px) + env(safe-area-inset-bottom));
+  border-top: 4px solid var(--ink);
+  border-left: 0;
+  justify-content: flex-start;
+}
+
+/* ---------- Preparar la partida ---------- */
+.pizarra-setup {
+  gap: 14px;
+}
+
+.pizarra-setup-title {
+  margin: 4px 0 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 900;
+}
+
+.pizarra-language {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.pizarra-intro {
+  max-width: 640px;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.pizarra-note {
+  max-width: 640px;
+  text-align: center;
+}
+
+.pizarra-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(640px, 100%);
+  margin: 0;
+}
+
+.pizarra-label {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.pizarra-select {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pizarra-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pizarra-toggle {
+  min-width: 96px;
+}
+
+.pizarra-toggle[aria-pressed='true'] {
+  background: var(--primary);
+  color: #fff;
+}
+
+.pizarra-boss-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.pizarra-boss-pic {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.pizarra-stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pizarra-step {
+  width: 64px;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.pizarra-stepper-value {
+  min-width: 2.5ch;
+  font-size: 2.25rem;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pizarra-check {
+  width: min(640px, 100%);
+}
+
+.pizarra-go {
+  min-width: min(320px, 100%);
+  min-height: 64px;
+  font-size: 1.5rem;
+}
+
+.pizarra-resume {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(640px, 100%);
+  padding: 12px 16px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff3b0;
+}
+
+.pizarra-resume-boss {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+}
+
+.pizarra-resume-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+/* ---------- El turno ---------- */
+.pizarra-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.pizarra-turn {
+  flex: none;
+  margin: 0;
+  padding: 2px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
+  font-weight: 900;
+}
+
+.pizarra-choose {
+  flex: 1;
+  margin: 0;
+  font-size: clamp(1.125rem, 2vw, 2rem);
+  font-weight: 800;
+  text-align: center;
+}
+
+.pizarra-stop {
+  flex: none;
+}
+
+.pizarra-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.4vw, 20px);
+  width: 100%;
+}
+
+.pizarra-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: clamp(8px, 1.4vh, 16px) clamp(8px, 1vw, 16px);
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.pizarra-card-1 { background: #eaf7e1; }
+.pizarra-card-2 { background: #fff7d6; }
+.pizarra-card-3 { background: #f3e6ff; }
+
+.pizarra-level {
+  margin: 0;
+  font-size: clamp(1rem, 1.8vw, 1.75rem);
+  font-weight: 800;
+}
+
+.pizarra-stars {
+  color: #c98a00;
+  letter-spacing: 0.08em;
+  -webkit-text-stroke: 1px var(--ink);
+}
+
+/* Los números, tan grandes como quepan: se leen desde la última fila. */
+.pizarra-sum {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  margin: 0;
+  font-size: clamp(2rem, min(5.4vw, 10vh), 6rem);
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pizarra-op {
+  color: var(--muted);
+}
+
+.pizarra-blank {
+  display: inline-block;
+  min-width: 1.4em;
+  border-bottom: 0.12em solid var(--ink);
+  color: transparent;
+}
+
+.pizarra-answer {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 0 0.12em;
+  border-radius: 0.2em;
+  background: var(--good);
+  color: #fff;
+  text-align: center;
+  animation: pizarra-answer-in 0.4s ease-out;
+}
+
+@keyframes pizarra-answer-in {
+  from { transform: scale(0.4); }
+  to { transform: scale(1); }
+}
+
+.pizarra-story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pizarra-story-text {
+  margin: 0;
+  font-size: clamp(1.125rem, min(1.9vw, 3.6vh), 2.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.pizarra-answer-line {
+  margin: 0;
+  font-size: clamp(2rem, min(4vw, 8vh), 4.5rem);
+  font-weight: 900;
+}
+
+.pizarra-how-text {
+  margin: 0;
+  font-size: clamp(1rem, 1.6vw, 1.75rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.pizarra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.pizarra-reveal {
+  min-width: min(360px, 100%);
+  min-height: 64px;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+}
+
+.pizarra-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pizarra-count {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 10px;
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.pizarra-count:last-child {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---------- Final ---------- */
+.pizarra-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.pizarra-end-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+  font-weight: 900;
+}
+
+.pizarra-end-won .pizarra-end-title {
+  color: var(--good);
+}
+
+.pizarra-end-text {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 2rem);
+  font-weight: 700;
+}
+
+/* ---------- Barra de arriba (en #game) ---------- */
+.pizarra-top {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.pizarra-top[hidden] {
+  display: none;
+}
+
+.pizarra-top-name {
+  flex: none;
+  margin: 0;
+  padding: 4px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: clamp(1rem, 2vw, 1.75rem);
+  font-weight: 900;
+}
+
+.pizarra-top-middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pizarra-bar {
+  width: 100%;
+  height: clamp(16px, 3vh, 30px);
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.pizarra-bar-fill {
+  display: block;
+  height: 100%;
+  background: #5fd35f;
+  transition: width 0.25s ease-out;
+}
+
+.pizarra-bar-fill[data-low='true'] {
+  background: #e05a47;
+}
+
+.pizarra-top-left {
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgb(27 42 31 / 75%);
+  color: #fff;
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+  font-weight: 800;
+}
+
+.pizarra-top-clock {
+  flex: none;
+  min-width: 6ch;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(0.875rem, 1.3vw, 1.125rem);
+  font-weight: 700;
+  text-align: right;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* En un móvil (no es para eso, pero que no se rompa): una cuenta debajo de otra. */
+@media (max-width: 640px) {
+  .pizarra-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .pizarra-head {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pizarra-answer {
+    animation: none;
+  }
+
+  .pizarra-bar-fill {
+    transition: none;
+  }
+}
+
+.pizarra-resume .panel-note {
+  margin: 0;
+  text-align: left;
+}

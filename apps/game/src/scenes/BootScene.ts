@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createArtTextures, createHeroTexture } from '../art/textures';
 import { activeClassId, classIdFromSearch, wipeAbandonedClassData } from '../classDevice';
 import { loadProgress } from '../progress';
+import { wantsPizarra } from '../pizarra';
 import { goToStory } from '../storyFlow';
 import { LOCAL_KEYS, appBackend, clearAnswerQueue, needsNickname, startSyncWithTimeout } from '../sync';
 
@@ -23,6 +24,11 @@ export class BootScene extends Phaser.Scene {
     // El juego empieza en el mapa. Para desarrollo, el combate de prueba sigue en ?combate.
     const params = new URLSearchParams(window.location.search);
     const battle = params.has('combate');
+    // Modo pizarra (#125), desde la página de docentes: no necesita cuenta ni tocar la partida de nadie.
+    if (wantsPizarra(window.location.search)) {
+      this.scene.start('pizarra');
+      return;
+    }
     // Aparato de clase (#53): si una pestaña anterior dejó datos de un alumno sin salir, se borran.
     if (wipeAbandonedClassData(localStorage, sessionStorage, LOCAL_KEYS)) void clearAnswerQueue();
     // Con el QR de la tarjeta (`?clase=<id>`) o «Entro con mi clase» (`?clase`), el niño elige quién es.

@@ -24,3 +24,4 @@ export * from './hearts.js';
 export * from './rooms.js';
 export * from './sparks.js';
 export * from './mapSpots.js';
+export * from './pizarra.js';

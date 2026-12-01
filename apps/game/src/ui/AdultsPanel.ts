@@ -10,6 +10,8 @@ export interface AdultsCallbacks {
   onClose(): void;
   /** Se borró todo (servidor y aparato). */
   onDeleted(): void;
+  /** Modo pizarra (#125); sin él no sale la tarjeta (desde Ajustes, en medio de una partida). */
+  onPizarra?(): void;
 }
 
 /**
@@ -42,6 +44,8 @@ export class AdultsPanel {
       choiceCard(t('adultsFamilyCard', locale), t('adultsFamilyCardText', locale), () => this.showFamily()),
       choiceCard(t('adultsTeacherCard', locale), t('adultsTeacherCardText', locale), () => window.location.assign(`/docentes.html?lang=${locale}`), 'blue'),
     ];
+    const { onPizarra } = this.callbacks;
+    if (onPizarra) nodes.push(choiceCard(t('adultsPizarraCard', locale), t('adultsPizarraCardText', locale), () => onPizarra(), 'blue'));
     if (nickname) nodes.push(choiceCard(t('adultsDataCard', locale), t('adultsDataCardText', locale), () => this.showData(nickname), 'gold'));
     nodes.push(
       choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),

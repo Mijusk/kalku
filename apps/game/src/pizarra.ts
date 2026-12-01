@@ -1,0 +1,71 @@
+import { PIZARRA, clampTeams, parsePizarraGame, type PizarraGame } from '@kalku/content';
+import { SKILL_IDS, type Locale, type SkillId } from '@kalku/exercises';
+
+/**
+ * Lo que el modo pizarra (#125) guarda en el aparato del aula: la partida a medias
+ * (para seguir otro día) y lo último que eligió el docente, para no tener que
+ * volver a elegirlo. No es de ningún niño: no se envía al servidor ni cuenta
+ * para la partida de nadie.
+ */
+export const PIZARRA_KEY = 'kalku:pizarra';
+
+export interface PizarraSetup {
+  skill: SkillId;
+  teams: number;
+  minutes: number;
+  /** `null`: el jefe de la región de la habilidad. */
+  boss: string | null;
+  sound: boolean;
+  locale: Locale;
+}
+
+export interface PizarraSave {
+  game: PizarraGame | null;
+  setup: PizarraSetup;
+}
+
+export function defaultSetup(locale: Locale): PizarraSetup {
+  return { skill: 'add-within-10', teams: PIZARRA.defaultTeams, minutes: PIZARRA.defaultMinutes, boss: null, sound: true, locale };
+}
+
+interface Store {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** Lee lo guardado; lo que no valga se cambia por lo de siempre. */
+export function loadPizarra(store: Store, locale: Locale): PizarraSave {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(store.getItem(PIZARRA_KEY) ?? 'null');
+  } catch {
+    raw = null;
+  }
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const s = (typeof r.setup === 'object' && r.setup !== null ? r.setup : {}) as Record<string, unknown>;
+  const base = defaultSetup(locale);
+  const setup: PizarraSetup = {
+    skill: typeof s.skill === 'string' && (SKILL_IDS as readonly string[]).includes(s.skill) ? (s.skill as SkillId) : base.skill,
+    teams: typeof s.teams === 'number' ? clampTeams(s.teams) : base.teams,
+    minutes: typeof s.minutes === 'number' && (PIZARRA.minutes as readonly number[]).includes(s.minutes) ? s.minutes : base.minutes,
+    boss: typeof s.boss === 'string' ? s.boss : null,
+    sound: typeof s.sound === 'boolean' ? s.sound : base.sound,
+    locale: s.locale === 'es' || s.locale === 'ca' ? s.locale : base.locale,
+  };
+  const game = parsePizarraGame(r.game);
+  // Un jefe ya salvado no se guarda: al volver se empieza otra partida.
+  return { game: game && game.hp > 0 ? game : null, setup };
+}
+
+export function savePizarra(store: Store, save: PizarraSave): void {
+  try {
+    store.setItem(PIZARRA_KEY, JSON.stringify({ game: save.game && save.game.hp > 0 ? save.game : null, setup: save.setup }));
+  } catch {
+    // Sin espacio o sin permiso: se sigue jugando, solo que no se podrá seguir otro día.
+  }
+}
+
+/** ¿Se ha pedido el modo pizarra en la dirección? (`?pizarra`, desde la página de docentes). */
+export function wantsPizarra(search: string): boolean {
+  return new URLSearchParams(search).has('pizarra');
+}
