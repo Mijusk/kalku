@@ -16,7 +16,8 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 | Cálculo mental hasta 20 | sumas y restas hasta 10 y hasta 20, sin y con llevada | Càlcul mental fins al 199 (rang 1–20); relacions entre suma i resta | 2.1, 5.1 |
 | Decenas y unidades | `tens-units` (hasta 99) | Lectura, composició i descomposició; base deu; representació (el 10) | 1.2, 5.1 |
 | Sumas y restas hasta 100 | sumas y restas hasta 100, sin y con llevada | Suma i resta en situacions contextualitzades; base deu | 2.1, 5.1 |
-| Problemas | problemas hasta 10 y hasta 100 | Suma i resta en context; estimacions raonades | 1.1, 2.1, 2.3 |
+| Problemas | problemas hasta 10 y hasta 100, y de multiplicar | Suma i resta en context; estimacions raonades; les quatre operacions (cicle mitjà) | 1.1, 2.1, 2.3 |
+| Tablas de multiplicar (ciclo medio) | tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9 | Les quatre operacions amb nombres naturals, taules de multiplicar i càlcul aproximat | aún sin criterios: los del ciclo medio se añadirán cuando se lean |
 
 **Aún no** (saberes del ciclo inicial que Kalku no trabaja): contar hasta 199, comparar y ordenar, el sistema monetario (euros). Tampoco medida, geometría ni datos. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
 
@@ -24,7 +25,7 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 
 ## El jefe como prueba de bloque
 
-Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas las habilidades de la región (`content/bossExam.ts`).
+Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas las habilidades de la región (`content/bossExam.ts`). En los Montes, el escudo de rocas del Gran Alud va antes y aparte: no cuenta para la prueba.
 
 - Solo cuenta acertar **al primer intento y sin pista**. El tiempo nunca cuenta.
 - Nota para el adulto: 90 % o más **excelente**, 75–89 % **notable**, 50–74 % **satisfactorio**, menos **«todavía no»**. Es evidencia orientativa: la nota la pone el docente.

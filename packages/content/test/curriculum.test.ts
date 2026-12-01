@@ -106,6 +106,15 @@ describe('el jefe como prueba de bloque', () => {
     expect(r && examHighlights(r)).toEqual({ best: 'add-sub-100', toPractise: 'base-ten' });
   });
 
+  it('el Gran Alud examina las tablas y su nota sale por bloques (tablas y problemas)', () => {
+    expect(new Set(examQueue('montes-tablas', 7))).toEqual(new Set(BOSS_EXAM_SKILLS['montes-tablas']));
+    expect(blockOfSkill('mult-6-7').id).toBe('mult');
+    expect(blockOfSkill('word-problems-mult').id).toBe('problems');
+    const answers: ExamAnswer[] = examQueue('montes-tablas', 7).map((skill, i) => ({ skill, firstTry: i % 2 === 0 }));
+    const blocks = (gradeExam(answers)?.byBlock ?? []).map((p) => p.block);
+    expect(blocks).toEqual(['problems', 'mult']);
+  });
+
   it('con muy pocas respuestas no hay nota (el jefe se escapó pronto)', () => {
     expect(gradeExam([{ skill: 'add-within-10', firstTry: false }])).toBeUndefined();
   });

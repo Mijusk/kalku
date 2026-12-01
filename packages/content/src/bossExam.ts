@@ -37,6 +37,7 @@ export const BOSS_EXAM_SKILLS: Readonly<Record<string, readonly SkillId[]>> = {
     'sub-within-100-borrow',
     'word-problems-within-100',
   ],
+  'montes-tablas': ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'],
 };
 
 export type ExamLevel = 'excellent' | 'notable' | 'satisfactory' | 'notYet';
