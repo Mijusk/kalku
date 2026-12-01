@@ -3,10 +3,11 @@ import { getSkill, SKILL_IDS, type Localized, type SkillId, type SkillOperator }
 
 /**
  * Familias de criaturas (kalkus). La familia decide la operación: a un
- * sumus se le gana sumando y a un restus, restando. Los problemus
- * (problemas con enunciado) mezclan las dos y el niño decide cuál toca.
+ * sumus se le gana sumando, a un restus restando y a un multiplus
+ * multiplicando. Los problemus (problemas con enunciado) mezclan
+ * operaciones y el niño decide cuál toca.
  */
-export type CreatureFamily = 'sumus' | 'restus' | 'problemus';
+export type CreatureFamily = 'sumus' | 'restus' | 'multiplus' | 'problemus';
 
 export interface FamilyDefinition {
   id: CreatureFamily;
@@ -18,8 +19,15 @@ export interface FamilyDefinition {
 export const FAMILIES: readonly FamilyDefinition[] = [
   { id: 'sumus', operator: '+', name: { es: 'sumus', ca: 'sumus' } },
   { id: 'restus', operator: '-', name: { es: 'restus', ca: 'restus' } },
+  { id: 'multiplus', operator: '*', name: { es: 'multiplus', ca: 'multiplus' } },
   { id: 'problemus', operator: 'mixed', name: { es: 'problemus', ca: 'problemus' } },
 ];
+
+/** El símbolo que lleva en la tripa una criatura de cada operación. */
+export function familySign(operator: SkillOperator): CreatureLook['sign'] {
+  if (operator === 'mixed') return '±';
+  return operator === '*' ? '×' : operator;
+}
 
 export type CreatureId =
   | 'sumus-brote'
@@ -38,7 +46,12 @@ export type CreatureId =
   | 'problemus-castana'
   | 'problemus-copito'
   | 'problemus-roseta'
-  | 'problemus-solete';
+  | 'problemus-solete'
+  | 'multiplus-roca'
+  | 'multiplus-nieve'
+  | 'multiplus-carambano'
+  | 'multiplus-cumbre'
+  | 'problemus-mochila';
 
 export interface CreatureDefinition {
   id: CreatureId;
@@ -71,7 +84,7 @@ export interface CreatureDefinition {
 export const EVENTS_ALBUM = 'eventos';
 
 /**
- * Criaturas, una por habilidad y en orden de currículo (Pradera Uno y Bosque de las Decenas).
+ * Criaturas, una por habilidad y en orden de currículo (Pradera Uno, Bosque de las Decenas y Montes de las Tablas).
  * Añadir una criatura es añadir una entrada aquí, con sus piezas en `look`; no toca lógica.
  */
 export const CREATURES: readonly CreatureDefinition[] = [
@@ -232,6 +245,67 @@ export const CREATURES: readonly CreatureDefinition[] = [
     provisional: false,
     album: 'bosque-decenas',
   },
+  // Montes de las Tablas (multiplicar). Nombres pendientes de aprobar por Luis.
+  {
+    id: 'multiplus-roca',
+    family: 'multiplus',
+    skill: 'mult-2-5-10',
+    name: { es: 'Multiplus Roca', ca: 'Multiplus Roca' },
+    description: { es: 'Salta de 2 en 2, de 5 en 5 y de 10 en 10.', ca: 'Salta de 2 en 2, de 5 en 5 i de 10 en 10.' },
+    hp: 40,
+    sprite: 'creature-multiplus-roca',
+    look: { ramp: 'gris', body: 'bean', top: 'none', eyes: 'big', cheeks: true, sign: '×' },
+    provisional: true,
+    album: 'montes-tablas',
+  },
+  {
+    id: 'multiplus-nieve',
+    family: 'multiplus',
+    skill: 'mult-3-4',
+    name: { es: 'Multiplus Nieve', ca: 'Multiplus Neu' },
+    description: { es: 'Hace bolas de nieve de 3 en 3 y de 4 en 4.', ca: 'Fa boles de neu de 3 en 3 i de 4 en 4.' },
+    hp: 45,
+    sprite: 'creature-multiplus-nieve',
+    look: { ramp: 'azul', body: 'round', top: 'puff', eyes: 'big', cheeks: true, sign: '×' },
+    provisional: true,
+    album: 'montes-tablas',
+  },
+  {
+    id: 'multiplus-carambano',
+    family: 'multiplus',
+    skill: 'mult-6-7',
+    name: { es: 'Multiplus Carámbano', ca: 'Multiplus Caramell' },
+    description: { es: 'Cuelga del tejado en filas iguales.', ca: 'Penja de la teulada en files iguals.' },
+    hp: 50,
+    sprite: 'creature-multiplus-carambano',
+    look: { ramp: 'azul', body: 'drop', top: 'horns', eyes: 'small', spots: true, sign: '×' },
+    provisional: true,
+    album: 'montes-tablas',
+  },
+  {
+    id: 'multiplus-cumbre',
+    family: 'multiplus',
+    skill: 'mult-8-9',
+    name: { es: 'Multiplus Cumbre', ca: 'Multiplus Cim' },
+    description: { es: 'Desde arriba lo ve todo en filas y columnas.', ca: 'Des de dalt ho veu tot en files i columnes.' },
+    hp: 50,
+    sprite: 'creature-multiplus-cumbre',
+    look: { ramp: 'morado', body: 'pear', top: 'ears', eyes: 'sleepy', sign: '×' },
+    provisional: true,
+    album: 'montes-tablas',
+  },
+  {
+    id: 'problemus-mochila',
+    family: 'problemus',
+    skill: 'word-problems-mult',
+    name: { es: 'Problemus Mochila', ca: 'Problemus Motxilla' },
+    description: { es: 'Lleva grupos de cosas en cada bolsillo.', ca: 'Porta grups de coses a cada butxaca.' },
+    hp: 40,
+    sprite: 'creature-problemus-mochila',
+    look: { ramp: 'naranja', body: 'bean', top: 'antenna', eyes: 'big', cheeks: true, spots: true, sign: '±' },
+    provisional: true,
+    album: 'montes-tablas',
+  },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {
     id: 'problemus-castana',
@@ -328,7 +402,7 @@ export function validateCreatures(creatures: readonly CreatureDefinition[]): str
     }
     for (const problem of validateLook(c.look)) errors.push(`${c.id}: ${problem}`);
     const familyOperator = FAMILIES.find((f) => f.id === c.family)?.operator;
-    if (c.look.sign !== (familyOperator === 'mixed' ? '±' : familyOperator)) {
+    if (familyOperator === undefined || c.look.sign !== familySign(familyOperator)) {
       errors.push(`${c.id}: el símbolo «${c.look.sign}» no es el de la familia ${c.family}`);
     }
     if (!Number.isInteger(c.hp) || c.hp <= 0) errors.push(`${c.id}: la vida tiene que ser un entero positivo`);

@@ -1,7 +1,7 @@
 import { autotile, WATER_TILES_8, PATH_TILES_8, validMasks, type TileKind, type WorldMap } from '@kalku/world';
 import { createRng } from '@kalku/exercises';
 import type { Grid } from './grid.js';
-import { drawBossMark, drawFlowers, drawGrass, drawPath, drawRock, drawTallGrass, drawTree, drawWater, WATER_FRAMES } from './tiles.js';
+import { drawBossMark, drawBoulder, drawFlowers, drawGrass, drawPath, drawRock, drawTallGrass, drawTree, drawWater, WATER_FRAMES } from './tiles.js';
 
 /** Cuántas hierbas lisas distintas hay; el mapa elige una según la casilla. */
 export const GRASS_VARIANTS = 4;
@@ -12,7 +12,8 @@ export const TALL_GRASS_VARIANTS = 2;
 const MASKS = validMasks(8);
 
 /** Casillas con un dibujo fijo, en el orden en que van en el tileset. */
-type PlainSlot = 'grass' | 'rock' | 'flowers' | 'tallGrass' | 'tree' | 'boss';
+/** `rock` es la piedrecita suelta sobre la hierba (se pisa); `boulder`, la roca grande de los Montes (no se pisa). */
+type PlainSlot = 'grass' | 'rock' | 'flowers' | 'tallGrass' | 'tree' | 'boss' | 'boulder';
 
 const PLAIN_ORDER: readonly { slot: PlainSlot; count: number }[] = [
   { slot: 'grass', count: GRASS_VARIANTS },
@@ -21,6 +22,7 @@ const PLAIN_ORDER: readonly { slot: PlainSlot; count: number }[] = [
   { slot: 'tallGrass', count: TALL_GRASS_VARIANTS },
   { slot: 'tree', count: 1 },
   { slot: 'boss', count: 1 },
+  { slot: 'boulder', count: 1 },
 ];
 
 const FIRST = new Map<PlainSlot, number>();
@@ -49,6 +51,7 @@ export function tilesetGrids(waterFrame: number): Grid[] {
   for (let i = 0; i < TALL_GRASS_VARIANTS; i++) grids.push(drawTallGrass(130 + i));
   grids.push(drawTree(140));
   grids.push(drawBossMark(150));
+  grids.push(drawBoulder(160));
   for (const mask of MASKS) grids.push(drawWater(mask, waterFrame % WATER_FRAMES));
   for (const mask of MASKS) grids.push(drawPath(mask));
   return grids;
@@ -86,6 +89,8 @@ export function tilemapData(map: WorldMap, seed: number): number[][] {
         return first('tree');
       case 'boss':
         return first('boss');
+      case 'rock':
+        return first('boulder');
       case 'flowers':
         return first('flowers') + rng.int(0, FLOWER_VARIANTS - 1);
       case 'tallGrass':

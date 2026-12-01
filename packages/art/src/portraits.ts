@@ -8,7 +8,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export const PORTRAIT_SIZE = 16;
 
-export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo';
+export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita';
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -259,6 +259,94 @@ export const PORTRAITS: Readonly<Record<PortraitId, PortraitSpec>> = {
       '.....kkkkkkk....',
     ],
     palette: { k: OUTLINE, g: '#96cd78', d: '#5fa055', l: '#cdf0aa', w: '#ffffff', r: '#ff9fb4', f: '#8cd264' },
+  },
+  // Cima: la del refugio de los Montes, con gorro de lana rojo y bufanda.
+  cima: {
+    rows: [
+      '.......kk.......',
+      '......kwwk......',
+      '.....kkwwkk.....',
+      '....krrrrrrk....',
+      '...krrwrrwrrk...',
+      '...krrrrrrrrk...',
+      '..kwwwwwwwwwwk..',
+      '..kbssssssssbk..',
+      '..kbskksskksbk..',
+      '..kbswksswksbk..',
+      '..kbpsssssspbk..',
+      '...kbssrrssbk...',
+      '....kssssssk....',
+      '...krrrrrrrrk...',
+      '..kccccrrcccck..',
+      '.kkkkkkkkkkkkkk.',
+    ],
+    palette: { k: OUTLINE, w: '#ffffff', r: '#d9453a', b: '#7a5230', s: '#f2c79b', p: '#f29a8a', c: '#3d7fc4' },
+  },
+  // Eco: la marmota de los acertijos de los Montes, con sus dientes grandes.
+  eco: {
+    rows: [
+      '................',
+      '................',
+      '...kk......kk...',
+      '..kbbk....kbbk..',
+      '..kbbbkkkkbbbk..',
+      '..kbbbbbbbbbbk..',
+      '.kbbbbbbbbbbbbk.',
+      '.kbbkkbbbbkkbbk.',
+      '.kbbwkbbbbwkbbk.',
+      '.kbbbbllllbbbbk.',
+      '.kbblllkklllbbk.',
+      '.kbbllllllllbbk.',
+      '..kbbllwwllbbk..',
+      '...kbbllllbbk...',
+      '....kbbbbbbk....',
+      '.....kkkkkk.....',
+    ],
+    palette: { k: OUTLINE, b: '#9a6a3e', l: '#e8d2aa', w: '#ffffff' },
+  },
+  // Gran Alud: una bola de nieve enorme y enfadada, con piedras pegadas.
+  alud: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '...kkwwwwwwkk...',
+      '..kwwwwwwggwwk..',
+      '.kwwwwwwwgggwwk.',
+      '.kwkkwwwwwwkkwk.',
+      '.kwwkkwwwwkkwwk.',
+      '.kgwwwwwwwwwwwk.',
+      '.kggwwkkkkwwwwk.',
+      '.kgwwkrrrrkwwwk.',
+      '.kwwwwkkkkwwggk.',
+      '.kbwwwwwwwwwggk.',
+      '..kbbwwwwwwbbk..',
+      '...kbbbbbbbbk...',
+      '....kkkkkkkk....',
+      '................',
+    ],
+    palette: { k: OUTLINE, w: '#f4f8ff', b: '#bcd4ec', g: '#8a8f99', r: '#c0516a' },
+  },
+  // Bolita: el Gran Alud, ya pequeñito y tranquilo.
+  bolita: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '.....kkkkkk.....',
+      '....kwwwwwwk....',
+      '...kwwwwwwwwk...',
+      '..kwwkwwwwkwwk..',
+      '..kwwkwwwwkwwk..',
+      '..kwpwwggwwpwk..',
+      '..kwwwkwwkwwwk..',
+      '..kbwwwkkwwwbk..',
+      '...kbbwwwwbbk...',
+      '....kbbbbbbk....',
+      '.....kkkkkk.....',
+      '................',
+    ],
+    palette: { k: OUTLINE, w: '#f4f8ff', b: '#bcd4ec', g: '#8a8f99', p: '#ff9fb4' },
   },
 };
 

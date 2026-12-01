@@ -13,7 +13,8 @@ const ramp = (...colors: string[]): readonly number[] => colors.map(hex);
 export const GEM_RAMPS: Readonly<Record<string, readonly number[]>> = {
   '+': ramp('#d6f69c', '#9fdc5e', '#66b244', '#428635'),
   '-': ramp('#daf4ff', '#92d4f7', '#53a8e4', '#3274b9'),
-  '×': ramp('#ffe9bc', '#ffc062', '#f29233', '#c26722'),
+  // La multiplicación se guarda como `*` (`Operator` de @kalku/exercises) y se ve «×».
+  '*': ramp('#ffe9bc', '#ffc062', '#f29233', '#c26722'),
   '÷': ramp('#ffe2ee', '#ffb0cb', '#f07ea6', '#c4517e'),
   mixed: ramp('#ecdcff', '#c6a4f3', '#9a74d8', '#6c4caa'),
 };

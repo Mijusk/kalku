@@ -1,5 +1,5 @@
 import type { Rng } from './rng.js';
-import { getSkill, skillDifficulty } from './skills.js';
+import { getSkill, MULT_TABLES, skillDifficulty } from './skills.js';
 import type { Exercise, ExerciseFormat, Locale, Localized, Operator, SkillId } from './types.js';
 
 /** Operandos de una operación a (op) b = c, antes de elegir el formato. */
@@ -56,7 +56,45 @@ const SUB_STORIES: readonly Template[] = [
   }),
 ];
 
+/** Recipientes de los problemas de multiplicar: «4 bolsas con 6 galletas en cada una». */
+const GROUPS: readonly Localized[] = [
+  { es: 'bolsas', ca: 'bosses' },
+  { es: 'cajas', ca: 'capses' },
+  { es: 'cestas', ca: 'cistelles' },
+];
+
+/** Grupos iguales: `a` grupos de `b`. El niño tiene que ver que es una multiplicación. */
+type GroupTemplate = (name: string, a: number, b: number, thing: Localized, group: Localized) => Localized;
+
+const MULT_STORIES: readonly GroupTemplate[] = [
+  (n, a, b, o, g) => ({
+    es: `${n} tiene ${a} ${g.es} con ${b} ${o.es} en cada una. ¿Cuántas ${o.es} tiene en total?`,
+    ca: `${n} té ${a} ${g.ca} amb ${b} ${o.ca} a cada una. Quantes ${o.ca} té en total?`,
+  }),
+  (_n, a, b, o) => ({
+    es: `En la mesa hay ${a} platos y en cada plato hay ${b} ${o.es}. ¿Cuántas ${o.es} hay?`,
+    ca: `A la taula hi ha ${a} plats i a cada plat hi ha ${b} ${o.ca}. Quantes ${o.ca} hi ha?`,
+  }),
+  (n, a, b, o) => ({
+    es: `${n} pone ${b} ${o.es} en cada fila y hace ${a} filas. ¿Cuántas ${o.es} ha puesto?`,
+    ca: `${n} posa ${b} ${o.ca} a cada fila i fa ${a} files. Quantes ${o.ca} ha posat?`,
+  }),
+];
+
 type OperationGenerator = (rng: Rng) => Operation;
+
+/**
+ * Una cuenta de una tabla: un factor de la tabla y el otro de 2 a 10 (el 0 y
+ * el 1 no enseñan nada). La tabla va a veces delante y a veces detrás:
+ * 3 × 7 y 7 × 3 dan lo mismo y hay que reconocer las dos.
+ */
+function tableOperation(rng: Rng, skill: SkillId): Operation {
+  const tables = MULT_TABLES[skill];
+  if (!tables) throw new Error(`La habilidad ${skill} no es de tablas`);
+  const table = rng.pick(tables);
+  const other = rng.int(2, 10);
+  return rng.chance(0.5) ? { a: table, b: other, c: table * other } : { a: other, b: table, c: table * other };
+}
 
 /**
  * Un generador por habilidad. Cada uno garantiza las reglas de su
@@ -196,6 +234,34 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
     const b = rng.int(10, a - 5);
     return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
   },
+
+  // Tablas (Montes de las Tablas).
+  'mult-2-5-10': (rng) => tableOperation(rng, 'mult-2-5-10'),
+  'mult-3-4': (rng) => tableOperation(rng, 'mult-3-4'),
+  'mult-6-7': (rng) => tableOperation(rng, 'mult-6-7'),
+  'mult-8-9': (rng) => tableOperation(rng, 'mult-8-9'),
+
+  // Problemas de multiplicar: casi siempre grupos iguales (a grupos de b), y a veces
+  // una suma o una resta, para que el niño decida si son grupos iguales o no.
+  'word-problems-mult': (rng) => {
+    const name = rng.pick(NAMES);
+    const thing = rng.pick(THINGS);
+    const roll = rng.next();
+    if (roll < 0.6) {
+      const a = rng.int(2, 9);
+      const b = rng.int(2, 10);
+      return { a, b, c: a * b, operator: '*', story: rng.pick(MULT_STORIES)(name, a, b, thing, rng.pick(GROUPS)) };
+    }
+    if (roll < 0.8) {
+      const c = rng.int(25, 99);
+      const a = rng.int(10, c - 10);
+      const b = c - a;
+      return { a, b, c, operator: '+', story: rng.pick(ADD_STORIES)(name, a, b, thing) };
+    }
+    const a = rng.int(25, 99);
+    const b = rng.int(10, a - 5);
+    return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
+  },
 };
 
 export function hasGenerator(skill: SkillId): boolean {
@@ -240,10 +306,17 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
   };
 }
 
+/** Cómo se escribe cada operación: la resta con el signo menos de verdad y la multiplicación con «×». */
+const OPERATOR_SIGNS: Readonly<Record<Operator, string>> = { '+': '+', '-': '−', '*': '×' };
+
+/** El signo que se ve de una operación: «+», «−» o «×». Único sitio donde se decide. */
+export function operatorSign(operator: Operator): string {
+  return OPERATOR_SIGNS[operator];
+}
+
 /** Texto del ejercicio con el hueco marcado, por ejemplo «7 + _ = 12». */
 export function formatExercise(exercise: Exercise, blank = '_', locale: Locale = 'es'): string {
   if (exercise.story) return exercise.story[locale];
   const show = (key: 'a' | 'b' | 'c') => (exercise.hidden === key ? blank : String(exercise[key]));
-  const op = exercise.operator === '-' ? '−' : '+';
-  return `${show('a')} ${op} ${show('b')} = ${show('c')}`;
+  return `${show('a')} ${operatorSign(exercise.operator)} ${show('b')} = ${show('c')}`;
 }

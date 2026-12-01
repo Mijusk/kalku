@@ -104,6 +104,39 @@ export function drawTree(seed: number): Grid {
   return g;
 }
 
+/**
+ * Roca grande de los Montes (casilla `rock` del mapa): no se pisa, como un
+ * árbol. Ocupa casi toda la casilla, con sombra en el suelo, luz desde arriba
+ * a la izquierda, una grieta y un poco de nieve encima.
+ */
+export function drawBoulder(seed: number): Grid {
+  const g = newGrid(TILE_PX, TILE_PX);
+  paintGrass(g, createRng(seed));
+  for (let py = 11; py < 16; py++) {
+    for (let px = 2; px < 16; px++) {
+      const u = (px + 0.5 - 9.5) / 6.5;
+      const v = (py + 0.5 - 13.6) / 2.2;
+      if (u * u + v * v <= 1) setPx(g, px, py, tone(G, 3));
+    }
+  }
+  const stone = MATERIAL.piedra;
+  const rx = 6.6;
+  const ry = 5.9;
+  shape(
+    g, 0, 0, TILE_PX, TILE_PX,
+    (x, y) => ((x - 8) / rx) ** 2 + ((y - 8) / ry) ** 2 <= 1,
+    (x, y, px, py) => {
+      const u = (x - 8) / rx;
+      const v = (y - 8) / ry;
+      if (v < -0.55 && u < 0.45) return FOAM;
+      return tone(stone, light(u, v, px, py));
+    },
+    OUTLINE,
+  );
+  for (const [x, y] of [[9, 7], [10, 8], [10, 9], [11, 10]] as const) setPx(g, x, y, tone(stone, 3));
+  return g;
+}
+
 /** La casilla del jefe: hierba con un círculo de runas en el suelo. */
 export function drawBossMark(seed: number): Grid {
   const g = newGrid(TILE_PX, TILE_PX);

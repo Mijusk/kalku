@@ -151,6 +151,8 @@ describe('criaturas por piezas', () => {
     for (const eyes of EYES.filter((e) => e !== look.eyes)) expect(same(base, drawCreatureFrame({ ...look, eyes }, 0))).toBe(false);
     for (const ramp of RAMP_NAMES.filter((r) => r !== look.ramp)) expect(same(base, drawCreatureFrame({ ...look, ramp }, 0))).toBe(false);
     expect(same(base, drawCreatureFrame({ ...look, sign: '-' }, 0))).toBe(false);
+    expect(same(base, drawCreatureFrame({ ...look, sign: '×' }, 0))).toBe(false);
+    expect(validateLook({ ...look, sign: '×' })).toEqual([]);
   });
 
   it('todas las combinaciones se dibujan dentro de los 32 px', () => {
@@ -179,7 +181,7 @@ describe('paso a textura', () => {
 
 describe('gemas', () => {
   it('miden 16×16, son deterministas y tienen contorno', () => {
-    for (const op of ['+', '-', '×', '÷', 'mixed', 'otra']) {
+    for (const op of ['+', '-', '*', '÷', 'mixed', 'otra']) {
       const g = drawGem(op, true);
       expect(g.width).toBe(GEM_PX);
       expect(g.height).toBe(GEM_PX);

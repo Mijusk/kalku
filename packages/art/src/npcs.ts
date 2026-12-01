@@ -3,7 +3,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
 /**
  * Personajes y objetos de la historia en el mapa, dibujados como texto
  * (una letra por píxel, '.' transparente). Personas de 16×16 como el
- * personaje; el Borrón del mapa, de 32×32. Contorno oscuro y luz desde
+ * personaje; los jefes del mapa (Borrón, Enredo, Alud), de 32×32. Contorno oscuro y luz desde
  * arriba a la izquierda.
  */
 export type MapSpriteId =
@@ -18,6 +18,10 @@ export type MapSpriteId =
   | 'cuco'
   | 'enredo'
   | 'ovillo'
+  | 'cima'
+  | 'eco'
+  | 'alud'
+  | 'bolita'
   | 'crystal-off'
   | 'crystal-on'
   | 'lantern-off'
@@ -340,6 +344,106 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '.....kkkkkkk....',
     ],
     palette: { k: K, g: '#96cd78', d: '#5fa055', l: '#cdf0aa', w: '#ffffff', r: '#ff9fb4', f: '#8cd264' },
+  },
+  cima: {
+    rows: [
+      '......kwk.......',
+      '....kkrrrkk.....',
+      '...krwrrrwrk....',
+      '..kwwwwwwwwwk...',
+      '..knsssssssnk...',
+      '..knskssksnnk...',
+      '..knspssspsnk...',
+      '...knsssssnk....',
+      '...krrrrrrrrk...',
+      '..kccrccccccck..',
+      '..kscrccccccsk..',
+      '..kscccbbcccsk..',
+      '...kcccccccck...',
+      '....kddkkddk....',
+      '....kddk.kddk...',
+      '....kkkk.kkkk...',
+    ],
+    palette: { k: K, w: '#ffffff', r: '#d9453a', n: '#7a5230', s: '#f2c79b', p: '#f29a8a', c: '#3d7fc4', b: '#2a5a8f', d: '#5a3a22' },
+  },
+  eco: {
+    rows: [
+      '................',
+      '................',
+      '...kk......kk...',
+      '..kbbk....kbbk..',
+      '..kbbbkkkkbbbk..',
+      '..kbbbbbbbbbbk..',
+      '.kbbbbbbbbbbbbk.',
+      '.kbbkkbbbbkkbbk.',
+      '.kbbwkbbbbwkbbk.',
+      '.kbbbbllllbbbbk.',
+      '.kbblllkklllbbk.',
+      '.kbbllllllllbbk.',
+      '..kbbllwwllbbk..',
+      '...kbbllllbbk...',
+      '....kbbbbbbk....',
+      '.....kkkkkk.....',
+    ],
+    palette: { k: K, b: '#9a6a3e', l: '#e8d2aa', w: '#ffffff' },
+  },
+  alud: {
+    rows: [
+      '................................',
+      '................................',
+      '................................',
+      '............kkkkkkkk............',
+      '..........kkwkkwwwwwkk..........',
+      '........kkwwkggkwwwwwwkk........',
+      '.......kwwwwkgmkwwwwwwwwk.......',
+      '......kwwllwwkkwwwwwwwwwwk......',
+      '.....kwwlwwwwwwwwwwwwwwkkwk.....',
+      '....kwwwlwwwwwwwwwwwwwkggkwk....',
+      '....kwwwwwwwwwwwwwwwwwkgmkwk....',
+      '...kwwwwwkwwwwwwwwwwwkwkkwwwk...',
+      '...kwwwwwwkkwwwwwwwkkwwwwwwwk...',
+      '..kwwwwwwwwwkwwwwwkwwwwwwwwwwk..',
+      '..kwwwwwwwekwwwwwwwekwwwwwwwwk..',
+      '..kwwwwwwwkkwwwwwwwkkwwwwwwwbk..',
+      '..kwwwwwwwwwwwwwwwwwwwwwwwwbbk..',
+      '..kwwwwwwwwwwwwwwwwwwwwwwbbbbk..',
+      '..kwwwkkwwwwwwwwwwwwwwwwbbbbbk..',
+      '..kwwkggkwwwkkkkkkkwwwwbbbbbbk..',
+      '..kwwkgmkwwkrerererkwbbbbbbbdk..',
+      '...kwwkkwwwkrrrrrrrkbbbbbbbdk...',
+      '...kwwwwwwwwkkkkkkkbbbbbbbddk...',
+      '....kwwwwwwwwwwwwbbbkkbbdddk....',
+      '....kwwwwwwwwwwwbbbkggkddddk....',
+      '.....kwwwwwwwwwbbbbkgmkdddk.....',
+      '......kwwwwwwbbbbbbbkkdddk......',
+      '.......kwwwwbbbbbbbdddddk.......',
+      '........kkwbbbbbbbddddkk........',
+      '..........kkbbbbddddkk..........',
+      '............kkkkkkkk............',
+      '................................',
+    ],
+    palette: { k: K, w: '#f4f8ff', l: '#ffffff', b: '#bcd4ec', d: '#8fb0d4', g: '#8a8f99', m: '#5f6470', e: '#ffffff', r: '#c0516a' },
+  },
+  bolita: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '.....kkkkkk.....',
+      '....kwwwwwwk....',
+      '...kwwwwwwwwk...',
+      '..kwwkwwwwkwwk..',
+      '..kwwkwwwwkwwk..',
+      '..kwpwwggwwpwk..',
+      '..kwwwkwwkwwwk..',
+      '..kbwwwkkwwwbk..',
+      '...kbbwwwwbbk...',
+      '....kbbbbbbk....',
+      '.....kkkkkk.....',
+      '................',
+    ],
+    palette: { k: K, w: '#f4f8ff', b: '#bcd4ec', g: '#8a8f99', p: '#ff9fb4' },
   },
   signpost: {
     rows: [

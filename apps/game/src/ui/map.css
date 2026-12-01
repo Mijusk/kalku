@@ -1,8 +1,10 @@
 /* ---------- Pantalla de mapa (#120) ---------- */
 .map-board {
   position: relative;
-  width: min(720px, 100%, calc((100vh - 230px) * 1.5));
-  min-width: min(320px, 100%);
+  /* Ancho / alto del mapa (lo pone MapPanel): los Montes son más altos que anchos. */
+  --map-aspect: 1.5;
+  width: min(720px, 100%, calc((100vh - 230px) * var(--map-aspect)));
+  min-width: min(180px, 100%);
   border: 4px solid var(--ink);
   border-radius: 10px;
   overflow: hidden;

@@ -21,6 +21,8 @@ const LAYERS: readonly Layer[] = [
   { kind: 'tree', cellSize: 6, octaves: 3, clustered: true },
   { kind: 'tallGrass', cellSize: 5, octaves: 2, clustered: false },
   { kind: 'flowers', cellSize: 3, octaves: 2, clustered: false },
+  // Las rocas (solo en los Montes) van al final: así las regiones de antes salen igual que siempre.
+  { kind: 'rock', cellSize: 4, octaves: 2, clustered: true },
 ];
 
 /**
@@ -39,10 +41,13 @@ export function generateTerrain(region: TerrainSpec, seed: number): WorldMap {
   const seeds = createRng(seed);
   for (const [index, layer] of LAYERS.entries()) {
     // Cada capa tiene su propia semilla: así sus manchas no coinciden con las de otra.
-    const noise = valueNoise(width, height, layer.cellSize, layer.octaves, createRng(seeds.int(0, 0xffffffff)));
+    const layerSeed = seeds.int(0, 0xffffffff);
     let target = targets[index] ?? 0;
     // Un grupo necesita al menos 2 casillas.
     if (layer.clustered && target < 2) target = 0;
+    // Una capa que no pone nada no cambia el mapa: no hace falta calcular su ruido (las rocas, fuera de los Montes).
+    if (target === 0) continue;
+    const noise = valueNoise(width, height, layer.cellSize, layer.octaves, createRng(layerSeed));
 
     const free = byNoiseDesc(noise).filter((i) => tiles[i] === 'grass');
     for (const i of free.slice(0, target)) tiles[i] = layer.kind;
@@ -81,7 +86,7 @@ function validateRegion(region: TerrainSpec): void {
   }
   let sum = 0;
   for (const layer of LAYERS) {
-    const p = proportions[layer.kind];
+    const p = proportions[layer.kind] ?? 0;
     if (!Number.isFinite(p) || p < 0 || p > 1) {
       throw new RangeError(`Proporción no válida para ${layer.kind}: ${p}`);
     }
@@ -96,7 +101,7 @@ function validateRegion(region: TerrainSpec): void {
  * antes). Así la suma nunca pasa del total redondeado de lo pedido.
  */
 function layerTargets(region: TerrainSpec, total: number): number[] {
-  const exact = LAYERS.map((layer) => region.proportions[layer.kind] * total);
+  const exact = LAYERS.map((layer) => (region.proportions[layer.kind] ?? 0) * total);
   const targets = exact.map((x) => Math.floor(x));
   const wanted = Math.min(total, Math.round(exact.reduce((a, b) => a + b, 0)));
   let missing = wanted - targets.reduce((a, b) => a + b, 0);

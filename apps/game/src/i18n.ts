@@ -580,9 +580,11 @@ const STRINGS = {
   mapHearts: { es: 'Trocitos de corazón: {n}', ca: 'Trossets de cor: {n}' },
   mapVillage: { es: 'Pueblo', ca: 'Poble' },
   mapCamp: { es: 'Campamento', ca: 'Campament' },
+  mapRefuge: { es: 'Refugio', ca: 'Refugi' },
   mapArena: { es: '¡Peligro!', ca: 'Perill!' },
   landmarkTower: { es: 'Torre del reloj', ca: 'Torre del rellotge' },
   landmarkTree: { es: 'Árbol gigante', ca: 'Arbre gegant' },
+  landmarkStone: { es: 'Piedra de las Tablas', ca: 'Pedra de les Taules' },
   mapHint: { es: 'Toca «Mapa» para ver toda la región.', ca: 'Toca «Mapa» per veure tota la regió.' },
   // Modo pizarra (#125): toda la clase en una pantalla.
   adultsPizarraCard: { es: 'Modo pizarra', ca: 'Mode pissarra' },

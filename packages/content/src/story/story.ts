@@ -41,7 +41,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring';
 
 export interface StoryStep {
   id: StepId;
@@ -70,6 +70,7 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   rune: { one: { es: 'Acertijo', ca: 'Endevinalla' }, found: { es: '¡Acertijo resuelto!', ca: 'Endevinalla resolta!' } },
   acorn: { one: { es: 'Bellota', ca: 'Gla' }, found: { es: '¡Has encontrado una bellota!', ca: 'Has trobat un gla!' } },
   lantern: { one: { es: 'Farolillo', ca: 'Fanalet' }, found: { es: '¡Farolillo encendido!', ca: 'Fanalet encès!' } },
+  spring: { one: { es: 'Muelle', ca: 'Molla' }, found: { es: '¡Has encontrado un muelle!', ca: 'Has trobat una molla!' } },
 };
 
 /** En qué va el niño. `step` = índice en los pasos de su región; igual a su longitud = historia terminada. */

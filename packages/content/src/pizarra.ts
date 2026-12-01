@@ -69,8 +69,9 @@ export function pizarraNames(region: string): { boss: Localized; rescued: Locali
 
 /** Jefe que toca por defecto: el de la región donde se trabaja esa habilidad. */
 export function defaultPizarraBoss(skill: SkillId): string {
-  const forest = skillDifficulty(skill) >= skillDifficulty('tens-units');
-  return (forest ? PIZARRA_BOSSES[1] : PIZARRA_BOSSES[0]) ?? 'pradera-uno';
+  const d = skillDifficulty(skill);
+  const index = d >= skillDifficulty('mult-2-5-10') ? 2 : d >= skillDifficulty('tens-units') ? 1 : 0;
+  return PIZARRA_BOSSES[index] ?? 'pradera-uno';
 }
 
 /** Turnos que caben en el rato elegido (al menos uno). */

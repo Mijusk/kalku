@@ -1,4 +1,22 @@
-import { ARBOL_GIGANTE, ARENA_BOSQUE, ARENA_PRADERA, CAMPAMENTO_BOSQUE, PUEBLO_PRADERA, roomPiece, TORRE_RELOJ, ZONA_ARBOL, ZONA_CLARO, ZONA_CUEVA, ZONA_PUENTE, ZONA_PUERTA } from './pieces.js';
+import {
+  ARBOL_GIGANTE,
+  ARENA_BOSQUE,
+  ARENA_MONTES,
+  ARENA_PRADERA,
+  CAMPAMENTO_BOSQUE,
+  PIEDRA_TABLAS,
+  PUEBLO_PRADERA,
+  REFUGIO_MONTES,
+  roomPiece,
+  TORRE_RELOJ,
+  ZONA_ARBOL,
+  ZONA_CLARO,
+  ZONA_CUEVA,
+  ZONA_ECO,
+  ZONA_PASO,
+  ZONA_PUENTE,
+  ZONA_PUERTA,
+} from './pieces.js';
 import type { RegionSpec } from './types.js';
 
 /**
@@ -74,8 +92,42 @@ export const BOSQUE_DECENAS: RegionSpec = {
   wildlife: PRADERA_UNO.wildlife,
 };
 
+/**
+ * Montes de las Tablas: la tercera región (2.º–3.º: multiplicar). Más alta
+ * que ancha: se entra por abajo y se sube hasta la cima, donde espera el
+ * Gran Alud. Rocas grandes que no se pisan, pinos y poca agua.
+ */
+export const MONTES_TABLAS: RegionSpec = {
+  id: 'montes-tablas',
+  seed: 3030,
+  width: 30,
+  height: 64,
+  proportions: {
+    water: 0.03,
+    tree: 0.1,
+    rock: 0.14,
+    tallGrass: 0.2,
+    flowers: 0.03,
+  },
+  entrance: { x: 15, y: 63 },
+  places: [
+    { piece: REFUGIO_MONTES, x: 11, y: 48 },
+    // Del refugio salen el paso de los cristales, la Piedra de las Tablas y dos salas.
+    { piece: ZONA_PASO, x: 3, y: 30, zone: 'paso-cristales' },
+    { piece: PIEDRA_TABLAS, x: 19, y: 33, landmark: 'piedra-tablas' },
+    { piece: roomPiece('sala-saltos'), x: 2, y: 56, room: 'sala-saltos' },
+    { piece: roomPiece('sala-filas'), x: 24, y: 44, room: 'sala-filas' },
+    { piece: ARENA_MONTES, x: 11, y: 1 },
+    // Cerca de la cima, la cueva del Eco y otras dos salas.
+    { piece: ZONA_ECO, x: 20, y: 14, zone: 'cueva-eco' },
+    { piece: roomPiece('sala-pesas'), x: 2, y: 18, room: 'sala-pesas' },
+    { piece: roomPiece('sala-tres-cimas'), x: 23, y: 3, room: 'sala-tres-cimas' },
+  ],
+  wildlife: PRADERA_UNO.wildlife,
+};
+
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS];
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

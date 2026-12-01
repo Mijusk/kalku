@@ -164,7 +164,7 @@ export class SurpriseScene extends Phaser.Scene {
     const helped = this.tries > 0 || this.hintLevel > 0;
     const score = scoreAnswer({ correct: true, difficulty: ex.difficulty, streak: 0, helped, elapsedMs: undefined });
     const earned = addAnswerCoins(this.progress, score.total, this.progress.profile[ex.skill], this.slot);
-    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator === '-' ? '-' : '+', strong: false })) {
+    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator, strong: false })) {
       banner(`${tr('missionDone', locale)} +${m.reward} ${tr('coins', locale)}`, 'win', 2200);
     }
     const before = levelForXp(this.progress.xp);

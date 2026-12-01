@@ -587,3 +587,16 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - La política de privacidad pasa a la versión 0.6: explica el rato de clase y el reto de la semana.
 - Como medida de la EIPD, al terminar un rato con aparatos la pizarra recuerda salir de la cuenta del docente si el ordenador lo usan también los niños.
 - **«Jugar con mi clase» (permiso de las familias) queda para más adelante.** Lo de este hito solo enseña totales de la clase y está cubierto por el contrato con el centro. Cualquier función que enseñe algo de un niño a otros niños (por ejemplo, duelos entre alumnos) necesitará además ese interruptor en Familia, un anexo nuevo y otra EIPD. No entra en este hito.
+
+## Tablas de multiplicar y Montes de las Tablas (#138, #139, 2026-12-01)
+
+- **Cuatro habilidades de tablas y una de problemas**, detrás de las del Bosque: tablas del 2, 5 y 10 (2.º–3.º), del 3 y 4, del 6 y 7, del 8 y 9, y problemas de multiplicar (3.º). Van de la más fácil de pensar a la más difícil, como se enseñan en clase. Los factores van de 2 a 10 (el 0 y el 1 no enseñan nada) y la tabla sale a veces delante y a veces detrás (3 × 7 y 7 × 3).
+- **Se escribe «×»** en pantalla (`operatorSign`), se lee «por» / «per» y en los datos es `'*'`. Con hueco (4 × _ = 20) se piensa como saltos: «¿cuántos saltos de 4 hay que dar para llegar a 20?».
+- **Pistas por tabla**, siempre con el factor más fácil de los dos: por 10 se pone un 0; por 2, el doble; por 5, de 5 en 5; por 3, tres veces; por 4, el doble del doble; por 9, por 10 menos una vez; por 6, por 5 y una vez más; por 8, por 10 menos dos veces; por 7, por 5 y dos veces más. Ninguna pista con el resultado oculto dice el resultado (test con miles de cuentas).
+- **Los problemas de multiplicar** son grupos iguales 6 de cada 10 veces; el resto, sumas o restas hasta 100, para que el niño piense qué operación es (la primera pista lo dice: «Si hay grupos iguales, multiplica…»).
+- **Los multiplus no tienen debilidad** hasta que llegue dividir: la debilidad es siempre la operación inversa y multiplicar todavía no la tiene en el juego.
+- **Los puzles de las tablas**, hasta que exista el de las piedras de n en n (#140), son sumas y restas hasta 100. Las 4 salas de los Montes usan por ahora esos puzles.
+- **Mapa de los Montes**: 30 × 64 casillas, más alto que ancho, con rocas grandes que no se pisan (una capa nueva del terreno que va la última, para que los mapas de Pradera Uno y del Bosque salgan exactamente igual que antes).
+- **Nombres provisionales** (Cima, Eco, Gran Alud y Bolita, y las criaturas multiplus Roca, Nieve, Carámbano y Cumbre y el problemus Mochila): pendientes de que Luis los vea, como los del Bosque.
+- La base de datos acepta las habilidades nuevas en el progreso, las respuestas y el rato de clase del docente (migración `20261204100000_tablas_de_multiplicar.sql`).
+

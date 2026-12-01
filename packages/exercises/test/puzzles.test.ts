@@ -56,6 +56,17 @@ describe('puzles de números', () => {
     }
   });
 
+  it('las tablas todavía no tienen puzle propio: sale una suma o resta hasta 100, nunca una multiplicación', () => {
+    for (const skill of ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'] as const) {
+      for (const p of puzzles(skill)) {
+        expect(p.exercise.operator).not.toBe('*');
+        expect(p.exercise.skill).toMatch(/within-100/);
+      }
+    }
+    const times = generateExercise('mult-3-4', createRng(3));
+    for (const family of PUZZLE_FAMILIES) expect(fitsFamily(times, family)).toBe(false);
+  });
+
   it('el servidor acepta la respuesta de un puzle resuelto como cualquier respuesta', () => {
     const profile = createProfile();
     for (const p of puzzles('sub-within-20-borrow').slice(0, 200)) {

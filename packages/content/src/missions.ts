@@ -1,4 +1,4 @@
-import { createRng, type Localized } from '@kalku/exercises';
+import { createRng, type Localized, type Operator } from '@kalku/exercises';
 import { activeEvent, getEvent, type SeasonalEvent } from './events.js';
 
 /**
@@ -55,7 +55,7 @@ export interface MissionsState {
 }
 
 export type MissionEvent =
-  | { type: 'answer'; correct: boolean; operator: '+' | '-'; strong: boolean }
+  | { type: 'answer'; correct: boolean; operator: Operator; strong: boolean }
   | { type: 'battleWon'; rescued: boolean; guest?: boolean };
 
 const t = (es: string, ca: string): Localized => ({ es, ca });

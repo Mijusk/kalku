@@ -195,7 +195,7 @@ export class RiddleScene extends Phaser.Scene {
     let earnedCoins = score.total;
     if (ex.custom) this.progress.coins += score.total;
     else earnedCoins = addAnswerCoins(this.progress, score.total, this.progress.profile[ex.skill], 'current').coins;
-    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator === '-' ? '-' : '+', strong: false })) {
+    for (const m of applyMissionEvent(this.progress, { type: 'answer', correct: true, operator: ex.operator, strong: false })) {
       banner(`${tr('missionDone', locale)} +${m.reward} ${tr('coins', locale)}`, 'win', 2200);
     }
     const before = levelForXp(this.progress.xp);

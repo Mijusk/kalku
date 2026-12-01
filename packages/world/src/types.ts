@@ -8,6 +8,8 @@ export type TileKind =
   | 'grass'
   | 'tallGrass'
   | 'tree'
+  /** Roca grande de los Montes: no se pisa, como un árbol. */
+  | 'rock'
   | 'water'
   | 'path'
   | 'flowers'
@@ -19,7 +21,10 @@ export type TileKind =
   | 'landmark';
 
 /** Casillas que una región reparte por proporción. La hierba es lo que sobra. */
-export type FeatureKind = 'water' | 'tree' | 'tallGrass' | 'flowers';
+export type FeatureKind = 'water' | 'tree' | 'rock' | 'tallGrass' | 'flowers';
+
+/** Qué parte del mapa ocupa cada tipo (0–1). Las rocas solo las piden algunas regiones (los Montes). */
+export type Proportions = Readonly<Record<Exclude<FeatureKind, 'rock'>, number>> & { readonly rock?: number };
 
 /** Una casilla del mapa: columna x, fila y, empezando en 0 arriba a la izquierda. */
 export interface Point {
@@ -42,7 +47,7 @@ export interface TerrainSpec {
   readonly id: string;
   readonly width: number;
   readonly height: number;
-  readonly proportions: Readonly<Record<FeatureKind, number>>;
+  readonly proportions: Proportions;
 }
 
 /**

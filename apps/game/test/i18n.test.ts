@@ -108,7 +108,7 @@ const PUZZLE_KEYS: StringKey[] = [
   'sparkContinue', 'teclaTitle', 'teclaHello', 'teclaHave', 'teclaHaveOne', 'teclaFound', 'teclaPrice', 'teclaPriceOne', 'teclaSwap',
   'teclaOwned', 'teclaNeed', 'teclaNeedOne', 'teclaThanks', 'teclaBye', 'lockSparks',
   'mapButton', 'mapTitle', 'mapClose', 'mapYou', 'mapRoomOff', 'mapRoomOn', 'mapRoomDone', 'mapSpark', 'mapSparks', 'mapRooms',
-  'mapHearts', 'mapVillage', 'mapCamp', 'mapArena', 'landmarkTower', 'landmarkTree', 'mapHint',
+  'mapHearts', 'mapVillage', 'mapCamp', 'mapRefuge', 'mapArena', 'landmarkTower', 'landmarkTree', 'landmarkStone', 'mapHint',
   'adultsPizarraCard', 'adultsPizarraCardText', 'teacherPizarraText', 'pizarraTitle', 'pizarraIntro', 'pizarraNote', 'pizarraSkill',
   'pizarraMinutes', 'pizarraMinutesN', 'pizarraTeams', 'pizarraTeamsLess', 'pizarraTeamsMore', 'pizarraBoss', 'pizarraSoundOn',
   'pizarraStart', 'pizarraContinue', 'pizarraContinueLeft', 'pizarraNew', 'pizarraLevel1', 'pizarraLevel2', 'pizarraLevel3',

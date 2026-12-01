@@ -29,8 +29,8 @@ export interface CreatureLook {
   readonly cheeks?: boolean;
   /** Manchas oscuras en el cuerpo. */
   readonly spots?: boolean;
-  /** «+» para los sumus, «−» para los restus y «±» para los problemus. */
-  readonly sign: '+' | '-' | '±';
+  /** «+» para los sumus, «−» para los restus, «×» para los multiplus y «±» para los problemus. */
+  readonly sign: '+' | '-' | '×' | '±';
 }
 
 /** Comprueba que el look usa piezas que existen (por si viene de datos externos). */
@@ -40,7 +40,7 @@ export function validateLook(look: CreatureLook): string[] {
   if (!BODIES.includes(look.body)) errors.push(`el cuerpo «${look.body}» no existe`);
   if (!TOPS.includes(look.top)) errors.push(`la pieza de cabeza «${look.top}» no existe`);
   if (!EYES.includes(look.eyes)) errors.push(`los ojos «${look.eyes}» no existen`);
-  if (look.sign !== '+' && look.sign !== '-' && look.sign !== '±') errors.push(`el símbolo «${String(look.sign)}» no existe`);
+  if (!(['+', '-', '×', '±'] as const).includes(look.sign)) errors.push(`el símbolo «${String(look.sign)}» no existe`);
   return errors;
 }
 
@@ -132,7 +132,15 @@ export function drawCreatureFrame(look: CreatureLook, frame: number): Grid {
 
   // Símbolo de la familia en la tripa.
   const signY = Math.round(cy + bodyH * 0.25);
-  for (let i = -2; i <= 2; i++) setPx(g, 16 + i, signY, outline);
+  // «×»: dos diagonales que se cruzan. Los demás llevan la raya de en medio.
+  if (look.sign === '×') {
+    for (let i = -2; i <= 2; i++) {
+      setPx(g, 16 + i, signY + i, outline);
+      setPx(g, 16 + i, signY - i, outline);
+    }
+  } else {
+    for (let i = -2; i <= 2; i++) setPx(g, 16 + i, signY, outline);
+  }
   if (look.sign === '+') for (let i = -2; i <= 2; i++) setPx(g, 16, signY + i, outline);
   // «±»: un más pequeño con la raya de abajo.
   if (look.sign === '±') {

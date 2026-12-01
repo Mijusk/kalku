@@ -7,7 +7,7 @@ import {
   type PizarraCard,
   type PizarraGame,
 } from '@kalku/content';
-import { getHint, getSkill, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
+import { getHint, getSkill, operatorSign, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
 import type { ClassSessionBackend } from '../classSession';
 import { tr, trf, type StringKey } from '../i18n';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
@@ -301,7 +301,7 @@ function exerciseNode(ex: Exercise, locale: Locale, reveal: boolean): HTMLElemen
     if (ex.hidden !== key) return el('span', '', String(ex[key]));
     return reveal ? el('span', 'pizarra-answer', String(ex.answer)) : el('span', 'pizarra-blank', '?');
   };
-  line.append(part('a'), el('span', 'pizarra-op', ex.operator === '-' ? '−' : '+'), part('b'), el('span', 'pizarra-op', '='), part('c'));
+  line.append(part('a'), el('span', 'pizarra-op', operatorSign(ex.operator)), part('b'), el('span', 'pizarra-op', '='), part('c'));
   return line;
 }
 

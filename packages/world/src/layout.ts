@@ -14,6 +14,7 @@ const STEP_COST: Readonly<Record<TileKind, number>> = {
   flowers: 2,
   boss: 2,
   tree: 8,
+  rock: 8,
   // Mucho más caro que cualquier rodeo por tierra: solo se cruza si no hay otra forma de llegar.
   water: 1_000_000,
   gate: Number.POSITIVE_INFINITY,
@@ -87,7 +88,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
         const p = { x: stop.x + dx, y: stop.y + dy };
         if (Math.abs(dx) + Math.abs(dy) > CLEARING_RADIUS || !insideMap(p, width, height)) continue;
         const i = index(p);
-        if (!locked[i] && (tiles[i] === 'water' || tiles[i] === 'tree')) tiles[i] = 'grass';
+        if (!locked[i] && (tiles[i] === 'water' || tiles[i] === 'tree' || tiles[i] === 'rock')) tiles[i] = 'grass';
       }
     }
   }
@@ -107,8 +108,8 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
     for (const i of route) if (!locked[i]) tiles[i] = 'path';
   }
 
-  // Abrir camino puede dejar árboles o agua sueltos: vuelven a hierba (fuera de las piezas).
-  for (const kind of ['tree', 'water'] as const) {
+  // Abrir camino puede dejar árboles, rocas o agua sueltos: vuelven a hierba (fuera de las piezas).
+  for (const kind of ['tree', 'rock', 'water'] as const) {
     for (let i = 0; i < tiles.length; i++) {
       if (locked[i] || tiles[i] !== kind) continue;
       if (!neighbors(i, width, height).some((n) => tiles[n] === kind)) tiles[i] = 'grass';
@@ -132,7 +133,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
     if (locked[i] || reached[i] || !isWalkable(tiles[i])) continue;
     // Se funde con lo que lo encierra, para no dejar un árbol suelto en mitad del agua.
     const around = neighbors(i, width, height).map((n) => tiles[n]);
-    tiles[i] = around.includes('tree') || !around.includes('water') ? 'tree' : 'water';
+    tiles[i] = around.includes('rock') && !around.includes('tree') ? 'rock' : around.includes('tree') || !around.includes('water') ? 'tree' : 'water';
   }
 
   return { width, height, tiles, entrance, places };

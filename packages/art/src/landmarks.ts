@@ -1,15 +1,16 @@
-import { light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
-import { GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
+import { EMPTY, getPx, light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
+import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 import { TILE_PX } from './tiles.js';
 
 /** Grandes hitos del mapa (#120): uno por región, para orientarse de un vistazo. */
-export type LandmarkKind = 'torre-reloj' | 'arbol-gigante';
-export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante'];
+export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas';
+export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas'];
 
 /** Tamaño de cada hito en casillas: el de sus casillas `M` en la pieza del mapa. */
 export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; height: number }>> = {
   'torre-reloj': { width: 3, height: 5 },
   'arbol-gigante': { width: 5, height: 5 },
+  'piedra-tablas': { width: 3, height: 5 },
 };
 
 export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
@@ -21,7 +22,8 @@ export function drawLandmark(kind: LandmarkKind): Grid {
   const size = LANDMARK_TILES[kind];
   const g = newGrid(size.width * TILE_PX, size.height * TILE_PX);
   if (kind === 'torre-reloj') drawClockTower(g);
-  else drawGiantTree(g);
+  else if (kind === 'arbol-gigante') drawGiantTree(g);
+  else drawTableStone(g);
   return g;
 }
 
@@ -158,4 +160,71 @@ function drawGiantTree(g: Grid): void {
     setPx(g, x, y, GOLD);
     setPx(g, x + 1, y, 0xfff3b0);
   }
+}
+
+/**
+ * Piedra de las Tablas de los Montes (48 × 80): una losa de piedra en arco
+ * con nieve encima, un «×» grabado y debajo 3 filas de 4 puntos (3 × 4 = 12,
+ * la multiplicación como filas iguales), que brillan como runas.
+ */
+function drawTableStone(g: Grid): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = W / 2;
+  const stone = MATERIAL.piedra;
+  const runa = MATERIAL.runa;
+  groundShadow(g, cx, W / 2 - 4);
+
+  // Peana ancha en el suelo.
+  shape(g, 0, 0, W, H, (x, y) => x >= 5 && x <= W - 5 && y >= H - 9 && y <= H - 3, (x) => tone(stone, x < cx - 6 ? 1 : x > cx + 6 ? 3 : 2), OUTLINE);
+
+  // Losa con el arco arriba; luz a la izquierda.
+  const x0 = 9;
+  const x1 = W - 9;
+  const top = 4;
+  const r = (x1 - x0) / 2;
+  shape(g, 0, 0, W, H,
+    (x, y) => {
+      if (x < x0 || x > x1 || y > H - 7) return false;
+      if (y >= top + r) return true;
+      return (x - cx) ** 2 + (y - (top + r)) ** 2 <= r * r;
+    },
+    (x) => tone(stone, x < x0 + 6 ? 0 : x > x1 - 6 ? 2 : 1), OUTLINE);
+  // Dos grietas, siempre en el mismo sitio.
+  for (const [x, y] of [[x0 + 3, 30], [x0 + 4, 31], [x0 + 4, 32], [x0 + 5, 33], [x1 - 4, 60], [x1 - 5, 61], [x1 - 5, 62], [x1 - 6, 63]] as const) {
+    setPx(g, x, y, tone(stone, 3));
+  }
+
+  // Nieve en lo alto del arco, con el borde ondulado.
+  for (let y = 0; y < top + 9; y++) {
+    for (let x = 0; x < W; x++) {
+      const c = getPx(g, x, y);
+      if (c === EMPTY || c === OUTLINE) continue;
+      const edge = top + 6 + (Math.floor(x / 3) % 2);
+      if (y <= edge) setPx(g, x, y, x < cx ? WHITE : FOAM);
+    }
+  }
+
+  // «×» grabado, de dos píxeles de grueso.
+  const sx = Math.floor(cx) - 1;
+  const sy = 25;
+  for (let i = -4; i <= 4; i++) {
+    for (const d of [0, 1]) {
+      setPx(g, sx + i + d, sy + i, tone(runa, 1));
+      setPx(g, sx + i + d, sy - i, tone(runa, 1));
+    }
+  }
+
+  // 3 filas de 4 puntos grabados (3 × 3), con luz arriba a la izquierda y sombra abajo a la derecha.
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 4; col++) {
+      const x = Math.floor(cx) - 12 + col * 7;
+      const y = 38 + row * 7;
+      for (let dy = 0; dy < 3; dy++) {
+        for (let dx = 0; dx < 3; dx++) setPx(g, x + dx, y + dy, tone(runa, dx + dy === 0 ? 0 : dx === 2 || dy === 2 ? 2 : 1));
+      }
+    }
+  }
+  setPx(g, Math.floor(cx) - 14, 36, GOLD);
+  setPx(g, Math.floor(cx) + 13, 58, GOLD);
 }

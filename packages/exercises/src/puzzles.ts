@@ -84,10 +84,18 @@ export interface PuzzleOptions {
 /** Intentos de semilla para encontrar un ejercicio que encaje con la familia pedida. */
 const MAX_TRIES = 80;
 
-/** Los problemas con enunciado no se dibujan como puzle: sale su cuenta sin texto, de la misma edad. */
+/**
+ * Los problemas con enunciado no se dibujan como puzle: sale su cuenta sin texto, de la misma edad.
+ * Las tablas todavía no tienen puzle propio: sale una suma hasta 100, que ya saben.
+ */
 const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'word-problems-within-10': ['add-within-10', 'sub-within-10'],
   'word-problems-within-100': ['add-within-100-no-carry', 'sub-within-100-no-borrow'],
+  'mult-2-5-10': ['add-within-100-no-carry', 'add-within-100-carry'],
+  'mult-3-4': ['add-within-100-no-carry', 'add-within-100-carry'],
+  'mult-6-7': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'mult-8-9': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'word-problems-mult': ['add-within-100-carry', 'sub-within-100-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */
@@ -113,7 +121,7 @@ function wholeAndParts(ex: Exercise): { whole: number; parts: readonly [number, 
 
 /** ¿Este ejercicio se puede dibujar con esta familia? */
 export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
-  if (ex.story) return false;
+  if (ex.story || ex.operator === '*') return false;
   const tens = ex.skill === 'tens-units';
   const small = biggest(ex) <= 20;
   switch (family) {

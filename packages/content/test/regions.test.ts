@@ -12,6 +12,9 @@ import {
   storyIn,
   travel,
   PRADERA_UNO_STORY,
+  BOSQUE_DECENAS_STORY,
+  MONTES_TABLAS_STORY,
+  QUEST_TEMPLATES,
   REGION_STORIES,
   regionStory,
   stepIndex,
@@ -169,5 +172,55 @@ describe('viajar entre regiones', () => {
     }
     expect(isStoryDone(state)).toBe(true);
     expect(opened).toEqual(['claro-farolillos', 'arbol-hueco']);
+  });
+
+  it('los Montes de las Tablas se abren al terminar el Bosque, nunca antes', () => {
+    const forestDone = { region: 'bosque-decenas', step: BOSQUE_DECENAS_STORY.steps.length, count: 0, crystals: [] };
+    expect(regionOpen(praderaDone, 'montes-tablas')).toBe(false);
+    expect(regionOpen({ ...forestDone, step: forestDone.step - 1 }, 'montes-tablas')).toBe(false);
+    expect(regionOpen(forestDone, 'montes-tablas')).toBe(true);
+    const go = travel(forestDone, 'bosque-decenas', 'montes-tablas');
+    expect(go).toEqual({ story: { region: 'montes-tablas', step: 0, count: 0, crystals: [] }, at: 'montes-tablas', first: true });
+    if (!go) return;
+    // Desde los Montes, la pradera y el bosque se ven terminados.
+    for (const before of ['pradera-uno', 'bosque-decenas']) expect(isStoryDone(storyIn(go.story, before))).toBe(true);
+    // El cartel del bosque lleva a los Montes y el de los Montes vuelve al bosque.
+    expect(BOSQUE_DECENAS_STORY.paths.map((p) => p.to)).toContain('montes-tablas');
+    expect(MONTES_TABLAS_STORY.paths.map((p) => p.to)).toEqual(['bosque-decenas']);
+  });
+
+  it('la historia de los Montes se juega entera solo aprendiendo', () => {
+    let state = { region: 'montes-tablas', step: 0, count: 0, crystals: [] as number[] };
+    const events = [
+      { type: 'talked', npc: 'cima' },
+      { type: 'battleWon', where: 'wild' },
+      { type: 'battleWon', where: 'wild' },
+      { type: 'battleWon', where: 'wild' },
+      { type: 'talked', npc: 'cima' },
+      { type: 'battleWon', where: 'crystal', crystal: 0 },
+      { type: 'battleWon', where: 'crystal', crystal: 1 },
+      { type: 'battleWon', where: 'crystal', crystal: 2 },
+      { type: 'talked', npc: 'eco' },
+      { type: 'riddleSolved' },
+      { type: 'riddleSolved' },
+      { type: 'riddleSolved' },
+      { type: 'battleWon', where: 'boss' },
+    ] as const;
+    const opened: string[] = [];
+    for (const event of events) {
+      const out = advanceStory(state, event);
+      expect(out.changed, JSON.stringify(event)).toBe(true);
+      if (out.zoneOpened) opened.push(out.zoneOpened);
+      state = { ...out.state, region: out.state.region ?? 'montes-tablas' };
+    }
+    expect(isStoryDone(state)).toBe(true);
+    expect(opened).toEqual(['paso-cristales', 'cueva-eco']);
+  });
+
+  it('los personajes de cada región tienen encargos para después de la historia', () => {
+    for (const story of REGION_STORIES) {
+      const npcs = new Set(QUEST_TEMPLATES.filter((q) => q.npc in story.npcs).map((q) => q.npc));
+      expect(npcs.size, story.id).toBeGreaterThanOrEqual(2);
+    }
   });
 });

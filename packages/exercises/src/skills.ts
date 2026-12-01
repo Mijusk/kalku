@@ -110,7 +110,55 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '2.º',
     prerequisites: ['word-problems-within-10', 'add-within-100-no-carry', 'sub-within-100-no-borrow'],
   },
+  // Montes de las Tablas (2.º–3.º): multiplicar. Primero las tablas fáciles (2, 5 y 10: dobles y contar
+  // de 5 en 5 y de 10 en 10) y luego las que se apoyan en ellas.
+  {
+    id: 'mult-2-5-10',
+    operator: '*',
+    name: { es: 'Tablas del 2, del 5 y del 10', ca: 'Taules del 2, del 5 i del 10' },
+    grade: '2.º–3.º',
+    prerequisites: ['add-within-100-no-carry'],
+  },
+  {
+    id: 'mult-3-4',
+    operator: '*',
+    name: { es: 'Tablas del 3 y del 4', ca: 'Taules del 3 i del 4' },
+    grade: '3.º',
+    prerequisites: ['mult-2-5-10'],
+  },
+  {
+    id: 'mult-6-7',
+    operator: '*',
+    name: { es: 'Tablas del 6 y del 7', ca: 'Taules del 6 i del 7' },
+    grade: '3.º',
+    prerequisites: ['mult-3-4'],
+  },
+  {
+    id: 'mult-8-9',
+    operator: '*',
+    name: { es: 'Tablas del 8 y del 9', ca: 'Taules del 8 i del 9' },
+    grade: '3.º',
+    prerequisites: ['mult-6-7'],
+  },
+  {
+    id: 'word-problems-mult',
+    operator: 'mixed',
+    name: { es: 'Problemas de multiplicar', ca: 'Problemes de multiplicar' },
+    grade: '3.º',
+    prerequisites: ['mult-3-4', 'word-problems-within-100'],
+  },
 ];
+
+/**
+ * Las tablas de cada habilidad de multiplicar: uno de los dos factores es
+ * siempre de aquí (el otro, de 2 a 10).
+ */
+export const MULT_TABLES: Readonly<Partial<Record<SkillId, readonly number[]>>> = {
+  'mult-2-5-10': [2, 5, 10],
+  'mult-3-4': [3, 4],
+  'mult-6-7': [6, 7],
+  'mult-8-9': [8, 9],
+};
 
 export const SKILL_IDS: readonly SkillId[] = SKILLS.map((s) => s.id);
 
@@ -120,7 +168,7 @@ export function getSkill(id: SkillId): SkillDefinition {
   return skill;
 }
 
-/** Dificultad base (1–13) según la posición en el currículo. */
+/** Dificultad base (desde 1) según la posición en el currículo. */
 export function skillDifficulty(id: SkillId): number {
   return SKILL_IDS.indexOf(id) + 1;
 }

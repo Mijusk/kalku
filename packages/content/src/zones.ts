@@ -67,6 +67,21 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['add-within-100-carry'], minLevel: 8 },
     treasure: { id: 'tesoro-arbol', name: { es: 'Pluma de búho', ca: 'Ploma de mussol' } },
   },
+  // Montes de las Tablas.
+  {
+    id: 'paso-cristales',
+    name: { es: 'Paso de los cristales', ca: 'Pas dels cristalls' },
+    locked: { es: 'Cima abre el paso a quien le trae 3 muelles.', ca: 'La Cima obre el pas a qui li porta 3 molles.' },
+    requirement: { gems: ['mult-2-5-10'] },
+    treasure: { id: 'tesoro-cristales', name: { es: 'Bufanda de la cima', ca: 'Bufanda del cim' } },
+  },
+  {
+    id: 'cueva-eco',
+    name: { es: 'Cueva del Eco', ca: "Cova de l'Eco" },
+    locked: { es: 'Eco solo deja pasar a quien resuelve sus acertijos.', ca: "L'Eco només deixa passar qui resol les seves endevinalles." },
+    requirement: { gems: ['mult-3-4'], minLevel: 10 },
+    treasure: { id: 'tesoro-eco', name: { es: 'Cuerno del eco', ca: "Corn de l'eco" } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

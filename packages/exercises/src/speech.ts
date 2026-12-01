@@ -18,8 +18,8 @@ const NUMBER_WORDS: Record<Locale, readonly string[]> = {
 };
 
 const WORDS = {
-  es: { plus: 'más', minus: 'menos', equals: 'son', howMuch: '¿cuánto?', missingFor: '¿cuánto falta para' },
-  ca: { plus: 'més', minus: 'menys', equals: 'són', howMuch: 'quant?', missingFor: 'quant falta per a' },
+  es: { plus: 'más', minus: 'menos', times: 'por', equals: 'son', howMuch: '¿cuánto?', missingFor: '¿cuánto falta para' },
+  ca: { plus: 'més', minus: 'menys', times: 'per', equals: 'són', howMuch: 'quant?', missingFor: 'quant falta per a' },
 } as const;
 
 const TENS: Record<Locale, readonly string[]> = {
@@ -59,14 +59,14 @@ export function speakExercise(exercise: Exercise, locale: Locale): string {
     return exercise.story[locale].replace(/\d+/g, (n) => numberToWords(Number(n), locale, true));
   }
   const w = WORDS[locale];
-  const op = exercise.operator === '-' ? w.minus : w.plus;
+  const op = exercise.operator === '-' ? w.minus : exercise.operator === '*' ? w.times : w.plus;
   const say = (n: number): string => numberToWords(n, locale);
   const { a, b, c } = exercise;
   switch (exercise.hidden) {
     case 'c':
       return `${say(a)} ${op} ${say(b)} ${w.equals}… ${w.howMuch}`;
     case 'b':
-      // Solo en la suma tiene sentido «cuánto falta para»; en la resta se dice el resultado.
+      // Solo en la suma tiene sentido «cuánto falta para»; en la resta y en las tablas se dice el resultado.
       return exercise.operator === '+'
         ? `${say(a)} ${op} ${w.missingFor} ${say(c)}?`
         : `${say(a)} ${op} ${w.howMuch} ${w.equals} ${say(c)}`;

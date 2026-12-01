@@ -244,6 +244,8 @@ const PIECES: readonly OutfitPiece[] = [
   hat('corona-piedra', 'Corona de piedra', 'Corona de pedra', { p: '#a9a39a', g: '#8fe8ff' }, ['....k...k...k...', '...kpk.kpk.kpk..', '...kpppppppppk..', '...kpgpppppgpk..'], { kind: 'treasure', treasure: 'tesoro-puerta' }),
   accessory('farolillo', 'Farolillo de bolsillo', 'Fanalet de butxaca', { o: '#ff9a3c' }, [...Array<string>(8).fill(BLANK), '.k..............', 'kok.............', 'kok.............', 'kkk.............'], { kind: 'treasure', treasure: 'tesoro-farolillos' }),
   hat('sombrero-pluma', 'Sombrero con pluma de búho', 'Barret amb ploma de mussol', { b: '#6e4527', f: '#d7d0b8' }, ['..........ff....', '....kbbbbbkf....', '....kbbbbbbk....', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-arbol' }),
+  accessory('bufanda-cima', 'Bufanda de la cima', 'Bufanda del cim', { r: '#d9453a', w: '#ffffff' }, [...Array<string>(8).fill(BLANK), '....krrwrrwrrk..', '....krk.........', '....kwk.........', '....kkk.........'], { kind: 'treasure', treasure: 'tesoro-cristales' }),
+  accessory('cuerno-eco', 'Cuerno del eco', "Corn de l'eco", { y: '#e8c070' }, [...Array<string>(8).fill(BLANK), '............kk..', '...........kyk..', '..........kyyk..', '..........kkk...'], { kind: 'treasure', treasure: 'tesoro-eco' }),
 
   // Premios por aprender: subir de nivel y ganar gemas.
   cape('capa-bosque', 'Capa del bosque', 'Capa del bosc', '#2f6b2a', { kind: 'level', level: 3 }),

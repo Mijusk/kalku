@@ -96,6 +96,19 @@ Se abre al terminar Pradera Uno: aparece un cartel en la plaza del pueblo y, al 
 
 Las habilidades nuevas (decenas y unidades, sumas y restas hasta 100 sin y con llevada, problemas hasta 100) van detrás de las de Pradera Uno en el currículo. Cada niño sigue con las cuentas de su nivel en cualquier región. Después del final, Olma, Cuco y Ovillo dan encargos.
 
+## Tercera región: los Montes de las Tablas (multiplicar)
+
+Se abre al terminar el Bosque: aparece un cartel junto al campamento de Olma y, al pararse en él, se viaja a los Montes. El mapa es más alto que ancho: se entra por abajo y se sube hasta la cima entre rocas grandes que no se pisan. Desde los Montes se vuelve al bosque por el cartel de la entrada. En Aventura, la voz que «firma con un cero» le dijo al Gran Alud que lo multiplicara todo por cero (y Uni le contesta que él no es un cero). Los nombres son provisionales hasta que Luis los vea.
+
+| Cap. | Título | Qué pasa |
+|---|---|---|
+| 1 | Las botas de saltos | Cima, la del refugio, pide 3 muelles para hacer botas de saltos: se consiguen devolviendo la chispa a criaturas de los Montes. Con las botas se abre el paso de los cristales. |
+| 2 | Los cristales de hielo | Encender los 3 cristales de hielo del paso con combates. Con luz se ve el sendero a la cueva de Eco. |
+| 3 | La cueva del Eco | Eco, la marmota que lo repite todo («repetir es como multiplicar»), pone 3 acertijos y abre su cueva, que sale a la cima. |
+| 4 | El Gran Alud | Una bola de nieve enorme que baja rodando sin poder parar. Al calmarla se hace pequeña: era Bolita, que se queda en el refugio. |
+
+Las habilidades nuevas (tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9; problemas de multiplicar) van detrás de las del Bosque en el currículo. Las criaturas son los multiplus (signo «×») y un problemus. Después del final, Cima, Eco y Bolita dan encargos. El gran hito es la Piedra de las Tablas: una losa con un «×» y 3 filas de 4 puntos grabados.
+
 ## Lo que ve el niño en todo momento
 
 - **La misión actual** en una tarjeta arriba a la izquierda («Encuentra los 3 tablones · 1/3»).
