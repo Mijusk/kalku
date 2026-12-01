@@ -10,6 +10,8 @@ interface Operation {
   /** Solo si la habilidad mezcla operaciones (`mixed`). */
   operator?: Operator;
   story?: Localized;
+  /** Resto (solo al dividir con resto): a = b × c + r. */
+  r?: number;
 }
 
 const NAMES = ['Ana', 'Leo', 'Marta', 'Pau'] as const;
@@ -81,7 +83,38 @@ const MULT_STORIES: readonly GroupTemplate[] = [
   }),
 ];
 
+/** Repartir: «Ana reparte 12 manzanas entre 3 amigos». `a` ÷ `b` = lo que toca a cada uno. */
+const SHARE_STORIES: readonly Template[] = [
+  (n, a, b, o) => ({
+    es: `${n} reparte ${a} ${o.es} entre ${b} amigos, las mismas a cada uno. ¿Cuántas le tocan a cada uno?`,
+    ca: `${n} reparteix ${a} ${o.ca} entre ${b} amics, les mateixes a cadascun. Quantes en toquen a cadascun?`,
+  }),
+  (_n, a, b, o) => ({
+    es: `Hay ${a} ${o.es} y ${b} platos. Si en cada plato van las mismas, ¿cuántas van en cada plato?`,
+    ca: `Hi ha ${a} ${o.ca} i ${b} plats. Si a cada plat hi van les mateixes, quantes van a cada plat?`,
+  }),
+];
+
+/** Agrupar: «Leo pone 24 galletas en bolsas de 6». `a` ÷ `b` = cuántos grupos salen. */
+const GROUP_STORIES: readonly GroupTemplate[] = [
+  (n, a, b, o, g) => ({
+    es: `${n} pone ${a} ${o.es} en ${g.es} de ${b}. ¿Cuántas ${g.es} llena?`,
+    ca: `${n} posa ${a} ${o.ca} en ${g.ca} de ${b}. Quantes ${g.ca} omple?`,
+  }),
+  (n, a, b, o) => ({
+    es: `${n} tiene ${a} ${o.es} y hace filas de ${b}. ¿Cuántas filas le salen?`,
+    ca: `${n} té ${a} ${o.ca} i fa files de ${b}. Quantes files li surten?`,
+  }),
+];
+
 type OperationGenerator = (rng: Rng) => Operation;
+
+/** Una división exacta: el divisor de `divisors` y el cociente de `min` a `max` (a = b × c). */
+function divOperation(rng: Rng, divisors: readonly number[], min: number, max: number): Operation {
+  const b = rng.pick(divisors);
+  const c = rng.int(min, max);
+  return { a: b * c, b, c };
+}
 
 /**
  * Una cuenta de una tabla: un factor de la tabla y el otro de 2 a 10 (el 0 y
@@ -308,6 +341,43 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
     const b = rng.int(10, a - 5);
     return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
   },
+
+  // Lago del Reparto. Repartir por igual: hasta 30, entre 2, 3, 4 o 5 (siempre exacta).
+  'div-share': (rng) => divOperation(rng, [2, 3, 4, 5], 2, 6),
+  // La división como la tabla al revés: divisor y cociente de 2 a 10 (exacta, hasta 100).
+  'div-tables': (rng) => divOperation(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10], 2, 10),
+  // Con resto (4.º): hasta 99, divisor de 2 a 9 y el resto de 1 hasta uno menos que el divisor.
+  // «23 ÷ 5 = _ y sobran 3» pregunta cuánto toca; con hueco, «23 ÷ 5 = 4 y sobran _», cuánto sobra.
+  'div-remainder': (rng) => {
+    for (;;) {
+      const b = rng.int(2, 9);
+      const c = rng.int(2, 9);
+      const r = rng.int(1, b - 1);
+      const a = b * c + r;
+      if (a <= 99) return { a, b, c, r };
+    }
+  },
+
+  // Problemas de dividir: repartir o agrupar (exactos), y a veces grupos iguales de multiplicar o una
+  // resta, para que el niño decida si divide, multiplica o resta.
+  'word-problems-div': (rng) => {
+    const name = rng.pick(NAMES);
+    const thing = rng.pick(THINGS);
+    const roll = rng.next();
+    if (roll < 0.55) {
+      const { a, b, c } = divOperation(rng, [2, 3, 4, 5, 6, 7, 8, 9, 10], 2, 10);
+      const story = rng.chance(0.5) ? rng.pick(SHARE_STORIES)(name, a, b, thing) : rng.pick(GROUP_STORIES)(name, a, b, thing, rng.pick(GROUPS));
+      return { a, b, c, operator: '/', story };
+    }
+    if (roll < 0.85) {
+      const a = rng.int(2, 9);
+      const b = rng.int(2, 10);
+      return { a, b, c: a * b, operator: '*', story: rng.pick(MULT_STORIES)(name, a, b, thing, rng.pick(GROUPS)) };
+    }
+    const a = rng.int(25, 99);
+    const b = rng.int(10, a - 5);
+    return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
+  },
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {
@@ -403,15 +473,17 @@ let counter = 0;
 export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOptions = {}): Exercise {
   const skillOperator = getSkill(skill).operator;
   const op = GENERATORS[skill](rng);
-  const { a, b, c, story } = op;
+  const { a, b, c, story, r } = op;
   const operator: Operator = skillOperator === 'mixed' ? (op.operator ?? '+') : skillOperator;
-  // Los problemas siempre preguntan por el resultado: el niño decide la operación.
-  const format: ExerciseFormat = story ? 'result' : (options.format ?? (rng.chance(0.3) ? 'missing' : 'result'));
+  // Los problemas siempre preguntan por el resultado: el niño decide la operación. Al dividir con resto,
+  // la mitad de las veces se pregunta cuánto sobra (el hueco es el resto).
+  const missingShare = r !== undefined ? 0.5 : 0.3;
+  const format: ExerciseFormat = story ? 'result' : (options.format ?? (rng.chance(missingShare) ? 'missing' : 'result'));
 
   let hidden: Exercise['hidden'] = 'c';
-  if (format === 'missing') hidden = rng.chance(0.5) ? 'b' : 'a';
+  if (format === 'missing') hidden = r !== undefined ? 'r' : rng.chance(0.5) ? 'b' : 'a';
 
-  const answer = hidden === 'a' ? a : hidden === 'b' ? b : c;
+  const answer = hidden === 'a' ? a : hidden === 'b' ? b : hidden === 'r' ? (r ?? 0) : c;
   // Completar el hueco cuesta un poco más que calcular el resultado.
   const difficulty = skillDifficulty(skill) + (format === 'missing' ? 0.5 : 0);
 
@@ -424,6 +496,7 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
     a,
     b,
     c,
+    ...(r !== undefined ? { r } : {}),
     hidden,
     answer,
     ...(story ? { story } : {}),
@@ -431,17 +504,26 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
   };
 }
 
-/** Cómo se escribe cada operación: la resta con el signo menos de verdad y la multiplicación con «×». */
-const OPERATOR_SIGNS: Readonly<Record<Operator, string>> = { '+': '+', '-': '−', '*': '×' };
+/** Cómo se escribe cada operación: la resta con el signo menos de verdad, la multiplicación con «×» y la división con «÷». */
+const OPERATOR_SIGNS: Readonly<Record<Operator, string>> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 
-/** El signo que se ve de una operación: «+», «−» o «×». Único sitio donde se decide. */
+/** El signo que se ve de una operación: «+», «−», «×» o «÷». Único sitio donde se decide. */
 export function operatorSign(operator: Operator): string {
   return OPERATOR_SIGNS[operator];
 }
 
-/** Texto del ejercicio con el hueco marcado, por ejemplo «7 + _ = 12». */
+/** Texto del ejercicio con el hueco marcado, por ejemplo «7 + _ = 12» o «23 ÷ 5 = 4 y sobran _». */
 export function formatExercise(exercise: Exercise, blank = '_', locale: Locale = 'es'): string {
   if (exercise.story) return exercise.story[locale];
   const show = (key: 'a' | 'b' | 'c') => (exercise.hidden === key ? blank : String(exercise[key]));
-  return `${show('a')} ${operatorSign(exercise.operator)} ${show('b')} = ${show('c')}`;
+  const sum = `${show('a')} ${operatorSign(exercise.operator)} ${show('b')} = ${show('c')}`;
+  if (exercise.r === undefined) return sum;
+  return `${sum} ${remainderWords(exercise, locale)} ${exercise.hidden === 'r' ? blank : String(exercise.r)}`;
+}
+
+/** «y sobran» / «i en sobren» (en singular si sobra 1 y se ve). */
+export function remainderWords(exercise: Exercise, locale: Locale): string {
+  const one = exercise.r === 1 && exercise.hidden !== 'r';
+  if (locale === 'ca') return one ? 'i en sobra' : 'i en sobren';
+  return one ? 'y sobra' : 'y sobran';
 }

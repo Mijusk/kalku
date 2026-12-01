@@ -1,3 +1,4 @@
+import { remainderWords } from './generators.js';
 import type { Exercise, Locale } from './types.js';
 
 /**
@@ -18,8 +19,8 @@ const NUMBER_WORDS: Record<Locale, readonly string[]> = {
 };
 
 const WORDS = {
-  es: { plus: 'más', minus: 'menos', times: 'por', equals: 'son', howMuch: '¿cuánto?', missingFor: '¿cuánto falta para' },
-  ca: { plus: 'més', minus: 'menys', times: 'per', equals: 'són', howMuch: 'quant?', missingFor: 'quant falta per a' },
+  es: { plus: 'más', minus: 'menos', times: 'por', divided: 'entre', equals: 'son', howMuch: '¿cuánto?', howMany: '¿cuántos?', missingFor: '¿cuánto falta para' },
+  ca: { plus: 'més', minus: 'menys', times: 'per', divided: 'entre', equals: 'són', howMuch: 'quant?', howMany: 'quants?', missingFor: 'quant falta per a' },
 } as const;
 
 const TENS: Record<Locale, readonly string[]> = {
@@ -91,9 +92,16 @@ export function speakExercise(exercise: Exercise, locale: Locale): string {
     return exercise.story[locale].replace(/\d+/g, (n) => sayInStory(Number(n), locale, gender));
   }
   const w = WORDS[locale];
-  const op = exercise.operator === '-' ? w.minus : exercise.operator === '*' ? w.times : w.plus;
+  const op = exercise.operator === '-' ? w.minus : exercise.operator === '*' ? w.times : exercise.operator === '/' ? w.divided : w.plus;
   const say = (n: number): string => numberToWords(n, locale);
-  const { a, b, c } = exercise;
+  const { a, b, c, r } = exercise;
+  // Dividir con resto: «veintitrés entre cinco son… ¿cuánto? y sobran tres» o «… son cuatro y sobran… ¿cuántos?».
+  if (r !== undefined) {
+    const rest = remainderWords(exercise, locale);
+    return exercise.hidden === 'r'
+      ? `${say(a)} ${op} ${say(b)} ${w.equals} ${say(c)} ${rest}… ${w.howMany}`
+      : `${say(a)} ${op} ${say(b)} ${w.equals}… ${w.howMuch} ${rest} ${say(r)}`;
+  }
   switch (exercise.hidden) {
     case 'c':
       return `${say(a)} ${op} ${say(b)} ${w.equals}… ${w.howMuch}`;
@@ -104,5 +112,7 @@ export function speakExercise(exercise: Exercise, locale: Locale): string {
         : `${say(a)} ${op} ${w.howMuch} ${w.equals} ${say(c)}`;
     case 'a':
       return `${w.howMuch} ${op} ${say(b)} ${w.equals} ${say(c)}`;
+    case 'r':
+      return `${say(a)} ${op} ${say(b)} ${w.equals} ${say(c)}`;
   }
 }

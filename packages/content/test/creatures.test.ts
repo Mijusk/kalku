@@ -26,7 +26,7 @@ describe('criaturas de Pradera Uno', () => {
     }
   });
 
-  it('Luis ha aprobado todos los nombres menos el de Cuentín, los de los Montes y los de las invitadas (los del bosque, el 2026-11-27)', () => {
+  it('Luis ha aprobado todos los nombres menos el de Cuentín, los de los Montes, los del Lago y los de las invitadas (los del bosque, el 2026-11-27)', () => {
     expect(CREATURES.filter((c) => c.provisional).map((c) => c.id)).toEqual([
       'problemus-cuentin',
       // Contar, comparar y euros del Bosque (1 dic 2026): pendientes de que Luis los vea.
@@ -39,6 +39,11 @@ describe('criaturas de Pradera Uno', () => {
       'multiplus-carambano',
       'multiplus-cumbre',
       'problemus-mochila',
+      // Lago del Reparto (hito 9): pendientes de que Luis los vea.
+      'repartus-concha',
+      'repartus-nenufar',
+      'repartus-ola',
+      'problemus-barca',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

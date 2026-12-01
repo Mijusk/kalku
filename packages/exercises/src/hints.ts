@@ -13,7 +13,12 @@ export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale
   if (exercise.skill === 'count-within-199') return { level, text: countHint(exercise, level, locale) };
   if (exercise.skill === 'compare-within-199') return { level, text: compareHint(exercise, level, locale) };
   if (exercise.skill === 'money-within-50' && level === 1) return { level, text: moneyHint(exercise, locale) };
+  if (exercise.skill === 'div-remainder') return { level, text: remainderHint(exercise, level, locale) };
   if (exercise.story) return { level, text: storyHint(exercise, level, locale) };
+  if (exercise.operator === '/') {
+    const text = exercise.format === 'missing' ? divMissingHint(exercise, level, locale) : divHint(exercise, level, locale);
+    return { level, text };
+  }
   if (exercise.operator === '*') {
     const text = exercise.format === 'missing' ? multMissingHint(exercise, level, locale) : multHint(exercise, level, locale);
     return { level, text };
@@ -100,6 +105,14 @@ function moneyHint(ex: Exercise, locale: Locale): string {
  */
 function storyHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
   if (level === 1) {
+    // Los de dividir: repartir o hacer grupos es dividir; grupos iguales y el total, multiplicar.
+    if (ex.skill === 'word-problems-div') {
+      return t(
+        locale,
+        'Si repartes por igual o haces grupos, divide. Si sabes los grupos y buscas el total, multiplica.',
+        'Si reparteixes a parts iguals o fas grups, divideix. Si saps els grups i busques el total, multiplica.',
+      );
+    }
     // Solo los problemas de multiplicar hablan de grupos: a los de 1.º no se les mezcla.
     if (ex.skill === 'word-problems-mult') {
       return t(
@@ -116,11 +129,69 @@ function storyHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
   }
   if (level === 2) {
     const sign = operatorSign(ex.operator);
-    const es = ex.operator === '+' ? 'una suma' : ex.operator === '-' ? 'una resta' : 'una multiplicación';
-    const ca = ex.operator === '+' ? 'una suma' : ex.operator === '-' ? 'una resta' : 'una multiplicació';
+    const names = { '+': ['una suma', 'una suma'], '-': ['una resta', 'una resta'], '*': ['una multiplicación', 'una multiplicació'], '/': ['una división', 'una divisió'] } as const;
+    const [es, ca] = names[ex.operator];
     return t(locale, `Es ${es}: ${ex.a} ${sign} ${ex.b}`, `És ${ca}: ${ex.a} ${sign} ${ex.b}`);
   }
+  if (ex.operator === '/') return divHint(ex, 3, locale);
   return ex.operator === '*' ? multHint(ex, 3, locale) : resultHint(ex, 3, locale);
+}
+
+/**
+ * Dividir (a ÷ b = ?), de menos a más ayuda: 1, qué es dividir (repartir de
+ * uno en uno o la tabla al revés); 2, la multiplicación que hay que buscar;
+ * 3, los saltos de b en b hasta a, para contarlos. Nunca se dice el resultado.
+ */
+function divHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const { a, b } = ex;
+  if (level === 1) {
+    return ex.skill === 'div-share'
+      ? t(locale, `Reparte los ${a} de uno en uno en ${b} montones, hasta que no quede ninguno.`, `Reparteix els ${a} d'un en un en ${b} piles, fins que no en quedi cap.`)
+      : t(locale, `Dividir es la tabla al revés: ¿qué número por ${b} da ${a}?`, `Dividir és la taula al revés: quin nombre per ${b} fa ${a}?`);
+  }
+  if (level === 2) return t(locale, `Busca en la tabla del ${b}: ? × ${b} = ${a}`, `Busca a la taula del ${b}: ? × ${b} = ${a}`);
+  return t(locale, `${skipCount(b, ex.c)}: ¿cuántos saltos de ${b} hasta ${a}?`, `${skipCount(b, ex.c)}: quants salts de ${b} fins a ${a}?`);
+}
+
+/**
+ * Dividir con hueco. `_ ÷ b = c` es una multiplicación (c × b); `a ÷ _ = c`
+ * es buscar entre cuántos se reparte (c × ? = a).
+ */
+function divMissingHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const { a, b, c } = ex;
+  if (ex.hidden === 'a') {
+    if (level === 1) return t(locale, `Si repartes entre ${b} y tocan a ${c}, ¿cuántos había?`, `Si reparteixes entre ${b} i en toquen ${c} a cadascun, quants n'hi havia?`);
+    if (level === 2) return t(locale, `Es una multiplicación: ${c} × ${b}`, `És una multiplicació: ${c} × ${b}`);
+    return multHint({ ...ex, operator: '*', a: c, b, c: a, hidden: 'c', format: 'result' }, 3, locale);
+  }
+  if (level === 1) return t(locale, `¿Entre cuántos hay que repartir ${a} para que toquen a ${c}?`, `Entre quants cal repartir ${a} perquè en toquin ${c} a cadascun?`);
+  if (level === 2) return t(locale, `Busca en la tabla del ${c}: ${c} × ? = ${a}`, `Busca a la taula del ${c}: ${c} × ? = ${a}`);
+  return t(locale, `${skipCount(c, b)}: ¿cuántos saltos de ${c} hasta ${a}?`, `${skipCount(c, b)}: quants salts de ${c} fins a ${a}?`);
+}
+
+/**
+ * Dividir con resto (a ÷ b = c y sobran r). Si se pregunta cuánto toca: cuántas
+ * veces cabe el divisor sin pasarse. Si se pregunta cuánto sobra: lo que queda
+ * después de repartir b × c.
+ */
+function remainderHint(ex: Exercise, level: Hint['level'], locale: Locale): string {
+  const { a, b } = ex;
+  const q = ex.c;
+  const shared = b * q;
+  if (ex.hidden !== 'r') {
+    if (level === 1) {
+      return t(
+        locale,
+        `¿Cuántas veces cabe el ${b} en el ${a}? Busca en la tabla del ${b} el más cercano que no pase de ${a}.`,
+        `Quantes vegades hi cap el ${b} en el ${a}? Busca a la taula del ${b} el més proper que no passi de ${a}.`,
+      );
+    }
+    if (level === 2) return t(locale, `Quita lo que sobra: ${a} − ${a - shared} = ${shared}. ¿Qué número por ${b} da ${shared}?`, `Treu el que sobra: ${a} − ${a - shared} = ${shared}. Quin nombre per ${b} fa ${shared}?`);
+    return t(locale, `${skipCount(b, q)}: ¿cuántos saltos de ${b}?`, `${skipCount(b, q)}: quants salts de ${b}?`);
+  }
+  if (level === 1) return t(locale, `Ya has repartido ${b} × ${q}. Lo que sobra es lo que falta hasta ${a}.`, `Ja has repartit ${b} × ${q}. El que sobra és el que falta fins a ${a}.`);
+  if (level === 2) return t(locale, `${b} × ${q} = ${shared}. ¿Cuánto va de ${shared} a ${a}?`, `${b} × ${q} = ${shared}. Quant va de ${shared} a ${a}?`);
+  return `${a} − ${shared} = ?`;
 }
 
 /**

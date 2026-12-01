@@ -124,6 +124,11 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'mult-6-7': ['add-within-100-carry', 'sub-within-100-borrow'],
   'mult-8-9': ['add-within-100-carry', 'sub-within-100-borrow'],
   'word-problems-mult': ['add-within-100-carry', 'sub-within-100-borrow'],
+  // Dividir todavía no tiene puzle propio: salen las tablas, que es lo que se usa para dividir.
+  'div-share': ['mult-2-5-10', 'mult-3-4'],
+  'div-tables': ['mult-6-7', 'mult-8-9'],
+  'div-remainder': ['mult-6-7', 'mult-8-9'],
+  'word-problems-div': ['mult-3-4', 'mult-6-7'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */
@@ -169,7 +174,7 @@ function wholeAndParts(ex: Exercise): { whole: number; parts: readonly [number, 
 
 /** ¿Este ejercicio se puede dibujar con esta familia? */
 export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
-  if (ex.story) return false;
+  if (ex.story || ex.operator === '/') return false;
   // Multiplicar solo va con piedras, y las piedras solo con multiplicar.
   if (family === 'stones' || ex.operator === '*') return family === 'stones' && ex.operator === '*';
   const tens = ex.skill === 'tens-units';

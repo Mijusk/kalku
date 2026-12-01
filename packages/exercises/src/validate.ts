@@ -85,7 +85,7 @@ export interface ValidationOk {
 export type Validation = ValidationOk | { ok: false; error: string };
 
 const SLOTS: readonly Slot[] = ['current', 'review', 'challenge'];
-const HIDDEN = ['a', 'b', 'c'] as const;
+const HIDDEN = ['a', 'b', 'c', 'r'] as const;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);

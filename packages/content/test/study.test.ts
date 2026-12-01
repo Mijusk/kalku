@@ -57,7 +57,7 @@ describe('ficha de estudio (#145): los datos', () => {
   });
 
   it('detecta fichas mal hechas', () => {
-    const bad = [{ creature: 'multiplus-roca' as const, tasks: [{ kind: 'weak' as const }, { kind: 'wet' as const }, { kind: 'evening' as const }], fact: { es: '', ca: 'x' } }];
+    const bad = [{ creature: 'problemus-mochila' as const, tasks: [{ kind: 'weak' as const }, { kind: 'wet' as const }, { kind: 'evening' as const }], fact: { es: '', ca: 'x' } }];
     const errors = validateStudy(bad);
     expect(errors.some((e) => e.includes('de 4 a 6'))).toBe(true);
     expect(errors.some((e) => e.includes('no tiene debilidad'))).toBe(true);
@@ -84,9 +84,9 @@ describe('ficha de estudio: apuntar', () => {
   });
 
   it('la debilidad solo cuenta en las criaturas que la tienen', () => {
-    expect(weakOperator(CREATURES.find((c) => c.id === 'multiplus-roca') ?? CREATURES[0]!)).toBeUndefined();
-    const out = recordStudy(NEW_STUDY, win('multiplus-roca', { weak: true }));
-    expect(out.state.marks['multiplus-roca']?.done).not.toContain('weak');
+    expect(weakOperator(CREATURES.find((c) => c.id === 'problemus-mochila') ?? CREATURES[0]!)).toBeUndefined();
+    const out = recordStudy(NEW_STUDY, win('problemus-mochila', { weak: true }));
+    expect(out.state.marks['problemus-mochila']?.done).not.toContain('weak');
   });
 
   it('lluvia o nieve, y atardecer o noche', () => {

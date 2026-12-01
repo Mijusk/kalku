@@ -163,6 +163,8 @@ const STRINGS = {
   large: { es: 'Grande', ca: 'Gran' },
   weakToAdd: { es: 'Débil a la suma', ca: 'Feble a la suma' },
   weakToSub: { es: 'Débil a la resta', ca: 'Feble a la resta' },
+  weakToMult: { es: 'Débil a la multiplicación', ca: 'Feble a la multiplicació' },
+  weakToDiv: { es: 'Débil a la división', ca: 'Feble a la divisió' },
   weakHitAdd: { es: '¡Es débil a la suma!', ca: 'És feble a la suma!' },
   weakHitSub: { es: '¡Es débil a la resta!', ca: 'És feble a la resta!' },
   placementTitle: { es: '¡Vamos a ver qué sabes!', ca: 'Anem a veure què saps!' },
