@@ -1,6 +1,6 @@
 import { pizarraBoss } from '@kalku/content';
 import { clampDiplomas, DIPLOMAS, diplomaText, type DiplomaInfo } from '../diplomas';
-import { spriteCanvas } from './PizarraPanel';
+import { spriteCanvas } from './spriteCanvas';
 
 function el(tag: string, className: string, content?: string): HTMLElement {
   const node = document.createElement(tag);

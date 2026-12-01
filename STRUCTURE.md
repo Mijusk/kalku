@@ -11,7 +11,7 @@ kalku/
 ├── tsconfig.base.json        Opciones de TypeScript comunes (estricto)
 ├── tsconfig.json             Referencias a los proyectos (tsc -b)
 ├── .coderabbit.yaml          Configuración de la revisión automática de PRs (CodeRabbit)
-├── supabase/                 Servidor: config.toml, migrations/ (tablas y RLS), functions/answer/ (Edge Function que corrige respuestas), functions/child-session/ (el adulto entra como su niño en otro aparato), functions/class-session/ (el alumno entra en su clase con animal o código), functions/weekly-summary/ (resumen semanal por Brevo), functions/unsubscribe/ (baja en un clic) y tests/ (pgTAP: permisos, privacidad, familias, consentimiento, centros/docentes, alumnos de clase, entrar en clase, resumen semanal, dominio de la clase y rato de clase)
+├── supabase/                 Servidor: config.toml, migrations/ (tablas y RLS), functions/answer/ (Edge Function que corrige respuestas), functions/child-session/ (el adulto entra como su niño en otro aparato), functions/class-session/ (el alumno entra en su clase con animal o código), functions/weekly-summary/ (resumen semanal por Brevo), functions/unsubscribe/ (baja en un clic) y tests/ (pgTAP: permisos, privacidad, familias, consentimiento, centros/docentes, alumnos de clase, entrar en clase, resumen semanal, dominio de la clase, rato de clase y reto de la semana)
 ├── scripts/bundle-function.mjs Empaqueta la Edge Function con @kalku/exercises dentro (`npm run build:function`)
 ├── .github/
 │   ├── workflows/ci.yml        CI: typecheck + tests + build en cada push y PR
@@ -96,6 +96,7 @@ kalku/
 │       │   ├── sparks.ts       Chispitas perdidas: dónde están (12 por región, con semilla), sus 5 acertijos por curso y el cambio de la abuela Tecla (1, 2, 3, 5 y 8)
 │       │   ├── pizarra.ts      Modo pizarra: las tres cuentas de cada turno (repaso, la de hoy, reto), la vida del jefe según equipos y minutos, golpes y partida guardada
 │       │   ├── classSession.ts Rato de clase con aparatos: vida del jefe por niños y minutos, qué habilidad juega cada niño (la del docente o la suya) y lectura de lo que da el servidor
+│       │   ├── weeklyChallenge.ts Reto de clase de la semana: objetivo por alumnos, lo que queda, el jefe de cada semana y lectura de lo que da el servidor
 │       │   ├── mapSpots.ts     Casillas a las que se llega desde la entrada, distancia a los lugares y medias pantallas (regla de «algo cada media pantalla»)
 │       │   ├── creatures.ts    Familias (sumus, restus, problemus) y criaturas de Pradera Uno con sus piezas (`look`); creaturesForSkill; validateCreatures
 │       │   ├── collection.ts   Rescate y colección: canRescue (25 % de vida, nunca jefes), addToCollection sin mutar, parseCollection, collectionStatus
@@ -163,6 +164,7 @@ kalku/
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
             ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
+            ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
@@ -200,13 +202,14 @@ kalku/
                 ├── TeclaPanel.ts     El cambio de la abuela Tecla: chispitas por ropa, sin Cifras ni dinero
                 ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (sin o con aparatos, clase, habilidad, minutos, equipos o niños, jefe), las tres cuentas en grande, soluciones, total en directo, final y diplomas
                 ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
+                ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana)
                 ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio
                 ├── fx.ts             Efectos en HTML sobre el canvas: números que saltan, carteles y confeti
                 ├── DialogBox.ts      Diálogos con retrato, texto que se escribe solo, voz y «Saltar»
                 ├── SettingsPanel.ts  Ajustes: idioma, tiempo, texto, voz, historia, «Familias y docentes» y volver al inicio
-                ├── MissionsPanel.ts  Misiones del día y de la semana, con lo que lleva cada una
+                ├── MissionsPanel.ts  Misiones del día y de la semana, con lo que lleva cada una, y el reto de la clase si el docente lo ha encendido
                 ├── WardrobePanel.ts  Armario y tienda del pueblo: tarjetas con el personaje puesto, candados y comprar
                 ├── itemToast.ts  Aviso de objeto nuevo (nivel, gema, tesoro)
                 ├── items.css     Estilos del armario, la tienda y el aviso

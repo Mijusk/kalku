@@ -4,6 +4,7 @@ import { CONTRACT_URL, formatSchoolCode, loadTeacherView, registerSchool, toTeac
 import type { ClassBackend } from '../classes';
 import { ClassPanel } from './ClassPanel';
 import type { ClassProgressBackend } from '../classProgress';
+import type { WeeklyBackend } from '../weeklyChallenge';
 import { ERROR_TEXT } from './teacherErrors';
 import { box, button, checkRow, choiceCard, externalLink, say, show, status, text } from './dom';
 import { showEmailStep } from './mailStep';
@@ -14,6 +15,8 @@ export interface TeacherCallbacks {
   /** Clases y tarjetas (#52). */
   classBackend?: ClassBackend | null;
   progressBackend?: ClassProgressBackend | null;
+  /** Reto de la semana (#128). */
+  weeklyBackend?: WeeklyBackend | null;
   onClose(): void;
 }
 
@@ -77,7 +80,7 @@ export class TeacherPanel {
     const { classBackend } = this.options;
     if (!classBackend) return null;
     return button('btn btn-primary', tr('teacherMyClasses', this.locale), () => {
-      new ClassPanel(this.root, this.locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, onClose: back });
+      new ClassPanel(this.root, this.locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, onClose: back });
     });
   }
 
@@ -121,7 +124,7 @@ export class TeacherPanel {
     if (classBackend) {
       nodes.push(
         choiceCard(tr('teacherStartTry', locale), tr('teacherStartTryText', locale), () =>
-          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
+          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
       );
     }
     nodes.push(this.pizarraCard(), this.signOutButton(backend), this.backButton());

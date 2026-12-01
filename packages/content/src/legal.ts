@@ -216,14 +216,14 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
   },
   {
     table: 'classes',
-    columns: ['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at'],
+    columns: ['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at', 'weekly_challenge'],
     what: {
-      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación. Del último rato de clase con los aparatos: qué habilidad, cuántos minutos y cuándo empezó y acabó.',
-      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació. De l’última estona de classe amb els aparells: quina habilitat, quants minuts i quan va començar i acabar.',
+      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación. Del último rato de clase con los aparatos: qué habilidad, cuántos minutos y cuándo empezó y acabó. Si el docente ha encendido el reto de la semana.',
+      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació. De l’última estona de classe amb els aparells: quina habilitat, quants minuts i quan va començar i acabar. Si el docent ha activat el repte de la setmana.',
     },
     purpose: {
-      es: 'Que el docente vea el progreso de su grupo y que, durante un rato de clase, los aparatos de los niños sepan qué practicar y la pizarra enseñe solo el total de aciertos de la clase (nunca por niño).',
-      ca: 'Que el docent vegi el progrés del seu grup i que, durant una estona de classe, els aparells dels infants sàpiguen què practicar i la pissarra mostri només el total d’encerts de la classe (mai per infant).',
+      es: 'Que el docente vea el progreso de su grupo y que, durante un rato de clase, los aparatos de los niños sepan qué practicar y la pizarra y el reto de la semana enseñen solo el total de aciertos de la clase (nunca por niño).',
+      ca: 'Que el docent vegi el progrés del seu grup i que, durant una estona de classe, els aparells dels infants sàpiguen què practicar i la pissarra i el repte de la setmana mostrin només el total d’encerts de la classe (mai per infant).',
     },
     retention: {
       es: 'Hasta que el docente la borre o borre su cuenta.',

@@ -119,6 +119,9 @@ const PUZZLE_KEYS: StringKey[] = [
   'pizarraLiveNoClasses', 'pizarraLiveLoading', 'pizarraLiveOffline', 'pizarraLiveClass', 'pizarraLivePlayers', 'pizarraPlayersLess',
   'pizarraPlayersMore', 'pizarraLivePlay', 'pizarraLiveHits', 'pizarraLiveWaiting', 'pizarraLiveStop', 'pizarraLiveEndText',
   'pizarraLiveEndTextOne', 'classLive', 'classLiveHelp', 'sessionStart', 'sessionEnd',
+  // Reto de clase de la semana (#128).
+  'weeklyTitle', 'weeklyHits', 'weeklyHitsOne', 'weeklyWon', 'weeklyNote', 'classWeekly', 'classWeeklyHelp', 'classWeeklyTurnOn',
+  'classWeeklyTurnOff', 'classWeeklyIsOff', 'classWeeklyStatus',
 ];
 
 describe('textos de los puzles', () => {

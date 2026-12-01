@@ -1802,3 +1802,30 @@ a.btn {
     animation: none;
   }
 }
+
+/* Reto de clase de la semana (#128): el jefe de toda la clase y el total. */
+.weekly-challenge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.weekly-challenge > p {
+  margin: 0;
+}
+.weekly-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.weekly-boss-pic {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.weekly-name {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.1rem;
+}

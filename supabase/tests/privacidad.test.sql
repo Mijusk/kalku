@@ -16,7 +16,7 @@ select columns_are('public', 'answers',
 select columns_are('public', 'schools', array['id', 'name', 'join_code_hash', 'created_at'], 'schools: nombre del centro y hash del código');
 select columns_are('public', 'teachers', array['user_id', 'school_id', 'role', 'created_at'], 'teachers: solo ids y rol (el correo sigue en auth.users)');
 select columns_are('public', 'school_contracts', array['school_id', 'contract_version', 'accepted_by', 'accepted_at'], 'school_contracts: versión, fecha y quién (por id)');
-select columns_are('public', 'classes', array['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at'], 'classes: id, docente, nombre del grupo y el último rato de clase (sin datos de niños)');
+select columns_are('public', 'classes', array['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at', 'weekly_challenge'], 'classes: id, docente, nombre del grupo, el último rato de clase y el reto de la semana (sin datos de niños)');
 select columns_are('public', 'class_children', array['child_id', 'class_id', 'joined_at'], 'class_children: sin datos personales');
 
 select * from finish();
