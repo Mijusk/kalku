@@ -43,6 +43,9 @@ export type CreatureId =
   | 'sumus-bellota'
   | 'restus-seta'
   | 'problemus-corteza'
+  | 'problemus-hormiga'
+  | 'problemus-ardilla'
+  | 'problemus-hucha'
   | 'problemus-castana'
   | 'problemus-copito'
   | 'problemus-roseta'
@@ -243,6 +246,44 @@ export const CREATURES: readonly CreatureDefinition[] = [
     sprite: 'creature-problemus-corteza',
     look: { ramp: 'marron', body: 'drop', top: 'antenna', eyes: 'big', cheeks: true, sign: '±' },
     provisional: false,
+    album: 'bosque-decenas',
+  },
+  // También en el Bosque: contar y comparar hasta 199 y los euros (currículo del ciclo inicial).
+  // Nombres pendientes de aprobar por Luis.
+  {
+    id: 'problemus-hormiga',
+    family: 'problemus',
+    skill: 'count-within-199',
+    name: { es: 'Problemus Hormiga', ca: 'Problemus Formiga' },
+    description: { es: 'Camina en fila y nunca se salta un número.', ca: 'Camina en fila i mai no se salta cap nombre.' },
+    hp: 35,
+    sprite: 'creature-problemus-hormiga',
+    look: { ramp: 'rosa', body: 'bean', top: 'antenna', eyes: 'small', sign: '±' },
+    provisional: true,
+    album: 'bosque-decenas',
+  },
+  {
+    id: 'problemus-ardilla',
+    family: 'problemus',
+    skill: 'compare-within-199',
+    name: { es: 'Problemus Ardilla', ca: 'Problemus Esquirol' },
+    description: { es: 'Siempre sabe qué montón de piñones es más grande.', ca: 'Sempre sap quin munt de pinyons és més gran.' },
+    hp: 35,
+    sprite: 'creature-problemus-ardilla',
+    look: { ramp: 'naranja', body: 'pear', top: 'ears', eyes: 'big', spots: true, sign: '±' },
+    provisional: true,
+    album: 'bosque-decenas',
+  },
+  {
+    id: 'problemus-hucha',
+    family: 'problemus',
+    skill: 'money-within-50',
+    name: { es: 'Problemus Hucha', ca: 'Problemus Guardiola' },
+    description: { es: 'Guarda monedas y billetes, y cuenta el cambio sin equivocarse.', ca: 'Guarda monedes i bitllets, i compta el canvi sense equivocar-se.' },
+    hp: 35,
+    sprite: 'creature-problemus-hucha',
+    look: { ramp: 'amarillo', body: 'bean', top: 'none', eyes: 'sleepy', cheeks: true, sign: '±' },
+    provisional: true,
     album: 'bosque-decenas',
   },
   // Montes de las Tablas (multiplicar). Nombres pendientes de aprobar por Luis.

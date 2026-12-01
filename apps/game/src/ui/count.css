@@ -1,0 +1,130 @@
+/* ---------- Encargos de contar (#147): la pregunta arriba, el teclado abajo y el mapa en medio ---------- */
+.count-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  pointer-events: none;
+}
+
+.count-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(520px, 100%);
+  padding: 10px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--panel);
+  pointer-events: auto;
+}
+
+.count-question {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.count-typed {
+  min-height: 1.2em;
+}
+
+.count-feedback {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+}
+
+.is-counting .quest-card {
+  visibility: hidden;
+}
+
+/* Pantallas anchas: todo en una columna a la derecha; el mapa queda a la izquierda. */
+@media (min-aspect-ratio: 5/4) {
+  .count-panel {
+    inset: 0 0 0 auto;
+    width: min(340px, 42vw);
+    justify-content: center;
+    gap: 10px;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+
+  .count-part {
+    width: 100%;
+  }
+
+  .count-panel.is-left {
+    inset: 0 auto 0 0;
+  }
+}
+
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+  .count-panel .key {
+    height: 48px;
+  }
+
+  .count-panel .keypad {
+    gap: 4px;
+  }
+
+  .count-question {
+    font-size: 1.05rem;
+  }
+}
+
+/* ---------- Cadena de favores (#148): el vecino, su problema en grande y el teclado ---------- */
+.quest-favor {
+  margin: 6px 0 0;
+  padding-top: 5px;
+  border-top: 2px dashed var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.favor-panel {
+  gap: 8px;
+}
+
+.favor-who {
+  margin: 0;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.favor-intro {
+  margin: 0;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.favor-problem {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.favor-solved {
+  color: #2f7d32;
+}
+
+@media (max-height: 520px) {
+  .favor-panel .key {
+    height: 48px;
+  }
+
+  .favor-problem {
+    font-size: 1.1rem;
+  }
+}

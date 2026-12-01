@@ -42,7 +42,10 @@ import {
   type HeartsState,
   weakOperator,
   type CreatureDefinition,
+  EXPLORER_RANKS,
+  recordStudy,
 } from '@kalku/content';
+import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS } from '../art/textures';
 import { tr, trf } from '../i18n';
@@ -148,6 +151,8 @@ export class BattleScene extends Phaser.Scene {
   private enemy!: Fighter;
   private turn: Turn | undefined;
   private streak = 0;
+  /** Lo que ha pasado en el combate para la ficha de estudio (#145). */
+  private studyHits = { strong: false, weak: false };
   /** El aviso del límite diario de Cifras sale una vez por combate. */
   private capNoticeShown = false;
   private busy = false;
@@ -192,6 +197,7 @@ export class BattleScene extends Phaser.Scene {
     this.streak = 0;
     this.capNoticeShown = false;
     this.rescuedNow = undefined;
+    this.studyHits = { strong: false, weak: false };
     this.revealed = undefined;
     this.settingsOpen = false;
     this.progress = loadProgress();
@@ -385,6 +391,7 @@ export class BattleScene extends Phaser.Scene {
     this.refreshGrey();
     this.turn = undefined;
     this.rescuedNow = undefined;
+    this.studyHits = { strong: false, weak: false };
     this.revealed = undefined;
     this.busy = false;
     this.refreshHud();
@@ -557,6 +564,10 @@ export class BattleScene extends Phaser.Scene {
       const operator = turn.exercise.operator;
       const weak = this.creature ? damageMultiplier(this.creature, operator) : 1;
       const damage = Math.round(BATTLE.sparkDamage * (turn.strong ? BATTLE.strongMultiplier : 1) * weak);
+      if (this.creature && !turn.rescue) {
+        if (turn.strong) this.studyHits.strong = true;
+        if (weak > 1) this.studyHits.weak = true;
+      }
       const weakNote = weak > 1 && this.showWeakness ? ` · ${tr(operator === '+' ? 'weakHitAdd' : 'weakHitSub', locale)}` : '';
       // Sin teclado, para que el hechizo se vea grande.
       this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}${earned.bonus > 0 ? ` (${trf('coinEffortBonus', locale, { n: earned.bonus })})` : ''}${weakNote}`);
@@ -788,6 +799,34 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  /** Apunta el combate en la ficha de estudio (#145) y lo cuenta con carteles después de la celebración. */
+  private noteStudy(): void {
+    if (!this.creature) return;
+    const locale = this.progress.locale;
+    const companion = this.progress.companion?.id;
+    const out = recordStudy(this.progress.study, {
+      creature: this.creature.id,
+      rescued: this.rescuedNow !== undefined,
+      strong: this.studyHits.strong,
+      weak: this.studyHits.weak,
+      weather: currentWeather(this.progress.at),
+      dayTime: currentDayTime(),
+      ...(companion ? { companion } : {}),
+    });
+    this.progress.study = out.state;
+    saveProgress(this.progress);
+    const messages: string[] = [];
+    for (const id of out.completed) messages.push(trf('studyComplete', locale, { name: getCreature(id).name[locale] }));
+    if (out.completed.length === 0) {
+      const first = out.newTasks[0];
+      if (first) messages.push(trf('studyTaskDone', locale, { name: getCreature(first.creature).name[locale] }));
+    }
+    if (out.rankUp !== undefined) messages.push(trf('studyRankUp', locale, { rank: EXPLORER_RANKS[out.rankUp]?.name[locale] ?? '' }));
+    // Después del cartel de la victoria (y del de «sin perder corazones», si lo hay).
+    const start = isPerfect(this.hearts) ? 5000 : 2700;
+    messages.forEach((m, i) => this.time.delayedCall(start + i * 2300, () => banner(m, 'win', 2100)));
+  }
+
   /** Ganar sin perder ningún corazón: unas Cifras de más y un cartel. */
   private rewardPerfect(): void {
     if (!isPerfect(this.hearts)) return;
@@ -833,6 +872,7 @@ export class BattleScene extends Phaser.Scene {
     const exam = this.finishExam();
     if (won && this.boss) return this.bossDefeated(exam);
     if (won) this.celebrate(this.rescuedNow !== undefined);
+    if (won) this.noteStudy();
     else this.creatureEscapes();
     // Perder seguidas cuenta para el corazón de más; ganar lo pone a cero.
     const losses = (this.registry.get(LOSS_STREAK_KEY) as number | undefined) ?? 0;

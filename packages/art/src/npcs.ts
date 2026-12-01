@@ -36,7 +36,13 @@ export type MapSpriteId =
   | 'room-done'
   | 'chispita'
   | 'stone-steps'
-  | 'stone-steps-done';
+  | 'stone-steps-done'
+  | 'medal'
+  | 'medal-half'
+  | 'ladybug'
+  | 'mushroom'
+  | 'snowball'
+  | 'gift';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -67,6 +73,45 @@ function stoneStepsRows(flag: boolean): string[] {
 }
 
 const STONE_STEPS_PALETTE = { k: K, w: '#ffffff', m: '#9aa3a8', d: '#6b7178', r: '#e04848' };
+
+/**
+ * Medalla dorada con su cinta (#146), entera o partida: la media es la mitad
+ * izquierda con el borde en zigzag. Luz desde arriba a la izquierda.
+ */
+function medalRows(half: boolean): string[] {
+  const grid = Array.from({ length: 16 }, () => Array<string>(16).fill('.'));
+  const disc = (x: number, y: number): boolean => Math.hypot(x - 7.5, y - 9.5) <= 5 && (!half || x <= 7 + (y % 2));
+  const ribbon = (x: number, y: number): string | undefined => {
+    if (y < 1 || y > 4) return undefined;
+    if (x >= 2 + y && x <= 3 + y) return 'r';
+    if (!half && x >= 12 - y && x <= 13 - y) return 'b';
+    return undefined;
+  };
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const row = grid[y];
+      if (!row) continue;
+      if (disc(x, y)) {
+        const lit = x - 7.5 + (y - 9.5);
+        row[x] = lit < -5 ? 'w' : lit > 3.5 ? 'o' : 'y';
+      } else {
+        const r = ribbon(x, y);
+        if (r) row[x] = r;
+      }
+    }
+  }
+  const filled = (x: number, y: number): boolean => (grid[y]?.[x] ?? '.') !== '.' && grid[y]?.[x] !== 'k';
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const row = grid[y];
+      if (!row || row[x] !== '.') continue;
+      if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) row[x] = 'k';
+    }
+  }
+  return grid.map((row) => row.join(''));
+}
+
+const MEDAL_PALETTE = { k: K, y: '#ffd84d', w: '#fff8d0', o: '#c99b20', r: '#e04848', b: '#4a7bd6' };
 
 /** Portal de piedra de las salas de una idea (#118), 16×32: encima de la entrada y del árbol de detrás. */
 const PORTAL_ROWS: readonly string[] = [
@@ -666,6 +711,8 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
   'room-done': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#4aa8ff', g: '#c9ecff', o: '#1f3a5c' } },
   'stone-steps': { rows: stoneStepsRows(false), palette: STONE_STEPS_PALETTE },
   'stone-steps-done': { rows: stoneStepsRows(true), palette: STONE_STEPS_PALETTE },
+  medal: { rows: medalRows(false), palette: MEDAL_PALETTE },
+  'medal-half': { rows: medalRows(true), palette: MEDAL_PALETTE },
   // Chispita perdida (#119): estrella de cuatro puntas con dos destellos sueltos.
   chispita: {
     rows: [
@@ -687,6 +734,92 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '................',
     ],
     palette: { k: K, y: '#ffd84d', w: '#fff8d0' },
+  },
+  // Cosas de los encargos de contar (#147): pequeñas, centradas y distintas de las flores del suelo.
+  ladybug: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '.......kk.......',
+      '......kkkk......',
+      '.....krrkrrk....',
+      '....krwrkrrrk...',
+      '....krrkkkrrk...',
+      '....krrrkrrrk...',
+      '....kkrrkrkrk...',
+      '.....krrkrrk....',
+      '......kkkkk.....',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { k: K, r: '#e04848', w: '#ffb0a8' },
+  },
+  mushroom: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkrrrrkk....',
+      '...krrwrrrrrk...',
+      '..krrwwrrwrrrk..',
+      '..krrrrrrwwrrk..',
+      '..kkkkkkkkkkkk..',
+      '.....kccck......',
+      '.....kcccck.....',
+      '.....kccsck.....',
+      '.....kcccck.....',
+      '......kkkk......',
+      '................',
+      '................',
+    ],
+    palette: { k: K, r: '#d83a3a', w: '#fff8f0', c: '#f4e6c8', s: '#cbb88e' },
+  },
+  snowball: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkwwwwkk....',
+      '...kwwwwwwwbk...',
+      '...kwwlwwwwbk...',
+      '..kwwwwwwwwbbk..',
+      '..kwwwwwwwbbbk..',
+      '...kwwwwwbbbk...',
+      '...kbwwbbbbbk...',
+      '....kkbbbbkk....',
+      '......kkkk......',
+      '................',
+      '................',
+    ],
+    palette: { k: K, w: '#ffffff', l: '#ffffff', b: '#b8cce8' },
+  },
+  // Marca de la cadena de favores (#148) sobre el vecino al que hay que ir.
+  gift: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.....kk..kk.....',
+      '....kyyk.kyyk...',
+      '.....kyykyyk....',
+      '..kkkkkkkkkkkk..',
+      '..kppppyyppqqk..',
+      '..kkkkkyykkkkk..',
+      '...kpppyyppqk...',
+      '...kpppyyppqk...',
+      '...kpppyyqqqk...',
+      '...kqqqyyqqqk...',
+      '...kkkkkkkkkk...',
+      '................',
+      '................',
+    ],
+    palette: { k: K, y: '#ffd84d', p: '#f07ea6', q: '#c4517e' },
   },
 };
 

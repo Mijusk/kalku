@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS } from '@kalku/exercises';
 import {
   buyPiece,
+  FAVORS_SOURCE,
+  FURNITURE,
   DEFAULT_OUTFIT,
   getPiece,
   lockReason,
@@ -33,11 +35,14 @@ describe('objetos como datos', () => {
     expect(shop.length).toBeGreaterThanOrEqual(5);
     for (const p of shop) if (p.get?.kind === 'shop') expect(Number.isInteger(p.get.price) && p.get.price > 0).toBe(true);
   });
-  it('cada tesoro de las zonas y de los secretos es una pieza que se lleva puesta', () => {
+  it('cada tesoro de las zonas y de los secretos es una pieza que se lleva puesta; el de la cadena de favores, un mueble', () => {
     for (const source of TREASURE_SOURCES) {
-      expect(OUTFIT_PIECES.some((p) => p.get?.kind === 'treasure' && p.get.treasure === source.treasure.id), source.id).toBe(true);
+      const outfit = OUTFIT_PIECES.some((p) => p.get?.kind === 'treasure' && p.get.treasure === source.treasure.id);
+      const furniture = FURNITURE.some((p) => p.get?.kind === 'treasure' && p.get.treasure === source.treasure.id);
+      expect(outfit || furniture, source.id).toBe(true);
+      expect(furniture, source.id).toBe(source.id === FAVORS_SOURCE.id);
     }
-    expect(TREASURE_SOURCES.length).toBe(ZONES.length + SECRETS.length);
+    expect(TREASURE_SOURCES.length).toBe(ZONES.length + SECRETS.length + 1);
   });
   it('regla 1: las piezas son solo dibujo y nombre (ningún dato de combate)', () => {
     const allowed = new Set(['id', 'layer', 'name', 'art', 'get']);
