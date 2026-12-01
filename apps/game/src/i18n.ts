@@ -524,6 +524,14 @@ const STRINGS = {
   albumComplete: { es: '¡Página completa!', ca: 'Pàgina completa!' },
   albumEvents: { es: 'Invitados de temporada', ca: 'Convidats de temporada' },
   guestHint: { es: 'Viene en', ca: 'Ve per' },
+  // Álbum como libro de pegatinas a pantalla completa.
+  albumPages: { es: 'Páginas del álbum', ca: "Pàgines de l'àlbum" },
+  rotateHint: { es: 'Gira el móvil para ver el mapa en grande', ca: 'Gira el mòbil per veure el mapa en gran' },
+  albumPrev: { es: 'Página anterior', ca: 'Pàgina anterior' },
+  albumNext: { es: 'Página siguiente', ca: 'Pàgina següent' },
+  gemEarned: { es: '¡Gema conseguida! Ya dominas esta habilidad.', ca: 'Gemma aconseguida! Ja domines aquesta habilitat.' },
+  treasureFound: { es: 'Lo encontraste en {place}.', ca: 'El vas trobar a {place}.' },
+  medalWhole: { es: '¡Medalla entera! Las dos mitades encajan.', ca: 'Medalla sencera! Les dues meitats encaixen.' },
   // Ficha de estudio y rango de explorador (#145).
   studyOpen: { es: 'Ficha', ca: 'Fitxa' },
   studyTitle: { es: 'Ficha de estudio', ca: "Fitxa d'estudi" },

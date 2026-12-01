@@ -202,7 +202,7 @@ export class HomeScene extends Phaser.Scene {
     ui.replaceChildren();
     const locale = this.progress.locale;
     const root = document.createElement('div');
-    root.className = 'home-panel';
+    root.className = 'panel home-panel';
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     const head = document.createElement('div');

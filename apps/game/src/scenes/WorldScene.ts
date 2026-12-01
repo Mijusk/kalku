@@ -48,6 +48,8 @@ const SURPRISE_HINT_KEY = 'surpriseHinted';
 const HOME_HINT_KEY = 'homeHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
+/** Ya ha cerrado el aviso de girar el móvil (sessionStorage: vuelve a salir en otra sesión). */
+const ROTATE_HINT_KEY = 'kalku:gira-visto';
 
 /** Nombre de cada gran hito en el mapa. */
 const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
@@ -588,6 +590,20 @@ export class WorldScene extends Phaser.Scene {
     map.addEventListener('pointerdown', (e) => e.stopPropagation());
     map.addEventListener('click', () => void this.openMap());
     ui.replaceChildren(button, missions, wardrobe, home, map);
+    // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
+    // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
+    if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
+      const rotate = document.createElement('button');
+      rotate.type = 'button';
+      rotate.className = 'rotate-hint';
+      rotate.textContent = `📱↻ ${tr('rotateHint', loadProgress().locale)}`;
+      rotate.addEventListener('pointerdown', (e) => e.stopPropagation());
+      rotate.addEventListener('click', () => {
+        sessionStorage.setItem(ROTATE_HINT_KEY, '1');
+        rotate.remove();
+      });
+      ui.append(rotate);
+    }
     // En un aparato de clase (#53), «Salir» deja el aparato limpio para el siguiente alumno.
     if (activeClassId(sessionStorage) !== null) {
       const leave = document.createElement('button');

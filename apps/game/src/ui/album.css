@@ -1,0 +1,555 @@
+/* ---------- Álbum: libro de pegatinas a pantalla completa ----------
+   Ocupa toda la pantalla (antes era una columna a la derecha y el resto
+   quedaba vacío). Estrecho: una página y la pegatina se abre encima.
+   Ancho: dos páginas (pegatinas | la tocada, en grande). Ancho y alto:
+   además, las pestañas van al lado del libro, como en un archivador. */
+
+.album-book {
+  --page: #fbf5e4;
+  --page-line: #e6dcc0;
+  --cover: #7a4a2a;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: 'top' 'tabs' 'book';
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.05) 0 2px, transparent 3px) 0 0 / 28px 28px,
+    #22382a;
+  color: #f3ecd6;
+  overflow: hidden;
+}
+
+/* Arriba: título, rango y botones. */
+.album-top {
+  grid-area: top;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 0 4px 8px;
+}
+
+.album-top-text {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.album-title {
+  margin: 0;
+  font: 800 1.25rem/1.2 system-ui, sans-serif;
+  color: #fff;
+}
+
+.album-top .study-rank {
+  max-width: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.album-top-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Pestañas: separadores de colores que asoman del libro. */
+.album-tabs {
+  grid-area: tabs;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.album-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.album-tab {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 12px 4px 8px;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--tab, #fff);
+  color: var(--ink);
+  font: 700 0.95rem/1.15 system-ui, sans-serif;
+  cursor: pointer;
+  translate: 0 4px;
+  transition: translate 0.15s ease-out;
+}
+
+.album-tab:hover {
+  translate: 0 1px;
+}
+
+.album-tab[aria-selected='true'] {
+  position: relative;
+  z-index: 1;
+  background: var(--page);
+  translate: 0 4px;
+  box-shadow: inset 0 6px 0 var(--tab, #fff);
+}
+
+.album-tab:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.album-tab-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.album-tab-name {
+  white-space: nowrap;
+}
+
+.album-tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(27 42 31 / 0.12);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* El libro: tapas marrones y dos páginas de papel. */
+.album-spread {
+  grid-area: book;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding: 8px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cover);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+}
+
+.album-page {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 16px;
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.album-page-head {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed var(--page-line);
+}
+
+.album-page-title {
+  margin: 0;
+  font: 800 1.3rem/1.2 system-ui, sans-serif;
+  text-align: center;
+}
+
+.album-page-count {
+  margin: 2px 0 0;
+  font: 700 0.95rem/1.3 system-ui, sans-serif;
+  color: var(--muted);
+  text-align: center;
+}
+
+.album-turn-button {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgb(27 42 31 / 0.35);
+}
+
+.album-turn-button:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 rgb(27 42 31 / 0.35);
+}
+
+/* Las pegatinas: las que tienes, pegadas un poco torcidas; las que faltan, un hueco punteado. */
+.album-stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 4px 4px 8px;
+  list-style: none;
+}
+
+.album-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 116px;
+  padding: 8px 4px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: 700 0.95rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgb(27 42 31 / 0.3);
+  rotate: -1.5deg;
+  transition: rotate 0.15s ease-out, translate 0.15s ease-out;
+}
+
+.album-stickers li:nth-child(even) .album-slot {
+  rotate: 1.5deg;
+}
+
+.album-stickers li:nth-child(3n) .album-slot {
+  rotate: -0.5deg;
+}
+
+.album-slot[data-owned='false'] {
+  border-style: dashed;
+  border-color: #b9ad8c;
+  background: rgb(255 255 255 / 0.35);
+  color: #7d7257;
+  box-shadow: none;
+  rotate: 0deg;
+}
+
+.album-stickers li .album-slot[data-owned='false'] {
+  rotate: 0deg;
+}
+
+.album-slot[data-owned='false'] .album-slot-picture {
+  opacity: 0.4;
+}
+
+.album-slot:hover {
+  translate: 0 -2px;
+}
+
+.album-stickers li .album-slot[aria-current='true'] {
+  rotate: 0deg;
+  translate: 0 -3px;
+  outline: 4px solid var(--info);
+  outline-offset: 2px;
+}
+
+.album-slot:focus-visible {
+  outline: 4px solid var(--info);
+  outline-offset: 2px;
+}
+
+.album-slot .album-slot-picture {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.album-slot-name {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.album-slot-badges {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* Las gemas tienen nombres largos: pegatinas algo más anchas. */
+.album-stickers[data-kind='gems'] {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+
+.album-stickers[data-kind='gems'] .album-slot-name {
+  font-size: 0.85rem;
+}
+
+/* La pegatina tocada, en grande. */
+.album-detail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.album-detail-close {
+  align-self: flex-end;
+}
+
+.album-detail .album-detail-picture {
+  flex-shrink: 0;
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+}
+
+.album-detail-name {
+  margin: 0;
+  font: 800 1.6rem/1.2 system-ui, sans-serif;
+}
+
+.album-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.album-detail-tags .album-shiny {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #fff1b8;
+  color: #6b4e00;
+}
+
+.album-detail-about,
+.album-detail-hint,
+.album-detail-note {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.album-detail-hint {
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: #eef1f4;
+  color: #3c4652;
+  font-weight: 600;
+}
+
+.album-detail-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.album-study {
+  width: 100%;
+  max-width: 400px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--page-line);
+  text-align: left;
+}
+
+.album-study-title {
+  margin: 0 0 8px;
+  font: 800 1.1rem/1.3 system-ui, sans-serif;
+  text-align: center;
+}
+
+.album-study .study-fact {
+  margin-top: 10px;
+}
+
+/* Pasar la hoja. */
+.album-turn-next {
+  animation: album-turn-next 0.22s ease-out;
+}
+
+.album-turn-prev {
+  animation: album-turn-prev 0.22s ease-out;
+}
+
+@keyframes album-turn-next {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes album-turn-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* Estrecho (móvil en vertical): una página; la pegatina se abre encima, a pantalla completa. */
+@media (max-width: 699px) {
+  .album-title {
+    font-size: 1.1rem;
+  }
+
+  .album-top .study-rank {
+    font-size: 0.85rem;
+  }
+
+  .album-book[data-detail='open'] .album-detail {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 11;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+
+  .album-stickers {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+}
+
+/* Ancho: dos páginas abiertas, con el lomo en medio. */
+@media (min-width: 700px) {
+  .album-spread {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .album-page-left {
+    border-radius: 8px 0 0 8px;
+    box-shadow: inset -22px 0 18px -16px rgb(0 0 0 / 0.35);
+  }
+
+  .album-detail {
+    display: flex;
+    border-radius: 0 8px 8px 0;
+    box-shadow: inset 22px 0 18px -16px rgb(0 0 0 / 0.35);
+  }
+
+  .album-detail-close {
+    display: none;
+  }
+}
+
+/* Poca altura (móvil en horizontal): todo más apretado para que quepa el libro. */
+@media (min-width: 700px) and (max-height: 500px) {
+  .album-top {
+    padding-bottom: 4px;
+  }
+
+  .album-title {
+    font-size: 1.05rem;
+  }
+
+  .album-top .study-rank {
+    font-size: 0.8rem;
+  }
+
+  .album-tab-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .album-page {
+    padding: 8px 10px 12px;
+  }
+
+  .album-page-head {
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+  }
+
+  .album-detail .album-detail-picture {
+    width: 96px;
+    height: 96px;
+  }
+
+  .album-detail-name {
+    font-size: 1.3rem;
+  }
+}
+
+/* Ancho y alto (tableta en horizontal, ordenador): las pestañas, al lado del libro. */
+@media (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
+  .album-stickers {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .album-slot {
+    min-height: 132px;
+  }
+
+  .album-slot .album-slot-picture {
+    width: 80px;
+    height: 80px;
+  }
+
+  .album-book {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'top top' 'book tabs';
+    padding-inline: max(16px, calc((100vw - 1320px) / 2));
+  }
+
+  .album-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    max-width: 230px;
+    padding: 18px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .album-tab {
+    border-bottom: 3px solid var(--ink);
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    translate: -4px 0;
+  }
+
+  .album-tab:hover {
+    translate: -1px 0;
+  }
+
+  .album-tab[aria-selected='true'] {
+    translate: -4px 0;
+    box-shadow: inset -6px 0 0 var(--tab, #fff);
+  }
+
+  .album-tab-name {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-turn-next,
+  .album-turn-prev {
+    animation: none;
+  }
+
+  .album-tab,
+  .album-slot {
+    transition: none;
+  }
+}
