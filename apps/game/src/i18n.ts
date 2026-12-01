@@ -535,6 +535,14 @@ const STRINGS = {
   countRight: { es: '¡Eso es!', ca: 'Això mateix!' },
   countSay: { es: 'Decir el número', ca: 'Dir el número' },
   findFound: { es: '¡Lo has encontrado!', ca: "L'has trobat!" },
+  questThere: { es: 'Para seguir, ve a: {region}', ca: 'Per continuar, ves a: {region}' },
+  // Cadena de favores entre vecinos (#148).
+  favorsTitle: { es: 'Cadena de favores', ca: 'Cadena de favors' },
+  favorWrong: { es: 'Todavía no.', ca: 'Encara no.' },
+  favorsWaiting: { es: 'Cadena de favores: sigue cuando se abra {region}', ca: "Cadena de favors: continua quan s'obri {region}" },
+  favorsDone: { es: '¡Cadena de favores completa!', ca: 'Cadena de favors completa!' },
+  favorsHint: { es: 'Ayuda a los vecinos en la cadena de favores', ca: 'Ajuda els veïns a la cadena de favors' },
+  lockFavors: { es: 'Al terminar la cadena de favores', ca: 'En acabar la cadena de favors' },
   // Puzles de números (#117).
   puzzleBridge: { es: 'El puente de tablones', ca: 'El pont de taulons' },
   puzzleScale: { es: 'La balanza', ca: 'La balança' },

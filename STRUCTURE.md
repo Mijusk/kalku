@@ -117,7 +117,11 @@ kalku/
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca
 │       │   ├── examReport.ts   Informe por criterio del docente: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay)
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
-│       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest
+│       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest (también de llevar, contar y buscar)
+│       │   ├── questSpots.ts   Dónde salen las cosas de contar y lo perdido de buscar (por semilla) y el texto de la pista de pasos
+│       │   ├── study.ts        Ficha de estudio de cada criatura (tareas, dato curioso) y rango de exploración
+│       │   ├── medals.ts       Medallas partidas: 3 por región, encajar mitades (suman 10, 100 o falta un factor) y su premio
+│       │   ├── favors.ts       Cadena de favores entre vecinos de las tres regiones: eslabones, números por tramo y el adorno del final
 │       │   ├── missions.ts     Misiones del día y de la semana: iguales para todos según la fecha (Europe/Madrid)
 │       │   ├── events.ts       Eventos de temporada como datos: fechas, criatura invitada y misión propia
 │       │   ├── shiny.ts        Criaturas brillantes: misma criatura con otra escala de color
@@ -195,6 +199,9 @@ kalku/
             │   ├── worldStory.ts   La historia en el mapa: personajes, Uni, marca «!», flecha, tarjeta de misión, cristales y jefe
             │   ├── worldRooms.ts   Salas de una idea en el mapa: portal de piedra gris, amarillo (vista) o azul (hecha); se descubren al acercarse
             │   ├── worldSparks.ts  Chispitas perdidas en el mapa: estrellitas que parpadean hasta que se recogen
+            │   ├── worldMedals.ts  Medallas partidas en el mapa: mitades que brillan, media medalla sobre el vecino y el premio al encajar
+            │   ├── worldQuests.ts  Lo que se cuenta en los encargos de contar: se marca al pisarlo
+            │   ├── worldFavors.ts  Cadena de favores en el mapa: regalito sobre el vecino de ahora y cuándo se le ayuda
             │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
@@ -204,6 +211,9 @@ kalku/
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo
                 ├── TeclaPanel.ts     El cambio de la abuela Tecla: chispitas por ropa, sin Cifras ni dinero
+                ├── MedalPanel.ts     Probar las mitades de la mochila con la del vecino: cuánto dan y una pista si no encaja
+                ├── CountPanel.ts     Encargo de contar: la pregunta, el teclado y el mapa a la vista para ir contando
+                ├── FavorPanel.ts     Un eslabón de la cadena de favores: lo que dice el vecino, su problema y el teclado
                 ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (sin o con aparatos, clase, habilidad, minutos, equipos o niños, jefe), las tres cuentas en grande, soluciones, total en directo, final y diplomas
                 ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
                 ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana)

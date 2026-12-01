@@ -1,4 +1,4 @@
-import { NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, stepIndex, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
+import { FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, stepIndex, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
 
@@ -96,6 +96,8 @@ export interface PlayerProgress {
   study: StudyState;
   /** Medallas partidas (#146): mitades encontradas, encajadas y premios recogidos. */
   medals: MedalsState;
+  /** Por qué eslabón va la cadena de favores (#148). */
+  favors: FavorsState;
 }
 
 const STORAGE_KEY = 'kalku:progress';
@@ -132,6 +134,7 @@ export function defaultProgress(): PlayerProgress {
     exams: {},
     study: NEW_STUDY,
     medals: NEW_MEDALS,
+    favors: NEW_FAVORS,
   };
 }
 
@@ -154,11 +157,13 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const story = parseStory(parsed.story, storyFallback);
   const owned = parseOwned(parsed.owned);
   const collection = parseCollection(parsed.collection);
-  const treasures = parseTreasures(parsed.treasures);
+  const favors = parseFavors(parsed.favors, story);
+  // El árbol de los favores solo se tiene con la cadena terminada (#148).
+  const treasures = parseTreasures(parsed.treasures).filter((id) => id !== FAVORS_TREASURE.id || favorsComplete(favors));
   const xp = sanitizeXp(parsed.xp);
   // Solo se lleva puesto lo que se tiene (un guardado tocado a mano no se pone lo que no ha ganado).
   const outfit = ownedOutfit(parseOutfit(parsed.outfit), { owned, treasures, gems, xp }, DEFAULT_OUTFIT);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: parseZonesOpened(parsed.zonesOpened), treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study: parseStudy(parsed.study), medals: parseMedals(parsed.medals) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: parseZonesOpened(parsed.zonesOpened), treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study: parseStudy(parsed.study), medals: parseMedals(parsed.medals), favors };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -222,6 +227,7 @@ export interface ExtraData {
   exams: Record<string, ExamBest>;
   study: StudyState;
   medals: MedalsState;
+  favors: FavorsState;
 }
 
 export interface ProgressRow {

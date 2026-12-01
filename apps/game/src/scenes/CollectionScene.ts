@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { characterName, MEDALS, regionDone, albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
+import { characterName, FAVORS_SOURCE, MEDALS, regionDone, albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { drawChest, drawMapSprite, gridToRgba, OBJECT_PX } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
@@ -188,7 +188,7 @@ export class CollectionScene extends Phaser.Scene {
       if (!has) {
         const hint = document.createElement('span');
         hint.className = 'gem-hint';
-        hint.textContent = `${tr('treasureHint', locale)}: ${zone.name[locale]}`;
+        hint.textContent = zone.id === FAVORS_SOURCE.id ? tr('favorsHint', locale) : `${tr('treasureHint', locale)}: ${zone.name[locale]}`;
         item.append(hint);
       }
       treasureGrid.append(item);

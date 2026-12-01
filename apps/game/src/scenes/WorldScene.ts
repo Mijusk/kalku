@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -32,9 +32,11 @@ import { WorldRooms } from './worldRooms';
 import { WorldSparks } from './worldSparks';
 import { openSparkPanel } from '../ui/SparkPanel';
 import { openMedalPanel } from '../ui/MedalPanel';
+import { openFavorPanel } from '../ui/FavorPanel';
 import { openCountPanel } from '../ui/CountPanel';
 import { WorldQuestThings } from './worldQuests';
 import { WorldMedals } from './worldMedals';
+import { WorldFavors } from './worldFavors';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { currentDayTime, currentWeather } from '../sky';
@@ -164,6 +166,8 @@ export class WorldScene extends Phaser.Scene {
   private medals!: WorldMedals;
   /** Las cosas del encargo de contar (#147). */
   private questThings!: WorldQuestThings;
+  /** La cadena de favores entre vecinos (#148). */
+  private favors!: WorldFavors;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
 
@@ -214,7 +218,11 @@ export class WorldScene extends Phaser.Scene {
     this.story = new WorldStory(this, this.region, this.hero);
     this.medals = new WorldMedals(this, this.story, this.spec.id);
     this.questThings = new WorldQuestThings(this, this.story);
-    this.story.onRefresh = () => this.questThings.refresh();
+    this.favors = new WorldFavors(this, this.story, this.spec.id);
+    this.story.onRefresh = () => {
+      this.questThings.refresh();
+      this.favors.refresh();
+    };
     this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());
@@ -864,6 +872,55 @@ export class WorldScene extends Phaser.Scene {
     if (tile) await this.tell(() => new Promise<void>((resolve) => this.story.focusOn(tile, resolve)));
   }
 
+  /**
+   * Cadena de favores (#148): al acercarse al vecino del eslabón de ahora,
+   * su problema. Si tiene algo de la historia o del encargo, eso va primero.
+   */
+  private handleFavor(): boolean {
+    if (this.storyBusy || this.encounterStarted || dialogOpen()) return false;
+    const now = this.favors.at(this.tile);
+    if (!now || this.story.wantsToTalk(now.link.npc)) return false;
+    this.favors.seen(now.link);
+    void this.openFavor(now.link, now.index);
+    return true;
+  }
+
+  private async openFavor(link: FavorLink, index: number): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    const progress = loadProgress();
+    const { band, locale } = progress;
+    sfx('talk');
+    let finished = false;
+    await this.tell(async () => {
+      await openFavorPanel(ui, {
+        link,
+        index,
+        band,
+        locale,
+        onRight: () => {
+          const saved = loadProgress();
+          const result = answerFavor(saved.favors, saved.story, band, favorAnswer(link, band));
+          if (!result.right) return;
+          saved.favors = result.state;
+          if (result.done && !saved.treasures.includes(FAVORS_TREASURE.id)) {
+            const before = wardrobeOf(saved);
+            saved.treasures = [...saved.treasures, FAVORS_TREASURE.id];
+            saveProgress(saved);
+            showNewItems(earnedSince(before, saved), saved);
+            finished = true;
+          } else saveProgress(saved);
+        },
+      });
+    });
+    this.story.refresh();
+    if (!finished) return;
+    sfx('win');
+    confetti(80);
+    // El adorno ya sale en el aviso de «¡Mueble nuevo!».
+    banner(tr('favorsDone', locale), 'win', 3000);
+  }
+
   /** Vuelta del combate con la criatura brillante de una medalla: si se ha rescatado, el premio está recogido. */
   private afterMedalBattle(id: string, result: BattleResult): void {
     const progress = loadProgress();
@@ -1142,7 +1199,7 @@ export class WorldScene extends Phaser.Scene {
         this.moving = false;
         this.hero.setFrame(0);
         this.refreshZones();
-        if (!this.handleMedals() && !this.handleQuestStep() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
+        if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
     });
   }

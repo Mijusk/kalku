@@ -836,16 +836,21 @@ a.btn {
   left: 50%;
   top: 30%;
   transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: max-content;
+  /* En el móvil, un aviso largo pasa a dos líneas en vez de salirse por los lados. */
+  max-width: calc(100vw - 24px);
   padding: 10px 22px;
-  border-radius: 999px;
+  border-radius: 28px;
   background: #1b2a1f;
   border: 3px solid #fff;
   color: #fff;
   font-weight: 900;
-  font-size: 1.6rem;
+  font-size: clamp(1.15rem, 5.5vw, 1.6rem);
+  line-height: 1.2;
+  text-align: center;
   pointer-events: none;
   z-index: 6;
-  white-space: nowrap;
   animation: fx-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
@@ -855,7 +860,7 @@ a.btn {
 
 .fx-banner-win {
   background: #2f8a3e;
-  font-size: 1.9rem;
+  font-size: clamp(1.3rem, 6.5vw, 1.9rem);
   top: 22%;
 }
 

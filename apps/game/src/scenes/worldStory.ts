@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  favorStatus,
   anchorPoint,
   clueText,
   countSpots,
@@ -36,7 +37,8 @@ import { pickSkill, type Rng } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
 import type { MapSpriteId } from '@kalku/art';
 import { mapSpriteKey, TILE_SIZE } from '../art/textures';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
+import { favorCardText } from '../ui/FavorPanel';
 import { loadProgress } from '../progress';
 import { reducedMotion } from '../ui/fx';
 import type { EncounterData } from '../worldState';
@@ -475,6 +477,25 @@ export class WorldStory {
 
   /** Tarjeta de misión arriba a la izquierda: capítulo, objetivo y contador. */
   private renderCard(): void {
+    this.renderMainCard();
+    const line = this.favorLine();
+    if (line) this.card?.append(line);
+  }
+
+  /** La línea de la cadena de favores (#148): a quién ayudar ahora, o que espera a que se abra la región. */
+  private favorLine(): HTMLElement | undefined {
+    const progress = loadProgress();
+    const status = favorStatus(progress.favors, progress.story);
+    if (status.kind === 'closed' || status.kind === 'done') return undefined;
+    const { link } = status;
+    const here = this.at === link.region;
+    const line = document.createElement('p');
+    line.className = 'quest-favor';
+    line.textContent = `🔗 ${favorCardText(link, status.kind === 'waiting', here, regionStory(link.region).name[progress.locale], progress.locale)}`;
+    return line;
+  }
+
+  private renderMainCard(): void {
     const ui = document.getElementById('ui');
     if (!ui) return;
     const locale = loadProgress().locale;
@@ -504,7 +525,13 @@ export class WorldStory {
       const who = characterName(q.npc)[locale];
       chapter.textContent = away ? `${tr('questFrom', locale)} ${who} · ${regionOf(q.npc)?.name[locale] ?? ''}` : `${tr('questFrom', locale)} ${who}`;
       const clue = this.questClue();
-      title.textContent = q.accepted ? questText(template.objective, q.need, locale, clue ? clueText(clue, locale) : '') : `${tr('talkTo', locale)} ${who}`;
+      // La pista de buscar sale de la casa de quien lo pidió: desde otra región, solo se dice adónde ir.
+      const lost = q.accepted && q.kind === 'find' && !clue;
+      title.textContent = lost
+        ? trf('questThere', locale, { region: regionOf(q.npc)?.name[locale] ?? '' })
+        : q.accepted
+          ? questText(template.objective, q.need, locale, clue ? clueText(clue, locale) : '')
+          : `${tr('talkTo', locale)} ${who}`;
       this.card.replaceChildren(chapter, title);
       if (q.accepted && questShowsCounter(q.kind)) {
         const counter = document.createElement('p');

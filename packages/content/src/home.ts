@@ -47,6 +47,8 @@ export const FURNITURE: readonly FurniturePiece[] = [
   f('trofeo-suma', 'Copa de las sumas', 'Copa de les sumes', 'trophy', 'verde', 1, { kind: 'gem', gem: 'add-within-10' }),
   f('trofeo-resta', 'Copa de las restas', 'Copa de les restes', 'trophy', 'azul', 1, { kind: 'gem', gem: 'sub-within-10' }),
   f('telescopio', 'Telescopio', 'Telescopi', 'telescope', 'morado', 1, { kind: 'level', level: 8 }),
+  // Solo se gana terminando la cadena de favores (#148): nunca se compra.
+  f('arbol-favores', 'Árbol de los favores', 'Arbre dels favors', 'favortree', 'rosa', 1, { kind: 'treasure', treasure: 'arbol-favores' }),
 ];
 
 export function getFurniture(id: string): FurniturePiece | undefined {

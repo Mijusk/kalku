@@ -41,7 +41,8 @@ export type MapSpriteId =
   | 'medal-half'
   | 'ladybug'
   | 'mushroom'
-  | 'snowball';
+  | 'snowball'
+  | 'gift';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -797,6 +798,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '................',
     ],
     palette: { k: K, w: '#ffffff', l: '#ffffff', b: '#b8cce8' },
+  },
+  // Marca de la cadena de favores (#148) sobre el vecino al que hay que ir.
+  gift: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.....kk..kk.....',
+      '....kyyk.kyyk...',
+      '.....kyykyyk....',
+      '..kkkkkkkkkkkk..',
+      '..kppppyyppqqk..',
+      '..kkkkkyykkkkk..',
+      '...kpppyyppqk...',
+      '...kpppyyppqk...',
+      '...kpppyyqqqk...',
+      '...kqqqyyqqqk...',
+      '...kkkkkkkkkk...',
+      '................',
+      '................',
+    ],
+    palette: { k: K, y: '#ffd84d', p: '#f07ea6', q: '#c4517e' },
   },
 };
 
