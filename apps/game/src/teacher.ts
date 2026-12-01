@@ -164,6 +164,27 @@ export async function registerSchool(backend: TeacherBackend, name: string, acce
 }
 
 /** Enlace al texto del contrato de encargo (plantilla pendiente de revisión legal), en cada idioma. */
+const DOCS_BASE = 'https://github.com/Mijusk/kalku/blob/main/docs/legal';
+
+/**
+ * Papeles para centros públicos (#155), en el orden en que los pide un DPD. Cada uno existe en es y ca
+ * (`<nombre>.es.md` / `<nombre>.ca.md`); un test lo comprueba.
+ */
+export const SCHOOL_DOCS = [
+  { file: 'ficha-para-centros', label: 'docsSummary' },
+  { file: 'contrato-encargo-tratamiento', label: 'docsContract' },
+  { file: 'anexo-funciones-clase', label: 'docsAnnex' },
+  { file: 'eipd-servicio', label: 'docsDpia' },
+  { file: 'eipd-funciones-clase', label: 'docsDpiaClass' },
+  { file: 'texto-pga-y-familias', label: 'docsFamilies' },
+  { file: 'registro-actividades-encargado', label: 'docsRecord' },
+  { file: 'ens-categoria-basica', label: 'docsEns' },
+] as const;
+
+export function schoolDocUrl(file: string, locale: 'es' | 'ca'): string {
+  return `${DOCS_BASE}/${file}.${locale}.md`;
+}
+
 export const CONTRACT_URL = {
   es: 'https://github.com/Mijusk/kalku/blob/main/docs/legal/contrato-encargo-tratamiento.es.md',
   ca: 'https://github.com/Mijusk/kalku/blob/main/docs/legal/contrato-encargo-tratamiento.ca.md',

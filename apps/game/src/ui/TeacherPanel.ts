@@ -1,6 +1,6 @@
 import type { Locale } from '@kalku/exercises';
-import { tr } from '../i18n';
-import { CONTRACT_URL, formatSchoolCode, loadTeacherView, registerSchool, toTeacherError, type SchoolInfo, type TeacherBackend } from '../teacher';
+import { tr, trf } from '../i18n';
+import { CONTRACT_URL, formatSchoolCode, loadTeacherView, registerSchool, SCHOOL_DOCS, schoolDocUrl, toTeacherError, type SchoolInfo, type TeacherBackend } from '../teacher';
 import type { ClassBackend } from '../classes';
 import { ClassPanel } from './ClassPanel';
 import type { ClassProgressBackend } from '../classProgress';
@@ -8,6 +8,8 @@ import type { WeeklyBackend } from '../weeklyChallenge';
 import { ERROR_TEXT } from './teacherErrors';
 import { box, button, checkRow, choiceCard, externalLink, say, show, status, text } from './dom';
 import { showEmailStep } from './mailStep';
+import { accessLine, CONFIRM_WORD, confirmsDeletion, type SchoolDataBackend } from '../schoolData';
+import { confirmField, printReceipt } from './dataTools';
 
 export interface TeacherCallbacks {
   /** `null` sin servidor: el panel solo avisa. */
@@ -17,6 +19,8 @@ export interface TeacherCallbacks {
   progressBackend?: ClassProgressBackend | null;
   /** Reto de la semana (#128). */
   weeklyBackend?: WeeklyBackend | null;
+  /** Fin de curso y registro de accesos (#156, #157). */
+  dataBackend?: SchoolDataBackend | null;
   onClose(): void;
 }
 
@@ -46,6 +50,8 @@ export class TeacherPanel {
     }
     try {
       const view = await loadTeacherView(backend);
+      // Registro de accesos (#157): entrar en el panel queda apuntado; si falla, se sigue igual.
+      if (view.kind !== 'login') void this.options.dataBackend?.logAccess('panel_open').catch(() => undefined);
       if (view.kind === 'login') this.showLogin(backend);
       else if (view.kind === 'school') this.showSchool(backend, view.school);
       else this.showNoSchool(backend);
@@ -80,7 +86,7 @@ export class TeacherPanel {
     const { classBackend } = this.options;
     if (!classBackend) return null;
     return button('btn btn-primary', tr('teacherMyClasses', this.locale), () => {
-      new ClassPanel(this.root, this.locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, onClose: back });
+      new ClassPanel(this.root, this.locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, dataBackend: this.options.dataBackend ?? null, onClose: back });
     });
   }
 
@@ -88,6 +94,19 @@ export class TeacherPanel {
   private pizarraCard(): HTMLButtonElement {
     const { locale } = this;
     return choiceCard(tr('adultsPizarraCard', locale), tr('teacherPizarraText', locale), () => window.location.assign(`/?pizarra&lang=${locale}`), 'gold');
+  }
+
+  /** Papeles para centros públicos (#155): sin cuenta, para que la dirección y el DPD los vean antes. */
+  private docsCard(back: () => void): HTMLButtonElement {
+    const { locale } = this;
+    return choiceCard(tr('docsCard', locale), tr('docsCardText', locale), () => this.showDocs(back), 'blue');
+  }
+
+  private showDocs(back: () => void): void {
+    const { locale } = this;
+    const links = SCHOOL_DOCS.map((d) => externalLink(schoolDocUrl(d.file, locale), tr(d.label, locale)));
+    links.push(externalLink(`/privacidad.html?lang=${locale}`, tr('docsPrivacy', locale)), externalLink(`/accesibilidad.html?lang=${locale}`, tr('docsAccessibility', locale)));
+    show(this.root, text('panel-title', tr('docsTitle', locale)), text('panel-note', tr('docsHelp', locale)), ...links, button('btn btn-small', tr('back', locale), back));
   }
 
   private signOutButton(backend: TeacherBackend): HTMLButtonElement {
@@ -107,7 +126,7 @@ export class TeacherPanel {
       invalidText: tr('teacherEmailInvalid', locale),
       send: (email) => backend.sendLoginLink(email, `${window.location.origin}${window.location.pathname}`),
       errorText: (e) => this.errorText(e),
-      extra: [this.pizarraCard()],
+      extra: [this.pizarraCard(), this.docsCard(() => this.showLogin(backend))],
       back: this.backButton(),
     });
   }
@@ -124,7 +143,7 @@ export class TeacherPanel {
     if (classBackend) {
       nodes.push(
         choiceCard(tr('teacherStartTry', locale), tr('teacherStartTryText', locale), () =>
-          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
+          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, dataBackend: this.options.dataBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
       );
     }
     nodes.push(this.pizarraCard(), this.signOutButton(backend), this.backButton());
@@ -195,7 +214,7 @@ export class TeacherPanel {
     if (newCode) nodes.push(box(text('big-code', formatSchoolCode(newCode)), text('panel-note', tr('teacherCodeOnce', locale))));
     const classes = this.classesButton(() => this.showSchool(backend, school));
     if (classes) nodes.push(classes);
-    nodes.push(this.pizarraCard());
+    nodes.push(this.pizarraCard(), this.docsCard(() => this.showSchool(backend, school)));
     nodes.push(button('btn btn-small', tr('teacherMore', locale), () => this.showSchoolOptions(backend, school)), this.backButton());
     show(this.root, ...nodes);
   }
@@ -227,7 +246,66 @@ export class TeacherPanel {
         ),
       );
     }
+    const { dataBackend } = this.options;
+    if (dataBackend) {
+      nodes.push(button('btn btn-small', tr('accessLogButton', locale), () => void this.showAccessLog(backend, school, dataBackend)));
+      if (school.role === 'director') {
+        nodes.push(
+          box(
+            text('panel-note', tr('schoolDeleteHelp', locale)),
+            button('btn btn-small', tr('schoolDeleteButton', locale), () => this.confirmDeleteSchool(backend, school, dataBackend)),
+          ),
+        );
+      }
+    }
     nodes.push(this.signOutButton(backend), button('btn btn-small', tr('back', locale), () => this.showSchool(backend, school)));
     show(this.root, ...nodes);
+  }
+
+  /** Registro de accesos (#157): la dirección ve el de todo el centro; un docente, el suyo. */
+  private async showAccessLog(backend: TeacherBackend, school: SchoolInfo, dataBackend: SchoolDataBackend): Promise<void> {
+    const { locale } = this;
+    const feedback = status();
+    const list = document.createElement('ul');
+    list.className = 'access-log';
+    try {
+      const entries = await dataBackend.accessLog();
+      if (entries.length === 0) say(feedback, tr('accessLogEmpty', locale));
+      for (const e of entries) {
+        const li = document.createElement('li');
+        li.textContent = accessLine(e, locale);
+        list.append(li);
+      }
+    } catch (e) {
+      say(feedback, this.errorText(e), 'bad');
+    }
+    show(this.root, text('panel-title', tr('accessLogButton', locale)), text('panel-note', tr('accessLogHelp', locale)), feedback, list, button('btn btn-small', tr('back', locale), () => this.showSchoolOptions(backend, school)));
+  }
+
+  /** Borrar todo el centro (#156): escribir la palabra; lo seguro (volver) recibe el foco. */
+  private confirmDeleteSchool(backend: TeacherBackend, school: SchoolInfo, dataBackend: SchoolDataBackend): void {
+    const { locale } = this;
+    const word = CONFIRM_WORD[locale];
+    const feedback = status();
+    const input = confirmField(trf('dataConfirmInput', locale, { word }));
+    const back = button('btn btn-primary', tr('dataKeep', locale), () => this.showSchoolOptions(backend, school));
+    const yes = button('btn btn-danger', tr('dataDeleteForever', locale), () => {
+      if (!confirmsDeletion(input.value, locale)) {
+        say(feedback, trf('dataConfirmWrong', locale, { word }), 'bad');
+        return;
+      }
+      void this.run(feedback, async () => {
+        const receipt = await dataBackend.deleteSchool();
+        show(
+          this.root,
+          text('panel-title', school.name),
+          status(tr('schoolDeleted', locale), 'good'),
+          button('btn btn-primary', tr('dataPrintReceipt', locale), () => printReceipt(receipt, { kind: 'school', name: school.name }, locale)),
+          button('btn btn-small', tr('teacherBack', locale), () => this.showNoSchool(backend)),
+        );
+      });
+    });
+    show(this.root, text('panel-title', school.name), text('panel-feedback', trf('schoolDeleteConfirm', locale, { name: school.name, word })), input, feedback, yes, back);
+    back.focus();
   }
 }

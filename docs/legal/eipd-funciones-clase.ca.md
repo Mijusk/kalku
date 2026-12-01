@@ -1,7 +1,7 @@
 # Avaluació d’impacte (AIPD): funcions de classe
 
 > **Esborrany pendent de revisió legal**
-> Esborrany d’avaluació d’impacte relativa a la protecció de dades (art. 35 RGPD) per a les funcions de classe de Kalku. L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell i amb el centre. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.6.
+> Esborrany d’avaluació d’impacte relativa a la protecció de dades (art. 35 RGPD) per a les funcions de classe de Kalku. L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell i amb el centre. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.7.
 
 ## 1. Què s’avalua
 
@@ -34,7 +34,7 @@ Les dades són de menors en un entorn escolar, un col·lectiu vulnerable, i les 
 - **Base jurídica:** la del contracte d’encàrrec amb el centre (art. 28 RGPD) i el seu annex 1. A casa, el consentiment de les famílies que ja existeix (per als menors de l’edat de l’art. 7 de la LOPDGDD).
 - **Control:** l’estona de classe només funciona quan el docent la posa en marxa; el repte de la setmana ve desactivat i es desactiva quan es vulgui.
 - **Conservació:** no hi ha terminis nous; les dades de la classe s’esborren amb la classe.
-- **Transparència:** la política de privacitat (versió 0.6) explica les dues funcions.
+- **Transparència:** la política de privacitat (versió 0.7) explica les dues funcions.
 
 ## 5. Riscos i mesures
 

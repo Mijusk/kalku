@@ -905,7 +905,7 @@ a.btn {
 .btn-spell small {
   font-size: 0.8rem;
   font-weight: 600;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 .panel-actions-title {
@@ -1961,3 +1961,14 @@ a.btn {
 .curriculum-list li.exam-satisfactory { background: #f6edc9; }
 .curriculum-list li.exam-notYet { background: #f7dcd0; }
 .curriculum-list li.exam-notPractised { color: #5a5a5a; }
+
+/* Foco visible con teclado en todos los controles (#154, WCAG 2.4.7). */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #1d5fd1;
+  outline-offset: 3px;
+}

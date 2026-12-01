@@ -53,6 +53,7 @@ export class Hud {
     const bar = document.createElement('span');
     bar.className = 'hud-bar';
     bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', `${state.skillName} · ${tr('mastery', state.locale)}`);
     bar.setAttribute('aria-valuenow', String(state.mastery));
     bar.setAttribute('aria-valuemin', '0');
     bar.setAttribute('aria-valuemax', '100');

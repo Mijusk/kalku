@@ -72,6 +72,9 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'sumus-bellota', tasks: [meet, rescue, weak, strong, wins(3), companion(3)], fact: t('De una sola bellota sale una encina que da miles de bellotas.', "D'un sol gla en surt una alzina que fa milers de glans.") },
   { creature: 'restus-seta', tasks: [meet, rescue, evening, weak, strong], fact: t('Sale después de la lluvia: hoy hay 3, mañana 6… y pasado mañana, ¡12!', "Surt després de la pluja: avui n'hi ha 3, demà 6… i demà passat, 12!") },
   { creature: 'problemus-corteza', tasks: [meet, rescue, strong, wins(3)], fact: t('Las rayas de su corteza son problemas que nadie ha resuelto todavía.', 'Les ratlles de la seva escorça són problemes que encara ningú no ha resolt.') },
+  { creature: 'problemus-hormiga', tasks: [meet, rescue, strong, wins(3)], fact: t('Las hormigas van en fila: si cuentas 10 filas de 10, ya tienes 100.', "Les formigues van en fila: si comptes 10 files de 10, ja en tens 100.") },
+  { creature: 'problemus-ardilla', tasks: [meet, rescue, strong, companion(3)], fact: t('Esconde piñones en muchos sitios y siempre recuerda dónde hay más.', 'Amaga pinyons a molts llocs i sempre recorda on n’hi ha més.') },
+  { creature: 'problemus-hucha', tasks: [meet, rescue, strong, wins(3)], fact: t('Con 5 monedas de 2 euros llena 10 euros justos.', 'Amb 5 monedes de 2 euros omple 10 euros justos.') },
   // Montes de las Tablas.
   { creature: 'multiplus-roca', tasks: [meet, rescue, strong, wins(3)], fact: t('Sube la montaña de 10 en 10: con 5 saltos llega a 50.', 'Puja la muntanya de 10 en 10: amb 5 salts arriba a 50.') },
   { creature: 'multiplus-nieve', tasks: [meet, rescue, wet, strong], fact: t('Hace muñecos de nieve de 3 bolas: con 4 muñecos, 12 bolas.', 'Fa ninots de neu de 3 boles: amb 4 ninots, 12 boles.') },

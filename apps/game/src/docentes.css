@@ -214,3 +214,36 @@ body.teacher #ui:has(.progress-table) {
   button { display: none !important; }
   .no-print { display: none !important; }
 }
+
+/* Justificante de borrado (#156): solo se ve al imprimir. */
+.print-receipt {
+  display: none;
+}
+
+@media print {
+  body.printing-receipt #app {
+    display: none;
+  }
+
+  body.printing-receipt {
+    background: #fff;
+  }
+
+  body.printing-receipt .print-receipt {
+    display: block;
+    padding: 20mm;
+    font-size: 12pt;
+    color: #000;
+  }
+}
+
+/* Registro de accesos (#157). */
+.access-log {
+  margin: 0;
+  padding-left: 20px;
+  max-height: 50dvh;
+  overflow-y: auto;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
