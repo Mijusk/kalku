@@ -1,9 +1,16 @@
 import { MAP_SPRITES } from '@kalku/art';
-import { generateRegion, isWalkable, REGIONS } from '@kalku/world';
+import { generateRegion, isReachable, isWalkable, REGIONS } from '@kalku/world';
 import { describe, expect, it } from 'vitest';
 import {
   advanceStory,
+  BOOTS_FROM,
   currentStep,
+  hasBoots,
+  objectiveText,
+  shieldLeft,
+  secretsIn,
+  SECRETS,
+  validateSecrets,
   isStoryDone,
   NEW_STORY,
   parseAt,
@@ -58,6 +65,14 @@ describe('historia por regiones', () => {
       if (story.riddler) expect(story.riddler.npc in MAP_SPRITES).toBe(true);
       for (const light of story.lights) walkable(light, 'luz');
       for (const path of story.paths) walkable(path, `camino a ${path.to}`);
+      // Los saltos de piedra y los secretos, además, se pueden alcanzar desde la entrada.
+      const reachable = (a: Anchor, what: string) => {
+        walkable(a, what);
+        const base = resolve(a);
+        if (base) expect(isReachable(map, map.entrance, { x: base.x + a.dx, y: base.y + a.dy }), `${story.id}: ${what}`).toBe(true);
+      };
+      for (const spot of story.stoneSpots ?? []) reachable(spot, 'salto de piedra');
+      for (const secret of secretsIn(story.id)) reachable(secret.anchor, secret.id);
       // Las luces de Pradera Uno están dentro de la cueva, donde estaban en el hito 3.
       if (story.id === 'pradera-uno') {
         const cave = map.places.find((p) => p.zone === 'cueva');
@@ -197,6 +212,8 @@ describe('viajar entre regiones', () => {
       { type: 'battleWon', where: 'wild' },
       { type: 'battleWon', where: 'wild' },
       { type: 'talked', npc: 'cima' },
+      { type: 'stonesClimbed', spot: 1 },
+      { type: 'stonesClimbed', spot: 0 },
       { type: 'battleWon', where: 'crystal', crystal: 0 },
       { type: 'battleWon', where: 'crystal', crystal: 1 },
       { type: 'battleWon', where: 'crystal', crystal: 2 },
@@ -204,6 +221,8 @@ describe('viajar entre regiones', () => {
       { type: 'riddleSolved' },
       { type: 'riddleSolved' },
       { type: 'riddleSolved' },
+      { type: 'shieldBroken', part: 0 },
+      { type: 'shieldBroken', part: 1 },
       { type: 'battleWon', where: 'boss' },
     ] as const;
     const opened: string[] = [];
@@ -215,6 +234,82 @@ describe('viajar entre regiones', () => {
     }
     expect(isStoryDone(state)).toBe(true);
     expect(opened).toEqual(['paso-cristales', 'cueva-eco']);
+  });
+
+  it('los saltos de piedra: cada uno cuenta una vez y el paso de los cristales se abre al subirlos todos', () => {
+    const at = stepIndex('stone-steps', 'montes-tablas');
+    const start = { region: 'montes-tablas', step: at, count: 0, crystals: [] as number[] };
+    expect(currentStep(start)?.kind).toBe('stones');
+    // Un combate o un salto que no existe no cuentan.
+    expect(advanceStory(start, { type: 'battleWon', where: 'wild' }).changed).toBe(false);
+    expect(advanceStory(start, { type: 'stonesClimbed', spot: 5 }).changed).toBe(false);
+    const one = advanceStory(start, { type: 'stonesClimbed', spot: 1 });
+    expect(one.changed).toBe(true);
+    expect(one.item).toEqual({ id: 'ledge', have: 1, need: 2 });
+    expect(one.zoneOpened).toBeUndefined();
+    expect(objectiveText(one.state, 'es')?.counter).toBe('1/2');
+    // El mismo salto otra vez no cuenta.
+    expect(advanceStory(one.state, { type: 'stonesClimbed', spot: 1 }).changed).toBe(false);
+    // Se guarda cuál se ha subido.
+    expect(parseStory(JSON.parse(JSON.stringify(one.state)))).toEqual(one.state);
+    const two = advanceStory(one.state, { type: 'stonesClimbed', spot: 0 });
+    expect(two.zoneOpened).toBe('paso-cristales');
+    expect(two.scenes).toEqual(['stones-climbed']);
+    // Y el paso siguiente (los cristales) empieza sin ninguno encendido.
+    expect(two.state.crystals).toEqual([]);
+    expect(currentStep(two.state)?.kind).toBe('crystals');
+  });
+
+  it('el escudo del Gran Alud: dos subidas antes del combate, y lo hecho se guarda', () => {
+    const boss = stepIndex('boss', 'montes-tablas');
+    // Al llegar al jefe desde los acertijos, el escudo está entero (aunque antes hubiera luces apuntadas).
+    const riddles = { region: 'montes-tablas', step: boss - 1, count: 2, crystals: [0, 1, 2] };
+    const atBoss = advanceStory(riddles, { type: 'riddleSolved' }).state;
+    expect(currentStep(atBoss)?.kind).toBe('boss');
+    expect(atBoss.crystals).toEqual([]);
+    expect(shieldLeft(atBoss)).toBe(2);
+    // El combate no cuenta hasta romper el escudo.
+    expect(advanceStory(atBoss, { type: 'battleWon', where: 'boss' }).changed).toBe(false);
+    const one = advanceStory(atBoss, { type: 'shieldBroken', part: 0 });
+    expect(one.changed).toBe(true);
+    expect(one.scenes).toEqual(['alud-shield-crack']);
+    expect(one.state.step).toBe(boss);
+    expect(shieldLeft(one.state)).toBe(1);
+    expect(advanceStory(one.state, { type: 'shieldBroken', part: 0 }).changed).toBe(false);
+    expect(advanceStory(one.state, { type: 'shieldBroken', part: 7 }).changed).toBe(false);
+    // Si se sale a mitad, al volver sigue roto lo que se rompió.
+    expect(parseStory(JSON.parse(JSON.stringify(one.state)))).toEqual(one.state);
+    const two = advanceStory(one.state, { type: 'shieldBroken', part: 1 });
+    expect(two.scenes).toEqual([]);
+    expect(shieldLeft(two.state)).toBe(0);
+    expect(parseStory(JSON.parse(JSON.stringify(two.state)))).toEqual(two.state);
+    const won = advanceStory(two.state, { type: 'battleWon', where: 'boss' });
+    expect(won.finished).toBe(true);
+    // Los jefes de antes no tienen escudo: igual que siempre.
+    const forestBoss = { region: 'bosque-decenas', step: stepIndex('boss', 'bosque-decenas'), count: 0, crystals: [] };
+    expect(shieldLeft(forestBoss)).toBe(0);
+    expect(advanceStory(forestBoss, { type: 'shieldBroken', part: 0 }).changed).toBe(false);
+    expect(advanceStory(forestBoss, { type: 'battleWon', where: 'boss' }).changed).toBe(true);
+  });
+
+  it('las botas de saltos se ganan en la historia de los Montes y valen después en todas partes', () => {
+    const boots = stepIndex(BOOTS_FROM.step, BOOTS_FROM.region);
+    expect(boots).toBeGreaterThanOrEqual(0);
+    expect(hasBoots(NEW_STORY)).toBe(false);
+    expect(hasBoots({ region: 'bosque-decenas', step: BOSQUE_DECENAS_STORY.steps.length, count: 0, crystals: [] })).toBe(false);
+    expect(hasBoots({ region: 'montes-tablas', step: boots, count: 0, crystals: [] })).toBe(false);
+    expect(hasBoots({ region: 'montes-tablas', step: boots + 1, count: 0, crystals: [] })).toBe(true);
+    expect(hasBoots({ region: 'montes-tablas', step: MONTES_TABLAS_STORY.steps.length, count: 0, crystals: [] })).toBe(true);
+    // Hablar con Cima con los muelles es lo que da las botas: nada se compra.
+    const before = { region: 'montes-tablas', step: boots, count: 0, crystals: [] as number[] };
+    expect(hasBoots(advanceStory(before, { type: 'talked', npc: 'cima' }).state)).toBe(true);
+  });
+
+  it('hay un secreto con premio en cada región de antes de los Montes', () => {
+    expect(validateSecrets(REGION_STORIES.map((r) => r.id))).toEqual([]);
+    for (const region of ['pradera-uno', 'bosque-decenas']) expect(secretsIn(region).length, region).toBeGreaterThanOrEqual(1);
+    expect(secretsIn('montes-tablas')).toEqual([]);
+    expect(new Set(SECRETS.map((s) => s.treasure.id)).size).toBe(SECRETS.length);
   });
 
   it('los personajes de cada región tienen encargos para después de la historia', () => {

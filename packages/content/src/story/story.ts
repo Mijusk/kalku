@@ -30,6 +30,8 @@ export type StepKind =
   | 'crystals'
   /** Resolver acertijos con el guardián. */
   | 'riddles'
+  /** Subir con las botas por cada salto de piedra del mapa (`RegionStory.stoneSpots`). */
+  | 'stones'
   /** El jefe final. */
   | 'boss';
 
@@ -41,7 +43,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge';
 
 export interface StoryStep {
   id: StepId;
@@ -71,7 +73,17 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   acorn: { one: { es: 'Bellota', ca: 'Gla' }, found: { es: '¡Has encontrado una bellota!', ca: 'Has trobat un gla!' } },
   lantern: { one: { es: 'Farolillo', ca: 'Fanalet' }, found: { es: '¡Farolillo encendido!', ca: 'Fanalet encès!' } },
   spring: { one: { es: 'Muelle', ca: 'Molla' }, found: { es: '¡Has encontrado un muelle!', ca: 'Has trobat una molla!' } },
+  ledge: { one: { es: 'Salto de piedra', ca: 'Salt de pedra' }, found: { es: '¡Has subido un salto de piedra!', ca: 'Has pujat un salt de pedra!' } },
 };
+
+/** Pasos en los que importa cuál de los sitios del mapa se ha hecho (luces o saltos de piedra), no solo cuántos. */
+const MARKED_STEPS: ReadonlySet<StepKind> = new Set<StepKind>(['crystals', 'stones']);
+
+/** ¿Apunta el paso qué sitios se han hecho (en `crystals`)? Luces, saltos de piedra y el escudo del jefe. */
+function marksSpots(step: StoryStep | undefined, region: string | undefined): boolean {
+  if (!step) return false;
+  return MARKED_STEPS.has(step.kind) || (step.kind === 'boss' && regionStory(region).boss.shield !== undefined);
+}
 
 /** En qué va el niño. `step` = índice en los pasos de su región; igual a su longitud = historia terminada. */
 export interface StoryState {
@@ -80,7 +92,7 @@ export interface StoryState {
   step: number;
   /** Cuántas veces se ha cumplido el paso actual (tablones, cristales, acertijos). */
   count: number;
-  /** Luces encendidas en el paso `crystals` (índices 0–2). */
+  /** Sitios ya hechos en un paso `crystals` (luces encendidas) o `stones` (saltos subidos): sus índices. */
   crystals: number[];
 }
 
@@ -97,7 +109,11 @@ export type StoryEvent =
   | { type: 'trained' }
   | { type: 'battleWon'; where: 'wild' | 'crystal' | 'boss'; crystal?: number }
   | { type: 'talked'; npc: CharacterId }
-  | { type: 'riddleSolved' };
+  | { type: 'riddleSolved' }
+  /** Subido con las botas el salto de piedra `spot` del mapa. */
+  | { type: 'stonesClimbed'; spot: number }
+  /** Rota la parte `part` del escudo del jefe (#141): no termina el paso, solo se apunta. */
+  | { type: 'shieldBroken'; part: number };
 
 /** Lo que pasa al aplicar un evento, para que el juego lo enseñe. */
 export interface StoryOutcome {
@@ -165,9 +181,35 @@ function matches(step: StoryStep, event: StoryEvent, state: StoryState): boolean
       );
     case 'riddles':
       return event.type === 'riddleSolved';
+    case 'stones':
+      return (
+        event.type === 'stonesClimbed' &&
+        Number.isInteger(event.spot) &&
+        event.spot >= 0 &&
+        event.spot < (step.count ?? 0) &&
+        !state.crystals.includes(event.spot)
+      );
     case 'boss':
-      return event.type === 'battleWon' && event.where === 'boss';
+      // Con escudo, primero hay que romperlo (#141).
+      return event.type === 'battleWon' && event.where === 'boss' && shieldLeft(state) === 0;
   }
+}
+
+/** Partes del escudo del jefe que quedan por romper (0 si no hay escudo o no toca el jefe). */
+export function shieldLeft(state: StoryState): number {
+  const shield = regionStory(state.region).boss.shield;
+  if (!shield || currentStep(state)?.kind !== 'boss') return 0;
+  return Math.max(0, shield.parts - state.crystals.length);
+}
+
+/** Rompe una parte del escudo: se apunta y, si queda otra, sale el diálogo de la grieta. */
+function breakShield(state: StoryState, part: number): StoryOutcome {
+  const shield = regionStory(state.region).boss.shield;
+  const unchanged = { state, changed: false, scenes: [] };
+  if (!shield || currentStep(state)?.kind !== 'boss') return unchanged;
+  if (!Number.isInteger(part) || part < 0 || part >= shield.parts || state.crystals.includes(part)) return unchanged;
+  const crystals = [...state.crystals, part];
+  return { state: { ...withRegion(state), step: state.step, count: state.count, crystals }, changed: true, scenes: crystals.length < shield.parts ? [shield.crack] : [] };
 }
 
 /**
@@ -175,12 +217,14 @@ function matches(step: StoryStep, event: StoryEvent, state: StoryState): boolean
  * cambia nada (por ejemplo, hablar con Lina cuando toca Bruno). No muta `state`.
  */
 export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome {
+  if (event.type === 'shieldBroken') return breakShield(state, event.part);
   const step = currentStep(state);
   if (!step || !matches(step, event, state)) return { state, changed: false, scenes: [] };
 
   const need = step.count ?? 1;
   const have = state.count + 1;
-  const crystals = event.type === 'battleWon' && event.crystal !== undefined && step.kind === 'crystals' ? [...state.crystals, event.crystal] : state.crystals;
+  const spot = event.type === 'battleWon' ? event.crystal : event.type === 'stonesClimbed' ? event.spot : undefined;
+  const crystals = spot !== undefined && MARKED_STEPS.has(step.kind) ? [...state.crystals, spot] : state.crystals;
   const item = step.item ? { id: step.item, have, need } : undefined;
 
   if (have < need) {
@@ -193,7 +237,7 @@ export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome
   const scenes: SceneId[] = [];
   if (step.outro) scenes.push(step.outro);
   const outcome: StoryOutcome = {
-    state: { ...withRegion(state), step: nextIndex, count: 0, crystals: next?.kind === 'crystals' ? [] : crystals },
+    state: { ...withRegion(state), step: nextIndex, count: 0, crystals: marksSpots(next, state.region) ? [] : crystals },
     changed: true,
     scenes,
     ...(item ? { item } : {}),
@@ -208,7 +252,7 @@ export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome
 export function objectiveText(state: StoryState, locale: 'es' | 'ca'): { title: string; counter?: string; chapter: number } | undefined {
   const step = currentStep(state);
   if (!step) return undefined;
-  const counter = step.count ? `${step.kind === 'crystals' ? state.crystals.length : state.count}/${step.count}` : undefined;
+  const counter = step.count ? `${MARKED_STEPS.has(step.kind) ? state.crystals.length : state.count}/${step.count}` : undefined;
   return { title: step.objective[locale], chapter: step.chapter, ...(counter ? { counter } : {}) };
 }
 
@@ -228,9 +272,13 @@ export function parseStory(raw: unknown, fallback: StoryState = NEW_STORY): Stor
   const current = steps[step];
   const max = current?.count ?? 1;
   const count = typeof r.count === 'number' && Number.isInteger(r.count) ? Math.min(Math.max(0, r.count), Math.max(0, max - 1)) : 0;
+  // En el escudo del jefe se pueden tener todas las partes rotas (falta el combate); en lo demás, una menos que el total.
+  const shield = current?.kind === 'boss' ? region.boss.shield : undefined;
+  const spots = shield ? shield.parts : max;
+  const keep = shield ? spots : max - 1;
   const crystals =
-    current?.kind === 'crystals' && Array.isArray(r.crystals)
-      ? [...new Set(r.crystals.filter((c): c is number => typeof c === 'number' && Number.isInteger(c) && c >= 0 && c < max))].slice(0, max - 1)
+    marksSpots(current, region.id) && Array.isArray(r.crystals)
+      ? [...new Set(r.crystals.filter((c): c is number => typeof c === 'number' && Number.isInteger(c) && c >= 0 && c < spots))].slice(0, keep)
       : [];
   return { region: region.id, step, count, crystals };
 }
@@ -258,6 +306,20 @@ export function regionOpen(state: StoryState, id: string): boolean {
   const current = regionStory(state.region);
   if (target <= regionIndex(current.id)) return true;
   return current.next === id && isStoryDone(state);
+}
+
+/** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
+export const BOOTS_FROM = { region: 'montes-tablas', step: 'cima-boots' } as const;
+
+/**
+ * ¿Tiene ya las botas de saltos? Se ganan jugando la historia de los Montes
+ * (nunca se compran) y valen en todas las regiones, también en las de antes.
+ */
+export function hasBoots(state: StoryState): boolean {
+  const boots = regionIndex(BOOTS_FROM.region);
+  const here = regionIndex(regionStory(state.region).id);
+  if (here !== boots) return here > boots;
+  return state.step > stepIndex(BOOTS_FROM.step, BOOTS_FROM.region);
 }
 
 /** En qué región está el niño: la guardada si ya la ha empezado; si no, la de su historia. */
@@ -300,14 +362,17 @@ export function validateStory(regions: readonly RegionStory[] = REGION_STORIES):
       chapter = step.chapter;
       if (!region.chapters.some((c) => c.chapter === step.chapter)) errors.push(where(`${step.id}: el capítulo ${step.chapter} no tiene título`));
       if (step.objective.es.trim() === '' || step.objective.ca.trim() === '') errors.push(where(`${step.id}: falta el objetivo en es o ca`));
-      if (['collect', 'crystals', 'riddles'].includes(step.kind) && !(step.count && step.count > 0)) errors.push(where(`${step.id}: falta el contador`));
+      if (['collect', 'crystals', 'riddles', 'stones'].includes(step.kind) && !(step.count && step.count > 0)) errors.push(where(`${step.id}: falta el contador`));
       if (step.kind === 'talk' && !step.npc) errors.push(where(`${step.id}: ¿con quién se habla?`));
       if (step.kind === 'talk' && step.npc && !region.npcs[step.npc]) errors.push(where(`${step.id}: ${step.npc} no está en el mapa`));
       if (step.kind === 'crystals' && (step.count ?? 0) > region.lights.length) errors.push(where(`${step.id}: hay menos luces que el contador`));
+      if (step.kind === 'stones' && (step.count ?? 0) > (region.stoneSpots?.length ?? 0)) errors.push(where(`${step.id}: hay menos saltos de piedra que el contador`));
       if (step.kind === 'riddles' && (!region.riddler || !region.npcs[region.riddler.npc])) errors.push(where(`${step.id}: no hay guardián de acertijos en el mapa`));
       if (step.kind === 'riddles' && step.npc && region.riddler && step.npc !== region.riddler.npc) errors.push(where(`${step.id}: los acertijos son de ${region.riddler.npc}`));
       if (step.kind === 'firstRescue' && !region.firstCreature) errors.push(where(`${step.id}: falta la criatura del primer rescate`));
     }
+    const shield = region.boss.shield;
+    if (shield && (!Number.isInteger(shield.parts) || shield.parts < 1)) errors.push(where('el escudo del jefe necesita al menos una parte'));
     for (const path of region.paths) {
       if (!regions.some((r) => r.id === path.to)) errors.push(where(`el camino a «${path.to}» no lleva a ninguna región`));
       if (path.to === region.id) errors.push(where('un camino no puede llevar a la misma región'));

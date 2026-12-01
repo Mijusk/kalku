@@ -13,11 +13,16 @@ import {
   creaturesForSkill,
   currentStep,
   getCreature,
+  hasBoots,
   isStoryDone,
+  shieldLeft,
+  secretsIn,
+  type SecretDefinition,
   objectiveText,
   regionOpen,
   storyIn,
   type CharacterId,
+  type SceneId,
   type StoryState,
 } from '@kalku/content';
 import { pickSkill, type Rng } from '@kalku/exercises';
@@ -29,6 +34,7 @@ import { loadProgress } from '../progress';
 import { reducedMotion } from '../ui/fx';
 import type { EncounterData } from '../worldState';
 import { FX_TEXTURES } from './battleFx';
+import type { PuzzleClimb } from './PuzzleScene';
 
 /** Personajes que viven en el mapa (Uni va siempre contigo y el narrador no sale). Cada región dice cuáles (`RegionStory.npcs`). */
 export type MapNpc = CharacterId;
@@ -41,7 +47,11 @@ export type StoryAction =
   | { type: 'battle'; encounter: EncounterData }
   | { type: 'riddles' }
   /** El cartel del camino a otra región. */
-  | { type: 'travel'; to: string };
+  | { type: 'travel'; to: string }
+  /** Subir unas piedras con las botas de saltos (un salto de la historia, un secreto o el escudo del jefe). `intro`: diálogo de antes. */
+  | { type: 'climb'; climb: PuzzleClimb; intro?: SceneId }
+  /** Unas piedras altas sin botas todavía. */
+  | { type: 'needBoots' };
 
 const key = (p: Point): string => `${p.x},${p.y}`;
 const dist = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -89,6 +99,13 @@ export class WorldStory {
   private readonly at: string;
   /** Carteles de los caminos a otras regiones. */
   private readonly paths: { to: string; tile: Point; sprite: Phaser.GameObjects.Image }[] = [];
+  /** Saltos de piedra del paso `stones` (#140), en orden. */
+  readonly stoneTiles: Point[] = [];
+  private readonly stoneSprites: Phaser.GameObjects.Image[] = [];
+  /** Secretos de la región: piedras altas que solo se suben con las botas. */
+  private readonly secrets: { def: SecretDefinition; tile: Point; sprite: Phaser.GameObjects.Image }[] = [];
+  /** Última casilla en la que se ha avisado de que faltan las botas (no repite hasta salir). */
+  private lastBootsTile: string | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -135,6 +152,17 @@ export class WorldStory {
       if (!tile) continue;
       const sprite = scene.add.image(this.cx(tile), this.cy(tile) - 4, mapSpriteKey('signpost')).setDepth(1.8);
       this.paths.push({ to: path.to, tile, sprite });
+    }
+    for (const spot of data.stoneSpots ?? []) {
+      const tile = this.anchorTile(spot);
+      if (!tile) continue;
+      this.stoneTiles.push(tile);
+      this.stoneSprites.push(scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey('stone-steps')).setDepth(1.6));
+    }
+    for (const def of secretsIn(this.at)) {
+      const tile = this.anchorTile(def.anchor);
+      if (!tile) continue;
+      this.secrets.push({ def, tile, sprite: scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey('stone-steps')).setDepth(1.6) });
     }
 
     this.uni = scene.add.image(hero.x - 10, hero.y - 12, mapSpriteKey('uni')).setDepth(3);
@@ -206,6 +234,11 @@ export class WorldStory {
       sprite.setTexture(mapSpriteKey(on ? this.data.lightSprites.on : this.data.lightSprites.off));
     });
     this.caveShade?.setFillStyle(0x0b0a14, 0.6 * (1 - lit / Math.max(1, this.crystalSprites.length)));
+    // Saltos de piedra subidos (todos, una vez pasado ese paso) y secretos ya descubiertos: con banderita.
+    this.stoneSprites.forEach((sprite, i) => sprite.setTexture(mapSpriteKey(this.stoneClimbed(i) ? 'stone-steps-done' : 'stone-steps')));
+    for (const secret of this.secrets) {
+      secret.sprite.setTexture(mapSpriteKey(progress.treasures.includes(secret.def.treasure.id) ? 'stone-steps-done' : 'stone-steps'));
+    }
 
     // Primer Sumus Brote, solo en su paso.
     if (step?.kind === 'firstRescue' && this.data.firstCreature && !this.firstSprite) {
@@ -229,6 +262,14 @@ export class WorldStory {
     this.renderCard();
   }
 
+  /** ¿Ya se ha subido el salto de piedra `i` de la historia? */
+  private stoneClimbed(i: number): boolean {
+    const index = this.data.steps.findIndex((st) => st.kind === 'stones');
+    if (index < 0) return false;
+    if (this.story.step > index) return true;
+    return this.story.step === index && this.story.crystals.includes(i);
+  }
+
   /** Dónde está el objetivo de ahora (para la flecha y la marca «!»). `wild` = la criatura más cercana. */
   target(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
     const step = currentStep(this.story);
@@ -242,6 +283,8 @@ export class WorldStory {
         return this.riddler ? this.npcTiles.get(this.riddler) : undefined;
       case 'crystals':
         return this.crystalTiles.find((_, i) => !this.story.crystals.includes(i));
+      case 'stones':
+        return this.stoneTiles.find((_, i) => !this.story.crystals.includes(i));
       case 'boss':
         return this.bossTile;
       case 'collect': {
@@ -311,7 +354,30 @@ export class WorldStory {
         return { type: 'battle', encounter: { wandererId: -1, data: { creature, skill: pick.skill, slot: pick.slot }, story: { where: 'crystal', crystal: i } } };
       }
     }
+    // Piedras altas: con botas se suben (un salto de la historia o un secreto); sin botas, Uni avisa una vez.
+    const stone = this.stoneTiles.findIndex((t) => key(t) === here);
+    const secret = this.secrets.find((sec) => key(sec.tile) === here);
+    if (stone >= 0 || secret) {
+      const progress = loadProgress();
+      const done = secret ? progress.treasures.includes(secret.def.treasure.id) : this.stoneClimbed(stone);
+      if (done) return undefined;
+      if (!hasBoots(progress.story)) {
+        if (this.lastBootsTile === here) return undefined;
+        this.lastBootsTile = here;
+        return { type: 'needBoots' };
+      }
+      if (secret) return { type: 'climb', climb: { kind: 'secret', id: secret.def.id } };
+      if (step?.kind === 'stones') return { type: 'climb', climb: { kind: 'story', spot: stone } };
+      return undefined;
+    }
+    this.lastBootsTile = undefined;
     if (step?.kind === 'boss' && this.bossTile && dist(tile, this.bossTile) <= 1) {
+      // El escudo de rocas (#141): antes del combate, subir por las piedras. Lo roto se queda roto.
+      const shield = this.data.boss.shield;
+      if (shield && shieldLeft(this.story) > 0) {
+        const part = Array.from({ length: shield.parts }, (_, i) => i).find((i) => !this.story.crystals.includes(i)) ?? 0;
+        return { type: 'climb', climb: { kind: 'shield', part }, ...(this.story.crystals.length === 0 ? { intro: shield.intro } : {}) };
+      }
       const pick = pickSkill(profile, rng);
       return { type: 'battle', encounter: { wandererId: -1, data: { creature: 'problemus-cuentin', skill: pick.skill, slot: pick.slot }, story: { where: 'boss' } } };
     }

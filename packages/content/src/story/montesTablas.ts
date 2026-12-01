@@ -35,8 +35,18 @@ export const STORY: readonly StoryStep[] = [
     kind: 'talk',
     npc: 'cima',
     outro: 'cima-boots',
-    opensZone: 'paso-cristales',
     objective: { es: 'Lleva los muelles a Cima', ca: 'Porta les molles a la Cima' },
+  },
+  {
+    // Con las botas se sube de n en n escribiendo el número de cada piedra (#140).
+    id: 'stone-steps',
+    chapter: 1,
+    kind: 'stones',
+    count: 2,
+    item: 'ledge',
+    outro: 'stones-climbed',
+    opensZone: 'paso-cristales',
+    objective: { es: 'Prueba las botas en los saltos de piedra', ca: 'Prova les botes als salts de pedra' },
   },
   {
     id: 'ice-crystals',

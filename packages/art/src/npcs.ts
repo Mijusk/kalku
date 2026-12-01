@@ -34,7 +34,9 @@ export type MapSpriteId =
   | 'room-off'
   | 'room-on'
   | 'room-done'
-  | 'chispita';
+  | 'chispita'
+  | 'stone-steps'
+  | 'stone-steps-done';
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -42,6 +44,29 @@ interface SpriteSpec {
 }
 
 const K = '#1b2a1f';
+
+/**
+ * Saltos de piedra (#140): tres piedras con nieve que suben en diagonal, para
+ * subir con las botas de saltos. Subidos, con una banderita arriba.
+ */
+function stoneStepsRows(flag: boolean): string[] {
+  const grid = Array.from({ length: 16 }, () => Array<string>(16).fill('.'));
+  const put = (x: number, y: number, c: string): void => {
+    const row = grid[y];
+    if (row && x >= 0 && x < 16) row[x] = c;
+  };
+  const stone = ['.kkkk.', 'kwwwwk', 'kmmmdk', 'kmmddk', '.kkkk.'];
+  for (const [sx, sy] of [[0, 10], [5, 7], [10, 4]] as const) {
+    stone.forEach((row, dy) => [...row].forEach((c, dx) => c !== '.' && put(sx + dx, sy + dy, c)));
+  }
+  if (flag) {
+    for (let y = 0; y < 5; y++) put(12, y, 'k');
+    for (const [x, y] of [[13, 0], [14, 0], [13, 1], [14, 1], [15, 1], [13, 2]] as const) put(x, y, 'r');
+  }
+  return grid.map((row) => row.join(''));
+}
+
+const STONE_STEPS_PALETTE = { k: K, w: '#ffffff', m: '#9aa3a8', d: '#6b7178', r: '#e04848' };
 
 /** Portal de piedra de las salas de una idea (#118), 16×32: encima de la entrada y del árbol de detrás. */
 const PORTAL_ROWS: readonly string[] = [
@@ -639,6 +664,8 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
   'room-off': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#7d786c', g: '#8f8a7e', o: '#24212a' } },
   'room-on': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#f4c542', g: '#fff3b0', o: '#3b2f52' } },
   'room-done': { rows: PORTAL_ROWS, palette: { ...PORTAL_STONE, r: '#4aa8ff', g: '#c9ecff', o: '#1f3a5c' } },
+  'stone-steps': { rows: stoneStepsRows(false), palette: STONE_STEPS_PALETTE },
+  'stone-steps-done': { rows: stoneStepsRows(true), palette: STONE_STEPS_PALETTE },
   // Chispita perdida (#119): estrella de cuatro puntas con dos destellos sueltos.
   chispita: {
     rows: [

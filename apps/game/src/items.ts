@@ -3,7 +3,7 @@ import { dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfit
 import { capCoins, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
 import { tr, trf } from './i18n';
 import type { PlayerProgress } from './progress';
-import { ZONES } from '@kalku/content';
+import { TREASURE_SOURCES } from '@kalku/content';
 
 /** Lo que el armario necesita saber del progreso. */
 export function wardrobeOf(progress: PlayerProgress): WardrobeState {
@@ -32,7 +32,7 @@ export function lockText(reason: LockReason, locale: Locale): string {
       return trf('lockGem', locale, { skill: skill ? skill.name[locale] : reason.gem });
     }
     case 'treasure': {
-      const zone = ZONES.find((z) => z.id === reason.zone);
+      const zone = TREASURE_SOURCES.find((z) => z.id === reason.zone);
       return trf('lockTreasure', locale, { zone: zone ? zone.name[locale] : reason.zone });
     }
     case 'gift':

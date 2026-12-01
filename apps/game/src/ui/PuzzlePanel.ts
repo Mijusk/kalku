@@ -16,6 +16,8 @@ export interface PuzzlePanelCallbacks {
   /** «¡Listo!» o «¡Aquí!», en los puzles que no se resuelven solos. */
   onConfirm(): void;
   onExit(): void;
+  /** Número escrito con el teclado y «✓» (piedras de saltos, #140). */
+  onNumber?(value: number): void;
 }
 
 export interface PieceButton {
@@ -39,6 +41,8 @@ export interface PuzzleView {
   pieces: readonly PieceButton[];
   /** Texto del botón de confirmar; sin él, el puzle se resuelve solo. */
   confirm?: string;
+  /** Teclado de números (piedras de saltos): lo que se pregunta («Siguiente piedra:»). Sin él, no hay teclado. */
+  keypad?: string;
   exitLabel: string;
 }
 
@@ -54,14 +58,21 @@ export class PuzzlePanel {
   private equation: HTMLElement | undefined;
   private placed: HTMLElement | undefined;
   private feedback: HTMLElement | undefined;
+  private prompt: HTMLElement | undefined;
+  private typedEl: HTMLElement | undefined;
+  /** Lo escrito con el teclado (como mucho 3 cifras). */
+  private typed = '';
+  private readonly keyListener = (e: KeyboardEvent): void => this.onKey(e);
 
   constructor(container: HTMLElement, private readonly callbacks: PuzzlePanelCallbacks) {
     this.root = document.createElement('div');
     this.root.className = 'panel puzzle-panel';
     container.append(this.root);
+    window.addEventListener('keydown', this.keyListener);
   }
 
   destroy(): void {
+    window.removeEventListener('keydown', this.keyListener);
     this.root.remove();
   }
 
@@ -90,13 +101,35 @@ export class PuzzlePanel {
       pieces.append(b);
     }
 
+    this.typed = '';
+    this.prompt = undefined;
+    this.typedEl = undefined;
+    const keypad: HTMLElement[] = [];
+    if (view.keypad !== undefined) {
+      // Teclado como el del combate: el número va en letra grande, nunca en el dibujo.
+      this.prompt = el('span', 'puzzle-prompt', view.keypad);
+      this.typedEl = el('span', 'answer puzzle-typed', ' ');
+      this.typedEl.setAttribute('aria-live', 'polite');
+      const ask = el('p', 'puzzle-ask');
+      ask.append(this.prompt, this.typedEl);
+      const keys = el('div', 'keypad');
+      for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
+        const action = key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
+        keys.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
+      }
+      keypad.push(ask, keys);
+    }
+
+    // Con teclado (piedras), no hay piezas puestas que enseñar y el salto va antes de la pregunta.
+    if (view.keypad !== undefined) this.placed = undefined;
     this.root.replaceChildren(
       el('p', 'panel-title', view.title),
       ...(view.step ? stepBar(view.step) : []),
       this.equation,
-      this.placed,
+      ...(this.placed ? [this.placed] : []),
       this.feedback,
-      pieces,
+      ...(view.pieces.length > 0 ? [pieces] : []),
+      ...keypad,
       row(
         button(tr('puzzleUndo', this.locale), 'btn btn-small', () => this.callbacks.onUndo()),
         button(tr('puzzleReset', this.locale), 'btn btn-small', () => this.callbacks.onReset()),
@@ -105,6 +138,47 @@ export class PuzzlePanel {
       ...(view.confirm ? [button(view.confirm, 'btn btn-primary', () => this.callbacks.onConfirm())] : []),
       button(view.exitLabel, 'btn btn-quiet', () => this.callbacks.onExit()),
     );
+  }
+
+  /** Cambia la pregunta del teclado («¿Cuántos saltos?») y borra lo escrito. */
+  setPrompt(text: string): void {
+    if (this.prompt) this.prompt.textContent = text;
+    this.clearTyped();
+  }
+
+  clearTyped(): void {
+    this.typed = '';
+    this.renderTyped();
+  }
+
+  private type(digit: string): void {
+    if (!this.typedEl || this.typed.length >= 3) return;
+    this.typed = this.typed === '0' ? digit : this.typed + digit;
+    this.renderTyped();
+  }
+
+  private erase(): void {
+    this.typed = this.typed.slice(0, -1);
+    this.renderTyped();
+  }
+
+  private submit(): void {
+    if (!this.typedEl || this.typed === '' || this.root.hasAttribute('inert')) return;
+    this.callbacks.onNumber?.(Number(this.typed));
+  }
+
+  private renderTyped(): void {
+    if (this.typedEl) this.typedEl.textContent = this.typed || ' ';
+  }
+
+  /** Teclado físico: cifras, borrar e Intro, solo con el teclado de números en pantalla. */
+  private onKey(e: KeyboardEvent): void {
+    if (!this.typedEl || this.root.dataset.state !== 'puzzle' || this.root.hasAttribute('inert')) return;
+    if (/^[0-9]$/.test(e.key)) this.type(e.key);
+    else if (e.key === 'Backspace') this.erase();
+    else if (e.key === 'Enter') this.submit();
+    else return;
+    e.preventDefault();
   }
 
   /** Lo que lleva puesto («Has puesto: 10 + 2 + 1»). Vacío si no hay nada. */
@@ -131,6 +205,7 @@ export class PuzzlePanel {
   /** Resuelto: la cuenta completa en grande, lo ganado y qué hacer ahora. */
   showSolved(title: string, equation: string, detail: string, buttons: readonly SolvedButton[]): void {
     this.root.dataset.state = 'result';
+    this.typedEl = undefined;
     this.lock(false);
     const feedback = el('p', 'panel-feedback', detail);
     feedback.dataset.kind = 'good';
@@ -149,6 +224,7 @@ export class PuzzlePanel {
    */
   showRoomDone(title: string, hearts: { filled: number; total: number; fresh: number | undefined }, lines: readonly string[], buttonLabel: string, onClick: () => void): void {
     this.root.dataset.state = 'result';
+    this.typedEl = undefined;
     this.lock(false);
     const heartsRow = el('div', 'room-hearts');
     heartsRow.setAttribute('role', 'img');

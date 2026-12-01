@@ -82,10 +82,13 @@ export type SceneId =
   | 'mountain-arrive'
   | 'cima-hello'
   | 'cima-boots'
+  | 'stones-climbed'
   | 'ice-lit'
   | 'eco-riddles'
   | 'eco-opens'
   | 'alud-appears'
+  | 'alud-shield'
+  | 'alud-shield-crack'
   | 'alud-shrinks'
   | 'mountain-finale'
   | 'mountain-after-ending'
@@ -259,8 +262,13 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cima-boots': [
     l('cima', '¡Tres muelles! Uno para cada bota… y uno de repuesto. ¡Ya tienes botas de saltos!', 'Tres molles! Una per a cada bota… i una de recanvi. Ja tens botes de salts!'),
-    l('cima', 'Con ellas se sube de tres en tres, de cuatro en cuatro… El paso de los cristales ya está abierto.', 'Amb elles es puja de tres en tres, de quatre en quatre… El pas dels cristalls ja és obert.'),
+    l('cima', 'Con ellas se sube de tres en tres, de cuatro en cuatro… Pruébalas en los saltos de piedra, que llevan al paso de los cristales.', 'Amb elles es puja de tres en tres, de quatre en quatre… Prova-les als salts de pedra, que porten al pas dels cristalls.'),
+    l('cima', 'Cada salto sube lo mismo. Di el número de cada piedra antes de pisarla, ¡o se hunde!', 'Cada salt puja el mateix. Digues el número de cada pedra abans de trepitjar-la, o s’enfonsa!'),
+  ],
+  'stones-climbed': [
+    l('uni', '¡Arriba! Desde aquí se ve el paso de los cristales. ¡Ya está abierto!', 'A dalt! Des d’aquí es veu el pas dels cristalls. Ja és obert!'),
     l('uni', 'Pero está oscuro: los cristales de hielo se han apagado. ¡Vamos a encenderlos!', 'Però està fosc: els cristalls de gel s’han apagat. Anem a encendre’ls!'),
+    l('uni', 'Y con las botas… quizá haya piedras altas en la pradera y en el bosque. ¡Habrá que volver a mirar!', 'I amb les botes… potser hi ha pedres altes a la prada i al bosc. Caldrà tornar a mirar!'),
   ],
   'ice-lit': [
     l('uni', '¡Qué brillo! Los cristales de hielo vuelven a lucir.', 'Quina brillantor! Els cristalls de gel tornen a brillar.'),
@@ -278,6 +286,15 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('alud', '¡BRRRUM! ¡Apartaos, que voy rodando y no sé parar!', 'BRRRUM! Aparteu-vos, que vaig rodolant i no sé parar!'),
     l('uni', '¡Te ayudamos a parar! Cada cuenta bien hecha te hará más pequeño.', "T'ajudem a parar! Cada compte ben fet et farà més petita."),
     l('alud', '¡Ya veremos! ¡Soy más grande que diez montañas!', 'Ja ho veurem! Soc més gran que deu muntanyes!'),
+  ],
+  'alud-shield': [
+    l('uni', '¡Mira! El Gran Alud se ha hecho un escudo de rocas. Así no nos oye.', "Mira! La Gran Allau s'ha fet un escut de roques. Així no ens sent."),
+    l('alud', '¡RUEDO, RUEDO! ¡Nadie sube hasta aquí!', 'RODOLO, RODOLO! Ningú no puja fins aquí!'),
+    l('uni', 'Con las botas, sí. Sube por las piedras de saltos y el escudo se romperá.', 'Amb les botes, sí. Puja per les pedres de salts i l’escut es trencarà.'),
+  ],
+  'alud-shield-crack': [
+    l('alud', '¿Eh? ¡Mi escudo tiene una grieta!', 'Eh? El meu escut té una esquerda!'),
+    l('uni', '¡Una subida más y lo rompemos del todo!', 'Una pujada més i el trenquem del tot!'),
   ],
   'alud-shrinks': [l('alud', '¡Uy! Me estoy haciendo pequeño… y redondito.', "Ui! M'estic fent petita… i rodoneta.")],
   'mountain-finale': [

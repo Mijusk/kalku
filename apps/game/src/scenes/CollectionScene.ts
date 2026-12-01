@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, gemStatus, getEvent, regionStory, shinySprite, ZONES, type CreatureDefinition } from '@kalku/content';
+import { albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, gemStatus, getEvent, regionStory, shinySprite, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
 import { drawChest, gridToRgba, OBJECT_PX } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
@@ -150,11 +150,12 @@ export class CollectionScene extends Phaser.Scene {
 
     const treasuresTitle = document.createElement('p');
     treasuresTitle.className = 'panel-title';
-    const owned = ZONES.filter((z) => progress.treasures.includes(z.treasure.id)).length;
-    treasuresTitle.textContent = `${tr('treasures', locale)} · ${owned}/${ZONES.length}`;
+    // Cofres de las zonas y secretos de las botas de saltos (#140).
+    const owned = TREASURE_SOURCES.filter((z) => progress.treasures.includes(z.treasure.id)).length;
+    treasuresTitle.textContent = `${tr('treasures', locale)} · ${owned}/${TREASURE_SOURCES.length}`;
     const treasureGrid = document.createElement('ul');
     treasureGrid.className = 'collection-grid gem-grid';
-    for (const zone of ZONES) {
+    for (const zone of TREASURE_SOURCES) {
       const has = progress.treasures.includes(zone.treasure.id);
       const item = document.createElement('li');
       item.className = 'collection-item gem-item';

@@ -462,6 +462,22 @@ export class WorldScene extends Phaser.Scene {
       await this.goTo(action.to);
       return;
     }
+    if (action.type === 'needBoots') {
+      this.showMessage(tr('stonesNeedBoots', loadProgress().locale));
+      return;
+    }
+    if (action.type === 'climb') {
+      const intro = action.intro;
+      if (intro) await this.tell(() => playScenes([intro]));
+      // Al volver, en la misma casilla: subidas, las piedras ya no hacen nada.
+      this.state.tile = { ...this.tile };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      this.route = [];
+      sfx('step');
+      this.scene.start('puzzle', { climb: action.climb });
+      return;
+    }
     const npc = action.npc;
     if (!action.target) {
       // La abuela Tecla cambia las chispitas perdidas por objetos (#119).

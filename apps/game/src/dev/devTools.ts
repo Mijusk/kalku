@@ -92,7 +92,7 @@ export function mountDevTools(game: Phaser.Game): void {
     });
 
     section('Puzles');
-    for (const [family, label] of [['bridge', 'Puente'], ['scale', 'Balanza'], ['river', 'Río'], ['cart', 'Vagoneta']] as const) {
+    for (const [family, label] of [['bridge', 'Puente'], ['scale', 'Balanza'], ['river', 'Río'], ['cart', 'Vagoneta'], ['stones', 'Piedras de saltos']] as const) {
       add(`Puzle: ${label}`, () => startPuzzle({ family }));
       add(`Puzle: ${label} con giro`, () => startPuzzle({ family, twist: true }));
     }

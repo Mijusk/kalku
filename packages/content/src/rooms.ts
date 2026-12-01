@@ -89,13 +89,13 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'Barras, tablones y pesas: ¡tú puedes!', ca: 'Barres, taulons i peses: tu pots!' },
     steps: ['cart', 'bridge', 'scale'],
   },
-  // Montes de las Tablas (multiplicar). Hasta que haya puzle de saltos (#140), sumas y restas hasta 100.
+  // Montes de las Tablas (multiplicar). Las piedras de saltos son las tablas; filas y pesas, sumas y restas hasta 100.
   {
     id: 'sala-saltos',
     region: 'montes-tablas',
     name: { es: 'Sala de los saltos', ca: 'Sala dels salts' },
     idea: { es: 'Salta siempre lo mismo hasta llegar.', ca: 'Salta sempre el mateix fins a arribar-hi.' },
-    steps: ['bridge', 'bridge', 'bridge'],
+    steps: ['stones', 'stones', 'stones'],
   },
   {
     id: 'sala-filas',
@@ -115,8 +115,8 @@ export const ROOMS: readonly RoomDefinition[] = [
     id: 'sala-tres-cimas',
     region: 'montes-tablas',
     name: { es: 'Sala de las tres cimas', ca: 'Sala dels tres cims' },
-    idea: { es: 'Saltos, filas y pesas: ¡hasta la cima!', ca: 'Salts, files i peses: fins al cim!' },
-    steps: ['bridge', 'cart', 'scale'],
+    idea: { es: 'Saltos, filas y más saltos: ¡hasta la cima!', ca: 'Salts, files i més salts: fins al cim!' },
+    steps: ['stones', 'cart', 'stones'],
   },
 ];
 

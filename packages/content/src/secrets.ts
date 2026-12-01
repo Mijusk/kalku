@@ -1,0 +1,85 @@
+import type { Localized } from '@kalku/exercises';
+import type { Anchor } from './story/regions.js';
+import { parseKnownIds, ZONES, type ZoneTreasure } from './zones.js';
+
+/**
+ * Secretos de las regiones de antes (#140): unas piedras que suben muy alto
+ * y solo se pueden subir con las botas de saltos de los Montes. Arriba hay un
+ * premio de ropa (solo estética, nunca da ventaja). Así volver a una región
+ * ya terminada tiene premio. Las botas se ganan jugando: nunca se compran.
+ */
+export interface SecretDefinition {
+  id: string;
+  /** Región del mapa (`RegionStory.id`). */
+  region: string;
+  name: Localized;
+  /** Dónde están las piedras, en casillas (como cualquier punto de la historia). */
+  anchor: Anchor;
+  treasure: ZoneTreasure;
+}
+
+export const SECRETS: readonly SecretDefinition[] = [
+  {
+    id: 'secreto-pradera',
+    region: 'pradera-uno',
+    name: { es: 'Saliente del lago', ca: "Sortint de l'estany" },
+    // A la orilla del lago, entre los árboles, a la derecha del pueblo.
+    anchor: { place: 'pueblo-pradera', dx: 16, dy: -2 },
+    treasure: { id: 'tesoro-lago', name: { es: 'Corona de margaritas', ca: 'Corona de margarides' } },
+  },
+  {
+    id: 'secreto-bosque',
+    region: 'bosque-decenas',
+    name: { es: 'Copa del bosque', ca: 'Capçada del bosc' },
+    // Arriba del todo, junto a los árboles más altos.
+    anchor: { place: 'campamento-bosque', dx: 2, dy: -12 },
+    treasure: { id: 'tesoro-copa', name: { es: 'Corona de hojas', ca: 'Corona de fulles' } },
+  },
+];
+
+/** Los secretos de una región. */
+export function secretsIn(region: string): SecretDefinition[] {
+  return SECRETS.filter((s) => s.region === region);
+}
+
+/** De dónde sale un tesoro: el cofre de una zona o un secreto. Para el candado del armario y la colección. */
+export interface TreasureSource {
+  /** Id de la zona o del secreto. */
+  id: string;
+  name: Localized;
+  treasure: ZoneTreasure;
+}
+
+/** Todos los tesoros que se pueden ganar, con su sitio: primero los de las zonas y luego los secretos. */
+export const TREASURE_SOURCES: readonly TreasureSource[] = [
+  ...ZONES.map((z) => ({ id: z.id, name: z.name, treasure: z.treasure })),
+  ...SECRETS.map((s) => ({ id: s.id, name: s.name, treasure: s.treasure })),
+];
+
+/** El sitio de un tesoro (por su id). */
+export function treasureSource(treasureId: string): TreasureSource | undefined {
+  return TREASURE_SOURCES.find((t) => t.treasure.id === treasureId);
+}
+
+/** Tesoros ya recogidos (ids), de zonas y de secretos. Descarta lo desconocido. */
+export function parseTreasures(raw: unknown): string[] {
+  return parseKnownIds(raw, new Set(TREASURE_SOURCES.map((t) => t.treasure.id)));
+}
+
+/** Comprueba los secretos: ids únicos, región conocida, tesoros sin repetir (tampoco con las zonas) y textos en es y ca. */
+export function validateSecrets(regions: readonly string[], secrets: readonly SecretDefinition[] = SECRETS): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const treasures = new Set(ZONES.map((z) => z.treasure.id));
+  for (const s of secrets) {
+    if (ids.has(s.id)) errors.push(`Secreto repetido: ${s.id}`);
+    ids.add(s.id);
+    if (!regions.includes(s.region)) errors.push(`${s.id}: la región ${s.region} no existe`);
+    if (treasures.has(s.treasure.id)) errors.push(`${s.id}: el tesoro ${s.treasure.id} ya es de otro sitio`);
+    treasures.add(s.treasure.id);
+    for (const text of [s.name, s.treasure.name]) {
+      if (text.es.trim() === '' || text.ca.trim() === '') errors.push(`${s.id}: falta un texto en es o ca`);
+    }
+  }
+  return errors;
+}

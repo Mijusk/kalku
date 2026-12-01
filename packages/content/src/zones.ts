@@ -137,7 +137,7 @@ export function validateZones(zones: readonly ZoneDefinition[] = ZONES): string[
 }
 
 /** Lee un guardado de ids: se queda solo con los que `known` reconoce y quita repetidos. */
-function parseKnownIds(raw: unknown, known: ReadonlySet<string>): string[] {
+export function parseKnownIds(raw: unknown, known: ReadonlySet<string>): string[] {
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter((id): id is string => typeof id === 'string' && known.has(id)))];
 }
@@ -145,9 +145,4 @@ function parseKnownIds(raw: unknown, known: ReadonlySet<string>): string[] {
 /** Zonas ya abiertas (ids). Descarta lo desconocido. */
 export function parseZonesOpened(raw: unknown): string[] {
   return parseKnownIds(raw, new Set(ZONES.map((z) => z.id)));
-}
-
-/** Tesoros ya recogidos (ids). Descarta lo desconocido. */
-export function parseTreasures(raw: unknown): string[] {
-  return parseKnownIds(raw, new Set(ZONES.map((z) => z.treasure.id)));
 }

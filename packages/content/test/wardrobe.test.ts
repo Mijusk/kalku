@@ -14,6 +14,8 @@ import {
   shopPieces,
   wearPiece,
   ZONES,
+  SECRETS,
+  TREASURE_SOURCES,
   type WardrobeState,
 } from '../src/index.js';
 
@@ -31,10 +33,11 @@ describe('objetos como datos', () => {
     expect(shop.length).toBeGreaterThanOrEqual(5);
     for (const p of shop) if (p.get?.kind === 'shop') expect(Number.isInteger(p.get.price) && p.get.price > 0).toBe(true);
   });
-  it('cada tesoro de las zonas es una pieza que se lleva puesta', () => {
-    for (const zone of ZONES) {
-      expect(OUTFIT_PIECES.some((p) => p.get?.kind === 'treasure' && p.get.treasure === zone.treasure.id)).toBe(true);
+  it('cada tesoro de las zonas y de los secretos es una pieza que se lleva puesta', () => {
+    for (const source of TREASURE_SOURCES) {
+      expect(OUTFIT_PIECES.some((p) => p.get?.kind === 'treasure' && p.get.treasure === source.treasure.id), source.id).toBe(true);
     }
+    expect(TREASURE_SOURCES.length).toBe(ZONES.length + SECRETS.length);
   });
   it('regla 1: las piezas son solo dibujo y nombre (ningún dato de combate)', () => {
     const allowed = new Set(['id', 'layer', 'name', 'art', 'get']);
@@ -67,6 +70,7 @@ describe('lockReason', () => {
     expect(lockReason(piece('gorro-lana'), fresh)).toEqual({ kind: 'level', level: 3 });
     expect(lockReason(piece('sombrero-cifras'), { ...fresh, xp: xpForLevel(8) })).toEqual({ kind: 'gem', gem: 'tens-units' });
     expect(lockReason(piece('corona-piedra'), fresh)).toEqual({ kind: 'treasure', zone: 'puerta-de-piedra' });
+    expect(lockReason(piece('corona-hojas'), fresh)).toEqual({ kind: 'treasure', zone: 'secreto-bosque' });
     expect(lockReason(piece('gafas-sol'), fresh)).toEqual({ kind: 'gift' });
     expect(lockReason(piece('piel-1'), fresh)).toBeUndefined();
   });

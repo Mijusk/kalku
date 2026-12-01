@@ -1759,6 +1759,30 @@ a.btn {
   opacity: 0.85;
 }
 
+/* Piedras de saltos (#140): la pregunta y el número escrito, en grande y en la misma línea. */
+.puzzle-ask {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.puzzle-typed {
+  min-width: 2.5em;
+  margin: 0;
+}
+
+.puzzle-panel .keypad {
+  gap: 6px;
+}
+
+.puzzle-panel .key {
+  height: 50px;
+}
+
 /* Sala terminada (#118): los trocitos de corazón, grandes. */
 .room-hearts {
   display: flex;

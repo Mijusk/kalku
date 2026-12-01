@@ -1,5 +1,6 @@
 import { generateExercise } from './generators.js';
 import { createRng, type Rng } from './rng.js';
+import { MULT_TABLES, skillDifficulty } from './skills.js';
 import type { Exercise, SkillId } from './types.js';
 
 /**
@@ -19,14 +20,18 @@ import type { Exercise, SkillId } from './types.js';
  *   está en una piedra y salta hacia delante (suma) o hacia atrás (resta).
  * - **Carretilla** (`cart`): decenas y unidades, y totales hasta 100. Se carga
  *   con barras de diez y cubos de uno.
+ * - **Piedras de saltos** (`stones`, #140): las tablas. Con las botas de saltos
+ *   se sube de n en n escribiendo el número de cada piedra; la última es la
+ *   respuesta (3 × 4 → 4, 8, 12). Con hueco (4 × _ = 20) se ve la piedra de
+ *   arriba y se cuentan los saltos.
  *
  * Reglas (docs/DECISIONS.md, 1 dic 2026): sin reloj, reiniciar es gratis y
  * nunca se queda bloqueado. Un puzle resuelto suma dominio como un acierto con
  * ayuda; fallar no resta nada (solo se envían los aciertos).
  */
-export type PuzzleFamily = 'bridge' | 'scale' | 'river' | 'cart';
+export type PuzzleFamily = 'bridge' | 'scale' | 'river' | 'cart' | 'stones';
 
-export const PUZZLE_FAMILIES: readonly PuzzleFamily[] = ['bridge', 'scale', 'river', 'cart'];
+export const PUZZLE_FAMILIES: readonly PuzzleFamily[] = ['bridge', 'scale', 'river', 'cart', 'stones'];
 
 interface PuzzleBase {
   /** El ejercicio del que sale el puzle. Su respuesta es lo que hay que construir. */
@@ -72,7 +77,26 @@ export interface RiverPuzzle extends PuzzleBase {
   readonly labels: 'all' | 'fives';
 }
 
-export type Puzzle = PiecePuzzle | RiverPuzzle;
+/** Piedras de saltos: del suelo (piedra 0) se sube de `step` en `step` hasta la piedra `jumps`, que vale `top`. */
+export interface StonesPuzzle extends PuzzleBase {
+  readonly family: 'stones';
+  /**
+   * `climb`: se ven los saltos y se escribe el número de cada piedra; la de
+   * arriba es la respuesta. `count`: se ve el número de arriba (`top`) y la
+   * respuesta es cuántos saltos hacen falta.
+   */
+  readonly mode: 'climb' | 'count';
+  /** Lo que sube cada salto. */
+  readonly step: number;
+  /** Saltos del suelo a la piedra de arriba (en `count`, la respuesta). */
+  readonly jumps: number;
+  /** El número de la piedra de arriba: `step × jumps` (en `climb`, la respuesta). */
+  readonly top: number;
+  /** El giro: las piedras ya pisadas no guardan su número; hay que llevarlo de cabeza. */
+  readonly hideLabels: boolean;
+}
+
+export type Puzzle = PiecePuzzle | RiverPuzzle | StonesPuzzle;
 
 export interface PuzzleOptions {
   /** Familia pedida (la de una sala). Si la habilidad no encaja, sale la que le va. */
@@ -104,6 +128,26 @@ export function puzzleSkill(skill: SkillId, rng: Rng): SkillId {
   return options ? rng.pick(options) : skill;
 }
 
+/** Habilidades de tablas, en orden de currículo. */
+const TABLE_SKILLS = Object.keys(MULT_TABLES) as SkillId[];
+
+/** ¿Es una habilidad de multiplicar (una tabla o sus problemas)? Su puzle es el de las piedras. */
+export function isTimesSkill(skill: SkillId): boolean {
+  return MULT_TABLES[skill] !== undefined || skill === 'word-problems-mult';
+}
+
+/**
+ * Con qué tablas se hacen las piedras: las que le tocan al niño; con los
+ * problemas o algo más difícil, una tabla cualquiera. Si todavía no le toca
+ * multiplicar, de 2, de 5 o de 10 y siempre de subir (`onlyResult`): es contar
+ * de 2 en 2, de 5 en 5 o de 10 en 10, que ya se hace en primero.
+ */
+export function stonesSkill(skill: SkillId, rng: Rng): { skill: SkillId; onlyResult: boolean } {
+  if (MULT_TABLES[skill]) return { skill, onlyResult: false };
+  if (skillDifficulty(skill) >= skillDifficulty('mult-2-5-10')) return { skill: rng.pick(TABLE_SKILLS), onlyResult: false };
+  return { skill: 'mult-2-5-10', onlyResult: true };
+}
+
 /** El número más grande del ejercicio. */
 function biggest(ex: Exercise): number {
   return Math.max(ex.a, ex.b, ex.c);
@@ -121,7 +165,9 @@ function wholeAndParts(ex: Exercise): { whole: number; parts: readonly [number, 
 
 /** ¿Este ejercicio se puede dibujar con esta familia? */
 export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
-  if (ex.story || ex.operator === '*') return false;
+  if (ex.story) return false;
+  // Multiplicar solo va con piedras, y las piedras solo con multiplicar.
+  if (family === 'stones' || ex.operator === '*') return family === 'stones' && ex.operator === '*';
   const tens = ex.skill === 'tens-units';
   const small = biggest(ex) <= 20;
   switch (family) {
@@ -138,6 +184,7 @@ export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
 
 /** La familia que mejor le va a un ejercicio (en las cuentas pequeñas de resultado, río o puente/balanza a medias). */
 export function naturalFamily(ex: Exercise, rng: Rng): PuzzleFamily {
+  if (ex.operator === '*') return 'stones';
   if (ex.skill === 'tens-units') return 'cart';
   if (fitsFamily(ex, 'river') && rng.chance(0.5)) return 'river';
   if (hidesWhole(ex)) return biggest(ex) <= 20 ? 'scale' : 'cart';
@@ -188,23 +235,47 @@ export function solution(value: number, pieces: readonly number[]): number[] {
  * sale la familia que le va). Misma `rng` → mismo puzle.
  */
 export function createPuzzle(skill: SkillId, rng: Rng, options: PuzzleOptions = {}): Puzzle {
-  const real = puzzleSkill(skill, rng);
+  // Sin familia pedida, las tablas van con piedras.
+  const wanted = options.family ?? (isTimesSkill(skill) ? 'stones' : undefined);
+  const stones = wanted === 'stones' ? stonesSkill(skill, rng) : undefined;
+  const real = stones ? stones.skill : puzzleSkill(skill, rng);
+  const fits = (ex: Exercise): boolean => wanted === undefined || (fitsFamily(ex, wanted) && (!stones?.onlyResult || ex.hidden === 'c'));
   let seed = 0;
   let exercise: Exercise | undefined;
   for (let i = 0; i < MAX_TRIES; i++) {
     seed = rng.int(0, 0x7fffffff);
     exercise = generateExercise(real, createRng(seed));
-    if (!options.family || fitsFamily(exercise, options.family)) break;
+    if (fits(exercise)) break;
   }
   if (!exercise) throw new RangeError('No se pudo crear el puzle');
-  const family = options.family && fitsFamily(exercise, options.family) ? options.family : naturalFamily(exercise, rng);
+  const family = wanted && fitsFamily(exercise, wanted) ? wanted : naturalFamily(exercise, rng);
   return buildPuzzle(exercise, seed, family, options.twist ?? false);
+}
+
+/**
+ * Cuánto sube cada salto. Con hueco, el número que se ve (4 × _ = 20 → de 4
+ * en 4). Al subir, la tabla que se practica (en 6 × 3, de 6 en 6); si los dos
+ * son de la tabla, el mayor, para que haya menos piedras.
+ */
+export function stonesStep(ex: Exercise): number {
+  if (ex.hidden === 'a') return ex.b;
+  if (ex.hidden === 'b') return ex.a;
+  const tables = MULT_TABLES[ex.skill] ?? [];
+  const inA = tables.includes(ex.a);
+  const inB = tables.includes(ex.b);
+  if (inA && !inB) return ex.a;
+  if (inB && !inA) return ex.b;
+  return Math.max(ex.a, ex.b);
 }
 
 /** Dibuja un ejercicio ya generado como puzle de una familia (que tiene que encajar). */
 export function buildPuzzle(exercise: Exercise, seed: number, family: PuzzleFamily, twist = false): Puzzle {
   if (!fitsFamily(exercise, family)) throw new RangeError(`El ejercicio ${exercise.id} no encaja con ${family}`);
   const base = { exercise, seed, answer: exercise.answer, twist };
+  if (family === 'stones') {
+    const step = stonesStep(exercise);
+    return { ...base, family, mode: exercise.hidden === 'c' ? 'climb' : 'count', step, jumps: exercise.c / step, top: exercise.c, hideLabels: twist };
+  }
   if (family === 'river') {
     const length = biggest(exercise) <= 10 ? 10 : 20;
     const jump = exercise.operator === '+' ? exercise.b : -exercise.b;
@@ -283,4 +354,14 @@ export function nextPiece(puzzle: PiecePuzzle, placed: readonly number[]): numbe
 /** La piedra a la que llega la rana. */
 export function riverTarget(puzzle: RiverPuzzle): number {
   return puzzle.start + puzzle.jump;
+}
+
+/** El número de la piedra `n` (0 es el suelo): `n × step`. */
+export function stoneValue(puzzle: StonesPuzzle, n: number): number {
+  return puzzle.step * n;
+}
+
+/** Estando en la piedra `at`, ¿es `typed` el número de la siguiente? (y no se puede pasar de arriba). */
+export function isNextStone(puzzle: StonesPuzzle, at: number, typed: number): boolean {
+  return at < puzzle.jumps && typed === stoneValue(puzzle, at + 1);
 }

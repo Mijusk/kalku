@@ -1,6 +1,6 @@
 import { levelForXp, type SkillId } from '@kalku/exercises';
 import { getPiece, OUTFIT_PIECES, setPiece, type Outfit, type OutfitPiece } from './outfit.js';
-import { ZONES } from './zones.js';
+import { treasureSource } from './secrets.js';
 
 /**
  * El armario del niño: qué piezas tiene, cuáles puede comprar y por qué no
@@ -61,10 +61,8 @@ export function lockReason(piece: Ownable, state: WardrobeState): LockReason | u
       if (get.minLevel !== undefined && levelForXp(state.xp) < get.minLevel) return { kind: 'level', level: get.minLevel };
       if (get.gem !== undefined && !state.gems.includes(get.gem)) return { kind: 'gem', gem: get.gem };
       return { kind: 'price', price: get.price };
-    case 'treasure': {
-      const zone = ZONES.find((z) => z.treasure.id === get.treasure);
-      return { kind: 'treasure', zone: zone?.id ?? get.treasure };
-    }
+    case 'treasure':
+      return { kind: 'treasure', zone: treasureSource(get.treasure)?.id ?? get.treasure };
     case 'level':
       return { kind: 'level', level: get.level };
     case 'gem':

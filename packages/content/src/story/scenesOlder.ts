@@ -170,7 +170,11 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cima-boots': [
     l('cima', 'Tres muelles. Botas listas: con ellas se sube de tres en tres, de cuatro en cuatro…', 'Tres molles. Botes llestes: amb elles es puja de tres en tres, de quatre en quatre…'),
-    l('cima', 'El paso de los cristales está abierto. Ojo: alguien los apagó. Y no fue el alud.', "El pas dels cristalls és obert. Compte: algú els va apagar. I no va ser l'allau."),
+    l('cima', 'Los saltos de piedra llevan al paso de los cristales. Di el número de cada piedra antes de pisarla: si fallas, se hunde y vuelves atrás.', 'Els salts de pedra porten al pas dels cristalls. Digues el número de cada pedra abans de trepitjar-la: si falles, s’enfonsa i tornes enrere.'),
+  ],
+  'stones-climbed': [
+    l('uni', 'Desde arriba se ve el paso. Abierto… y a oscuras. Alguien apagó los cristales, y no fue el alud.', "Des de dalt es veu el pas. Obert… i a les fosques. Algú va apagar els cristalls, i no va ser l'allau."),
+    l('uni', 'Estas botas suben donde antes no llegábamos. Seguro que en la pradera y en el bosque hay rincones que no vimos.', 'Aquestes botes pugen on abans no arribàvem. Segur que a la prada i al bosc hi ha racons que no vam veure.'),
   ],
   'ice-lit': [
     l('uni', 'Luz. Y en el hielo hay huellas… redondas. Otra vez.', 'Llum. I al gel hi ha petjades… rodones. Una altra vegada.'),
@@ -187,6 +191,15 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'alud-appears': [
     l('alud', '¡Por cero! ¡Todo por cero! ¡Así no quedará nada!', 'Per zero! Tot per zero! Així no en quedarà res!'),
     l('uni', 'Por cero sale cero, sí. Pero tú no eres un cero. Vamos a demostrártelo, cuenta a cuenta.', "Per zero surt zero, sí. Però tu no ets un zero. T'ho demostrarem, compte a compte."),
+  ],
+  'alud-shield': [
+    l('uni', 'Se ha encerrado en un escudo de rocas. Desde ahí no escucha a nadie.', "S'ha tancat en un escut de roques. Des d'allà no escolta ningú."),
+    l('alud', 'NADIE SUBE. NADIE CUENTA. TODO RUEDA.', 'NINGÚ NO PUJA. NINGÚ NO COMPTA. TOT RODOLA.'),
+    l('uni', 'Con las botas, sí subimos. Dos subidas por las piedras y el escudo cae.', 'Amb les botes, sí que hi pugem. Dues pujades per les pedres i l’escut cau.'),
+  ],
+  'alud-shield-crack': [
+    l('alud', 'Una grieta… ¿Cómo has llegado hasta aquí arriba?', 'Una esquerda… Com has arribat fins aquí dalt?'),
+    l('uni', 'Saltando de n en n. Una subida más y tendrá que escucharnos.', 'Saltant de n en n. Una pujada més i ens haurà d’escoltar.'),
   ],
   'alud-shrinks': [l('alud', 'Cada cuenta bien hecha… me frena. Esto no era el plan.', 'Cada compte ben fet… em frena. Això no era el pla.')],
   'mountain-finale': [
