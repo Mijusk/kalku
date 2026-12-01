@@ -10,6 +10,7 @@ function sample(skill: SkillId, seed = 42): Exercise[] {
 
 /** Lo que da la operación del ejercicio. */
 function result(ex: Exercise): number {
+  if (ex.operator === '/') return (ex.a - (ex.r ?? 0)) / ex.b;
   return ex.operator === '+' ? ex.a + ex.b : ex.operator === '-' ? ex.a - ex.b : ex.a * ex.b;
 }
 
@@ -376,5 +377,72 @@ describe('contar, comparar y euros (currículo del ciclo inicial)', () => {
       }
       expect(ex.story?.es).not.toMatch(/\b1 euros\b|una moneda de 5|un billete de [12] /);
     }
+  });
+});
+
+describe('dividir (Lago del Reparto, #165)', () => {
+  it('repartir por igual: hasta 30, entre 2, 3, 4 o 5 y siempre exacta', () => {
+    for (const ex of sample('div-share')) {
+      expect(ex.operator).toBe('/');
+      expect([2, 3, 4, 5]).toContain(ex.b);
+      expect(ex.a).toBeLessThanOrEqual(30);
+      expect(ex.a % ex.b).toBe(0);
+      expect(ex.c).toBeGreaterThanOrEqual(2);
+      expect(ex.r).toBeUndefined();
+    }
+  });
+
+  it('con las tablas: divisor y cociente de 2 a 10, exacta y hasta 100', () => {
+    const divisors = new Set<number>();
+    for (const ex of sample('div-tables')) {
+      expect(ex.b * ex.c).toBe(ex.a);
+      expect(ex.b).toBeGreaterThanOrEqual(2);
+      expect(ex.b).toBeLessThanOrEqual(10);
+      expect(ex.c).toBeGreaterThanOrEqual(2);
+      expect(ex.c).toBeLessThanOrEqual(10);
+      divisors.add(ex.b);
+    }
+    expect(divisors.size).toBe(9);
+  });
+
+  it('con resto: hasta 99, el resto nunca es 0 y siempre es menor que el divisor', () => {
+    const asked = { c: 0, r: 0 };
+    for (const ex of sample('div-remainder')) {
+      const r = ex.r ?? -1;
+      expect(r).toBeGreaterThanOrEqual(1);
+      expect(r).toBeLessThan(ex.b);
+      expect(ex.b * ex.c + r).toBe(ex.a);
+      expect(ex.a).toBeLessThanOrEqual(99);
+      expect(['c', 'r']).toContain(ex.hidden);
+      asked[ex.hidden === 'r' ? 'r' : 'c'] += 1;
+    }
+    // Se pregunta tanto cuánto toca como cuánto sobra.
+    expect(asked.c).toBeGreaterThan(SAMPLES / 4);
+    expect(asked.r).toBeGreaterThan(SAMPLES / 4);
+  });
+
+  it('se escribe con «÷» y el resto con «y sobran» / «i en sobren»', () => {
+    const rng = createRng(9);
+    const ex = generateExercise('div-tables', rng, { format: 'result' });
+    expect(operatorSign('/')).toBe('÷');
+    expect(formatExercise(ex)).toBe(`${ex.a} ÷ ${ex.b} = _`);
+    const rest = generateExercise('div-remainder', createRng(4), { format: 'missing' });
+    expect(formatExercise(rest, '▢', 'es')).toBe(`${rest.a} ÷ ${rest.b} = ${rest.c} y sobran ▢`);
+    expect(formatExercise(rest, '▢', 'ca')).toBe(`${rest.a} ÷ ${rest.b} = ${rest.c} i en sobren ▢`);
+    const quotient = generateExercise('div-remainder', createRng(4), { format: 'result' });
+    expect(formatExercise(quotient, '▢', 'es')).toMatch(/^\d+ ÷ \d+ = ▢ y sobran? \d+$/);
+  });
+
+  it('problemas de dividir: casi siempre repartir o agrupar, y a veces multiplicar o restar', () => {
+    const count = { '/': 0, '*': 0, '-': 0 };
+    for (const ex of sample('word-problems-div')) {
+      expect(ex.story).toBeDefined();
+      expect(['/', '*', '-']).toContain(ex.operator);
+      if (ex.operator === '/') expect(ex.a % ex.b).toBe(0);
+      count[ex.operator as '/' | '*' | '-'] += 1;
+    }
+    expect(count['/']).toBeGreaterThan(count['*']);
+    expect(count['*']).toBeGreaterThan(0);
+    expect(count['-']).toBeGreaterThan(0);
   });
 });

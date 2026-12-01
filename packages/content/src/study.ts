@@ -24,7 +24,7 @@ export type StudyTaskKind =
   | 'wins'
   /** Acertar un Rayo contra ella. */
   | 'strong'
-  /** Acertar una cuenta de su debilidad (solo sumus y restus). */
+  /** Acertar una cuenta de su debilidad (las familias de una sola operación). */
   | 'weak'
   /** Devolverle la chispa con lluvia o nieve. */
   | 'wet'
@@ -81,6 +81,11 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'multiplus-carambano', tasks: [meet, rescue, evening, wins(3), companion(3)], fact: t('Una fila de 7 carámbanos en 6 tejados son 42 carámbanos.', 'Una filera de 7 caramells a 6 teulades són 42 caramells.') },
   { creature: 'multiplus-cumbre', tasks: [meet, rescue, strong, wins(5)], fact: t('Desde la cumbre se ven 9 valles, con 8 pueblos en cada uno: 72 pueblos.', 'Des del cim es veuen 9 valls, amb 8 pobles a cada una: 72 pobles.') },
   { creature: 'problemus-mochila', tasks: [meet, rescue, strong, companion(3)], fact: t('Tiene 4 bolsillos con 3 cosas en cada uno, y nunca pierde ninguna.', 'Té 4 butxaques amb 3 coses a cada una, i mai no en perd cap.') },
+  // Lago del Reparto (son débiles a multiplicar, que ya se sabe de los Montes).
+  { creature: 'repartus-concha', tasks: [meet, rescue, weak, wins(3)], fact: t('Guarda 12 perlas: a 3 amigos les tocan 4 a cada uno; a 4 amigos, 3.', "Guarda 12 perles: a 3 amics els en toquen 4 a cadascun; a 4 amics, 3.") },
+  { creature: 'repartus-nenufar', tasks: [meet, rescue, wet, weak, strong], fact: t('Si 24 ranas se reparten en 6 hojas, en cada hoja caben 4.', 'Si 24 granotes es reparteixen en 6 fulles, a cada fulla n’hi caben 4.') },
+  { creature: 'repartus-ola', tasks: [meet, rescue, evening, weak, companion(3)], fact: t('Las olas llegan de 5 en 5: con 23 conchas, deja 4 grupos y sobran 3 en la arena.', "Les onades arriben de 5 en 5: amb 23 petxines, deixa 4 grups i en sobren 3 a la sorra.") },
+  { creature: 'problemus-barca', tasks: [meet, rescue, strong, wins(3)], fact: t('En cada viaje lleva 8 cajas: para 40 cajas hace 5 viajes.', 'A cada viatge porta 8 caixes: per a 40 caixes fa 5 viatges.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },
@@ -220,14 +225,21 @@ function withMarks(state: StudyState, id: CreatureId, change: (m: StudyMarks) =>
   return { ...state, marks: { ...state.marks, [id]: change({ ...before, done: [...before.done] }) } };
 }
 
+/** Las tareas de una vez que salen en la ficha de una criatura. */
+function cardKinds(id: CreatureId): Set<StudyTaskKind> {
+  return new Set((studyEntry(id)?.tasks ?? []).map((task) => task.kind).filter((kind) => ONCE_KINDS.includes(kind)));
+}
+
 /** Apunta un combate ganado (o un rescate). No muta. */
 export function recordStudy(state: StudyState, event: StudyEvent): StudyOutcome {
   const creature = getCreature(event.creature);
   const rankBefore = explorerRank(state);
   const cardsBefore = new Map(STUDY.map((e) => [e.creature, studyCard(state, e.creature)]));
+  // Solo se apuntan las tareas que salen en su ficha: el guardado del servidor es pequeño.
+  const kinds = cardKinds(event.creature);
   let next = withMarks(state, event.creature, (m) => {
     const add = (kind: StudyTaskKind, when: boolean): void => {
-      if (when && !m.done.includes(kind)) m.done.push(kind);
+      if (when && kinds.has(kind) && !m.done.includes(kind)) m.done.push(kind);
     };
     add('meet', true);
     add('rescue', event.rescued);
@@ -268,9 +280,16 @@ export function studyTaskText(task: StudyTask, creature: CreatureDefinition): Lo
     case 'strong':
       return t('Acierta un Rayo contra ella', 'Encerta un Llamp contra ella');
     case 'weak':
-      return weakOperator(creature) === '+'
-        ? t('Acierta una suma contra ella (es su debilidad)', 'Encerta una suma contra ella (és la seva debilitat)')
-        : t('Acierta una resta contra ella (es su debilidad)', 'Encerta una resta contra ella (és la seva debilitat)');
+      switch (weakOperator(creature)) {
+        case '+':
+          return t('Acierta una suma contra ella (es su debilidad)', 'Encerta una suma contra ella (és la seva debilitat)');
+        case '*':
+          return t('Acierta una multiplicación contra ella (es su debilidad)', 'Encerta una multiplicació contra ella (és la seva debilitat)');
+        case '/':
+          return t('Acierta una división contra ella (es su debilidad)', 'Encerta una divisió contra ella (és la seva debilitat)');
+        default:
+          return t('Acierta una resta contra ella (es su debilidad)', 'Encerta una resta contra ella (és la seva debilitat)');
+      }
     case 'wet':
       return t('Devuélvele la chispa con lluvia o nieve', "Torna-li l'espurna amb pluja o neu");
     case 'evening':
@@ -291,7 +310,8 @@ export function parseStudy(raw: unknown): StudyState {
     for (const [id, value] of Object.entries(r.marks as Record<string, unknown>)) {
       if (!known.has(id) || typeof value !== 'object' || value === null) continue;
       const v = value as Record<string, unknown>;
-      const done = Array.isArray(v.done) ? [...new Set(v.done.filter((k): k is StudyTaskKind => (ONCE_KINDS as readonly unknown[]).includes(k)))] : [];
+      const kinds = cardKinds(id as CreatureId);
+      const done = Array.isArray(v.done) ? [...new Set(v.done.filter((k): k is StudyTaskKind => (ONCE_KINDS as readonly unknown[]).includes(k) && kinds.has(k as StudyTaskKind)))] : [];
       marks[id as CreatureId] = { done, wins: count(v.wins), buddy: count(v.buddy) };
     }
   }

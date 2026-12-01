@@ -19,11 +19,13 @@ import {
   scaleTilt,
   solution,
   SKILLS,
+  shareState,
   stoneValue,
   validateAnswer,
   type PiecePuzzle,
   type Puzzle,
   type PuzzleFamily,
+  type SharePuzzle,
   type SkillId,
   type StonesPuzzle,
 } from '../src/index.js';
@@ -104,7 +106,7 @@ describe('puzles de números', () => {
     for (const skill of SKILLS) {
       for (const twist of [false, true]) {
         for (const p of puzzles(skill.id, { twist })) {
-          if (p.family === 'river' || p.family === 'stones') continue;
+          if (p.family === 'river' || p.family === 'stones' || p.family === 'share') continue;
           const need = minPieces(p.answer, p.pieces);
           expect(Number.isFinite(need)).toBe(true);
           if (p.limit !== undefined) expect(need).toBeLessThanOrEqual(p.limit);
@@ -321,5 +323,93 @@ describe('piedras de saltos (#140)', () => {
       expect(right.ok).toBe(true);
       if (right.ok) expect(right.records[0]?.correct).toBe(true);
     }
+  });
+});
+
+describe('cesta del reparto (#167)', () => {
+  function shares(skill: SkillId, twist = false, seed = 13): SharePuzzle[] {
+    return puzzles(skill, { family: 'share', twist }, seed).map((p) => {
+      if (p.family !== 'share') throw new Error('debería ser la cesta');
+      return p;
+    });
+  }
+
+  it('dividir va con la cesta, y la cesta solo con dividir', () => {
+    for (const skill of ['div-share', 'div-tables', 'div-remainder', 'word-problems-div'] as const) {
+      for (const p of puzzles(skill).slice(0, 300)) {
+        expect(p.family).toBe('share');
+        expect(p.exercise.operator).toBe('/');
+      }
+    }
+    const div = generateExercise('div-tables', createRng(3));
+    for (const family of PUZZLE_FAMILIES) expect(fitsFamily(div, family)).toBe(family === 'share');
+    expect(fitsFamily(generateExercise('mult-3-4', createRng(3)), 'share')).toBe(false);
+  });
+
+  it('los números cuadran: peces = cestas × en cada una + los del muelle, y la respuesta es la que se pregunta', () => {
+    for (const skill of ['div-share', 'div-tables', 'div-remainder'] as const) {
+      for (const p of shares(skill)) {
+        expect(p.baskets * p.each + p.left).toBe(p.total);
+        expect(p.left).toBeLessThan(p.baskets);
+        const asked = { each: p.each, baskets: p.baskets, left: p.left }[p.mode];
+        expect(p.answer).toBe(asked);
+        if (skill !== 'div-remainder') expect(p.left).toBe(0);
+      }
+    }
+  });
+
+  it('repartir de uno en uno llega justo: cada vuelta pone un pez en cada cesta y nunca se pasa', () => {
+    for (const p of shares('div-remainder').slice(0, 300)) {
+      expect(shareState(p, 0)).toEqual({ inBasket: Array.from({ length: p.baskets }, () => 0), onDock: p.total, done: false });
+      const end = shareState(p, p.each + 5);
+      expect(end.done).toBe(true);
+      expect(end.inBasket.every((n) => n === p.each)).toBe(true);
+      expect(end.onDock).toBe(p.left);
+    }
+    for (const p of shares('div-tables').filter((x) => x.mode === 'baskets').slice(0, 100)) {
+      const end = shareState(p, 99);
+      expect(end.inBasket).toHaveLength(p.baskets);
+      expect(end.onDock).toBe(0);
+    }
+  });
+
+  it('si todavía no toca dividir, se reparte entre 2 o entre 5 con pocos peces', () => {
+    for (const skill of ['add-within-10', 'tens-units', 'mult-3-4'] as const) {
+      for (const p of shares(skill).slice(0, 300)) {
+        expect(p.exercise.skill).toBe('div-share');
+        expect(p.mode).toBe('each');
+        expect([2, 5]).toContain(p.baskets);
+        expect(p.total).toBeLessThanOrEqual(20);
+      }
+    }
+  });
+
+  it('el giro quita el botón de repartir', () => {
+    for (const p of shares('div-tables', true).slice(0, 50)) expect(p.noDeal).toBe(true);
+    for (const p of shares('div-tables', false).slice(0, 50)) expect(p.noDeal).toBe(false);
+  });
+
+  it('el servidor corrige la cesta como cualquier respuesta (también lo que sobra)', () => {
+    const profile = createProfile();
+    for (const p of [...shares('div-share').slice(0, 100), ...shares('div-remainder').slice(0, 100)]) {
+      const ex = p.exercise;
+      const result = validateAnswer(profile, {
+        skill: ex.skill,
+        seed: String(p.seed),
+        given: p.answer,
+        exercise: { a: ex.a, b: ex.b, c: ex.c, hidden: ex.hidden },
+        helped: true,
+        slot: 'current',
+        hintsUsed: 0,
+      });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.records[0]?.correct).toBe(true);
+    }
+  });
+
+  it('se dibuja con el signo ÷ y, con resto, «y sobran»', () => {
+    const p = shares('div-remainder').find((x) => x.mode === 'left');
+    if (!p) throw new Error('falta una con resto');
+    expect(formatExercise(p.exercise, '▢', 'es')).toMatch(/÷ .* y sobran? ▢$/);
   });
 });

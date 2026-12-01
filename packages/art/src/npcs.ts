@@ -3,7 +3,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
 /**
  * Personajes y objetos de la historia en el mapa, dibujados como texto
  * (una letra por píxel, '.' transparente). Personas de 16×16 como el
- * personaje; los jefes del mapa (Borrón, Enredo, Alud), de 32×32. Contorno oscuro y luz desde
+ * personaje; los jefes del mapa (Borrón, Enredo, Alud, Remolino), de 32×32. Contorno oscuro y luz desde
  * arriba a la izquierda.
  */
 export type MapSpriteId =
@@ -22,6 +22,12 @@ export type MapSpriteId =
   | 'eco'
   | 'alud'
   | 'bolita'
+  | 'remo'
+  | 'nacar'
+  | 'remolino'
+  | 'rizo'
+  | 'sluice'
+  | 'sluice-open'
   | 'crystal-off'
   | 'crystal-on'
   | 'lantern-off'
@@ -42,6 +48,7 @@ export type MapSpriteId =
   | 'ladybug'
   | 'mushroom'
   | 'snowball'
+  | 'shell'
   | 'gift';
 
 interface SpriteSpec {
@@ -515,6 +522,150 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
     ],
     palette: { k: K, w: '#f4f8ff', b: '#bcd4ec', g: '#8a8f99', p: '#ff9fb4' },
   },
+  // Lago del Reparto (#166): Remo el barquero, Nácar la nutria, el Gran Remolino y Rizo.
+  remo: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '....kyyyyyyk....',
+      '....krrrrrrk....',
+      '..kkyyyyyyyykk..',
+      '..kyyyyyyyyyyk..',
+      '...kkssssssk....',
+      '...kskssksk.....',
+      '...ksssssssk....',
+      '...knnsppsnk....',
+      '....knnnnnk.....',
+      '..kbwbwbwbwbk...',
+      '..ksbwbwbwbsk...',
+      '...kbwbwbwbk....',
+      '....kddkddk.....',
+      '....kkkkkkk.....',
+    ],
+    palette: { k: K, y: '#f2d27a', r: '#2f6fb0', s: '#f2c79b', n: '#8a5a2b', p: '#d98a7a', b: '#2f6fb0', w: '#ffffff', d: '#4a3a2a' },
+  },
+  nacar: {
+    rows: [
+      '................',
+      '................',
+      '....kk....kk....',
+      '...kbbk..kbbk...',
+      '...kbbbkkbbbk...',
+      '..kbbbbbbbbbbk..',
+      '..kbkkbbbbkkbk..',
+      '..kbwkbbbbwkbk..',
+      '.kbbbbllllbbbbk.',
+      '.kwbllkkkkllbwk.',
+      '.kbbllllllllbbk.',
+      '..kbbllppllbbk..',
+      '...kbbllllbbkk..',
+      '....kbbbbbbkbbk.',
+      '....kbkkkkbkkbk.',
+      '.....k....k..k..',
+    ],
+    palette: { k: K, b: '#6e4a2e', l: '#e6cfa8', w: '#ffffff', p: '#2a1a10' },
+  },
+  remolino: {
+    rows: [
+      '................................',
+      '................................',
+      '................................',
+      '................................',
+      '................................',
+      '..............kkkk..............',
+      '..........kkkkddddkkkk..........',
+      '........kkddddddddddddkk........',
+      '......kkdddbbbbbbdddddddkk......',
+      '.....kddbbbbbbbbbbbddddddwk.....',
+      '....kdbbbbbbbbbbbbbbbdddddwk....',
+      '...kdbbbbblllllllbbbbbddddwwk...',
+      '...kbbbblllllllllllbbbbddddwk...',
+      '..kbbbblllekkwwwwlllekkddddwwk..',
+      '..kbbbllllkkkdddwwllkkkbdddwwk..',
+      '..kbbblllwkkkddddwllkkkbddddwk..',
+      '..kbblllwwddddbbdwlllbbbdddwwk..',
+      '..kbbblllwwdddbbllllbbbddddwwk..',
+      '..kbbblllwwdddbbbllbbbbddddwwk..',
+      '..kbbblllwwddddbbbbbbbdddddwlk..',
+      '..kbbbblllwdkkkkkkkkkdddddwwlk..',
+      '...kbbblllwwdrrrrrrrdddddwwlk...',
+      '...kbbbblllwwdkkkkkddddwwwllk...',
+      '....kbbbblllwwwwdddddwwwlllk....',
+      '.....kbbbbllllwwwwwwwwllllk.....',
+      '......kkbbblllllllllllllkk......',
+      '........kkbbbbllllllllkk........',
+      '..........kkkkbbbbkkkk..........',
+      '..............kkkk..............',
+      '................................',
+      '................................',
+      '................................',
+    ],
+    palette: { k: K, w: '#f2fbff', l: '#9fd8f7', b: '#4f9fe0', d: '#2c64a8', e: '#ffffff', r: '#c0516a' },
+  },
+  rizo: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.......kk.......',
+      '......kwlk......',
+      '.....kwllck.....',
+      '....kwllllck....',
+      '...kllkllkllk...',
+      '...klwkllwklk...',
+      '..klllllllllck..',
+      '..kllppllppllk..',
+      '..kcllkkkkllck..',
+      '...kcllllllck...',
+      '.kkkkcccccckkkk.',
+      'kdddkkkkkkkkdddk',
+      '.kkk........kkk.',
+    ],
+    palette: { k: K, w: '#ffffff', l: '#9fd8f7', c: '#4f9fe0', p: '#ff9fb4', d: '#7cc8f2' },
+  },
+  // Compuerta del lago (#167): bajada (tablones) y subida (pasa el agua, con banderita).
+  sluice: {
+    rows: [
+      'kkkk........kkkk',
+      'kodk........kodk',
+      'kodkkkkkkkkkkodk',
+      'kodooooooooooodk',
+      'kodkkkkkkkkkkodk',
+      'kodkkkkkkkkkkodk',
+      'kodkooooooookodk',
+      'kodkddddddddkodk',
+      'kodkddddddddkodk',
+      'kodkkkkkkkkkkodk',
+      'kodkooooooookodk',
+      'kodkddddddddkodk',
+      'kodkddddddddkodk',
+      'kodkddddddddkodk',
+      'kodkkkkkkkkkkodk',
+      'kodkafaaaafakodk',
+    ],
+    palette: { k: K, o: '#c98a4b', d: '#8a5a2b', a: '#4f9fe0', f: '#c6efff', g: '#5cc65a' },
+  },
+  'sluice-open': {
+    rows: [
+      'kkkk..kgg...kkkk',
+      'kodk..kggg..kodk',
+      'kodkkkkgkkkkkodk',
+      'kodooooooooooodk',
+      'kodkkkkkkkkkkodk',
+      'kodkaaafaaafkodk',
+      'kodkaafaaafakodk',
+      'kodkafaaafaakodk',
+      'kodkfaaafaaakodk',
+      'kodkaaafaaafkodk',
+      'kodkaafaaafakodk',
+      'kodkafaaafaakodk',
+      'kodkfaaafaaakodk',
+      'kodkaaafaaafkodk',
+      'kodkaafaaafakodk',
+      'kodkafaaaafakodk',
+    ],
+    palette: { k: K, o: '#c98a4b', d: '#8a5a2b', a: '#4f9fe0', f: '#c6efff', g: '#5cc65a' },
+  },
   signpost: {
     rows: [
       '................',
@@ -736,6 +887,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
     palette: { k: K, y: '#ffd84d', w: '#fff8d0' },
   },
   // Cosas de los encargos de contar (#147): pequeñas, centradas y distintas de las flores del suelo.
+  // Concha del encargo de contar de Rizo (#166): abanico rosado con estrías.
+  shell: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkwpwpkk....',
+      '...kwpwpwpwpk...',
+      '...kpwpwpwpdk...',
+      '..kwpwpwpwpddk..',
+      '..kpwpwpwpdpdk..',
+      '...kpwpwpdpdk...',
+      '....kkpppdkk....',
+      '......kkkk......',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { k: K, w: '#fff0f4', p: '#f4a6bc', d: '#c97890' },
+  },
   ladybug: {
     rows: [
       '................',

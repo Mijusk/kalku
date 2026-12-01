@@ -15,15 +15,16 @@ export interface SyllabusQuestion {
   answer: number;
   hint?: Localized;
   /**
-   * La operación de la pregunta (`"+"`, `"-"` o `"×"`; vale también `"x"` o
-   * `"*"`), para las misiones y para etiquetarla. Si no está y el enunciado
-   * lleva «×», es de multiplicar; si no, de sumar.
+   * La operación de la pregunta (`"+"`, `"-"`, `"×"` o `"÷"`; vale también
+   * `"x"`, `"*"`, `":"` o `"/"`), para las misiones y para etiquetarla. Si no
+   * está y el enunciado lleva «×», es de multiplicar; si lleva «÷», de
+   * dividir; si no, de sumar.
    */
   operator?: Operator;
 }
 
 /** Cómo se puede escribir la operación de una pregunta en el JSON. */
-const OPERATORS: Readonly<Record<string, Operator>> = { '+': '+', '-': '-', '−': '-', '×': '*', x: '*', X: '*', '*': '*' };
+const OPERATORS: Readonly<Record<string, Operator>> = { '+': '+', '-': '-', '−': '-', '×': '*', x: '*', X: '*', '*': '*', '÷': '/', ':': '/', '/': '/' };
 
 export interface SyllabusUnit {
   id: string;
@@ -105,8 +106,9 @@ export function parseSyllabus(raw: unknown): { syllabus?: Syllabus; errors: stri
       let operator: Operator | undefined;
       if (q.operator !== undefined) {
         operator = typeof q.operator === 'string' ? OPERATORS[q.operator.trim()] : undefined;
-        if (!operator) errors.push(`${qwhere}: "operator" tiene que ser "+", "-" o "×"`);
+        if (!operator) errors.push(`${qwhere}: "operator" tiene que ser "+", "-", "×" o "÷"`);
       } else if (text && (text.es.includes('×') || text.ca.includes('×'))) operator = '*';
+      else if (text && (text.es.includes('÷') || text.ca.includes('÷'))) operator = '/';
       if (text && typeof answer === 'number') questions.push({ text, answer, ...(hint ? { hint } : {}), ...(operator ? { operator } : {}) });
     });
     if (skills.length === 0 && questions.length === 0 && rawSkills.length === 0) {
@@ -139,7 +141,7 @@ export function questionExercise(syllabus: Syllabus, question: SyllabusQuestion,
   const operator = question.operator ?? '+';
   return {
     id: `temario:${syllabus.id}:${index}`,
-    skill: operator === '*' ? 'word-problems-mult' : 'word-problems-within-10',
+    skill: operator === '/' ? 'word-problems-div' : operator === '*' ? 'word-problems-mult' : 'word-problems-within-10',
     format: 'result',
     operator,
     a: question.answer,

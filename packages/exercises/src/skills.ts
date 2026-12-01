@@ -170,6 +170,36 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['mult-3-4', 'word-problems-within-100'],
   },
+  // Lago del Reparto (3.º–4.º): dividir. Primero repartir por igual con números pequeños, luego la
+  // división como lo contrario de las tablas, con resto (4.º) y los problemas de repartir y agrupar.
+  {
+    id: 'div-share',
+    operator: '/',
+    name: { es: 'Repartir por igual', ca: 'Repartir a parts iguals' },
+    grade: '3.º',
+    prerequisites: ['mult-2-5-10', 'mult-3-4'],
+  },
+  {
+    id: 'div-tables',
+    operator: '/',
+    name: { es: 'Dividir con las tablas', ca: 'Dividir amb les taules' },
+    grade: '3.º',
+    prerequisites: ['div-share', 'mult-6-7', 'mult-8-9'],
+  },
+  {
+    id: 'div-remainder',
+    operator: '/',
+    name: { es: 'Dividir con resto', ca: 'Dividir amb residu' },
+    grade: '4.º',
+    prerequisites: ['div-tables'],
+  },
+  {
+    id: 'word-problems-div',
+    operator: 'mixed',
+    name: { es: 'Problemas de dividir', ca: 'Problemes de dividir' },
+    grade: '3.º–4.º',
+    prerequisites: ['div-tables', 'word-problems-mult'],
+  },
 ];
 
 /**

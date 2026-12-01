@@ -3,11 +3,11 @@ import { getSkill, SKILL_IDS, type Localized, type SkillId, type SkillOperator }
 
 /**
  * Familias de criaturas (kalkus). La familia decide la operación: a un
- * sumus se le gana sumando, a un restus restando y a un multiplus
- * multiplicando. Los problemus (problemas con enunciado) mezclan
+ * sumus se le gana sumando, a un restus restando, a un multiplus
+ * multiplicando y a un repartus dividiendo. Los problemus (problemas con enunciado) mezclan
  * operaciones y el niño decide cuál toca.
  */
-export type CreatureFamily = 'sumus' | 'restus' | 'multiplus' | 'problemus';
+export type CreatureFamily = 'sumus' | 'restus' | 'multiplus' | 'repartus' | 'problemus';
 
 export interface FamilyDefinition {
   id: CreatureFamily;
@@ -20,12 +20,14 @@ export const FAMILIES: readonly FamilyDefinition[] = [
   { id: 'sumus', operator: '+', name: { es: 'sumus', ca: 'sumus' } },
   { id: 'restus', operator: '-', name: { es: 'restus', ca: 'restus' } },
   { id: 'multiplus', operator: '*', name: { es: 'multiplus', ca: 'multiplus' } },
+  { id: 'repartus', operator: '/', name: { es: 'repartus', ca: 'repartus' } },
   { id: 'problemus', operator: 'mixed', name: { es: 'problemus', ca: 'problemus' } },
 ];
 
 /** El símbolo que lleva en la tripa una criatura de cada operación. */
 export function familySign(operator: SkillOperator): CreatureLook['sign'] {
   if (operator === 'mixed') return '±';
+  if (operator === '/') return '÷';
   return operator === '*' ? '×' : operator;
 }
 
@@ -54,7 +56,11 @@ export type CreatureId =
   | 'multiplus-nieve'
   | 'multiplus-carambano'
   | 'multiplus-cumbre'
-  | 'problemus-mochila';
+  | 'problemus-mochila'
+  | 'repartus-concha'
+  | 'repartus-nenufar'
+  | 'repartus-ola'
+  | 'problemus-barca';
 
 export interface CreatureDefinition {
   id: CreatureId;
@@ -87,7 +93,7 @@ export interface CreatureDefinition {
 export const EVENTS_ALBUM = 'eventos';
 
 /**
- * Criaturas, una por habilidad y en orden de currículo (Pradera Uno, Bosque de las Decenas y Montes de las Tablas).
+ * Criaturas, una por habilidad y en orden de currículo (Pradera Uno, Bosque de las Decenas, Montes de las Tablas y Lago del Reparto).
  * Añadir una criatura es añadir una entrada aquí, con sus piezas en `look`; no toca lógica.
  */
 export const CREATURES: readonly CreatureDefinition[] = [
@@ -346,6 +352,55 @@ export const CREATURES: readonly CreatureDefinition[] = [
     look: { ramp: 'naranja', body: 'bean', top: 'antenna', eyes: 'big', cheeks: true, spots: true, sign: '±' },
     provisional: true,
     album: 'montes-tablas',
+  },
+  // Lago del Reparto: dividir (nombres pendientes de aprobar por Luis).
+  {
+    id: 'repartus-concha',
+    family: 'repartus',
+    skill: 'div-share',
+    name: { es: 'Repartus Concha', ca: 'Repartus Petxina' },
+    description: { es: 'Guarda perlas y las reparte a partes iguales.', ca: 'Guarda perles i les reparteix a parts iguals.' },
+    hp: 45,
+    sprite: 'creature-repartus-concha',
+    look: { ramp: 'rosa', body: 'round', top: 'none', eyes: 'big', cheeks: true, sign: '÷' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  {
+    id: 'repartus-nenufar',
+    family: 'repartus',
+    skill: 'div-tables',
+    name: { es: 'Repartus Nenúfar', ca: 'Repartus Nenúfar' },
+    description: { es: 'En cada hoja pone las mismas ranas.', ca: 'A cada fulla hi posa les mateixes granotes.' },
+    hp: 50,
+    sprite: 'creature-repartus-nenufar',
+    look: { ramp: 'verde', body: 'bean', top: 'sprout', eyes: 'small', spots: true, sign: '÷' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  {
+    id: 'repartus-ola',
+    family: 'repartus',
+    skill: 'div-remainder',
+    name: { es: 'Repartus Ola', ca: 'Repartus Onada' },
+    description: { es: 'Lo que no cabe, lo deja en la orilla.', ca: 'El que no hi cap, ho deixa a la vora.' },
+    hp: 55,
+    sprite: 'creature-repartus-ola',
+    look: { ramp: 'azul', body: 'drop', top: 'droplet', eyes: 'sleepy', cheeks: true, sign: '÷' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  {
+    id: 'problemus-barca',
+    family: 'problemus',
+    skill: 'word-problems-div',
+    name: { es: 'Problemus Barca', ca: 'Problemus Barca' },
+    description: { es: 'Lleva cosas de isla en isla y nunca deja a nadie sin su parte.', ca: "Porta coses d'illa en illa i mai no deixa ningú sense la seva part." },
+    hp: 45,
+    sprite: 'creature-problemus-barca',
+    look: { ramp: 'marron', body: 'pear', top: 'antenna', eyes: 'big', spots: true, sign: '±' },
+    provisional: true,
+    album: 'lago-reparto',
   },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {

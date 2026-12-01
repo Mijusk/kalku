@@ -120,9 +120,8 @@ export class ExercisePanel {
     }
     const text = speakExercise(exercise, this.locale);
     const exerciseLine = el('div', 'exercise-line');
-    exerciseLine.append(
-      el('p', exercise.story ? 'exercise exercise-story' : 'exercise', formatExercise(exercise, '▢', this.locale)),
-    );
+    const shown = formatExercise(exercise, '▢', this.locale);
+    exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
     // El altavoz solo aparece si el navegador tiene voz en este idioma (a veces carga tarde).
     // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
     const showSpeaker = (): void => {
@@ -214,6 +213,15 @@ export class ExercisePanel {
     else if (e.key === 'Backspace') this.erase();
     else if (e.key === 'Enter') this.submit();
   }
+}
+
+/**
+ * Clase de una cuenta en grande. Las largas (dividir con resto: «65 ÷ 9 = ▢ y
+ * sobran 2») van algo más pequeñas y pueden partirse en dos líneas, para que
+ * quepan en el panel del móvil.
+ */
+export function equationClass(text: string): string {
+  return text.length > 13 ? 'exercise exercise-long' : 'exercise';
 }
 
 function el(tag: string, className = '', text = ''): HTMLElement {

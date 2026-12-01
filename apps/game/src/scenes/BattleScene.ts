@@ -13,6 +13,7 @@ import {
   isMastered,
   levelForXp,
   masteredSkills,
+  operatorSign,
   pickSkill,
   randomSeed,
   scoreAnswer,
@@ -312,8 +313,8 @@ export class BattleScene extends Phaser.Scene {
     if (!this.weaknessLabel) return;
     const weak = creature ? weakOperator(creature) : undefined;
     if (creature && weak && this.showWeakness) {
-      const add = weak === '+';
-      this.weaknessLabel.textContent = `${add ? '+' : '−'} ${tr(add ? 'weakToAdd' : 'weakToSub', locale)}`;
+      const key = weak === '+' ? 'weakToAdd' : weak === '-' ? 'weakToSub' : weak === '*' ? 'weakToMult' : 'weakToDiv';
+      this.weaknessLabel.textContent = `${operatorSign(weak)} ${tr(key, locale)}`;
     } else {
       this.weaknessLabel.textContent = '';
     }
@@ -710,7 +711,7 @@ export class BattleScene extends Phaser.Scene {
         if (turn.strong) this.studyHits.strong = true;
         if (weak > 1 && damage > 0) this.studyHits.weak = true;
       }
-      const weakNote = weak > 1 && damage > 0 && this.showWeakness ? ` · ${tr(operator === '+' ? 'weakHitAdd' : 'weakHitSub', locale)}` : '';
+      const weakNote = weak > 1 && damage > 0 && this.showWeakness ? ` · ${tr(operator === '+' ? 'weakHitAdd' : operator === '-' ? 'weakHitSub' : operator === '*' ? 'weakHitMult' : 'weakHitDiv', locale)}` : '';
       // Sin teclado, para que el hechizo se vea grande.
       this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}${earned.bonus > 0 ? ` (${trf('coinEffortBonus', locale, { n: earned.bonus })})` : ''}${weakNote}`);
       if (turn.rescue && this.creature) {

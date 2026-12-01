@@ -277,3 +277,33 @@ describe('pistas de contar, comparar y euros', () => {
     }
   });
 });
+
+describe('pistas de dividir (#165)', () => {
+  it('ninguna pista de nivel 1 o 2 dice la respuesta, salvo si ya se ve en la cuenta', () => {
+    const rng = createRng(41);
+    for (const skill of ['div-share', 'div-tables', 'div-remainder'] as const) {
+      for (let i = 0; i < 600; i++) {
+        const e = generateExercise(skill, rng);
+        const shown = (['a', 'b', 'c', 'r'] as const).filter((k) => k !== e.hidden).map((k) => e[k]);
+        if (shown.includes(e.answer)) continue;
+        for (const level of [1, 2] as const) {
+          for (const locale of ['es', 'ca'] as const) {
+            const text = getHint(e, level, locale).text;
+            const numbers = (text.match(/\d+/g) ?? []).map(Number);
+            expect(numbers, `${formatExercise(e, '_', locale)}: ${text}`).not.toContain(e.answer);
+          }
+        }
+      }
+    }
+  });
+
+  it('la división es la tabla al revés; con resto, cuántas veces cabe o lo que falta', () => {
+    const div: Exercise = { ...carry, skill: 'div-tables', operator: '/', a: 24, b: 6, c: 4, answer: 4 };
+    expect(getHint(div, 1, 'es').text).toBe('Dividir es la tabla al revés: ¿qué número por 6 da 24?');
+    expect(getHint(div, 2, 'ca').text).toBe('Busca a la taula del 6: ? × 6 = 24');
+    expect(getHint(div, 3, 'es').text).toBe('6, 12, 18, 24: ¿cuántos saltos de 6 hasta 24?');
+    const rest: Exercise = { ...carry, skill: 'div-remainder', operator: '/', a: 23, b: 5, c: 4, r: 3, hidden: 'r', format: 'missing', answer: 3 };
+    expect(getHint(rest, 2, 'es').text).toBe('5 × 4 = 20. ¿Cuánto va de 20 a 23?');
+    expect(getHint(rest, 3, 'es').text).toBe('23 − 20 = ?');
+  });
+});

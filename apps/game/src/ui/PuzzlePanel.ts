@@ -1,5 +1,6 @@
 import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
+import { equationClass } from './ExercisePanel';
 
 /**
  * Panel en HTML de los puzles de números (#117): la cuenta en grande, las
@@ -82,7 +83,7 @@ export class PuzzlePanel {
 
   show(view: PuzzleView): void {
     this.root.dataset.state = 'puzzle';
-    this.equation = el('p', 'exercise puzzle-equation', view.equation);
+    this.equation = el('p', `${equationClass(view.equation)} puzzle-equation`, view.equation);
     this.placed = el('p', 'puzzle-placed', '');
     this.feedback = el('p', 'panel-feedback', view.how);
     this.feedback.setAttribute('role', 'status');
@@ -187,7 +188,9 @@ export class PuzzlePanel {
   }
 
   setEquation(text: string): void {
-    if (this.equation) this.equation.textContent = text;
+    if (!this.equation) return;
+    this.equation.textContent = text;
+    this.equation.className = `${equationClass(text)} puzzle-equation`;
   }
 
   say(text: string, kind: 'good' | 'bad' | 'info'): void {
@@ -211,7 +214,7 @@ export class PuzzlePanel {
     feedback.dataset.kind = 'good';
     this.root.replaceChildren(
       el('p', 'panel-title', title),
-      el('p', 'exercise puzzle-equation puzzle-equation-done', equation),
+      el('p', `${equationClass(equation)} puzzle-equation puzzle-equation-done`, equation),
       feedback,
       row(...buttons.map((b) => button(b.label, b.primary ? 'btn btn-primary' : 'btn', () => b.onClick()))),
     );

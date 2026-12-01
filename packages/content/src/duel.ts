@@ -60,8 +60,8 @@ export function spellSlot(spell: SpellId): 'current' | 'challenge' | 'review' {
 
 /**
  * Cómo se comporta cada familia (pesos de lo que anuncia). Los Sumus cargan,
- * los Restus se esconden, los Multiplus cargan y se curan y los Problemus
- * cambian de plan. Una familia nueva sin entrada usa `default`.
+ * los Restus se esconden, los Multiplus cargan y se curan, los Repartus se
+ * esconden y se curan y los Problemus cambian de plan. Una familia nueva sin entrada usa `default`.
  */
 const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<IntentId, number>>>> & { default: Partial<Record<IntentId, number>> }> = {
   young: {
@@ -72,6 +72,7 @@ const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<Inte
     sumus: { attack: 40, charge: 35, heal: 10, hide: 15 },
     restus: { attack: 40, hide: 35, charge: 15, heal: 10 },
     multiplus: { attack: 35, charge: 30, heal: 25, hide: 10 },
+    repartus: { attack: 40, hide: 25, heal: 20, charge: 15 },
     problemus: { attack: 25, charge: 25, heal: 25, hide: 25 },
     default: { attack: 45, charge: 25, heal: 15, hide: 15 },
   },

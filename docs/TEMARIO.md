@@ -6,7 +6,7 @@ Un colegio o un docente puede poner su propio temario en Kalku. De momento se es
 
 Un fichero por centro en `packages/content/temarios/<id>.json`. El nombre del fichero tiene que ser el `id` del temario. Al fusionar en `main`, el juego lo incluye solo: no hay que tocar código. Los tests comprueban cada fichero y, si algo está mal, dicen qué y dónde (en castellano).
 
-Ejemplos completos: [`colegio-de-prueba.json`](../packages/content/temarios/colegio-de-prueba.json) (1.º, sumas y restas) y [`colegio-de-prueba-tablas.json`](../packages/content/temarios/colegio-de-prueba-tablas.json) (3.º, tablas de multiplicar).
+Ejemplos completos: [`colegio-de-prueba.json`](../packages/content/temarios/colegio-de-prueba.json) (1.º, sumas y restas), [`colegio-de-prueba-tablas.json`](../packages/content/temarios/colegio-de-prueba-tablas.json) (3.º, tablas de multiplicar) y [`colegio-de-prueba-dividir.json`](../packages/content/temarios/colegio-de-prueba-dividir.json) (4.º, dividir).
 
 ## Formato
 
@@ -36,8 +36,10 @@ Ejemplos completos: [`colegio-de-prueba.json`](../packages/content/temarios/cole
 - `skills`: habilidades del currículo de Kalku que trabaja la unidad. Pueden ser:
   - hasta 20: `add-within-10`, `sub-within-10`, `add-within-20-no-carry`, `sub-within-20-no-borrow`, `add-within-20-carry`, `sub-within-20-borrow`, `word-problems-within-10`;
   - hasta 100: `tens-units`, `add-within-100-no-carry`, `sub-within-100-no-borrow`, `add-within-100-carry`, `sub-within-100-borrow`, `word-problems-within-100`;
-  - tablas: `mult-2-5-10`, `mult-3-4`, `mult-6-7`, `mult-8-9`, `word-problems-mult`.
-- `questions`: preguntas propias del centro. `answer` es un número entero (0–9999). `hint` es opcional. `operator` es opcional: `"+"`, `"-"` o `"×"` (también vale `"*"` o `"x"`). Si no se pone, una pregunta con «×» en el texto cuenta como de multiplicar y el resto como suma.
+  - contar, comparar y euros: `count-within-199`, `compare-within-199`, `money-within-50`;
+  - tablas: `mult-2-5-10`, `mult-3-4`, `mult-6-7`, `mult-8-9`, `word-problems-mult`;
+  - dividir: `div-share` (repartir hasta 30), `div-tables` (tablas al revés), `div-remainder` (con resto, hasta 99), `word-problems-div`.
+- `questions`: preguntas propias del centro. `answer` es un número entero (0–9999). `hint` es opcional. `operator` es opcional: `"+"`, `"-"`, `"×"` (también vale `"*"` o `"x"`) o `"÷"` (también vale `":"` o `"/"`). Si no se pone, una pregunta con «×» en el texto cuenta como de multiplicar, una con «÷» como de dividir y el resto como suma.
 - Cada unidad necesita al menos una habilidad o una pregunta.
 
 ## Cómo se usa en el juego

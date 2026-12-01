@@ -56,6 +56,7 @@ const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
   'torre-reloj': 'landmarkTower',
   'arbol-gigante': 'landmarkTree',
   'piedra-tablas': 'landmarkStone',
+  'faro-lago': 'landmarkLighthouse',
 };
 
 /** Lugares con nombre en el mapa de la región (el pueblo, el campamento, el refugio). */
@@ -63,6 +64,7 @@ const PLACE_LABELS: Readonly<Record<string, StringKey>> = {
   'pueblo-pradera': 'mapVillage',
   'campamento-bosque': 'mapCamp',
   'refugio-montes': 'mapRefuge',
+  'muelle-lago': 'mapDock',
 };
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
@@ -505,14 +507,14 @@ export class WorldScene extends Phaser.Scene {
       await this.goTo(action.to);
       return;
     }
-    if (action.type === 'needBoots') {
-      this.showMessage(tr('stonesNeedBoots', loadProgress().locale));
+    if (action.type === 'needTool') {
+      this.showMessage(tr(action.tool === 'basket' ? 'sluiceNeedBasket' : 'stonesNeedBoots', loadProgress().locale));
       return;
     }
     if (action.type === 'climb') {
       const intro = action.intro;
       if (intro) await this.tell(() => playScenes([intro]));
-      // Al volver, en la misma casilla: subidas, las piedras ya no hacen nada.
+      // Al volver, en la misma casilla: hechas, las piedras o la compuerta ya no hacen nada.
       this.state.tile = { ...this.tile };
       this.registry.set(WORLD_STATE_KEY, this.state);
       this.encounterStarted = true;
@@ -648,6 +650,7 @@ export class WorldScene extends Phaser.Scene {
       if (layer === null) throw new Error('No se pudo crear la capa del mapa');
       return layer.setVisible(i === 0);
     });
+    this.drawWalkways();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let shown = 0;
     this.time.addEvent({
@@ -659,6 +662,28 @@ export class WorldScene extends Phaser.Scene {
         layers[shown]?.setVisible(true);
       },
     });
+  }
+
+  /**
+   * Pasarelas del Lago (#166): el camino que cruza el agua (agua a los dos
+   * lados) se ve como tablones de madera, girados según hacia dónde se anda.
+   */
+  private drawWalkways(): void {
+    const { width, height, tiles } = this.region;
+    const at = (x: number, y: number): string | undefined => (x < 0 || y < 0 || x >= width || y >= height ? undefined : tiles[y * width + x]);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (at(x, y) !== 'path') continue;
+        const acrossNS = at(x - 1, y) === 'water' && at(x + 1, y) === 'water';
+        const acrossEW = at(x, y - 1) === 'water' && at(x, y + 1) === 'water';
+        if (!acrossNS && !acrossEW) continue;
+        // El dibujo es de un puente que se cruza de arriba abajo; si se cruza de lado, se gira.
+        this.add
+          .image((x + 0.5) * TILE_SIZE, (y + 0.5) * TILE_SIZE, mapSpriteKey('bridge-fixed'))
+          .setAngle(acrossNS ? 0 : 90)
+          .setDepth(0.5);
+      }
+    }
   }
 
   /**

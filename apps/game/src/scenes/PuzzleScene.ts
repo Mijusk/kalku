@@ -16,6 +16,7 @@ import {
   riverTarget,
   scaleTilt,
   scoreAnswer,
+  shareState,
   solution,
   stoneValue,
   xpForAnswer,
@@ -24,11 +25,12 @@ import {
   type Puzzle,
   type PuzzleFamily,
   type RiverPuzzle,
+  type SharePuzzle,
   type SkillId,
   type Slot,
   type StonesPuzzle,
 } from '@kalku/exercises';
-import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, ROOM_STEPS, SECRETS, type RoomDefinition } from '@kalku/content';
+import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, regionTool, ROOM_STEPS, SECRETS, TOOLS, type RoomDefinition, type ToolId } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
@@ -55,11 +57,11 @@ export interface PuzzleSceneData {
   skill?: SkillId;
   /** Sala de una idea (#118): tres puzles seguidos (con ayuda, normal y con giro) y un trocito de corazón. */
   room?: string;
-  /** Piedras de un sitio del mapa (#140): un salto de la historia o un secreto. Al subir, se vuelve al mapa. */
+  /** Un sitio del mapa (#140, #167): un salto o una compuerta de la historia, un secreto o el escudo del jefe. Al terminar, se vuelve al mapa. */
   climb?: PuzzleClimb;
 }
 
-/** Para qué se sube por unas piedras del mapa: un salto de la historia, un secreto o una parte del escudo del jefe (#141). */
+/** Para qué es el puzle de un sitio del mapa: un salto o una compuerta de la historia, un secreto o una parte del escudo del jefe (#141, #168). */
 export type PuzzleClimb = { kind: 'story'; spot: number } | { kind: 'secret'; id: string } | { kind: 'shield'; part: number };
 
 /** Intentos con «¡Listo!» o «¡Aquí!» antes de enseñar cómo se hace (no se pierde nada). */
@@ -110,6 +112,18 @@ const CLIMB_B = 238;
 const CLIMB_T = 78;
 /** Cuánto se hunde una piedra equivocada (en px), despacito. */
 const SINK = 9;
+// Cesta del reparto: el muelle con los peces a la izquierda y la barca con las cestas a la derecha.
+const DOCK_L = 14;
+const DOCK_R = 166;
+const DOCK_Y = 168;
+const BOAT_L = 196;
+const BOAT_R = 470;
+const BOAT_Y = 200;
+const BASKET_H = 50;
+const FISH = 0xff9a3c;
+const FISH_DARK = 0xc26722;
+const WICKER = 0xd9a85c;
+const WICKER_DARK = 0x9a6a3c;
 
 const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -167,8 +181,15 @@ export class PuzzleScene extends Phaser.Scene {
     this.skill = data.skill;
     this.room = data.room === undefined ? undefined : getRoom(data.room);
     this.climb = data.climb;
-    if (this.climb) this.family = 'stones';
+    // Con las botas, piedras de saltos; con la cesta, el reparto de las compuertas.
+    if (this.climb) this.family = TOOLS[this.climbTool(this.climb)].puzzle;
     this.step = 0;
+  }
+
+  /** La herramienta de un sitio del mapa: la del secreto o la de la región donde se está. */
+  private climbTool(climb: PuzzleClimb): ToolId {
+    if (climb.kind === 'secret') return SECRETS.find((s) => s.id === climb.id)?.tool ?? 'boots';
+    return regionTool(loadProgress().at);
   }
 
   create(): void {
@@ -223,6 +244,12 @@ export class PuzzleScene extends Phaser.Scene {
       this.solved(p.answer);
       return;
     }
+    if (p.family === 'share') {
+      this.at = p.each + p.baskets;
+      this.render();
+      this.solved(p.answer);
+      return;
+    }
     this.placed = solution(p.answer, p.pieces);
     this.render();
     this.solved(p.answer);
@@ -271,6 +298,9 @@ export class PuzzleScene extends Phaser.Scene {
       case 'stones':
         this.drawStonesBack(p);
         break;
+      case 'share':
+        this.drawShareBack();
+        break;
     }
     this.draw = this.add.graphics();
     if (p.family === 'river') {
@@ -281,13 +311,14 @@ export class PuzzleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     this.panel.lock(false);
     this.panel.show({
-      title: this.room ? this.room.name[locale] : tr(this.climb?.kind === 'shield' ? 'shieldTitle' : TITLE[p.family], locale),
+      title: this.room ? this.room.name[locale] : tr(this.climb?.kind === 'shield' ? (p.family === 'share' ? 'shieldTitleSluices' : 'shieldTitle') : TITLE[p.family], locale),
       ...(this.room ? { step: { label: trf('roomStep', locale, { n: this.step + 1, total: ROOM_STEPS }), progress: this.step / ROOM_STEPS } } : {}),
       how: this.introText(),
       equation: formatExercise(p.exercise, '▢', this.progress.locale),
       pieces: this.pieceButtons(),
       ...(this.confirmLabel() ? { confirm: this.confirmLabel() } : {}),
       ...(p.family === 'stones' ? { keypad: tr(p.mode === 'climb' ? 'puzzleStonesNext' : 'puzzleStonesHowMany', locale) } : {}),
+      ...(p.family === 'share' ? { keypad: tr(SHARE_ASK[p.mode], locale) } : {}),
       exitLabel: tr('backToMap', this.progress.locale),
     });
     if (p.family === 'stones') this.moveHero();
@@ -316,6 +347,13 @@ export class PuzzleScene extends Phaser.Scene {
       const how = p.mode === 'climb' ? trf('puzzleStonesClimb', locale, { step: p.step }) : trf('puzzleStonesCount', locale, { step: p.step, top: p.top });
       return p.hideLabels ? `${how} ${tr('puzzleStonesHidden', locale)}` : how;
     }
+    if (p.family === 'share') {
+      const how =
+        p.mode === 'baskets'
+          ? trf('puzzleShareBaskets', locale, { total: p.total, each: p.each })
+          : trf(p.mode === 'left' ? 'puzzleShareLeft' : p.noDeal ? 'puzzleShareEachNoDeal' : 'puzzleShareEach', locale, { total: p.total, baskets: p.baskets });
+      return p.noDeal ? `${how} ${tr('puzzleShareNoDeal', locale)}` : how;
+    }
     let how: string;
     if (p.family === 'river') how = tr('puzzleRiverHow', locale);
     else if (p.family === 'bridge') how = tr('puzzleBridgeHow', locale);
@@ -339,6 +377,12 @@ export class PuzzleScene extends Phaser.Scene {
     if (p.family === 'stones') {
       // Al subir se escribe cada piedra con el teclado; al contar, se salta con el botón.
       return p.mode === 'count' ? [{ value: 1, label: `+${p.step}`, aria: trf('puzzleStonesJump', locale, { step: p.step }) }] : [];
+    }
+    if (p.family === 'share') {
+      // Repartir es la acción: una vuelta (un pez a cada cesta) o una cesta llena. Con el giro, solo se piensa.
+      if (p.noDeal) return [];
+      const label = tr(p.mode === 'baskets' ? 'puzzleShareFill' : 'puzzleShareDeal', locale);
+      return [{ value: 1, label, aria: label, swatch: { color: css(FISH), width: 12 } }];
     }
     if (p.family === 'river') {
       return [
@@ -373,6 +417,7 @@ export class PuzzleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     if (p.family === 'river') return this.hop(value);
     if (p.family === 'stones') return this.jump();
+    if (p.family === 'share') return this.deal(p);
     if (p.limit !== undefined && this.placed.length >= p.limit) return this.panel.say(tr('puzzleNoMore', locale), 'bad');
     if (p.family === 'cart' && p.mode === 'build' && value === 10 && this.placed.filter((v) => v === 10).length >= 10) {
       return this.panel.say(tr('puzzleCartFull', locale), 'bad');
@@ -387,6 +432,20 @@ export class PuzzleScene extends Phaser.Scene {
     this.regroup();
     this.render();
     this.checkAuto();
+  }
+
+  /** Cesta: una vuelta más (un pez a cada cesta) o una cesta más llena. Lo que no llega se queda en el muelle. */
+  private deal(p: SharePuzzle): void {
+    const locale = this.progress.locale;
+    if (shareState(p, this.at).done) {
+      this.panel.say(tr(p.mode === 'left' ? 'puzzleShareNoMore' : 'puzzleShareAllDealt', locale), 'info');
+      this.shake();
+      return;
+    }
+    this.at += 1;
+    sfx('step');
+    this.render();
+    if (shareState(p, this.at).done && p.mode === 'left') this.panel.say(tr('puzzleShareNoMore', locale), 'info');
   }
 
   /** Piedras al contar: un salto más hacia arriba. */
@@ -414,6 +473,7 @@ export class PuzzleScene extends Phaser.Scene {
   private onNumber(value: number): void {
     if (this.busy) return;
     const p = this.puzzle;
+    if (p.family === 'share') return this.shareAnswer(p, value);
     if (p.family !== 'stones') return;
     const locale = this.progress.locale;
     this.panel.clearTyped();
@@ -449,6 +509,21 @@ export class PuzzleScene extends Phaser.Scene {
     sfx('wrong');
     this.sinkNext();
     this.showHint(tr('puzzleStonesSink', locale));
+  }
+
+  /** Cesta: el número escrito. Si es, se termina de repartir y se resuelve; si no, una pista (no se pierde nada). */
+  private shareAnswer(p: SharePuzzle, value: number): void {
+    this.panel.clearTyped();
+    if (value === p.answer) {
+      this.at = p.each + p.baskets;
+      this.render();
+      this.solved(value);
+      return;
+    }
+    this.tries += 1;
+    sfx('wrong');
+    if (this.tries >= MAX_TRIES) return this.reveal();
+    this.showHint(tr('puzzleShareWrong', this.progress.locale));
   }
 
   /** La piedra siguiente se hunde un poco y vuelve a subir; el personaje hace el amago de saltar. */
@@ -501,7 +576,9 @@ export class PuzzleScene extends Phaser.Scene {
 
   private undo(): void {
     if (this.busy) return;
-    if (this.puzzle.family === 'stones') {
+    if (this.puzzle.family === 'share') {
+      if (this.at > 0) this.at -= 1;
+    } else if (this.puzzle.family === 'stones') {
       if (this.at === 0) return;
       const from = this.at;
       this.at -= 1;
@@ -525,6 +602,9 @@ export class PuzzleScene extends Phaser.Scene {
       this.at = 0;
       this.moveHero(from);
       this.panel.clearTyped();
+    } else if (p.family === 'share') {
+      this.at = 0;
+      this.panel.clearTyped();
     } else if (p.family === 'river') {
       const at = this.frogAt();
       this.path = [p.start];
@@ -541,7 +621,7 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.busy) return;
     const p = this.puzzle;
     const locale = this.progress.locale;
-    if (p.family === 'stones') return;
+    if (p.family === 'stones' || p.family === 'share') return;
     const given = p.family === 'river' ? this.frogAt() : builtValue(this.placed);
     if (isSolved(p, given)) return this.solved(given);
     this.tries += 1;
@@ -563,7 +643,7 @@ export class PuzzleScene extends Phaser.Scene {
   /** El puente, la balanza y la vagoneta con el total a la vista se resuelven solos al completarlos. */
   private checkAuto(): void {
     const p = this.puzzle;
-    if (p.family === 'river' || p.family === 'stones' || (p.family === 'cart' && p.mode === 'build')) return;
+    if (p.family === 'river' || p.family === 'stones' || p.family === 'share' || (p.family === 'cart' && p.mode === 'build')) return;
     const built = builtValue(this.placed);
     if (isSolved(p, built)) this.solved(built);
   }
@@ -579,6 +659,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.hintsUsed = Math.max(this.hintsUsed, this.hintLevel) as Hint['level'];
     if (p.family === 'stones') return this.stonesHint(p, prefix);
     if (this.hintLevel === 3) return this.reveal();
+    if (p.family === 'share') return this.shareHint(p, prefix);
     const hint = getHint(p.exercise, this.hintLevel, locale).text;
     if (this.hintLevel === 1) {
       this.panel.say(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
@@ -660,6 +741,22 @@ export class PuzzleScene extends Phaser.Scene {
     if (this.at >= p.jumps) this.solved(p.top);
   }
 
+  /** Ayuda en la cesta: 1, la pista de dividir; 2, Uni reparte todo de uno en uno (y la pista siguiente); 3, enseña cómo se hace. */
+  private shareHint(p: SharePuzzle, prefix?: string): void {
+    const locale = this.progress.locale;
+    const lead = prefix ? `${prefix} ` : '';
+    const hint = getHint(p.exercise, this.hintLevel === 1 ? 1 : 2, locale).text;
+    if (this.hintLevel === 1) {
+      this.panel.say(`${lead}${hint}`, prefix ? 'bad' : 'info');
+      return;
+    }
+    this.at = p.each + p.baskets;
+    this.showUni(BOAT_L + 40, BOAT_Y - BASKET_H - 30);
+    sfx('spark');
+    this.panel.say(`${lead}${tr('puzzleUniDeals', locale)} ${hint}`, 'info');
+    this.render();
+  }
+
   /** Dónde aparece Uni al ayudar: junto a lo que está construyendo el niño. */
   private uniSpot(p: PiecePuzzle): [number, number] {
     if (p.family === 'bridge') return [GAP_L + ((GAP_R - GAP_L) * Math.min(builtValue(this.placed) + p.known, p.whole)) / p.whole, DECK_Y - 34];
@@ -696,6 +793,8 @@ export class PuzzleScene extends Phaser.Scene {
       this.at = p.jumps;
       this.showAllLabels = true;
       this.moveHero(from);
+    } else if (p.family === 'share') {
+      this.at = p.each + p.baskets;
     } else {
       this.placed = solution(p.answer, p.pieces);
     }
@@ -786,7 +885,7 @@ export class PuzzleScene extends Phaser.Scene {
       const outcome = applyStoryEvent(climb.kind === 'story' ? { type: 'stonesClimbed', spot: climb.spot } : { type: 'shieldBroken', part: climb.part });
       if (outcome.changed) this.registry.set(PENDING_OUTCOME_KEY, outcome);
       this.progress = loadProgress();
-      return climb.kind === 'shield' ? tr('shieldCracked', locale) : '';
+      return climb.kind === 'shield' ? tr(this.puzzle.family === 'share' ? 'shieldSluiceOpened' : 'shieldCracked', locale) : '';
     }
     const secret = SECRETS.find((s) => s.id === climb.id);
     const progress = loadProgress();
@@ -856,6 +955,8 @@ export class PuzzleScene extends Phaser.Scene {
     } else if (p.family === 'cart') {
       burst(this, CART_X + CART_W / 2, 160, 'star', 16);
       this.tweens.add({ targets: this.draw, x: W, delay: 300, duration: 1100, ease: 'Sine.easeIn' });
+    } else if (p.family === 'share') {
+      burst(this, (BOAT_L + BOAT_R) / 2, BOAT_Y - BASKET_H, 'star', 18);
     } else if (p.family === 'stones' && this.hero) {
       // Después del último salto (dura como mucho 800 ms): saltitos en la cima.
       const hero = this.hero;
@@ -894,6 +995,9 @@ export class PuzzleScene extends Phaser.Scene {
       case 'stones':
         this.renderStones(p);
         break;
+      case 'share':
+        this.renderShare(p);
+        break;
     }
     this.panel.setPlaced(this.placedText());
   }
@@ -902,6 +1006,11 @@ export class PuzzleScene extends Phaser.Scene {
     const p = this.puzzle;
     const locale = this.progress.locale;
     if (p.family === 'river' || p.family === 'stones') return '';
+    if (p.family === 'share') {
+      if (this.at === 0) return '';
+      const st = shareState(p, this.at);
+      return trf('puzzleShareState', locale, { baskets: st.inBasket.length, dock: st.onDock });
+    }
     if (p.family === 'cart') {
       const bars = this.placed.filter((v) => v === 10).length;
       return trf('puzzleBarsCubes', locale, { bars, cubes: this.placed.length - bars });
@@ -1195,6 +1304,79 @@ export class PuzzleScene extends Phaser.Scene {
     return { w, h: Math.round(w * 0.42) + 4 };
   }
 
+  // Cesta del reparto ------------------------------------------------------
+
+  private drawShareBack(): void {
+    drawBattleBackground(this, W, H, 'day');
+    const g = this.add.graphics().setDepth(-5);
+    // El lago y sus ondas.
+    g.fillStyle(0x2f6aa8).fillRect(0, 150, W, H - 150);
+    g.fillStyle(0x3b7fc4).fillRect(0, 154, W, H - 154);
+    g.fillStyle(0x6fb0e6);
+    for (let x = 6; x < W; x += 24) g.fillRect(x, 236 + ((x / 24) % 2 < 1 ? 0 : 14), 10, 2);
+    // El muelle: tablones sobre postes.
+    g.fillStyle(K).fillRect(DOCK_L - 1, DOCK_Y - 1, DOCK_R - DOCK_L + 2, 12);
+    g.fillStyle(0xc98a4b).fillRect(DOCK_L, DOCK_Y, DOCK_R - DOCK_L, 10);
+    g.fillStyle(0xe8b878).fillRect(DOCK_L, DOCK_Y, DOCK_R - DOCK_L, 3);
+    g.fillStyle(0x8a5a2b);
+    for (let x = DOCK_L + 18; x < DOCK_R; x += 20) g.fillRect(x, DOCK_Y, 1, 10);
+    for (const x of [DOCK_L + 8, (DOCK_L + DOCK_R) / 2, DOCK_R - 12]) {
+      g.fillStyle(K).fillRect(x - 1, DOCK_Y + 10, 8, 40);
+      g.fillStyle(0x6b4a2f).fillRect(x, DOCK_Y + 10, 6, 39);
+    }
+    // La barca: casco de madera debajo de las cestas.
+    g.fillStyle(K).fillRect(BOAT_L - 6, BOAT_Y - 1, BOAT_R - BOAT_L + 12, 4);
+    g.fillStyle(K).fillTriangle(BOAT_L - 6, BOAT_Y, BOAT_L + 24, BOAT_Y + 26, BOAT_L + 24, BOAT_Y);
+    g.fillStyle(K).fillTriangle(BOAT_R + 6, BOAT_Y, BOAT_R - 24, BOAT_Y + 26, BOAT_R - 24, BOAT_Y);
+    g.fillStyle(K).fillRect(BOAT_L + 24, BOAT_Y, BOAT_R - BOAT_L - 48, 27);
+    g.fillStyle(0xa0703f).fillTriangle(BOAT_L - 2, BOAT_Y + 2, BOAT_L + 24, BOAT_Y + 24, BOAT_L + 24, BOAT_Y + 2);
+    g.fillStyle(0xa0703f).fillTriangle(BOAT_R + 2, BOAT_Y + 2, BOAT_R - 24, BOAT_Y + 24, BOAT_R - 24, BOAT_Y + 2);
+    g.fillStyle(0xa0703f).fillRect(BOAT_L + 24, BOAT_Y + 2, BOAT_R - BOAT_L - 48, 22);
+    g.fillStyle(0xc98a4b).fillRect(BOAT_L, BOAT_Y + 2, BOAT_R - BOAT_L, 4);
+    g.fillStyle(0x6b4a2f).fillRect(BOAT_L + 24, BOAT_Y + 14, BOAT_R - BOAT_L - 48, 2);
+    if (this.climb?.kind === 'shield') {
+      // Al fondo, en la otra orilla del lago, el Gran Remolino entre sus dos compuertas.
+      this.add.image(W - 110, 134, mapSpriteKey('remolino')).setScale(1.25).setDepth(-4);
+      this.add.image(W - 168, 140, mapSpriteKey('sluice')).setScale(1.5).setDepth(-4);
+      this.add.image(W - 52, 140, mapSpriteKey('sluice')).setScale(1.5).setDepth(-4);
+    }
+    this.placeHero(DOCK_R + 14, DOCK_Y + 2);
+  }
+
+  private renderShare(p: SharePuzzle): void {
+    const g = this.draw.clear();
+    const st = shareState(p, this.at);
+    const tags: CanvasTag[] = [];
+    // Peces en el muelle, en filas de 10 (se cuentan de 10 en 10).
+    for (let i = 0; i < st.onDock; i++) {
+      const col = i % 10;
+      const row = Math.floor(i / 10);
+      fish(g, DOCK_L + 10 + col * 14 + (row % 2) * 3, DOCK_Y - 6 - row * 8);
+    }
+    tags.push({ id: 'dock', text: String(st.onDock), x: (DOCK_L + DOCK_R) / 2, y: DOCK_Y + 22 });
+    // Cestas: todas a la vista al repartir; al llenar, solo las que ya se han llenado (no se ve cuántas harán falta).
+    const slots = p.mode === 'baskets' ? 10 : p.baskets;
+    const slot = (BOAT_R - BOAT_L) / slots;
+    const w = Math.min(34, Math.floor(slot) - 4);
+    const shown = p.mode === 'baskets' ? st.inBasket.length : p.baskets;
+    for (let i = 0; i < shown; i++) {
+      const x = Math.round(BOAT_L + i * slot + (slot - w) / 2);
+      const y = BOAT_Y - BASKET_H + 2;
+      basket(g, x, y, w, BASKET_H);
+      const n = st.inBasket[i] ?? 0;
+      for (let k = 0; k < n; k++) fish(g, x + w / 2 + (k % 2 === 0 ? -w / 4 : w / 4), y + BASKET_H - 6 - Math.floor(k / 2) * 9);
+      if (!p.noDeal || this.showAllLabels) tags.push({ id: `b${i}`, text: String(n), x: x + w / 2, y: y - 10, kind: 'small' });
+    }
+    if (p.mode === 'baskets' && !st.done) {
+      // El sitio de la cesta siguiente, a rayas.
+      const x = Math.round(BOAT_L + shown * slot + (slot - w) / 2);
+      g.fillStyle(0xffffff, 0.8);
+      for (let yy = BOAT_Y - BASKET_H + 2; yy < BOAT_Y; yy += 6) g.fillRect(x, yy, 2, 3).fillRect(x + w - 2, yy, 2, 3);
+      tags.push({ id: 'next', text: '?', x: x + w / 2, y: BOAT_Y - BASKET_H / 2, kind: 'missing' });
+    }
+    this.tags.set(tags);
+  }
+
   private drawStonesBack(p: StonesPuzzle): void {
     drawBattleBackground(this, W, H, 'day');
     const g = this.add.graphics().setDepth(-5);
@@ -1294,8 +1476,30 @@ export class PuzzleScene extends Phaser.Scene {
   }
 }
 
-const TITLE = { bridge: 'puzzleBridge', scale: 'puzzleScale', river: 'puzzleRiver', cart: 'puzzleCart', stones: 'puzzleStones' } as const;
-const DONE = { bridge: 'puzzleBridgeDone', scale: 'puzzleBalanced', river: 'puzzleFrogDone', cart: 'puzzleCartDone', stones: 'puzzleStonesDone' } as const;
+const TITLE = { bridge: 'puzzleBridge', scale: 'puzzleScale', river: 'puzzleRiver', cart: 'puzzleCart', stones: 'puzzleStones', share: 'puzzleShare' } as const;
+const DONE = { bridge: 'puzzleBridgeDone', scale: 'puzzleBalanced', river: 'puzzleFrogDone', cart: 'puzzleCartDone', stones: 'puzzleStonesDone', share: 'puzzleShareDone' } as const;
+/** Lo que pregunta el teclado de la cesta. */
+const SHARE_ASK = { each: 'puzzleShareAskEach', baskets: 'puzzleShareAskBaskets', left: 'puzzleShareAskLeft' } as const;
+
+/** Un pez pequeño mirando a la izquierda, con contorno, cola y ojo. */
+function fish(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.fillStyle(K).fillEllipse(x, y, 11, 6).fillTriangle(x + 3, y, x + 8, y - 4, x + 8, y + 4);
+  g.fillStyle(FISH).fillEllipse(x, y, 9, 4);
+  g.fillStyle(FISH_DARK).fillTriangle(x + 4, y, x + 7, y - 2, x + 7, y + 2);
+  g.fillStyle(0xffffff, 0.6).fillRect(x - 3, y - 2, 3, 1);
+  g.fillStyle(K).fillRect(x - 3, y - 1, 1, 1);
+}
+
+/** Una cesta de mimbre abierta por arriba. */
+function basket(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number): void {
+  g.fillStyle(K).fillRect(x - 1, y - 1, w + 2, h + 2);
+  g.fillStyle(WICKER).fillRect(x, y, w, h);
+  g.fillStyle(WICKER_DARK);
+  for (let yy = y + 4; yy < y + h; yy += 6) g.fillRect(x, yy, w, 1);
+  for (let xx = x + 3; xx < x + w; xx += 6) g.fillRect(xx, y, 1, h);
+  g.fillStyle(0xffffff, 0.25).fillRect(x, y, 2, h);
+  g.fillStyle(K).fillRect(x - 2, y - 2, w + 4, 3);
+}
 
 function stoneX(p: RiverPuzzle, i: number): number {
   return LINE_L + (i * (LINE_R - LINE_L)) / p.length;
