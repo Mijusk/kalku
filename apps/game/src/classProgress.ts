@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SKILL_IDS, type SkillId } from '@kalku/exercises';
-import type { DayRow, MasteryRow } from '@kalku/content';
+import { asSkillId, type DayRow, type ExamRow, type MasteryRow } from '@kalku/content';
 import { getAdultSupabase } from './supabase';
 import { toTeacherError } from './teacher';
 
@@ -8,6 +8,8 @@ import { toTeacherError } from './teacher';
 export interface ClassProgressBackend {
   mastery(classId: string): Promise<MasteryRow[]>;
   days(classId: string): Promise<DayRow[]>;
+  /** Pruebas de jefe de la clase, por alumno y habilidad (#137). */
+  exams(classId: string): Promise<ExamRow[]>;
 }
 
 function asSkill(v: unknown): SkillId | null {
@@ -36,6 +38,20 @@ export function supabaseClassProgressBackend(adult: SupabaseClient): ClassProgre
         day: String(r.day),
         attempts: Number(r.attempts),
         correct: Number(r.correct),
+      }));
+    },
+    async exams(classId) {
+      const { data, error } = await adult.rpc('class_exams', { p_class: classId });
+      if (error) throw toTeacherError(error);
+      return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+        studentId: String(r.student_id),
+        nickname: String(r.nickname),
+        examId: typeof r.exam_id === 'string' ? r.exam_id : null,
+        region: typeof r.region === 'string' ? r.region : null,
+        takenAt: typeof r.taken_at === 'string' ? r.taken_at : null,
+        skill: asSkillId(r.skill),
+        questions: Number(r.questions ?? 0),
+        firstTry: Number(r.first_try ?? 0),
       }));
     },
   };

@@ -32,6 +32,12 @@ Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas
 - Repetir nunca baja nada: se guarda la mejor marca de cada región.
 - Cada respuesta de la prueba llega al servidor con su marca (`exam_id`, `exam_region`, `exam_index` en `answers`), validada como las demás.
 
+## Informe por criterio para el docente
+
+En el panel de la clase, «Currículum (Decret 175)» enseña una tabla alumnos × bloques, con los criterios de cada bloque en la cabecera. Cada casilla dice el nivel (excelente, notable, satisfactorio, todavía no), el porcentaje y cuántas acertó a la primera, de la **última prueba** de cada región. Si no hay prueba, «aún no practicado». Debajo, lo que Kalku aún no trabaja. Se puede imprimir.
+
+Lo lee `class_exams(p_class)` en el servidor: solo números agregados por alumno, prueba y habilidad, y solo su docente o la dirección del centro.
+
 ## Añadir algo
 
 - **Una habilidad nueva:** ponla en un bloque de `CURRICULUM_BLOCKS` (o crea uno con sus saberes y criterios). Un test falla si alguna habilidad no tiene bloque.
