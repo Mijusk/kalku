@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { creaturesForSkill, dateKey, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { creaturesForSkill, dateKey, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -29,6 +29,9 @@ import { banner, confetti } from '../ui/fx';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
+import { WorldSparks } from './worldSparks';
+import { openSparkPanel } from '../ui/SparkPanel';
+import { openTeclaPanel } from '../ui/TeclaPanel';
 import { currentDayTime, currentWeather } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
@@ -132,6 +135,10 @@ export class WorldScene extends Phaser.Scene {
   private surprise: { tile: Point; sprite: Phaser.GameObjects.Image } | undefined;
   /** Salas de una idea (#118): portales en el mapa. */
   private rooms!: WorldRooms;
+  /** Chispitas perdidas que quedan por recoger en esta región (#119). */
+  private sparks!: WorldSparks;
+  /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
+  private teclaMark: Phaser.GameObjects.Image | undefined;
 
   constructor() {
     super('world');
@@ -151,6 +158,7 @@ export class WorldScene extends Phaser.Scene {
     this.createZones();
     this.createSurprise();
     this.rooms = new WorldRooms(this, this.region);
+    this.sparks = new WorldSparks(this, this.region, this.spec.id);
     this.createWeather();
 
     this.encounterStarted = false;
@@ -177,6 +185,7 @@ export class WorldScene extends Phaser.Scene {
     camera.startFollow(this.hero, true);
     camera.setRoundPixels(true);
     this.story = new WorldStory(this, this.region, this.hero);
+    this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());
 
@@ -438,7 +447,9 @@ export class WorldScene extends Phaser.Scene {
     }
     const npc = action.npc;
     if (!action.target) {
-      await this.tell(() => playScenes([idleScene(npc)]));
+      // La abuela Tecla cambia las chispitas perdidas por objetos (#119).
+      if (npc === 'tecla') await this.openTecla();
+      else await this.tell(() => playScenes([idleScene(npc)]));
       return;
     }
     const outcome = applyStoryEvent({ type: 'talked', npc });
@@ -604,6 +615,11 @@ export class WorldScene extends Phaser.Scene {
       this.scene.start('puzzle', { room: room.def.id });
       return true;
     }
+    const spark = this.sparks.at(this.tile);
+    if (spark && !dialogOpen()) {
+      void this.openSpark(spark);
+      return true;
+    }
     const surprise = this.surprise;
     if (surprise && surprise.tile.x === this.tile.x && surprise.tile.y === this.tile.y) {
       this.state.tile = { ...this.tile };
@@ -629,6 +645,56 @@ export class WorldScene extends Phaser.Scene {
       return true;
     }
     return false;
+  }
+
+  /** Acertijo de una chispita perdida: al resolverlo se guarda y desaparece del mapa. */
+  private async openSpark(spot: SparkSpot): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    const progress = loadProgress();
+    sfx('spark');
+    await this.tell(async () => {
+      const got = await openSparkPanel(ui, sparkPuzzle(spot, sparkTier(progress.grade, progress.band)), progress.locale, () => {
+        const now = loadProgress();
+        if (!now.sparks.includes(spot.id)) now.sparks = [...now.sparks, spot.id];
+        saveProgress(now);
+        return sparkBalance(now.sparks, now.owned);
+      });
+      if (got) {
+        this.sparks.collect(spot.id);
+        this.refreshTeclaMark();
+      }
+    });
+  }
+
+  /** El cambio de la abuela Tecla: lo que se cambia se pone y se ve en el mapa. */
+  private async openTecla(): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    sfx('talk');
+    await this.tell(() =>
+      openTeclaPanel(ui, (outfit) => {
+        createHeroTexture(this, outfit);
+        this.hero.setTexture(HERO_KEY, 0);
+      }),
+    );
+    this.refreshTeclaMark();
+  }
+
+  /** Si le llegan las chispitas para algo que aún no tiene, una estrellita flota encima de la abuela Tecla. */
+  private refreshTeclaMark(): void {
+    const progress = loadProgress();
+    const balance = sparkBalance(progress.sparks, progress.owned);
+    const can = sparkPieces().some((p) => p.get?.kind === 'sparks' && !progress.owned.includes(p.id) && balance >= p.get.price);
+    const tecla = this.story.npcSprite('tecla');
+    if (!can || !tecla?.visible) {
+      this.teclaMark?.destroy();
+      this.teclaMark = undefined;
+      return;
+    }
+    if (this.teclaMark) return;
+    this.teclaMark = this.add.image(tecla.x, tecla.y - 14, mapSpriteKey('chispita')).setDepth(3).setScale(0.75);
+    if (!reducedMotionNow()) this.tweens.add({ targets: this.teclaMark, y: this.teclaMark.y - 3, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   /**

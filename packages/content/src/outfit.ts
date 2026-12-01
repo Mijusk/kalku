@@ -27,13 +27,15 @@ export interface OutfitPiece {
  * - `level`: se gana al llegar a ese nivel.
  * - `gem`: se gana con la gema de dominio de esa habilidad.
  * - `gift`: sale en el cofre sorpresa del día, en el orden de la lista.
+ * - `sparks`: la abuela Tecla la cambia por chispitas perdidas (`sparks.ts`).
  */
 export type PieceSource =
   | { readonly kind: 'shop'; readonly price: number; readonly minLevel?: number; readonly gem?: SkillId }
   | { readonly kind: 'treasure'; readonly treasure: string }
   | { readonly kind: 'level'; readonly level: number }
   | { readonly kind: 'gem'; readonly gem: SkillId }
-  | { readonly kind: 'gift' };
+  | { readonly kind: 'gift' }
+  | { readonly kind: 'sparks'; readonly price: number };
 
 /** Qué pieza lleva el personaje en cada capa (por id). */
 export type Outfit = Readonly<Record<OutfitLayer, string>>;
@@ -265,6 +267,29 @@ const PIECES: readonly OutfitPiece[] = [
   ], { kind: 'gift' }),
   hat('antenas', 'Antenas de bicho', "Antenes d'insecte", { y: '#ffd84d' }, ['....y......y....', '.....k....k.....', '......k..k......'], { kind: 'gift' }),
   cape('capa-morada', 'Capa morada', 'Capa morada', '#7d4bb3', { kind: 'gift' }, '#ff9ed2'),
+
+  // La abuela Tecla las cambia por chispitas perdidas (#119): 1, 2, 3, 5 y 8.
+  accessory('pulsera-chispitas', 'Pulsera de chispitas', "Polsera d'espurnetes", { y: '#ffd84d', w: '#fff3b0' }, [...Array<string>(11).fill(BLANK), '..ywy...........'], { kind: 'sparks', price: 1 }),
+  accessory('lupa', 'Lupa de detective', 'Lupa de detectiu', { c: '#9fd8f0', w: '#ffffff', b: '#8a5a33' }, [
+    ...Array<string>(8).fill(BLANK),
+    '............kkk.',
+    '...........kcwck',
+    '...........kccck',
+    '............kkk.',
+    '...........b....',
+    '..........b.....',
+  ], { kind: 'sparks', price: 2 }),
+  hat('boina-chispitas', 'Boina de chispitas', "Boina d'espurnetes", { b: '#c0392b', y: '#ffd84d' }, ['.......kk.......', '....kbbbbbbk....', '...kbbbbbbybk...', '..kkkkkkkkkkkk..'], { kind: 'sparks', price: 3 }),
+  clothes('chaleco-exploracion', 'Chaleco de exploración', "Armilla d'exploració", { v: '#8a6a3c', w: '#f6f1e3', b: '#4a5a7a' }, [
+    '....vvwwwwvv....',
+    '...vvvwwwwvvv...',
+    '....vvwwwwvv....',
+    '....vvvvvvvv....',
+    '.....bb...bb....',
+    '.....bb...bb....',
+    '.....bb...bb....',
+  ], { kind: 'sparks', price: 5 }),
+  cape('capa-chispitas', 'Capa de chispitas', "Capa d'espurnetes", '#c2185b', { kind: 'sparks', price: 8 }, '#ffe14d'),
 ];
 
 export const OUTFIT_PIECES: readonly OutfitPiece[] = PIECES;

@@ -25,6 +25,8 @@ export type LockReason =
   | { readonly kind: 'gem'; readonly gem: SkillId }
   | { readonly kind: 'treasure'; readonly zone: string }
   | { readonly kind: 'gift' }
+  /** Se cambia por chispitas con la abuela Tecla. */
+  | { readonly kind: 'sparks'; readonly price: number }
   /** Se puede comprar ya: solo falta pagarla. */
   | { readonly kind: 'price'; readonly price: number };
 
@@ -38,6 +40,7 @@ export function ownsPiece(piece: Ownable, state: WardrobeState): boolean {
   switch (get.kind) {
     case 'shop':
     case 'gift':
+    case 'sparks':
       return state.owned.includes(piece.id);
     case 'treasure':
       return state.treasures.includes(get.treasure);
@@ -68,6 +71,8 @@ export function lockReason(piece: Ownable, state: WardrobeState): LockReason | u
       return { kind: 'gem', gem: get.gem };
     case 'gift':
       return { kind: 'gift' };
+    case 'sparks':
+      return { kind: 'sparks', price: get.price };
   }
 }
 
@@ -120,14 +125,14 @@ export function newlyEarned(before: WardrobeState, after: WardrobeState): Outfit
   return OUTFIT_PIECES.filter((p) => p.get !== undefined && !ownsPiece(p, before) && ownsPiece(p, after));
 }
 
-/** Lee la lista guardada de piezas: solo ids que existen, sin repetir y que se compran o se regalan. */
+/** Lee la lista guardada de piezas: solo ids que existen, sin repetir y que se compran, se regalan o se cambian por chispitas. */
 export function parseOwned(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const out: string[] = [];
   for (const id of raw) {
     if (typeof id !== 'string' || out.includes(id)) continue;
     const kind = getPiece(id)?.get?.kind;
-    if (kind === 'shop' || kind === 'gift') out.push(id);
+    if (kind === 'shop' || kind === 'gift' || kind === 'sparks') out.push(id);
   }
   return out;
 }

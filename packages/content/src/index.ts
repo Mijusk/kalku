@@ -22,3 +22,5 @@ export * from './home.js';
 export * from './sky.js';
 export * from './hearts.js';
 export * from './rooms.js';
+export * from './sparks.js';
+export * from './mapSpots.js';
