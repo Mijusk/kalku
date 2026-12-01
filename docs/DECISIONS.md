@@ -598,5 +598,5 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - **Los puzles de las tablas**, hasta que exista el de las piedras de n en n (#140), son sumas y restas hasta 100. Las 4 salas de los Montes usan por ahora esos puzles.
 - **Mapa de los Montes**: 30 × 64 casillas, más alto que ancho, con rocas grandes que no se pisan (una capa nueva del terreno que va la última, para que los mapas de Pradera Uno y del Bosque salgan exactamente igual que antes).
 - **Nombres provisionales** (Cima, Eco, Gran Alud y Bolita, y las criaturas multiplus Roca, Nieve, Carámbano y Cumbre y el problemus Mochila): pendientes de que Luis los vea, como los del Bosque.
-- La base de datos acepta las habilidades nuevas en el progreso, las respuestas y el rato de clase del docente (migración `20261204100000_tablas_de_multiplicar.sql`).
+- La base de datos acepta las habilidades nuevas en el progreso, las respuestas y el rato de clase del docente (migración `20261204200000_tablas_de_multiplicar.sql`).
 
