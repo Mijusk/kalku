@@ -1,5 +1,6 @@
 import type { Locale } from '@kalku/exercises';
 import {
+  ACCESSIBILITY_TEXT,
   DRAFT_NOTICE,
   KIDS_SUMMARY,
   KIDS_TITLE,
@@ -69,7 +70,9 @@ function render(root: HTMLElement, locale: Locale): void {
   kids.append(list);
 
   const children: HTMLElement[] = [el('div', undefined, 'bar')];
-  children[0]?.append(back, switcher);
+  const a11y = el('a', t(ACCESSIBILITY_TEXT.link), 'btn');
+  a11y.href = `/accesibilidad.html?lang=${locale}`;
+  children[0]?.append(back, a11y, switcher);
   if (LEGAL_DRAFT) {
     const notice = el('p', t(DRAFT_NOTICE), 'draft');
     notice.setAttribute('role', 'note');
