@@ -6,6 +6,8 @@ import { toTeacherError } from '../teacher';
 import type { ClassProgressBackend } from '../classProgress';
 import type { WeeklyBackend } from '../weeklyChallenge';
 import { ClassProgressPanel } from './ClassProgressPanel';
+import { classExportCsv, CONFIRM_WORD, confirmsDeletion, exportFileName, type SchoolDataBackend } from '../schoolData';
+import { confirmField, downloadFile, printReceipt } from './dataTools';
 import { printCards } from './cards';
 import { button, say, show, status, text } from './dom';
 import { ERROR_TEXT } from './teacherErrors';
@@ -16,6 +18,8 @@ export interface ClassPanelOptions {
   progressBackend?: ClassProgressBackend | null;
   /** Reto de la semana (#128); sin él no sale. */
   weeklyBackend?: WeeklyBackend | null;
+  /** Fin de curso y registro de accesos (#156, #157); sin él no salen. */
+  dataBackend?: SchoolDataBackend | null;
   onClose(): void;
 }
 
@@ -97,6 +101,7 @@ export class ClassPanel {
     if (!progressBackend) return [];
     return [
       button('btn btn-primary', tr('progressOpen', this.locale), () => {
+        void this.options.dataBackend?.logAccess('report_view', cls.id).catch(() => undefined);
         new ClassProgressPanel(this.root, this.locale, {
           backend: progressBackend,
           classId: cls.id,
@@ -202,8 +207,59 @@ export class ClassPanel {
       // Clase en directo (#127): la pizarra empieza el rato y enseña el total.
       button('btn btn-primary', tr('classLive', locale), () => window.location.assign(`/?pizarra&directo=${encodeURIComponent(cls.id)}&lang=${locale}`)),
       text('panel-feedback', tr('classLiveHelp', locale)),
+      ...this.dataNodes(cls, students.length, feedback),
       button('btn btn-small', tr('classBack', locale), () => void this.showClasses()),
     );
     show(this.root, ...nodes);
+  }
+
+  /** Fin de curso (#156): descargar la clase y borrarla con las cuentas de sus alumnos. */
+  private dataNodes(cls: ClassInfo, students: number, feedback: HTMLElement): HTMLElement[] {
+    const { dataBackend } = this.options;
+    if (!dataBackend) return [];
+    const { locale } = this;
+    const download = (ext: 'csv' | 'json'): void =>
+      void this.run(feedback, async () => {
+        const data = await dataBackend.exportClass(cls.id);
+        const name = exportFileName(cls.name, data.exported_at, ext);
+        if (ext === 'csv') downloadFile(name, classExportCsv(data, locale), 'text/csv;charset=utf-8');
+        else downloadFile(name, JSON.stringify(data, null, 2), 'application/json');
+        say(feedback, tr('classExported', locale), 'good');
+      });
+    return [
+      text('panel-subtitle', tr('classDataTitle', locale)),
+      text('panel-feedback', tr('classDataHelp', locale)),
+      button('btn btn-small', tr('classExportCsv', locale), () => download('csv')),
+      button('btn btn-small', tr('classExportJson', locale), () => download('json')),
+      button('btn btn-small', tr('classEndButton', locale), () => this.confirmEnd(cls, students, dataBackend)),
+    ];
+  }
+
+  /** Confirmar el borrado escribiendo la palabra; lo seguro (volver) recibe el foco. */
+  private confirmEnd(cls: ClassInfo, students: number, dataBackend: SchoolDataBackend): void {
+    const { locale } = this;
+    const word = CONFIRM_WORD[locale];
+    const feedback = status();
+    const input = confirmField(trf('dataConfirmInput', locale, { word }));
+    const back = button('btn btn-primary', tr('dataKeep', locale), () => void this.showClass(cls));
+    const yes = button('btn btn-danger', tr('dataDeleteForever', locale), () => {
+      if (!confirmsDeletion(input.value, locale)) {
+        say(feedback, trf('dataConfirmWrong', locale, { word }), 'bad');
+        return;
+      }
+      void this.run(feedback, async () => {
+        const receipt = await dataBackend.endClass(cls.id);
+        this.pending.clear();
+        show(
+          this.root,
+          text('panel-title', cls.name),
+          status(tr('classEnded', locale), 'good'),
+          button('btn btn-primary', tr('dataPrintReceipt', locale), () => printReceipt(receipt, { kind: 'class', name: cls.name }, locale)),
+          button('btn btn-small', tr('classBack', locale), () => void this.showClasses()),
+        );
+      });
+    });
+    show(this.root, text('panel-title', cls.name), text('panel-feedback', trf('classEndConfirm', locale, { name: cls.name, n: students, word })), input, feedback, yes, back);
+    back.focus();
   }
 }
