@@ -1,4 +1,5 @@
 import { createRng, formatExercise, generateExercise, getSkill, SKILL_IDS, skillDifficulty, type Exercise, type Localized, type SkillId } from '@kalku/exercises';
+import { BOSS_EXAM_SKILLS } from './bossExam.js';
 import { characterName, REGION_STORIES, regionStory, type BossInfo, type CharacterId } from './story/index.js';
 
 /**
@@ -67,10 +68,13 @@ export function pizarraNames(region: string): { boss: Localized; rescued: Locali
   return { boss, rescued: rescued.es ? rescued : boss };
 }
 
-/** Jefe que toca por defecto: el de la región donde se trabaja esa habilidad. */
+/** Jefe que toca por defecto: el de la región donde se trabaja esa habilidad (la de su prueba de jefe). */
 export function defaultPizarraBoss(skill: SkillId): string {
+  const home = PIZARRA_BOSSES.find((region) => BOSS_EXAM_SKILLS[region]?.includes(skill));
+  if (home) return home;
+  // Una habilidad que no está en ninguna prueba: la última región que ya se ha abierto a su nivel.
   const d = skillDifficulty(skill);
-  const index = d >= skillDifficulty('mult-2-5-10') ? 2 : d >= skillDifficulty('tens-units') ? 1 : 0;
+  const index = d >= skillDifficulty('div-share') ? 3 : d >= skillDifficulty('mult-2-5-10') ? 2 : d >= skillDifficulty('tens-units') ? 1 : 0;
   return PIZARRA_BOSSES[index] ?? 'pradera-uno';
 }
 

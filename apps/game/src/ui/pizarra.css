@@ -237,11 +237,26 @@ body.pizarra-mode #ui:has(> .panel) {
   justify-content: center;
   gap: 0.25em;
   margin: 0;
-  font-size: clamp(2rem, min(5.4vw, 10vh), 6rem);
+  font-size: clamp(2rem, min(4.8vw, 10vh), 6rem);
   font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Dividir con resto: «y sobran 3» en una segunda línea, algo más pequeña, para que quepa. */
+.pizarra-sum-rest {
+  flex-wrap: wrap;
+  row-gap: 0;
+  font-size: clamp(1.75rem, min(4.4vw, 8vh), 4.75rem);
+}
+
+.pizarra-rest {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
 }
 
 .pizarra-op {

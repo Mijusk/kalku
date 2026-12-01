@@ -302,8 +302,13 @@ function exerciseNode(ex: Exercise, locale: Locale, reveal: boolean): HTMLElemen
     return reveal ? el('span', 'pizarra-answer', String(ex.answer)) : el('span', 'pizarra-blank', '?');
   };
   line.append(part('a'), el('span', 'pizarra-op', operatorSign(ex.operator)), part('b'), el('span', 'pizarra-op', '='), part('c'));
-  // Dividir con resto: «23 ÷ 5 = 4 y sobran 3».
-  if (ex.r !== undefined) line.append(el('span', 'pizarra-op', remainderWords(ex, locale)), part('r'));
+  // Dividir con resto: «23 ÷ 5 = 4» y, debajo, «y sobran 3» (en una línea no cabe en la tarjeta).
+  if (ex.r !== undefined) {
+    line.classList.add('pizarra-sum-rest');
+    const rest = el('span', 'pizarra-rest');
+    rest.append(el('span', 'pizarra-op', remainderWords(ex, locale)), part('r'));
+    line.append(rest);
+  }
   return line;
 }
 
