@@ -72,4 +72,11 @@ describe('clase en directo: lo que llega del servidor', () => {
     expect(parseMySession({ skill: 'volar', ends_at: '2026-12-01T09:15:00Z' })).toBeNull();
     expect(parseMySession({ skill: 'sub-within-10', ends_at: 'mañana' })).toBeNull();
   });
+
+  it('lee si el rato es una prueba de clase, y de qué región', () => {
+    const s = parseMySession({ skill: 'tens-units', ends_at: '2026-12-01T09:20:00Z', started_at: '2026-12-01T09:00:00Z', exam: 'bosque-decenas' });
+    expect(s).toEqual({ skill: 'tens-units', endsAt: Date.parse('2026-12-01T09:20:00Z'), startedAt: Date.parse('2026-12-01T09:00:00Z'), exam: 'bosque-decenas' });
+    expect(parseMySession({ skill: 'tens-units', ends_at: '2026-12-01T09:20:00Z', exam: null })?.exam).toBeUndefined();
+    expect(parseMySession({ skill: 'tens-units', ends_at: '2026-12-01T09:20:00Z', exam: 'Bosque <b>' })?.exam).toBeUndefined();
+  });
 });

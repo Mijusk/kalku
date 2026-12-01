@@ -73,14 +73,25 @@ export function parseLiveStatus(raw: unknown): LiveStatus | null {
 export interface MySession {
   skill: SkillId;
   endsAt: number;
+  /** Si el rato es una prueba de clase: la región de la prueba (mismo id que `BOSS_EXAM_SKILLS`). */
+  exam?: string;
+  /** Cuándo empezó (ms): con la región, identifica la prueba para hacerla una sola vez. */
+  startedAt?: number;
 }
+
+const REGION_ID = /^[a-z0-9-]{1,40}$/;
+
+const toMs = (v: unknown): number => (typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : Number.NaN);
 
 export function parseMySession(raw: unknown): MySession | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const skill = typeof r.skill === 'string' && (SKILL_IDS as readonly string[]).includes(r.skill) ? (r.skill as SkillId) : null;
-  const endsRaw = r.endsAt ?? r.ends_at;
-  const endsAt = typeof endsRaw === 'number' ? endsRaw : typeof endsRaw === 'string' ? Date.parse(endsRaw) : Number.NaN;
+  const endsAt = toMs(r.endsAt ?? r.ends_at);
   if (!skill || !Number.isFinite(endsAt)) return null;
-  return { skill, endsAt };
+  const session: MySession = { skill, endsAt };
+  if (typeof r.exam === 'string' && REGION_ID.test(r.exam)) session.exam = r.exam;
+  const startedAt = toMs(r.startedAt ?? r.started_at);
+  if (Number.isFinite(startedAt)) session.startedAt = startedAt;
+  return session;
 }

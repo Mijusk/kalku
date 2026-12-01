@@ -7,7 +7,8 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 - El **Estado** fija un mínimo ([Real Decreto 157/2022](https://www.boe.es/boe/dias/2022/03/02/pdfs/BOE-A-2022-3296.pdf)) y cada **comunidad** escribe el suyo encima. En Cataluña es el [Decret 175/2022](https://www.sindicat.net/wp-content/uploads/2023/05/decret175_annex_2_Matematiques.pdf) (annex 2, Matemàtiques).
 - Va por **ciclos de dos cursos** (inicial 1.º–2.º, medio 3.º–4.º, superior 5.º–6.º), no por curso. Qué va en 1.º y qué en 2.º lo decide cada centro (lo puede decir en su [temario](TEMARIO.md)).
 - Hay **saberes** (lo que se aprende), **criterios de evaluación** numerados por competencia (1.1, 2.1…) y ocho **competencias específicas**.
-- De momento solo está el de Cataluña, que se ha leído entero. El estatal se añadirá cuando se lea su anexo de Matemáticas: no se cita nada sin verificar.
+- Están los dos: el de Cataluña, leído entero, y el estatal, del que se ha leído el **primer ciclo** (competencias, criterios y saberes del sentido numérico; anexo II del RD 157/2022). Los otros ciclos del estatal se añadirán cuando se lean: no se cita nada sin verificar.
+- Los códigos de los criterios son los oficiales. Los textos largos están resumidos; el oficial está en la norma.
 
 ## Bloques de Kalku → currículo de Cataluña (ciclo inicial)
 
@@ -21,7 +22,21 @@ Qué parte del currículo oficial de Matemáticas trabaja Kalku, para poder pres
 
 **Aún no** (saberes del ciclo inicial que Kalku no trabaja): contar hasta 199, comparar y ordenar, el sistema monetario (euros). Tampoco medida, geometría ni datos. Las reglas del juego (fallar no quita nada, sin reloj) encajan con el criterio 7.2: «veure l'error com una oportunitat d'aprenentatge».
 
-**La frase para presentar:** «Kalku trabaja el sentido numérico del ciclo inicial del Decret 175/2022, y cada ejercicio está ligado a sus criterios de evaluación». No decir que cubre todas las matemáticas.
+## Bloques de Kalku → currículo estatal (primer ciclo)
+
+| Bloque de Kalku | Saberes (A. Sentido numérico) | Criterios |
+| --- | --- | --- |
+| Cálculo mental hasta 20 | Estrategias de cálculo mental hasta 999; relaciones entre la suma y la resta | 2.1, 5.1 |
+| Decenas y unidades | Lectura, composición y descomposición hasta 999; base diez; representación de una cantidad | 1.2, 5.1 |
+| Sumas y restas hasta 100 | Suma y resta con flexibilidad y sentido; base diez | 2.1, 5.1 |
+| Problemas | Suma y resta en contexto; estimaciones razonadas | 1.1, 2.1, 2.2 |
+| Tablas de multiplicar | (segundo ciclo, aún sin leer) | — |
+
+**Aún no** según el estatal: contar hasta 999, comparar y ordenar, y el sistema monetario (monedas de 1 y 2 € y billetes hasta 100 €). El estatal pide números hasta 999 en el primer ciclo (Cataluña, hasta 199): Kalku llega a 100.
+
+En el panel del docente, «Currículo oficial» enseña el informe con los criterios de Cataluña y un botón lo cambia al estatal (y al revés).
+
+**La frase para presentar:** «Kalku trabaja el sentido numérico del ciclo inicial del Decret 175/2022 y del RD 157/2022, y cada ejercicio está ligado a sus criterios de evaluación». No decir que cubre todas las matemáticas.
 
 ## El jefe como prueba de bloque
 
@@ -35,9 +50,18 @@ Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas
 
 ## Informe por criterio para el docente
 
-En el panel de la clase, «Currículum (Decret 175)» enseña una tabla alumnos × bloques, con los criterios de cada bloque en la cabecera. Cada casilla dice el nivel (excelente, notable, satisfactorio, todavía no), el porcentaje y cuántas acertó a la primera, de la **última prueba** de cada región. Si no hay prueba, «aún no practicado». Debajo, lo que Kalku aún no trabaja. Se puede imprimir.
+En el panel de la clase, «Currículo oficial» enseña una tabla alumnos × bloques, con los criterios de cada bloque en la cabecera. Cada casilla dice el nivel (excelente, notable, satisfactorio, todavía no), el porcentaje y cuántas acertó a la primera, de la **última prueba** de cada región. Si no hay prueba, «aún no practicado». Debajo, lo que Kalku aún no trabaja. Se puede imprimir.
 
 Lo lee `class_exams(p_class)` en el servidor: solo números agregados por alumno, prueba y habilidad, y solo su docente o la dirección del centro.
+
+## Prueba de clase que lanza el docente
+
+En la misma vista «Currículum», el docente pulsa «Lanzar prueba» de una región. Durante 20 minutos (es un rato de clase, `start_class_exam`), el **siguiente combate normal** de cada alumno empieza con la prueba de esa región: las mismas 12 preguntas que la del jefe, con las mismas reglas de nota. Al acabar, el niño ve sus estrellas de «Prueba de clase» y el docente lo ve en la tabla (sale como cualquier prueba de esa región).
+
+- Se hace **una vez por rato** en cada aparato. Si el docente lanza otra, se puede volver a hacer; el informe se queda con la última.
+- Mientras dura la prueba la criatura no se escapa ni se rinde: el niño nunca baja de un corazón, la criatura aguanta con 1 de vida y no se ofrece rescatarla hasta la pregunta 12. Así todos llegan al final. Luego el combate sigue como siempre.
+- La prueba es la misma para toda la clase porque el docente la elige a sabiendas (decisión de Luis: «aún no practicado» es para lo que no ha hecho; aquí sí lo hace).
+- Al terminar, el rato sigue con la primera habilidad de la región, a su nivel (`classSessionSkill`).
 
 ## Añadir algo
 

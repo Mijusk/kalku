@@ -2,6 +2,20 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Currículo estatal (RD 157/2022), primer ciclo
+
+- **Contexto:** pendiente del currículo. El anexo de Matemáticas del RD 157/2022 se cortaba en todas las copias; se ha leído el primer ciclo de una copia del anexo (competencias, 17 criterios y saberes del sentido numérico).
+- **Datos con prefijo `es.c1.`** junto a los de Cataluña (`cat.ci.`); cada bloque cita los dos. Códigos oficiales; textos largos resumidos.
+- **El informe sale con uno u otro**, con un botón para cambiar. Por defecto, Cataluña (donde empieza el piloto).
+- Lo que aún falta: los otros ciclos del estatal y los criterios del ciclo medio de los dos (tablas).
+
+## 2026-12-01 · Prueba de clase lanzada por el docente
+
+- **Contexto:** pendiente del currículo (plan Docente gratis: «panel y pruebas de clase»). Modo autónomo: decide Claude.
+- **Reutiliza el rato de clase (#127)** en vez de inventar otra cosa: el docente lanza la prueba de una región 20 minutos y el siguiente combate de cada alumno la empieza. Nada nuevo en el servidor salvo `classes.session_exam` (la región) y `start_class_exam`; las respuestas llevan la misma marca que la del jefe, así que salen solas en `class_exams` y en el informe.
+- **Que todos lleguen a las 12 preguntas:** durante la prueba no se baja de un corazón (como en el primer combate), la criatura aguanta con 1 de vida y no se ofrece rescatarla. Fallar sigue sin quitar nada.
+- **Una vez por rato y aparato** (`sessionStorage`). Descartado: guardarlo en el servidor por niño, porque no hace falta otro dato.
+
 ## 2026-12-01 · Currículo oficial, jefe como prueba y dos capas de estadísticas
 
 - **Contexto:** una profesora le dijo a Luis que lo que más pedirán los colegios es que el juego siga el temario oficial, con pruebas con nota. Investigación en [docs/CURRICULO.md](CURRICULO.md). Luis aprobó las tres recomendaciones el 1 dic 2026.

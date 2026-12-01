@@ -50,5 +50,6 @@ describe('informe por criterio del docente', () => {
   it('cada bloque dice sus criterios oficiales', () => {
     const problems = CURRICULUM_BLOCKS.find((b) => b.id === 'problems');
     expect(problems && blockCriteriaCodes(problems)).toBe('1.1, 2.1, 2.3');
+    expect(problems && blockCriteriaCodes(problems, 'es')).toBe('1.1, 2.1, 2.2');
   });
 });

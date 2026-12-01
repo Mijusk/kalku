@@ -3,18 +3,26 @@ import { SKILL_IDS, type Localized, type SkillId } from '@kalku/exercises';
 /**
  * Currículo oficial como datos (#135, docs/CURRICULO.md).
  *
- * De momento solo el de Cataluña (Decret 175/2022, annex 2 «Matemàtiques»),
- * que se ha leído entero. El estatal (RD 157/2022) se añadirá cuando se lea su
- * anexo de Matemáticas: aquí no se cita nada sin verificar.
+ * Dos currículos: el de Cataluña (Decret 175/2022, annex 2 «Matemàtiques»),
+ * leído entero, y el estatal (RD 157/2022, anexo II «Matemáticas»), del que se
+ * ha leído el primer ciclo (competencias, criterios y sentido numérico). Aquí
+ * no se cita nada sin verificar: del estatal aún faltan los otros ciclos.
  *
  * El currículo va por ciclos de dos cursos, no por curso: el reparto de 1.º y
  * 2.º lo decide cada centro (lo puede decir en su temario).
  *
- * El texto `ca` es el oficial (resumido cuando es largo); el `es` es una
- * traducción nuestra, no un texto oficial.
+ * Cataluña: el texto `ca` es el oficial (resumido cuando es largo); el `es`,
+ * traducción nuestra. Estatal: el `es` es el oficial (resumido cuando es
+ * largo); el `ca`, traducción nuestra. Los códigos («2.1») sí son los oficiales.
  */
 
-export type CurriculumId = 'cat';
+export type CurriculumId = 'cat' | 'es';
+
+/** Los currículos con su norma, para el informe del docente. */
+export const CURRICULA: readonly { id: CurriculumId; law: string; name: Localized }[] = [
+  { id: 'cat', law: 'Decret 175/2022', name: { es: 'Cataluña', ca: 'Catalunya' } },
+  { id: 'es', law: 'RD 157/2022', name: { es: 'Estatal', ca: 'Estatal' } },
+];
 /** Ciclo inicial (1.º–2.º), medio (3.º–4.º) y superior (5.º–6.º). */
 export type Cycle = 'inicial' | 'mitja' | 'superior';
 
@@ -64,7 +72,7 @@ const ci = (code: string, competence: number, ca: string, es: string): Criterion
 });
 
 /** Criterios de evaluación del ciclo inicial (Decret 175/2022, annex 2). */
-export const CRITERIA: readonly Criterion[] = [
+const CAT_CRITERIA: readonly Criterion[] = [
   ci('1.1', 1, "Iniciar-se en la interpretació de la informació d'un problema i d'una situació de la vida quotidiana, responent a les preguntes plantejades o fent-ne de noves.", 'Iniciarse en la interpretación de la información de un problema y de una situación de la vida cotidiana, respondiendo a las preguntas planteadas o haciendo otras nuevas.'),
   ci('1.2', 1, 'Proposar representacions matemàtiques, amb recursos manipulatius, gràfics i digitals, orientades a resoldre problemes i situacions de la vida quotidiana.', 'Proponer representaciones matemáticas, con recursos manipulativos, gráficos y digitales, para resolver problemas y situaciones de la vida cotidiana.'),
   ci('2.1', 2, 'Emprar estratègies i formes pròpies de raonar per resoldre un problema i explicar el procés.', 'Emplear estrategias y formas propias de razonar para resolver un problema y explicar el proceso.'),
@@ -95,8 +103,54 @@ const sn = (cycle: Cycle, prefix: string, name: string, ca: string, es: string):
   text: { ca, es },
 });
 
+const ec = (code: string, competence: number, es: string, ca: string): Criterion => ({
+  id: `es.c1.${code}`,
+  curriculum: 'es',
+  cycle: 'inicial',
+  code,
+  competence,
+  text: { es, ca },
+});
+
+/** Criterios de evaluación del primer ciclo (RD 157/2022, anexo II, Matemáticas). */
+const STATE_CRITERIA: readonly Criterion[] = [
+  ec('1.1', 1, 'Comprender las preguntas planteadas a través de diferentes estrategias o herramientas, reconociendo la información de problemas de la vida cotidiana.', 'Comprendre les preguntes plantejades amb diferents estratègies o eines, reconeixent la informació de problemes de la vida quotidiana.'),
+  ec('1.2', 1, 'Proporcionar ejemplos de representaciones de situaciones problematizadas sencillas, con recursos manipulativos y gráficos que ayuden a resolver un problema de la vida cotidiana.', 'Proporcionar exemples de representacions de situacions problematitzades senzilles, amb recursos manipulatius i gràfics que ajudin a resoldre un problema de la vida quotidiana.'),
+  ec('2.1', 2, 'Emplear algunas estrategias adecuadas en la resolución de problemas.', 'Emprar algunes estratègies adequades en la resolució de problemes.'),
+  ec('2.2', 2, 'Obtener posibles soluciones a problemas, de forma guiada, aplicando estrategias básicas de resolución.', 'Obtenir possibles solucions a problemes, de manera guiada, aplicant estratègies bàsiques de resolució.'),
+  ec('2.3', 2, 'Describir verbalmente la idoneidad de las soluciones de un problema a partir de las preguntas previamente planteadas.', "Descriure verbalment la idoneïtat de les solucions d'un problema a partir de les preguntes plantejades abans."),
+  ec('3.1', 3, 'Realizar conjeturas matemáticas sencillas, investigando patrones, propiedades y relaciones de forma guiada.', 'Fer conjectures matemàtiques senzilles, investigant patrons, propietats i relacions de manera guiada.'),
+  ec('3.2', 3, 'Dar ejemplos de problemas a partir de situaciones cotidianas que se resuelven matemáticamente.', 'Donar exemples de problemes a partir de situacions quotidianes que es resolen matemàticament.'),
+  ec('4.1', 4, 'Describir rutinas y actividades sencillas de la vida cotidiana que se realicen paso a paso, con principios básicos del pensamiento computacional, de forma guiada.', 'Descriure rutines i activitats senzilles de la vida quotidiana que es facin pas a pas, amb principis bàsics del pensament computacional, de manera guiada.'),
+  ec('4.2', 4, 'Emplear herramientas tecnológicas adecuadas, de forma guiada, en el proceso de resolución de problemas.', 'Emprar eines tecnològiques adequades, de manera guiada, en el procés de resolució de problemes.'),
+  ec('5.1', 5, 'Reconocer conexiones entre los diferentes elementos matemáticos, aplicando conocimientos y experiencias propios.', 'Reconèixer connexions entre els diferents elements matemàtics, aplicant coneixements i experiències pròpies.'),
+  ec('5.2', 5, 'Reconocer las matemáticas presentes en la vida cotidiana y en otras áreas, estableciendo conexiones sencillas entre ellas.', 'Reconèixer les matemàtiques presents en la vida quotidiana i en altres àrees, establint-hi connexions senzilles.'),
+  ec('6.1', 6, 'Reconocer lenguaje matemático sencillo presente en la vida cotidiana, adquiriendo vocabulario específico básico.', 'Reconèixer llenguatge matemàtic senzill present en la vida quotidiana, adquirint vocabulari específic bàsic.'),
+  ec('6.2', 6, 'Explicar ideas y procesos matemáticos sencillos, los pasos seguidos en la resolución de un problema o los resultados, de forma verbal o gráfica.', "Explicar idees i processos matemàtics senzills, els passos seguits en la resolució d'un problema o els resultats, de manera verbal o gràfica."),
+  ec('7.1', 7, 'Reconocer las emociones básicas propias al abordar retos matemáticos, pidiendo ayuda solo cuando sea necesario.', 'Reconèixer les emocions bàsiques pròpies davant reptes matemàtics, demanant ajuda només quan calgui.'),
+  ec('7.2', 7, 'Expresar actitudes positivas ante retos matemáticos, valorando el error como una oportunidad de aprendizaje.', "Expressar actituds positives davant reptes matemàtics, valorant l'error com una oportunitat d'aprenentatge."),
+  ec('8.1', 8, 'Participar respetuosamente en el trabajo en equipo, estableciendo relaciones saludables basadas en el respeto, la igualdad y la resolución pacífica de conflictos.', 'Participar respectuosament en el treball en equip, establint relacions saludables basades en el respecte, la igualtat i la resolució pacífica de conflictes.'),
+  ec('8.2', 8, 'Aceptar la tarea y rol asignado en el trabajo en equipo, cumpliendo con las responsabilidades individuales y contribuyendo a los objetivos del grupo.', 'Acceptar la tasca i el rol assignat en el treball en equip, complint les responsabilitats individuals i contribuint als objectius del grup.'),
+];
+
+const es1 = (name: string, es: string, ca: string): Saber => ({ id: `es.c1.num.${name}`, curriculum: 'es', cycle: 'inicial', sense: 'numeric', text: { es, ca } });
+
+/** Saberes básicos del primer ciclo, A. Sentido numérico (RD 157/2022, anexo II). */
+const STATE_SABERS: readonly Saber[] = [
+  es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
+  es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
+  es1('lectura', 'Lectura, representación (recta numérica y materiales manipulativos), composición, descomposición y recomposición de números naturales hasta 999.', 'Lectura, representació (recta numèrica i materials manipulatius), composició, descomposició i recomposició de nombres naturals fins al 999.'),
+  es1('representacion', 'Representación de una misma cantidad de distintas formas (manipulativa, gráfica o numérica) y elección de la adecuada a cada situación.', "Representació d'una mateixa quantitat de diverses maneres (manipulativa, gràfica o numèrica) i elecció de l'adequada a cada situació."),
+  es1('calculo-mental', 'Estrategias de cálculo mental con números naturales hasta 999.', 'Estratègies de càlcul mental amb nombres naturals fins al 999.'),
+  es1('suma-resta', 'Suma y resta de números naturales resueltas con flexibilidad y sentido: utilidad en situaciones contextualizadas, estrategias, herramientas y propiedades.', 'Suma i resta de nombres naturals resoltes amb flexibilitat i sentit: utilitat en situacions contextualitzades, estratègies, eines i propietats.'),
+  es1('base-diez', 'Sistema de numeración de base diez (hasta el 999): aplicación de las relaciones que genera en las operaciones.', 'Sistema de numeració de base deu (fins al 999): aplicació de les relacions que genera en les operacions.'),
+  es1('comparacion', 'Números naturales en contextos de la vida cotidiana: comparación y ordenación.', 'Nombres naturals en contextos de la vida quotidiana: comparació i ordenació.'),
+  es1('relacion-suma-resta', 'Relaciones entre la suma y la resta: aplicación en contextos cotidianos.', 'Relacions entre la suma i la resta: aplicació en contextos quotidians.'),
+  es1('monetario', 'Sistema monetario europeo: monedas (1, 2 euros) y billetes de euro (5, 10, 20, 50 y 100), valor y equivalencia.', "Sistema monetari europeu: monedes (1, 2 euros) i bitllets d'euro (5, 10, 20, 50 i 100), valor i equivalència."),
+];
+
 /** Saberes del sentido numérico (Decret 175/2022, annex 2). */
-export const SABERS: readonly Saber[] = [
+const CAT_SABERS: readonly Saber[] = [
   sn('inicial', 'ci', 'comptatge', 'Estratègies variades de comptatge i recompte sistemàtic fins al 199.', 'Estrategias variadas de conteo y recuento sistemático hasta 199.'),
   sn('inicial', 'ci', 'estimacio', 'Estimacions raonades de quantitats en la resolució de problemes.', 'Estimaciones razonadas de cantidades al resolver problemas.'),
   sn('inicial', 'ci', 'lectura', 'Lectura, representació (recta numèrica), composició i descomposició de nombres naturals fins al 199.', 'Lectura, representación (recta numérica), composición y descomposición de números naturales hasta 199.'),
@@ -110,6 +164,10 @@ export const SABERS: readonly Saber[] = [
   sn('mitja', 'cm', 'operacions', 'Les quatre operacions amb nombres naturals, taules de multiplicar i càlcul aproximat.', 'Las cuatro operaciones con naturales, tablas de multiplicar y cálculo aproximado.'),
 ];
 
+/** Todos los criterios y saberes, de los dos currículos (cada uno con su prefijo: `cat.`, `es.`). */
+export const CRITERIA: readonly Criterion[] = [...CAT_CRITERIA, ...STATE_CRITERIA];
+export const SABERS: readonly Saber[] = [...CAT_SABERS, ...STATE_SABERS];
+
 /**
  * Bloques de Kalku. Cada habilidad está en un único bloque (lo comprueba un test).
  * Una habilidad nueva = añadirla a un bloque o crear uno con sus saberes.
@@ -119,34 +177,34 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     id: 'calc-20',
     name: { es: 'Cálculo mental hasta 20', ca: 'Càlcul mental fins a 20' },
     skills: ['add-within-10', 'sub-within-10', 'add-within-20-no-carry', 'sub-within-20-no-borrow', 'add-within-20-carry', 'sub-within-20-borrow'],
-    sabers: ['cat.ci.num.calcul-mental', 'cat.ci.num.relacio-suma-resta'],
-    criteria: ['cat.ci.2.1', 'cat.ci.5.1'],
+    sabers: ['cat.ci.num.calcul-mental', 'cat.ci.num.relacio-suma-resta', 'es.c1.num.calculo-mental', 'es.c1.num.relacion-suma-resta'],
+    criteria: ['cat.ci.2.1', 'cat.ci.5.1', 'es.c1.2.1', 'es.c1.5.1'],
   },
   {
     id: 'base-ten',
     name: { es: 'Decenas y unidades', ca: 'Desenes i unitats' },
     skills: ['tens-units'],
-    sabers: ['cat.ci.num.lectura', 'cat.ci.num.base-deu', 'cat.ci.num.representacio'],
-    criteria: ['cat.ci.1.2', 'cat.ci.5.1'],
+    sabers: ['cat.ci.num.lectura', 'cat.ci.num.base-deu', 'cat.ci.num.representacio', 'es.c1.num.lectura', 'es.c1.num.base-diez', 'es.c1.num.representacion'],
+    criteria: ['cat.ci.1.2', 'cat.ci.5.1', 'es.c1.1.2', 'es.c1.5.1'],
     scope: { es: 'Hasta 99.', ca: 'Fins al 99.' },
   },
   {
     id: 'add-sub-100',
     name: { es: 'Sumas y restas hasta 100', ca: 'Sumes i restes fins a 100' },
     skills: ['add-within-100-no-carry', 'sub-within-100-no-borrow', 'add-within-100-carry', 'sub-within-100-borrow'],
-    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.base-deu'],
-    criteria: ['cat.ci.2.1', 'cat.ci.5.1'],
-    scope: { es: 'Hasta 100 (el currículo llega a 199).', ca: 'Fins a 100 (el currículum arriba al 199).' },
+    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.base-deu', 'es.c1.num.suma-resta', 'es.c1.num.base-diez'],
+    criteria: ['cat.ci.2.1', 'cat.ci.5.1', 'es.c1.2.1', 'es.c1.5.1'],
+    scope: { es: 'Hasta 100 (el currículo llega a 199 en Cataluña y a 999 en el estatal).', ca: "Fins a 100 (el currículum arriba al 199 a Catalunya i al 999 a l'estatal)." },
   },
   {
     id: 'problems',
     name: { es: 'Problemas', ca: 'Problemes' },
     skills: ['word-problems-within-10', 'word-problems-within-100', 'word-problems-mult'],
-    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions'],
-    criteria: ['cat.ci.1.1', 'cat.ci.2.1', 'cat.ci.2.3'],
+    sabers: ['cat.ci.num.suma-resta', 'cat.ci.num.estimacio', 'cat.cm.num.operacions', 'es.c1.num.suma-resta', 'es.c1.num.estimacion'],
+    criteria: ['cat.ci.1.1', 'cat.ci.2.1', 'cat.ci.2.3', 'es.c1.1.1', 'es.c1.2.1', 'es.c1.2.2'],
   },
   {
-    // Ciclo medio (3.º–4.º). Sus criterios se añadirán cuando se lean en el Decret: aquí no se cita nada sin verificar.
+    // Ciclo medio (3.º–4.º). Sus criterios se añadirán cuando se lean en el Decret y en el RD: aquí no se cita nada sin verificar.
     id: 'mult',
     name: { es: 'Tablas de multiplicar', ca: 'Taules de multiplicar' },
     skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
@@ -171,10 +229,10 @@ export function blockOfSkill(skill: SkillId): CurriculumBlock {
   return block;
 }
 
-/** Saberes del sentido numérico del ciclo inicial que Kalku aún no trabaja. */
-export function uncoveredSabers(cycle: Cycle = 'inicial'): Saber[] {
+/** Saberes del sentido numérico de un ciclo que Kalku aún no trabaja, en un currículo. */
+export function uncoveredSabers(cycle: Cycle = 'inicial', curriculum: CurriculumId = 'cat'): Saber[] {
   const covered = new Set(CURRICULUM_BLOCKS.flatMap((b) => b.sabers));
-  return SABERS.filter((s) => s.cycle === cycle && !covered.has(s.id));
+  return SABERS.filter((s) => s.cycle === cycle && s.curriculum === curriculum && !covered.has(s.id));
 }
 
 /** Comprueba los datos: errores en castellano, vacío si todo está bien. */
@@ -188,6 +246,10 @@ export function validateCurriculum(): string[] {
     for (const s of b.sabers) if (!saber(s)) errors.push(`El bloque ${b.id} cita un saber que no existe: ${s}.`);
     for (const c of b.criteria) if (!criterion(c)) errors.push(`El bloque ${b.id} cita un criterio que no existe: ${c}.`);
     if (b.sabers.length === 0) errors.push(`El bloque ${b.id} no tiene saberes.`);
+    for (const id of [...b.sabers, ...b.criteria]) {
+      const item = saber(id) ?? criterion(id);
+      if (item && !id.startsWith(`${item.curriculum}.`)) errors.push(`El id ${id} no empieza por su currículo.`);
+    }
   }
   const ids = [...CRITERIA.map((c) => c.id), ...SABERS.map((s) => s.id), ...CURRICULUM_BLOCKS.map((b) => b.id)];
   for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) errors.push(`Id repetido: ${id}.`);

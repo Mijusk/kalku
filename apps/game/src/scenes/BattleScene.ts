@@ -62,11 +62,13 @@ import { BATTLE_RESULT_KEY, WORLD_STATE_KEY, type BattleResult, type EncounterDa
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
-import { activeSessionSkill } from '../classSession';
+import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
 
 /** Prueba del jefe en curso (#136): las primeras preguntas salen de una cola fija. */
 interface BossExam {
+  /** Del jefe, o la prueba de clase que lanza el docente (se hace en un combate normal). */
+  kind: 'boss' | 'class';
   id: string;
   region: string;
   queue: SkillId[];
@@ -177,7 +179,12 @@ export class BattleScene extends Phaser.Scene {
     if (this.boss) {
       const region = loadProgress().at;
       const queue = examQueue(region, randomSeed());
-      if (queue.length > 0) this.exam = { id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
+      if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
+    } else if (!this.tutorial) {
+      // Prueba de clase: el siguiente combate normal empieza con la prueba que lanzó el docente, una vez por rato.
+      const region = activeClassExam();
+      const queue = region ? examQueue(region, randomSeed()) : [];
+      if (region && queue.length > 0) this.exam = { kind: 'class', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
     }
     // El jefe no es una criatura: no se rescata ni sale en la colección.
     this.creature = this.encounter && !this.boss ? getCreature(this.encounter.data.creature) : undefined;
@@ -366,6 +373,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemy.bar.setVisible(true);
     this.enemy.maxHp = this.boss ? BOSS.phaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
+    if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'info', 2600);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
     // Contra el jefe hay un corazón más; tras perder dos seguidos, otro (sin avisar).
@@ -390,7 +398,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Muestra los ataques; «Rescatar» solo si a la criatura le queda poca vida y no es un jefe. */
   private showActions(): void {
-    const rescuable = this.creature !== undefined && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp);
+    const rescuable = this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp);
     if (rescuable && this.tutorial && !this.tutorial.rescue) {
       this.tutorial.rescue = true;
       void playScenes(['first-battle-rescue']);
@@ -419,7 +427,7 @@ export class BattleScene extends Phaser.Scene {
     const strong = action === 'strong';
     const rescue = action === 'rescue';
     // Por si el botón llega tarde: el rescate se vuelve a comprobar con la vida actual.
-    if (rescue && !(this.creature && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp))) return;
+    if (rescue && (this.classExamRunning() || !(this.creature && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp)))) return;
     const profile = this.progress.profile;
     const fromCreature = this.encounter?.data;
     const session = activeSessionSkill();
@@ -627,7 +635,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private hit(target: Fighter, damage: number, strong = false): void {
-    target.hp = Math.max(0, target.hp - damage);
+    // Durante la prueba de clase la criatura aguanta hasta la última pregunta.
+    const floor = target === this.enemy && this.classExamRunning() ? 1 : 0;
+    target.hp = Math.max(Math.min(floor, target.hp), target.hp - damage);
     this.drawBar(target);
     const isEnemy = target === this.enemy;
     floatText(target.home.x, target.home.y - (isEnemy ? 50 : 30), `-${damage}`, strong ? 'big' : 'damage', GAME_WIDTH);
@@ -696,7 +706,9 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const before = this.hearts;
     const { state, blocked } = takeHit(before);
-    this.hearts = this.tutorial && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
+    // En el primer combate y durante la prueba de clase (que tiene que llegar a las 12) no se baja de un corazón.
+    const floor = this.tutorial !== undefined || this.classExamRunning();
+    this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
     const land = (): void => {
       burst(this, this.player.home.x, this.player.home.y, 'puff', 10);
@@ -925,18 +937,25 @@ export class BattleScene extends Phaser.Scene {
     const exam = this.exam;
     this.exam = undefined;
     if (!exam) return undefined;
+    if (exam.kind === 'class') markClassExamDone();
     const result = gradeExam(exam.answers);
     if (!result) return undefined;
     const before = this.progress.exams[exam.region];
     const best = bestExam(before, { stars: result.stars, percent: result.percent, date: new Date().toISOString().slice(0, 10) });
     this.progress.exams = { ...this.progress.exams, [exam.region]: best };
     saveProgress(this.progress);
-    return this.examText(result, before !== undefined && best !== before);
+    return this.examText(result, before !== undefined && best !== before, exam.kind);
   }
 
-  private examText(result: ExamResult, record: boolean): { stars: string; note: string } {
+  /** La prueba de clase sigue: aún faltan respuestas de la cola. */
+  private classExamRunning(): boolean {
+    const exam = this.exam;
+    return exam?.kind === 'class' && exam.answers.length < exam.queue.length;
+  }
+
+  private examText(result: ExamResult, record: boolean, kind: BossExam['kind']): { stars: string; note: string } {
     const locale = this.progress.locale;
-    const stars = `${tr('examStars', locale)} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`;
+    const stars = `${tr(kind === 'class' ? 'classExamStars' : 'examStars', locale)} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`;
     const { best, toPractise } = examHighlights(result);
     const name = (block: string): string => CURRICULUM_BLOCKS.find((b) => b.id === block)?.name[locale] ?? block;
     const parts: string[] = [];
