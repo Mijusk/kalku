@@ -157,8 +157,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Vamos! Yo te enseño cómo se hace.', 'Som-hi! Jo t’ensenyo com es fa.'),
   ],
   'first-battle-tip': [
-    l('uni', '¡Está gris: ha perdido su chispa! Toca «Chispa» y resuelve la cuenta.', 'Està gris: ha perdut la seva espurna! Toca «Espurna» i resol el compte.'),
-    l('uni', 'Si fallas, te dará un golpecito y perderás un corazón. ¡No pasa nada: siempre te doy una pista!', 'Si falles, et farà un copet i perdràs un cor. No passa res: sempre et dono una pista!'),
+    l('uni', '¡Está gris: ha perdido su chispa! Toca «Suma» y resuelve la cuenta.', 'Està gris: ha perdut la seva espurna! Toca «Suma» i resol el compte.'),
+    l('uni', 'Mira el bocadillo: te dice lo que hará. Si va a atacar, perderás un corazón. ¡Con el Escudo lo paras!', 'Mira la bafarada: et diu què farà. Si atacarà, perdràs un cor. Amb l’Escut l’atures!'),
+    l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
   ],
   'first-battle-hit': [
     l('uni', '¡Mira, ya recupera el color! Sigue así.', 'Mira, ja recupera el color! Continua així.'),

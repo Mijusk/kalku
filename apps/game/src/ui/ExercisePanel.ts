@@ -24,6 +24,10 @@ export interface SpellChoice {
   detail: string;
   /** Pista para los de 5–8 años: el hechizo que mejor contesta (con una bombilla). */
   suggested?: boolean;
+  /** No se puede lanzar ahora (se recarga, o el escudo ya está puesto). */
+  disabled?: boolean;
+  /** Marca pequeña en la esquina, por ejemplo «×2» en la debilidad. */
+  badge?: string;
 }
 
 export interface ActionsView {
@@ -33,6 +37,8 @@ export interface ActionsView {
   tag?: string;
   /** Lo que anuncia la criatura, repetido en el panel para leerlo con calma: qué hará y qué significa. */
   intent?: { title: string; note: string };
+  /** Nota pequeña debajo de los hechizos (por ejemplo, por qué uno se recarga). */
+  note?: string;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -81,7 +87,7 @@ export class ExercisePanel {
 
   /**
    * Los hechizos del duelo, con lo que anuncia la criatura encima. Cada botón
-   * dice en pequeño qué hará ahora (su daño, o «no le da» si se esconde).
+   * dice en pequeño qué hará ahora (su daño, «¡doble!» o «no le hace nada»).
    */
   showActions(options: ActionsView): void {
     this.root.dataset.state = 'actions';
@@ -95,12 +101,15 @@ export class ExercisePanel {
         node.dataset.suggested = 'true';
         node.prepend(el('span', 'spell-idea', '💡'));
       }
+      if (choice.badge) node.append(el('span', 'spell-badge', choice.badge));
+      if (choice.disabled) node.disabled = true;
       grid.append(node);
     }
     this.root.replaceChildren(
       ...(options.intent ? [intentLine(options.intent)] : []),
       el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale)),
       grid,
+      ...(options.note ? [el('p', 'spell-note', options.note)] : []),
       ...(options.canRescue ? [button(tr('rescue', this.locale), 'btn btn-rescue', () => this.callbacks.onAction('rescue'))] : []),
       options.tag ? el('p', 'panel-feedback', options.tag) : el('span'),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
@@ -259,7 +268,7 @@ function row(...children: HTMLElement[]): HTMLElement {
 /** Botón de hechizo: icono y nombre grandes, y debajo una línea pequeña (fácil / reto). */
 function spell(icon: string, label: string, detail: string, className: string, onClick: () => void): HTMLButtonElement {
   const node = button('', className, onClick, `${label} (${detail})`);
-  const top = el('span', '', `${icon} ${label}`);
+  const top = el('span', 'spell-label', `${icon} ${label}`);
   top.setAttribute('aria-hidden', 'true');
   const small = el('small', '', detail);
   small.setAttribute('aria-hidden', 'true');

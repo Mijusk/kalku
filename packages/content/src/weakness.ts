@@ -6,7 +6,7 @@ import { FAMILIES, getFamily, type CreatureDefinition, type CreatureFamily } fro
  * Único sitio donde vive el valor; se afinará en el piloto. Nunca baja de 1:
  * nada resta daño ni quita nada al niño.
  */
-export const WEAKNESS_MULTIPLIER = 1.5;
+export const WEAKNESS_MULTIPLIER = 2;
 
 /** Cuántos encuentros con una familia enseñan el cartel de debilidad. Después, el niño tiene que acordarse. */
 export const WEAKNESS_HINT_ENCOUNTERS = 5;

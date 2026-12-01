@@ -1,80 +1,169 @@
-import type { Rng } from '@kalku/exercises';
+import { challengeSkill, currentSkill, getSkill, masteredSkills, type MasteryProfile, type Operator, type Rng, type SkillId, type Slot } from '@kalku/exercises';
 import type { CreatureFamily } from './creatures.js';
 import type { Band } from './story/scenes.js';
+import { RESCUE_HP_RATIO } from './collection.js';
+import { WEAKNESS_MULTIPLIER } from './weakness.js';
 
 /**
- * Duelo con estrategia, «Leer al bicho» (1 dic 2026, opción A elegida por
- * Luis): encima de la criatura se ve qué hará en este turno y el niño elige
- * entre varios hechizos para contestarle. Cada hechizo sigue siendo un
- * ejercicio a su nivel y sin reloj.
+ * Duelo de operaciones (1 dic 2026, aprobado por Luis tras estudiar Pokémon y
+ * Prodigy). Sustituye a «Leer al bicho», donde el Escudo siempre convenía
+ * (acertar no costaba nada) y la debilidad no se podía usar (el juego elegía
+ * la operación).
  *
- * Reglas que no cambian:
- * - Solo un fallo quita corazones (el primero de cada cuenta), como siempre.
- *   Acertar nunca cuesta un corazón: el golpe que anuncia la criatura se
- *   esquiva acertando. El golpe fuerte quita 2 si se falla.
- * - Nada de esto toca Cifras, XP ni dominio: solo cambia lo que pasa en el
- *   combate (cuánto daño, si se cura, si se esconde).
+ * - **Los hechizos son las operaciones que ya sabes**: ➕ ➖ ✖️ ➗, y 💡 si lo
+ *   que estás aprendiendo es de pensar (problemas, decenas, euros…). Cada uno
+ *   pide un ejercicio a tu nivel en esa operación: lo que estás aprendiendo si
+ *   es de esa operación y, si no, lo más alto que ya dominas de ella (repaso).
+ * - **La operación contraria hace el doble** (un Sumus es débil a la resta).
+ * - **Los repasos y el Rayo se recargan**: después de usar uno, el turno
+ *   siguiente toca lo que estás aprendiendo (o el Escudo). Así, aunque el niño
+ *   busque siempre la debilidad, sigue practicando lo de ahora.
+ * - **⚡ Rayo**: un ejercicio de reto (la siguiente habilidad) con más daño.
+ * - **🛡️ Escudo**: no atacas este turno; para el siguiente golpe y, si es un
+ *   golpe fuerte, se lo devuelve.
+ * - **La criatura actúa cada turno** y avisa antes: ataca (−1 ♥), carga y
+ *   luego da un golpe fuerte (−2 ♥), descansa o se protege de una operación
+ *   (esa no le hace nada, y además ataca).
+ * - **Fallar ya no quita corazones**: da una pista y otra oportunidad, como
+ *   siempre. Si aciertas con ayuda, el hechizo sale a medias; tras tres
+ *   intentos se pierde. Nunca se pierde nada de lo ganado (regla 2).
+ * - Acertando todo con hechizos normales se gana siempre: lo comprueban los
+ *   tests con todas las criaturas.
  *
- * Qué hace cada hechizo (al acertar):
- * - Chispa: daño normal (habilidad actual).
- * - Rayo: más daño, con un ejercicio de reto.
- * - Escudo: no hace daño, con un ejercicio de repaso; para el siguiente
- *   golpe y, si es un golpe fuerte, se lo devuelve (rebota).
- * - Enredo (solo 8–12 años): poco daño, pero le frena el plan: no carga, no
- *   se cura y no se puede esconder.
- *
- * Qué puede anunciar la criatura:
- * - Atacar: si fallas, −1 corazón.
- * - Cargar: no hace nada ahora, pero el turno siguiente es un golpe fuerte.
- * - Golpe fuerte: si fallas, −2 corazones. Si tienes escudo, rebota y le hace daño.
- * - Curarse: al acabar el turno recupera vida.
- * - Esconderse: la Chispa y el Rayo no le dan este turno.
+ * Nada de esto toca Cifras, XP ni dominio: solo cambia lo que pasa en el combate.
  */
 
-export type SpellId = 'chispa' | 'rayo' | 'escudo' | 'enredo';
-export type IntentId = 'attack' | 'charge' | 'smash' | 'heal' | 'hide';
+export type SpellId = 'add' | 'sub' | 'mult' | 'div' | 'think' | 'rayo' | 'escudo';
+export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard';
 
 /** Números del duelo: único sitio donde viven. Se afinarán en el piloto. */
 export const DUEL = {
-  /** Daño de cada hechizo al acertar (antes de la debilidad). Fijo: la rapidez no lo cambia (regla 3). */
-  damage: { chispa: 8, rayo: 12, escudo: 0, enredo: 4 } as Readonly<Record<SpellId, number>>,
+  /** Daño de un hechizo de operación y del Rayo, antes de la debilidad. Fijo: la rapidez no lo cambia (regla 3). */
+  damage: { normal: 10, rayo: 15 },
   /** Daño que se lleva la criatura cuando su golpe fuerte rebota en el escudo. */
-  bounce: 12,
-  /** Vida que recupera al curarse. */
-  heal: 8,
-  /** Corazones que quita un fallo según lo que anuncia (el primer fallo de cada cuenta). */
-  missHearts: { attack: 1, charge: 1, smash: 2, heal: 1, hide: 1 } as Readonly<Record<IntentId, number>>,
+  bounce: 10,
+  /** Corazones que quita lo que anuncia, al final del turno (si no hay escudo). */
+  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0 } as Readonly<Record<IntentId, number>>,
+  /** Probabilidad de que se proteja justo de la operación que le hace daño doble. */
+  guardWeakChance: 0.6,
 } as const;
 
-/** Hechizos de cada edad: los de 5–8 años, tres; los de 8–12, los cuatro. */
-export function spellsFor(band: Band): SpellId[] {
-  return band === 'young' ? ['chispa', 'rayo', 'escudo'] : ['chispa', 'rayo', 'escudo', 'enredo'];
+/** El hechizo de cada operación. */
+const OPERATOR_SPELL: Record<Operator, SpellId> = { '+': 'add', '-': 'sub', '*': 'mult', '/': 'div' };
+const OPERATORS: readonly Operator[] = ['+', '-', '*', '/'];
+
+/** Un hechizo que puede lanzar el niño: qué ejercicio pide y de qué operación es. */
+export interface Spell {
+  id: SpellId;
+  skill: SkillId;
+  slot: Slot;
+  /** Operación del hechizo (para la debilidad y la guardia). 💡 y algunos Rayos no tienen. */
+  operator: Operator | undefined;
 }
 
-/** Qué ejercicio pide cada hechizo: el de ahora, uno de reto o uno de repaso. */
-export function spellSlot(spell: SpellId): 'current' | 'challenge' | 'review' {
-  if (spell === 'rayo') return 'challenge';
-  if (spell === 'escudo') return 'review';
-  return 'current';
+function operatorOf(skill: SkillId): Operator | undefined {
+  const op = getSkill(skill).operator;
+  return op === 'mixed' ? undefined : op;
+}
+
+function spellOf(skill: SkillId, slot: Slot): Spell {
+  const operator = operatorOf(skill);
+  return { id: operator ? OPERATOR_SPELL[operator] : 'think', skill, slot, operator };
+}
+
+/**
+ * Los hechizos del niño según lo que sabe.
+ * - `forced`: habilidad obligada (prueba del jefe o de clase, rato de clase):
+ *   un solo hechizo de esa habilidad, y el Escudo con la misma.
+ * - `shield: false` quita el Escudo (primer combate).
+ */
+export function spellBook(profile: MasteryProfile, options: { forced?: SkillId; shield?: boolean } = {}): Spell[] {
+  const withShield = options.shield !== false;
+  if (options.forced) {
+    const only = spellOf(options.forced, 'current');
+    return withShield ? [only, { id: 'escudo', skill: options.forced, slot: 'current', operator: undefined }] : [only];
+  }
+  const current = currentSkill(profile);
+  const mastered = masteredSkills(profile);
+  const spells: Spell[] = [];
+  for (const op of OPERATORS) {
+    if (operatorOf(current) === op) {
+      spells.push(spellOf(current, 'current'));
+      continue;
+    }
+    // Lo más alto que ya domina de esa operación (SKILLS va en orden de currículo).
+    const best = [...mastered].reverse().find((s) => operatorOf(s) === op);
+    if (best) spells.push(spellOf(best, 'review'));
+  }
+  if (operatorOf(current) === undefined) spells.push(spellOf(current, 'current'));
+  const next = challengeSkill(profile);
+  if (next) spells.push({ ...spellOf(next, 'challenge'), id: 'rayo' });
+  if (withShield) spells.push({ id: 'escudo', skill: current, slot: 'current', operator: undefined });
+  return spells;
+}
+
+/**
+ * ¿Se puede lanzar ahora? Lo de ahora y el Escudo, siempre. Un repaso o el
+ * Rayo, solo si el turno anterior no fue también un repaso o un Rayo
+ * (se recargan con un turno de lo que está aprendiendo).
+ */
+export function spellReady(spell: Spell, last: Spell | undefined): boolean {
+  return spell.slot === 'current' || last === undefined || last.slot === 'current';
+}
+
+/** Operaciones de las que se puede proteger la criatura: las de los hechizos de operación del niño. */
+export function guardableOperators(spells: readonly Spell[]): Operator[] {
+  return spells.filter((s) => s.id !== 'rayo' && s.id !== 'escudo' && s.operator !== undefined).map((s) => s.operator as Operator);
+}
+
+/** Lo que hace un hechizo si se acierta. */
+export interface SpellEffect {
+  damage: number;
+  /** La criatura se protegía de esa operación: no le hace nada. */
+  guarded: boolean;
+  /** Es su debilidad: daño doble. */
+  weak: boolean;
+  /** Se levanta el escudo. */
+  shield: boolean;
+}
+
+export interface EffectContext {
+  /** La operación a la que es débil la criatura (ninguna para el jefe y los Problemus). */
+  weakTo: Operator | undefined;
+  intent: IntentId;
+  /** La operación de la que se protege, si `intent` es `guard`. */
+  guard: Operator | undefined;
+  /** Se acertó después de fallar o con pista: el hechizo sale a medias. */
+  helped?: boolean;
+}
+
+export function spellEffect(spell: Spell, ctx: EffectContext): SpellEffect {
+  if (spell.id === 'escudo') return { damage: 0, guarded: false, weak: false, shield: true };
+  const guarded = ctx.intent === 'guard' && spell.operator !== undefined && spell.operator === ctx.guard;
+  const weak = spell.operator !== undefined && spell.operator === ctx.weakTo;
+  const base = spell.id === 'rayo' ? DUEL.damage.rayo : DUEL.damage.normal;
+  const full = guarded ? 0 : Math.round(base * (weak ? WEAKNESS_MULTIPLIER : 1));
+  return { damage: ctx.helped ? Math.ceil(full / 2) : full, guarded, weak: weak && !guarded, shield: false };
 }
 
 /**
  * Cómo se comporta cada familia (pesos de lo que anuncia). Los Sumus cargan,
- * los Restus se esconden, los Multiplus cargan y se curan, los Repartus se
- * esconden y se curan y los Problemus cambian de plan. Una familia nueva sin entrada usa `default`.
+ * los Restus y los Repartus se protegen, los Multiplus cargan golpes fuertes y
+ * los Problemus cambian de plan. Una familia nueva sin entrada usa `default`.
+ * Los de 5–8 años no ven protegerse: solo atacar, cargar y descansar.
  */
 const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<IntentId, number>>>> & { default: Partial<Record<IntentId, number>> }> = {
   young: {
-    sumus: { attack: 6, charge: 4 },
-    default: { attack: 7, charge: 3 },
+    sumus: { attack: 5, charge: 3, rest: 3 },
+    default: { attack: 6, charge: 2, rest: 3 },
   },
   older: {
-    sumus: { attack: 40, charge: 35, heal: 10, hide: 15 },
-    restus: { attack: 40, hide: 35, charge: 15, heal: 10 },
-    multiplus: { attack: 35, charge: 30, heal: 25, hide: 10 },
-    repartus: { attack: 40, hide: 25, heal: 20, charge: 15 },
-    problemus: { attack: 25, charge: 25, heal: 25, hide: 25 },
-    default: { attack: 45, charge: 25, heal: 15, hide: 15 },
+    sumus: { attack: 40, charge: 25, rest: 15, guard: 20 },
+    restus: { attack: 40, guard: 30, charge: 15, rest: 15 },
+    multiplus: { attack: 35, charge: 30, rest: 15, guard: 20 },
+    repartus: { attack: 35, guard: 30, rest: 20, charge: 15 },
+    problemus: { attack: 30, charge: 20, rest: 20, guard: 30 },
+    default: { attack: 45, charge: 20, rest: 15, guard: 20 },
   },
 };
 
@@ -84,14 +173,14 @@ const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<Inte
  */
 const BOSS_PATTERNS: Record<Band, readonly (readonly IntentId[])[]> = {
   young: [
-    ['attack', 'charge', 'smash', 'attack'],
-    ['charge', 'smash', 'attack', 'attack'],
-    ['attack', 'charge', 'smash', 'charge', 'smash'],
+    ['attack', 'rest', 'charge', 'smash'],
+    ['charge', 'smash', 'rest', 'attack'],
+    ['attack', 'charge', 'smash', 'rest'],
   ],
   older: [
-    ['attack', 'charge', 'smash', 'heal'],
-    ['hide', 'attack', 'charge', 'smash'],
-    ['charge', 'smash', 'heal', 'hide', 'attack'],
+    ['attack', 'charge', 'smash', 'rest'],
+    ['guard', 'attack', 'charge', 'smash', 'rest'],
+    ['charge', 'smash', 'guard', 'attack', 'rest'],
   ],
 };
 
@@ -101,106 +190,112 @@ export interface IntentContext {
   who: CreatureFamily | 'boss';
   /** Lo que anunció en el turno anterior (sin nada, es su primer turno). */
   previous: IntentId | undefined;
-  /** Si el Enredo le frenó el plan del turno anterior. */
-  stopped: boolean;
-  /** Si le falta vida (curarse con la vida llena no tiene sentido). */
-  hurt: boolean;
   /** Turno dentro de la fase del jefe (desde 0). */
   turn: number;
   /** Fase del jefe (desde 0). */
   phase: number;
-  /** Primer combate (tutorial): solo ataca, sin sorpresas. */
+  /** Primer combate (tutorial): ataca y descansa por turnos, sin sorpresas. */
   tutorial: boolean;
+  /** Operaciones de las que se puede proteger (las de los hechizos del niño). */
+  guardable: readonly Operator[];
+  /** Su debilidad: se protege de ella más a menudo. */
+  weakTo: Operator | undefined;
+}
+
+export interface Intent {
+  id: IntentId;
+  /** De qué operación se protege (solo con `guard`). */
+  guard?: Operator;
+}
+
+/** Solo se protege si al niño le queda otra operación con la que hacerle daño. */
+function canGuard(ctx: IntentContext): boolean {
+  return ctx.band === 'older' && ctx.guardable.length >= 2;
+}
+
+function guardIntent(ctx: IntentContext, rng: Rng): Intent {
+  const weak = ctx.weakTo;
+  const guard = weak !== undefined && ctx.guardable.includes(weak) && rng.next() < DUEL.guardWeakChance ? weak : rng.pick(ctx.guardable);
+  return { id: 'guard', guard };
 }
 
 /** Lo que anunciará la criatura en este turno. Con la misma semilla, siempre lo mismo. */
-export function nextIntent(ctx: IntentContext, rng: Rng): IntentId {
-  if (ctx.tutorial) return 'attack';
-  // Tras cargar llega el golpe fuerte, salvo que el Enredo la haya frenado.
-  if (ctx.previous === 'charge' && !ctx.stopped) return 'smash';
+export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
+  if (ctx.tutorial) return { id: ctx.previous === 'attack' ? 'rest' : 'attack' };
+  // Tras cargar llega siempre el golpe fuerte.
+  if (ctx.previous === 'charge') return { id: 'smash' };
   if (ctx.who === 'boss') {
     const patterns = BOSS_PATTERNS[ctx.band];
     const pattern = patterns[Math.min(ctx.phase, patterns.length - 1)] ?? ['attack'];
     const planned = pattern[ctx.turn % pattern.length] ?? 'attack';
-    // Un golpe fuerte sin carga (porque el Enredo la frenó) se queda en un ataque.
-    if (planned === 'smash') return 'attack';
-    return planned === 'heal' && !ctx.hurt ? 'attack' : planned;
+    // Un golpe fuerte sin carga (al cambiar de fase) se queda en un ataque.
+    if (planned === 'smash') return { id: 'attack' };
+    if (planned === 'guard') return canGuard(ctx) ? guardIntent(ctx, rng) : { id: 'attack' };
+    return { id: planned };
   }
   // Empieza siempre atacando, para que el primer turno sea fácil de leer.
-  if (ctx.previous === undefined) return 'attack';
+  if (ctx.previous === undefined) return { id: 'attack' };
   const table = BEHAVIOUR[ctx.band];
   const weights = table[ctx.who] ?? table.default;
   const options = (Object.entries(weights) as [IntentId, number][]).filter(([id]) => {
-    if (id === 'heal' && !ctx.hurt) return false;
-    // No se esconde dos veces seguidas ni carga justo después de un golpe fuerte.
-    if (id === 'hide' && ctx.previous === 'hide') return false;
-    if (id === 'charge' && ctx.previous === 'smash') return false;
+    if (id === 'guard') return canGuard(ctx) && ctx.previous !== 'guard';
+    // No descansa dos veces seguidas ni carga justo después de un golpe fuerte.
+    if (id === 'rest') return ctx.previous !== 'rest';
+    if (id === 'charge') return ctx.previous !== 'smash';
     return true;
   });
   const total = options.reduce((n, [, w]) => n + w, 0);
   let roll = rng.next() * total;
+  let chosen: IntentId = options[options.length - 1]?.[0] ?? 'attack';
   for (const [id, weight] of options) {
     roll -= weight;
-    if (roll < 0) return id;
+    if (roll < 0) {
+      chosen = id;
+      break;
+    }
   }
-  return options[options.length - 1]?.[0] ?? 'attack';
+  return chosen === 'guard' ? guardIntent(ctx, rng) : { id: chosen };
 }
 
-/** Qué pasa en el combate cuando el niño acierta su hechizo. */
-export interface SpellOutcome {
-  /** Daño a la criatura (ya con la debilidad). */
-  damage: number;
-  /** Se ha escondido y la Chispa o el Rayo no le han dado. */
-  dodged: boolean;
-  /** El Enredo le ha frenado el plan (cargar, curarse o esconderse). */
-  stopped: boolean;
-  /** El Escudo se levanta. */
-  shield: boolean;
-}
-
-/** `weak` es el multiplicador de debilidad (1 si no lo es). */
-export function castSpell(spell: SpellId, intent: IntentId, weak: number): SpellOutcome {
-  const base = DUEL.damage[spell];
-  const hidden = intent === 'hide' && (spell === 'chispa' || spell === 'rayo');
-  const stopped = spell === 'enredo' && (intent === 'charge' || intent === 'heal' || intent === 'hide');
-  return {
-    damage: hidden ? 0 : Math.round(base * weak),
-    dodged: hidden,
-    stopped,
-    shield: spell === 'escudo',
-  };
-}
-
-/**
- * El final del turno, según lo que anunció: un golpe fuerte que no ha caído
- * por un fallo se estrella contra el escudo (rebota) o se esquiva; y si iba a
- * curarse y nadie la ha frenado, se cura.
- */
-export interface TurnEnd {
-  /** El golpe fuerte rebota en el escudo: daño a la criatura y el escudo se gasta. */
+/** Lo que pasa al final del turno, cuando la criatura hace lo que anunció. */
+export interface CreatureAction {
+  /** Corazones que pierde el niño. */
+  hearts: number;
+  /** El escudo ha parado el golpe (y se gasta). */
+  blocked: boolean;
+  /** Daño que se lleva la criatura porque su golpe fuerte ha rebotado en el escudo. */
   bounce: number;
-  /** El golpe fuerte se esquiva (se acertó y no había escudo). */
-  dodgedSmash: boolean;
-  /** Vida que recupera. */
-  heal: number;
 }
 
-export function endTurn(intent: IntentId, input: { stopped: boolean; shield: boolean; smashLanded: boolean }): TurnEnd {
-  if (intent === 'smash' && !input.smashLanded) {
-    return input.shield ? { bounce: DUEL.bounce, dodgedSmash: false, heal: 0 } : { bounce: 0, dodgedSmash: true, heal: 0 };
-  }
-  if (intent === 'heal' && !input.stopped) return { bounce: 0, dodgedSmash: false, heal: DUEL.heal };
-  return { bounce: 0, dodgedSmash: false, heal: 0 };
+export function creatureAction(intent: IntentId, shield: boolean): CreatureAction {
+  const power = DUEL.hits[intent];
+  if (power === 0) return { hearts: 0, blocked: false, bounce: 0 };
+  if (shield) return { hearts: 0, blocked: true, bounce: intent === 'smash' ? DUEL.bounce : 0 };
+  return { hearts: power, blocked: false, bounce: 0 };
 }
 
 /**
- * El hechizo que mejor contesta a lo que anuncia (para dar una pista a los de
- * 5–8 años): Escudo contra el golpe fuerte, Enredo contra cargar, curarse o
- * esconderse (si lo tiene) y, si no, Chispa.
+ * Pista para los de 5–8 años (una bombilla): el Escudo contra un golpe fuerte
+ * si aún no lo tiene y, si no, la operación que más daño hace ahora. Sin pista
+ * cuando todas hacen lo mismo. Solo entre los hechizos que se pueden lanzar.
  */
-export function counterSpell(intent: IntentId, spells: readonly SpellId[]): SpellId {
-  if (intent === 'smash' && spells.includes('escudo')) return 'escudo';
-  if ((intent === 'charge' || intent === 'heal' || intent === 'hide') && spells.includes('enredo')) return 'enredo';
-  if (intent === 'charge' && spells.includes('escudo')) return 'escudo';
-  return 'chispa';
+export function suggestSpell(spells: readonly Spell[], ctx: EffectContext, hasShield: boolean, last?: Spell): SpellId | undefined {
+  const ready = spells.filter((s) => spellReady(s, last));
+  if (ctx.intent === 'smash' && !hasShield && ready.some((s) => s.id === 'escudo')) return 'escudo';
+  // El Rayo es un reto: la bombilla no lo empuja.
+  const attacks = ready.filter((s) => s.id !== 'escudo' && s.id !== 'rayo').map((s) => ({ id: s.id, damage: spellEffect(s, ctx).damage }));
+  const best = attacks.reduce<{ id: SpellId; damage: number } | undefined>((a, b) => (a === undefined || b.damage > a.damage ? b : a), undefined);
+  const plain = attacks.every((a) => a.damage === attacks[0]?.damage);
+  return best && !plain ? best.id : undefined;
+}
+
+/**
+ * Daño de verdad contra una criatura que se puede rescatar: un golpe que la
+ * dejaría a 0 sin haber pasado por «casi sin chispa» la deja con 1 de vida,
+ * para que el niño siempre tenga la ocasión de rescatarla (o de rematar).
+ */
+export function rescuableDamage(hp: number, maxHp: number, damage: number): number {
+  if (maxHp <= 0 || hp <= 0) return 0;
+  const alreadyWeak = hp / maxHp <= RESCUE_HP_RATIO;
+  return !alreadyWeak && damage >= hp ? hp - 1 : Math.min(damage, hp);
 }

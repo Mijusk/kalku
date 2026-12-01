@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEARTS, isPerfect, outOfHearts, perfectBonus, raiseShield, scoreHit, startHearts, takeHit, useShield } from '../src/index.js';
+import { breakStreak, HEARTS, refillHearts, isPerfect, outOfHearts, perfectBonus, raiseShield, scoreHit, startHearts, takeHit, useShield } from '../src/index.js';
 
 describe('corazones del combate', () => {
   it('empiezan según la edad, con uno más contra el jefe y otro tras dos derrotas seguidas', () => {
@@ -12,7 +12,7 @@ describe('corazones del combate', () => {
 
   it('cada golpe quita un corazón y nunca baja de 0', () => {
     let s = startHearts('older', false, 0);
-    for (let i = 0; i < 5; i++) s = takeHit(s).state;
+    for (let i = 0; i < s.max; i++) s = takeHit(s).state;
     expect(s.hearts).toBe(0);
     expect(outOfHearts(s)).toBe(true);
   });
@@ -38,7 +38,9 @@ describe('corazones del combate', () => {
     for (let i = 0; i < HEARTS.shieldStreak * 2; i++) s = scoreHit(s).state;
     expect(s.shield).toBe(true);
     expect(scoreHit(s).gotShield).toBe(false);
-    s = takeHit(s).state;
+    // El golpe de la criatura no corta la racha (llega aunque aciertes); un fallo sí.
+    expect(takeHit(s).state.streak).toBe(s.streak);
+    s = breakStreak(s);
     expect(s.streak).toBe(0);
   });
 
@@ -62,5 +64,10 @@ describe('corazones del combate', () => {
     expect(shielded.shield).toBe(true);
     expect(takeHit(shielded, 2)).toMatchObject({ blocked: true, state: { hearts: s.hearts, shield: false } });
     expect(useShield(shielded)).toEqual({ ...s, shield: false });
+  });
+
+  it('contra el jefe, los corazones se rellenan al cambiar de fase', () => {
+    const s = takeHit(takeHit(startHearts('older', true, 0)).state).state;
+    expect(refillHearts(s).hearts).toBe(s.max);
   });
 });
