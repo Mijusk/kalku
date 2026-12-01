@@ -81,7 +81,22 @@ describe('numberToWords', () => {
       expect(numberToWords(n, 'es')).toBe(es);
       expect(numberToWords(n, 'ca')).toBe(ca);
     }
-    expect(numberToWords(101, 'es')).toBe('101');
+    expect(numberToWords(1000, 'es')).toBe('1000');
+  });
+
+  it('de 101 a 999 (contar y comparar hasta 199)', () => {
+    expect([numberToWords(101, 'es'), numberToWords(101, 'ca')]).toEqual(['ciento uno', 'cent un']);
+    expect([numberToWords(147, 'es'), numberToWords(147, 'ca')]).toEqual(['ciento cuarenta y siete', 'cent quaranta-set']);
+    expect([numberToWords(120, 'es'), numberToWords(199, 'ca')]).toEqual(['ciento veinte', 'cent noranta-nou']);
+    expect([numberToWords(200, 'es'), numberToWords(200, 'ca')]).toEqual(['doscientos', 'dos-cents']);
+    expect([numberToWords(221, 'es', true), numberToWords(202, 'ca', true)]).toEqual(['doscientas veintiuna', 'dues-centes dues']);
+  });
+
+  it('los euros se leen en masculino delante del nombre: «veintiún euros», «un euro»', () => {
+    const ex = generateExercise('money-within-50', createRng(1));
+    const story = { es: 'Ana tiene 21 euros y compra un cuento de 1 euro. ¿Cuántos euros le quedan?', ca: 'Ana té 21 euros i compra un conte d\'1 euro. Quants euros li queden?' };
+    expect(speakExercise({ ...ex, story }, 'es')).toBe('Ana tiene veintiún euros y compra un cuento de un euro. ¿Cuántos euros le quedan?');
+    expect(speakExercise({ ...ex, story }, 'ca')).toContain('vint-i-un euros');
   });
 
   it('en femenino: «veintiuna», «vint-i-dues»', () => {

@@ -453,6 +453,10 @@ const STRINGS = {
     ca: "Resultat de l'última prova (del cap o de classe) de cada regió, per bloc i amb els criteris d'avaluació del cicle inicial ({law}). Només compta l'encertat al primer intent i sense pista; el temps no compta. És orientatiu: la nota la posa el docent.",
   },
   curriculumNotCovered: { es: 'Kalku aún no trabaja:', ca: 'Kalku encara no treballa:' },
+  curriculumOtherSenses: {
+    es: 'medida, geometría, álgebra y estadística (Kalku trabaja el sentido numérico)',
+    ca: 'mesura, geometria, àlgebra i estadística (Kalku treballa el sentit numèric)',
+  },
   curriculumPrint: { es: 'Imprimir', ca: 'Imprimir' },
   curriculumBlock: { es: 'Bloque · criterios', ca: 'Bloc · criteris' },
   classExamIntro: {

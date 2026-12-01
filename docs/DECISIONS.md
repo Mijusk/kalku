@@ -2,6 +2,14 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-01 · Contar y comparar hasta 199, y euros
+
+- **Contexto:** eran los saberes del ciclo inicial que faltaban. Modo autónomo: decide Claude.
+- **Tres habilidades nuevas en el Bosque de las Decenas**, después de los problemas hasta 100 y antes de las tablas: `count-within-199` (el número de después o de antes, cruzando decenas y el 100, y series de 10 en 10), `compare-within-199` (¿cuál es mayor o menor?, a menudo con las cifras cambiadas: 147 y 174) y `money-within-50` (juntar una moneda o billete con otro, y pagar). Son preguntas con texto (operador `mixed`), con su criatura problemus (Hormiga, Ardilla y Hucha, nombres provisionales) y entran en la prueba del jefe del Bosque.
+- **Se siguen respondiendo con el teclado de números.** Comparar no es una cuenta, pero se guarda como una para que la respuesta cuadre siempre (mayor = menor + diferencia), y tiene sus propias pistas (centenas, decenas, unidades) sin decir cuál gana.
+- **Alcance:** hasta 199 y 50 € (lo de Cataluña); el estatal llega a 999 y 100 €, y el bloque lo dice. La voz ya lee hasta 999 y dice «veintiún euros».
+- Quien ya jugaba y tenía dominadas las habilidades de antes pasa por estas antes de las tablas: es lo que pide el currículo.
+
 ## 2026-12-01 · Ciclos medio y superior, e informe para la familia
 
 - **Contexto:** pendiente del currículo («seguimos»). Modo autónomo: decide Claude.
