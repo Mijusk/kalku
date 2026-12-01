@@ -136,7 +136,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts'].sort());
   });
 
   it('el dominio nunca baja de 0 ni sube de 100, y los aciertos no superan los intentos', () => {
@@ -235,5 +235,10 @@ describe('equipo para moverse', () => {
     expect(back.gear).toEqual(['bambas-ligeras']);
     expect(back.riding).toBe(true);
     expect(parseProgress({ ...defaultProgress(), riding: 'sí' }).riding).toBe(false);
+    // Los corazones guardados entre combates: un número de 0 en adelante; si no, llenos (null).
+    expect(parseProgress({ ...defaultProgress(), hearts: 2 }).hearts).toBe(2);
+    expect(parseProgress({ ...defaultProgress(), hearts: 0 }).hearts).toBe(0);
+    expect(parseProgress({ ...defaultProgress(), hearts: 'muchos' }).hearts).toBeNull();
+    expect(defaultProgress().hearts).toBeNull();
   });
 });

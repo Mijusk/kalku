@@ -21,7 +21,7 @@ import { ANIMATION_MS, createHeroTexture, furnitureTexture, HERO_KEY, roomTextur
 import { tr, trf } from '../i18n';
 import { furnitureCanvas, lockText, wardrobeOf } from '../items';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
-import { confetti, reducedMotion } from '../ui/fx';
+import { banner, confetti, reducedMotion } from '../ui/fx';
 import '../ui/items.css';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
@@ -79,6 +79,16 @@ export class HomeScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => this.moveGhost(pointer));
 
     this.buildPanel();
+    this.rest();
+  }
+
+  /** En casa se descansa: los corazones que se gastan en los combates se llenan (y solo aquí). */
+  private rest(): void {
+    if (this.progress.hearts === null) return;
+    this.progress.hearts = null;
+    saveProgress(this.progress);
+    sfx('quest');
+    banner(tr('heartsRested', this.progress.locale), 'win', 2200);
   }
 
   /** Casilla del suelo bajo el puntero, o `undefined` si está fuera. */

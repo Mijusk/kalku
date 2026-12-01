@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -487,6 +487,7 @@ export class WorldScene extends Phaser.Scene {
 
   private async runStory(action: StoryAction): Promise<void> {
     if (action.type === 'battle') {
+      if (!this.canFightNow(action.encounter)) return;
       const appears = regionStory(this.spec.id).boss.appears;
       if (action.encounter.story?.where === 'boss') await this.tell(() => playScenes([appears]));
       this.startBattle(action.encounter);
@@ -545,7 +546,16 @@ export class WorldScene extends Phaser.Scene {
     else await this.tell(() => playScenes([idleScene(npc)]));
   }
 
+  /** Sin corazones no se lucha (salvo el primer combate): hay que ir a casa a descansar. */
+  private canFightNow(data?: EncounterData): boolean {
+    if (data?.story?.where === 'first' || canFight(loadProgress().hearts ?? undefined)) return true;
+    sfx('wrong');
+    this.showMessage(tr('heartsNone', loadProgress().locale));
+    return false;
+  }
+
   private startBattle(data: EncounterData): void {
+    if (!this.canFightNow(data)) return;
     this.encounterStarted = true;
     this.route = [];
     this.state.tile = { ...this.tile };
@@ -591,7 +601,20 @@ export class WorldScene extends Phaser.Scene {
     map.textContent = tr('mapButton', loadProgress().locale);
     map.addEventListener('pointerdown', (e) => e.stopPropagation());
     map.addEventListener('click', () => void this.openMap());
-    ui.replaceChildren(button, missions, wardrobe, home, map);
+    // Corazones que le quedan (se guardan entre combates): se llenan en casa.
+    const progress = loadProgress();
+    const max = maxHearts(progress.band, extraHearts(heartPieces(progress.roomsDone)));
+    const left = Math.min(max, progress.hearts ?? max);
+    const hearts = document.createElement('button');
+    hearts.type = 'button';
+    hearts.className = 'world-hearts';
+    hearts.setAttribute('aria-label', trf('heartsWorldLabel', progress.locale, { n: left, max }));
+    hearts.innerHTML = Array.from({ length: max }, (_, i) => `<span class="heart${i < left ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`).join('');
+    hearts.addEventListener('pointerdown', (e) => e.stopPropagation());
+    hearts.addEventListener('click', () => this.showMessage(trf('heartsWorldLabel', loadProgress().locale, { n: left, max })));
+    // Con pocos corazones, «Mi casa» late para que se vea dónde descansar.
+    if (left <= 2) home.classList.add('world-button-alert');
+    ui.replaceChildren(button, missions, wardrobe, home, map, hearts);
     // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
     // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
     if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
@@ -885,6 +908,7 @@ export class WorldScene extends Phaser.Scene {
         return true;
       }
       // La criatura brillante: un combate como los demás, con ejercicios de su nivel.
+      if (!this.canFightNow()) return true;
       const pick = pickSkill(progress.profile, this.state.rng);
       this.registry.set(PENDING_MEDAL_KEY, medal.id);
       this.startBattle({ wandererId: -1, data: { creature: medal.reward.creature, skill: pick.skill, slot: pick.slot, shiny: true }, story: { where: 'wild' } });

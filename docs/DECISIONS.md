@@ -788,3 +788,16 @@ Sustituye al duelo «Leer al bicho». Luis vio dos fallos. Como acertar nunca co
 - **Pruebas del jefe y de clase, y rato de clase**: hay un solo hechizo con la habilidad que toca, más el Escudo con la misma, para que la nota y el temario del docente no cambien.
 - **Primer combate**: la criatura ataca y descansa por turnos y nunca deja al niño sin corazones. Uni explica el bocadillo, el Escudo y que equivocarse no quita nada.
 - Se arregló de paso que el golpe de la criatura caía dos veces en la animación: el rebote hacía el doble de daño.
+
+## Corazones que se guardan y duelo más claro (2026-12-01)
+
+Luis probó el duelo de operaciones y lo vio demasiado fácil y confuso: «si pierdes, pierdes», los corazones no deberían llenarse solos en cada combate, y no entendía el Rayo («doble, 30») ni el Escudo. Pidió que los corazones se llenen en la casa.
+
+- **Los corazones se guardan entre combates** (`progress.hearts`, `null` = llenos). Solo se llenan al entrar en tu casa. En el mapa se ven arriba a la izquierda, y el botón «Mi casa» parpadea cuando quedan 2 o menos.
+- **Sin corazones no se puede luchar**: tocar una criatura (o la historia, o una medalla) avisa de que hay que ir a casa a descansar. El primer combate es la excepción. No se pierde nada de lo ganado: la criatura solo se escapa.
+- **Ya no hay escudo de regalo** por aciertos seguidos ni corazones de más contra el jefe, y no se rellenan entre fases. Para compensar, cada fase del jefe tiene 32 de vida (`DUEL.bossPhaseHp`).
+- **El combate perfecto** es no perder ningún corazón en ese combate.
+- **El Rayo ya no es una operación**: es «cuenta difícil · 15 de daño», siempre igual. No tiene debilidad ni la criatura se protege de él.
+- **La criatura solo se protege de repasos**, nunca de lo que se está aprendiendo, para que siempre quede un hechizo que haga daño.
+- **La debilidad se explica en palabras** bajo los hechizos («Es débil a la resta: le hace el doble.»), y el botón pone «20 de daño (doble)».
+- Simulaciones con todas las criaturas, de 60 % a 100 % de aciertos: se gana entre el 97 % y el 100 % de los combates empezando con los corazones llenos, se pierden de 2 a 3 corazones por combate, y hay que volver a casa cada 2 o 3 combates (3 o 4 si se usa bien el Escudo). Con los corazones llenos, el jefe se gana entre el 93 % y el 100 %. Lo difícil es decidir cuándo volver a casa: entrar en un combate con 1 o 2 corazones se puede perder.

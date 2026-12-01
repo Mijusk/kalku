@@ -2119,3 +2119,47 @@ textarea:focus-visible,
     font-size: 0.75rem;
   }
 }
+
+/* Corazones en el mapa, debajo del objetivo: se guardan entre combates y se llenan en casa. */
+.world-hearts {
+  position: fixed;
+  top: 80px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(27 42 31 / 0.85);
+  font: 800 1.15rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.world-hearts .heart {
+  color: #ff5a6e;
+}
+
+.world-hearts .heart-lost {
+  color: #6b6f6c;
+}
+
+/* «Mi casa» late cuando quedan pocos corazones. */
+.world-button-alert {
+  animation: home-alert 1.2s ease-in-out infinite;
+}
+
+@keyframes home-alert {
+  50% {
+    box-shadow: 0 0 0 5px #ff5a6e, 0 4px 0 var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-button-alert {
+    animation: none;
+    box-shadow: 0 0 0 4px #ff5a6e, 0 4px 0 var(--ink);
+  }
+}

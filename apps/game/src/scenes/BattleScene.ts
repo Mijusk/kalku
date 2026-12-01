@@ -30,23 +30,20 @@ import {
   countEncounter,
   CREATURES,
   getCreature,
-  isPerfect,
   outOfHearts,
   perfectBonus,
-  scoreHit,
   shouldShowWeaknessHint,
   startHearts,
   extraHearts,
   heartPieces,
   takeHit,
-  breakStreak,
-  refillHearts,
   type HeartsState,
   weakOperator,
   type CreatureDefinition,
   EXPLORER_RANKS,
   recordStudy,
   creatureAction,
+  DUEL,
   guardableOperators,
   nextIntent,
   raiseShield,
@@ -121,6 +118,7 @@ const SPELL_NAME: Record<SpellId, StringKey> = {
 };
 /** Lo que anuncia la criatura (bocadillo) y qué significa (panel). La guardia dice de qué operación. */
 const INTENT_TEXT: Record<Exclude<IntentId, 'guard'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest' };
+const OP_NAME: Record<Operator, StringKey> = { '+': 'opNameAdd', '-': 'opNameSub', '*': 'opNameMult', '/': 'opNameDiv' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
 const INTENT_NOTE: Record<IntentId, StringKey> = {
   attack: 'intentAttackNote',
@@ -140,10 +138,7 @@ interface Fighter {
 }
 
 /** El Gran Borrón: tres fases, cada una más pequeño. */
-const BOSS = { phaseHp: 32, scales: [4, 3.2, 2.5] } as const;
-
-/** Combates perdidos seguidos (en esta sesión): con varios, el siguiente da un corazón más sin avisar. */
-const LOSS_STREAK_KEY = 'kalku:combates-perdidos';
+const BOSS = { scales: [4, 3.2, 2.5] } as const;
 
 /** Posiciones del personaje y la criatura en el combate. */
 const HERO_AT = { x: 120, y: 196 };
@@ -435,15 +430,16 @@ export class BattleScene extends Phaser.Scene {
       .setScale(this.boss ? BOSS.scales[0] ?? 4 : 4)
       .setPosition(this.enemy.home.x, this.enemy.home.y);
     this.enemy.bar.setVisible(true);
-    this.enemy.maxHp = this.boss ? BOSS.phaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
+    this.enemy.maxHp = this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
     if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'info', 2600);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
-    // Contra el jefe hay un corazón más; tras perder dos seguidos, otro (sin avisar).
-    // Los trocitos de corazón de las salas (#118) dan corazones de más en todos los combates.
+    // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
     const extra = extraHearts(heartPieces(this.progress.roomsDone));
-    this.hearts = startHearts(this.progress.band, this.boss, (this.registry.get(LOSS_STREAK_KEY) as number | undefined) ?? 0, extra);
+    const start = startHearts(this.progress.band, this.progress.hearts ?? undefined, extra);
+    // El mapa no deja luchar sin corazones; por si acaso (combate de prueba), nunca se empieza con 0.
+    this.hearts = start.hearts > 0 ? start : { ...start, hearts: 1 };
     this.refreshHearts();
     this.drawBar(this.enemy);
     this.refreshGrey();
@@ -480,12 +476,18 @@ export class BattleScene extends Phaser.Scene {
     this.refreshIntent();
     const choices = this.spellChoices();
     const recharging = this.spells.some((s) => s.id !== 'escudo' && !spellReady(s, this.lastSpell));
+    // Debajo de los hechizos, en palabras: por qué uno hace el doble y por qué otros se recargan.
+    const weak = this.weakTo;
+    const notes = [
+      ...(weak && this.spells.some((s) => s.operator === weak) ? [trf('spellWeakNote', locale, { op: tr(OP_NAME[weak], locale) })] : []),
+      ...(recharging ? [tr('spellRechargeNote', locale)] : []),
+    ];
     this.panel.showActions({
       spells: choices,
       canRescue: rescuable,
       tag: reveal,
       intent: { title: this.intentTitle(), note: tr(INTENT_NOTE[this.intent.id], locale) },
-      ...(recharging ? { note: tr('spellRechargeNote', locale) } : {}),
+      ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
     });
     // El panel cambia el tamaño del combate: el bocadillo se recoloca cuando el canvas ya se ha ajustado.
     requestAnimationFrame(() => this.placeIntent());
@@ -705,15 +707,6 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: this.progress.settings.timed ? performance.now() - turn.startedAt : undefined,
     });
     this.streak = correct ? this.streak + 1 : 0;
-    // El escudo de regalo (3 seguidos) solo cuenta aciertos a la primera.
-    if (correct && !helped) {
-      const scored = scoreHit(this.hearts);
-      this.hearts = scored.state;
-      if (scored.gotShield) {
-        this.time.delayedCall(900, () => banner(tr('shieldGot', this.progress.locale), 'streak', 1800));
-        this.refreshHearts();
-      }
-    } else this.hearts = breakStreak(this.hearts);
     // El hechizo cuenta como usado aunque no saliera (los repasos y el Rayo se recargan igual).
     if (turn.spell) this.lastSpell = turn.spell;
     // Límite diario: lo ya dominado da Cifras hasta un tope; lo que cuesta, un extra (#13).
@@ -952,7 +945,12 @@ export class BattleScene extends Phaser.Scene {
     const floor = this.tutorial !== undefined || this.classExamRunning();
     this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
-    if (lost) this.lostHeart = true;
+    if (lost) {
+      this.lostHeart = true;
+      // Se guardan al momento: cerrar el juego a mitad de combate no los devuelve.
+      this.progress.hearts = this.hearts.hearts;
+      saveProgress(this.progress);
+    }
     // El tween mueve x e y: su onYoyo llega una vez por cada una. El golpe cae solo una vez.
     let landed = false;
     const land = (): void => {
@@ -1065,9 +1063,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Ganar sin perder ningún corazón: unas Cifras de más y un cartel. */
-  /** Sin perder ningún corazón en todo el combate (contra el jefe se rellenan, por eso se apunta aparte). */
+  /** Sin perder ningún corazón en todo el combate (aunque no se empezara con todos). */
   private get perfect(): boolean {
-    return !this.lostHeart && isPerfect(this.hearts);
+    return !this.lostHeart;
   }
 
   private rewardPerfect(): void {
@@ -1116,9 +1114,6 @@ export class BattleScene extends Phaser.Scene {
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
     else this.creatureEscapes();
-    // Perder seguidas cuenta para el corazón de más; ganar lo pone a cero.
-    const losses = (this.registry.get(LOSS_STREAK_KEY) as number | undefined) ?? 0;
-    this.registry.set(LOSS_STREAK_KEY, won ? 0 : losses + 1);
     // Perder no quita nada: ni monedas ni dominio. La criatura solo se escapa.
     const rescued = this.rescuedNow;
     const coins = `${this.progress.coins} ${tr('coins', locale)}`;
@@ -1176,12 +1171,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawBar(this.enemy);
     this.refreshGrey();
     await this.friendHelps();
-    // Fase nueva: corazones llenos y patrón nuevo, desde su primer paso.
-    if (this.hearts.hearts < this.hearts.max) {
-      this.hearts = refillHearts(this.hearts);
-      this.refreshHearts();
-      banner(tr('heartsRefilled', this.progress.locale), 'info', 1400);
-    }
+    // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan.
     this.intentTurn = 0;
     this.lastSpell = undefined;
     this.spells = this.currentSpells();
