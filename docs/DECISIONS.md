@@ -561,3 +561,13 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - Al salvar al jefe en el modo pizarra, «Imprimir diplomas»: el docente elige cuántos (de 1 a 30, por defecto 25) y, si quiere, el nombre de la clase («2.º B»). Salen dos por hoja A4, para recortar, con la impresión del navegador (sin PDF ni servicios de fuera).
 - **El nombre de cada niño se escribe a mano** en una línea en blanco: no se pide ni se guarda ninguno (regla 5). El nombre de la clase y el número se recuerdan en el aparato del aula para la próxima vez.
 - Cada diploma lleva el dibujo del jefe ya salvado (Borroncito u Ovillo), «ha ayudado a salvar al Gran Borrón resolviendo cuentas con su equipo», lo que se practicó y la fecha, en el idioma del juego. No lleva nota ni resultado: eso espera a la decisión sobre jefes como prueba.
+
+## Rato de clase con los aparatos de los niños (#127, 2026-12-01)
+
+- El docente, con su cuenta, empieza desde la pizarra («Con los aparatos de la clase») o desde «Mis clases» un **rato de clase**: una habilidad y 10, 15 o 20 minutos. Solo puede quien ve la clase (su docente y la dirección del centro).
+- **Cada niño juega en su aparato, a su nivel.** Durante el rato, los ataques normales de los combates usan la habilidad del docente si el niño ya la tiene abierta (es de su nivel o más fácil, o ya domina lo que pide antes); si no, sigue con la suya. Así nadie baja del 70–85 % de acierto (regla 4) aunque el docente elija algo difícil. Los ataques fuertes y los rescates no cambian.
+- **La pizarra solo ve totales**: cuántos aciertos lleva toda la clase desde que empezó el rato y cuántos alumnos tiene. Nunca quién acierta ni cuánto lleva cada uno (regla 5): la función del servidor no devuelve nada por niño, y un test lo comprueba.
+- El jefe en directo tiene de vida un golpe por niño y minuto (como mínimo 10). Con un acierto y medio por niño y minuto, que es un ritmo tranquilo, la clase lo salva a tiempo. Fallar no le devuelve vida (regla 2) y ser lento no resta (regla 3): solo cuenta el total.
+- La pizarra pregunta el total cada 5 segundos (no hace falta tiempo real ni otro servicio). El aparato del niño pregunta cada 30 segundos si hay un rato en marcha y avisa con un cartel que no corta nada. El rato vive en `sessionStorage`, como la sesión del alumno: al cerrar la pestaña se va.
+- Al salvarlo, se termina el rato para todos y se pueden imprimir los diplomas. Si se acaba el tiempo, «Habéis dado N golpes»: con aparatos el jefe no se guarda para mañana; el jefe a medias del modo sin aparatos no se toca.
+- No es una nota ni una prueba: no cambia nada de lo que se decida sobre jefes como prueba con estrellas ni sobre el informe por criterio para adultos.

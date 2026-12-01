@@ -18,6 +18,7 @@ import { TitleScene } from './scenes/TitleScene';
 import { WorldScene } from './scenes/WorldScene';
 import { readSyllabusParam } from './syllabus';
 import { mountOfflineNotice } from './ui/OfflineNotice';
+import { startClassSessionWatch } from './classSessionWatch';
 import { installAudioUnlock, setAudioPrefs, sfx } from './audio/sound';
 import { loadProgress } from './progress';
 import { getAdultSupabase } from './supabase';
@@ -27,6 +28,8 @@ import './ui/styles.css';
 getAdultSupabase();
 
 mountOfflineNotice();
+// Aparato de clase (#127): mira si el docente ha empezado un rato de clase.
+startClassSessionWatch();
 
 // Sonido generado por código: arranca con el primer toque; cada botón hace «clic».
 setAudioPrefs(loadProgress().settings);

@@ -25,3 +25,4 @@ export * from './rooms.js';
 export * from './sparks.js';
 export * from './mapSpots.js';
 export * from './pizarra.js';
+export * from './classSession.js';

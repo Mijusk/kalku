@@ -24,6 +24,7 @@ import {
 import {
   addToCollection,
   canRescue,
+  classSessionSkill,
   countEncounter,
   CREATURES,
   damageMultiplier,
@@ -60,6 +61,7 @@ import { BATTLE_RESULT_KEY, WORLD_STATE_KEY, type BattleResult, type EncounterDa
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
+import { activeSessionSkill } from '../classSession';
 
 export const GAME_WIDTH = 480;
 export const GAME_HEIGHT = 270;
@@ -400,11 +402,15 @@ export class BattleScene extends Phaser.Scene {
     if (rescue && !(this.creature && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp))) return;
     const profile = this.progress.profile;
     const fromCreature = this.encounter?.data;
+    const session = activeSessionSkill();
     const pick = rescue && this.creature
       ? // La invitada de un evento no tiene habilidad propia: se rescata con lo que le toca al niño.
         { skill: this.creature.guest !== undefined && fromCreature ? fromCreature.skill : this.creature.skill, slot: fromCreature?.slot ?? ('current' as const) }
       : strong
       ? { skill: challengeSkill(profile) ?? currentSkill(profile), slot: 'challenge' as const }
+      : session
+        ? // Rato de clase (#127): la habilidad del docente, si es de su nivel.
+          { skill: classSessionSkill(profile, session), slot: 'current' as const }
       : fromCreature
         ? { skill: fromCreature.skill, slot: fromCreature.slot }
         : pickSkill(profile, this.rng);

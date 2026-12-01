@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import {
+  clampTeams,
   hitPizarraBoss,
+  LIVE,
+  liveBossHp,
+  liveBossLeft,
   newPizarraGame,
   pizarraBoss,
   pizarraPhase,
@@ -12,12 +16,15 @@ import {
 import { randomSeed, type Locale } from '@kalku/exercises';
 import { mapSpriteKey } from '../art/textures';
 import { playMusic, setAudioPrefs, sfx } from '../audio/sound';
+import { appClassSessionBackend, type ClassSessionBackend } from '../classSession';
 import { tr, trf } from '../i18n';
-import { loadPizarra, savePizarra, type PizarraSave, type PizarraSetup } from '../pizarra';
+import { clampPlayers, liveClassFromUrl, loadPizarra, savePizarra, type PizarraSave, type PizarraSetup } from '../pizarra';
 import { loadProgress } from '../progress';
+import { toTeacherError } from '../teacher';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
 import { printDiplomas } from '../ui/diplomaPrint';
-import { bossName, PizarraTopBar, showDiplomaForm, showPizarraEnd, showPizarraSetup, showPizarraTurn } from '../ui/PizarraPanel';
+import { bossName, PizarraTopBar, showDiplomaForm, showPizarraEnd, showPizarraLive, showPizarraSetup, showPizarraTurn, type LiveView } from '../ui/PizarraPanel';
+import { ERROR_TEXT } from '../ui/teacherErrors';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
@@ -28,10 +35,25 @@ const RESCUED_SCALE = 6;
 /** Minutos de más al pulsar «Seguir 5 minutos más». */
 const EXTRA_MINUTES = 5;
 
+/** Un rato de clase con los aparatos de los niños (#127). */
+interface LiveRun {
+  backend: ClassSessionBackend;
+  classId: string;
+  /** Aciertos de la clase ya enseñados en la pizarra. */
+  hits: number;
+  /** Mientras pregunta o vuelan las chispas. */
+  busy: boolean;
+  done: boolean;
+  view: LiveView;
+  poll?: Phaser.Time.TimerEvent;
+}
+
 /**
  * Modo pizarra (#125): la clase entera contra un jefe en la pantalla del aula.
  * El jefe vive en el canvas; las cuentas, en HTML con letra muy grande para
  * leerlas desde el fondo de la clase. No toca la partida de ningún niño.
+ * Con los aparatos de la clase (#127), los niños juegan cada uno en el suyo y el
+ * jefe pierde vida con el total de aciertos que da el servidor.
  */
 export class PizarraScene extends Phaser.Scene {
   private save!: PizarraSave;
@@ -44,6 +66,8 @@ export class PizarraScene extends Phaser.Scene {
   private endsAt = 0;
   private clock?: Phaser.Time.TimerEvent;
   private idle?: Phaser.Tweens.Tween;
+  private backend: ClassSessionBackend | null = null;
+  private live: LiveRun | null = null;
   private onKey = (e: KeyboardEvent): void => this.handleKey(e);
 
   constructor() {
@@ -60,6 +84,11 @@ export class PizarraScene extends Phaser.Scene {
     const fallback: Locale = lang === 'ca' || lang === 'es' ? lang : loadProgress().locale;
     this.save = loadPizarra(localStorage, fallback);
     if (lang === 'ca' || lang === 'es') this.save.setup.locale = lang;
+    // Desde «Mis clases»: con los aparatos de esa clase.
+    const directo = liveClassFromUrl(window.location.search);
+    if (directo) this.save.setup = { ...this.save.setup, mode: 'live', classId: directo };
+    this.backend = appClassSessionBackend();
+    this.live = null;
     this.match = null;
     this.cards = [];
     document.documentElement.lang = this.locale;
@@ -94,15 +123,18 @@ export class PizarraScene extends Phaser.Scene {
     this.showSetup();
   }
 
+  /** Guarda lo elegido y el jefe a medias sin aparatos (el de un rato con aparatos no se guarda). */
   private persist(): void {
-    savePizarra(localStorage, { game: this.match, setup: this.save.setup });
+    savePizarra(localStorage, { game: this.save.game, setup: this.save.setup });
   }
 
-  private showSetup(): void {
+  private showSetup(error = ''): void {
     this.clock?.remove();
+    this.live = null;
     this.top.hide();
     this.boss.setVisible(false);
     this.panel.className = 'settings pizarra-setup';
+    const resumeOnly = this.save.game !== null && this.save.setup.mode === 'offline';
     showPizarraSetup(this.panel, this.save.setup, this.save.game, {
       onStart: (setup, resume) => this.start(setup, resume),
       onLocale: (locale) => {
@@ -112,28 +144,132 @@ export class PizarraScene extends Phaser.Scene {
         this.showSetup();
       },
       onExit: () => this.exit(),
-    });
+    }, { resumeOnly, backend: this.backend, error });
   }
 
   private start(setup: PizarraSetup, resume: boolean): void {
     this.save.setup = { ...setup };
     setAudioPrefs({ sound: setup.sound, music: false });
+    if (setup.mode === 'live' && !resume) {
+      this.persist();
+      void this.startLive(setup);
+      return;
+    }
     const saved = this.save.game;
     this.match = resume && saved
       ? resumePizarraGame(saved, setup)
       : newPizarraGame({ boss: setup.boss ?? '', skill: setup.skill, teams: setup.teams, minutes: setup.minutes }, randomSeed());
     this.save.game = this.match;
     this.persist();
-    this.placeBoss(this.match);
-    this.startClock(this.match.minutes);
+    this.enter(this.match);
+    this.nextTurn();
+  }
+
+  /** Llega el jefe: cae en su sitio y se dice su nombre. */
+  private enter(game: PizarraGame): void {
+    this.placeBoss(game);
+    this.startClock(game.minutes);
     this.panel.className = 'panel pizarra-panel';
     sfx('door');
     if (!reducedMotion()) {
       this.boss.y = BOSS_AT.y - 220;
       this.tweens.add({ targets: this.boss, y: BOSS_AT.y, duration: 650, ease: 'Bounce.easeOut' });
     }
-    banner(`${bossName(this.match.boss, this.locale)}!`, 'info', 1400);
-    this.nextTurn();
+    banner(`${bossName(game.boss, this.locale)}!`, 'info', 1400);
+  }
+
+  // ---------- Con los aparatos de la clase (#127) ----------
+
+  /** Empieza el rato en el servidor (los aparatos de los niños lo ven) y sale el jefe. */
+  private async startLive(setup: PizarraSetup): Promise<void> {
+    const { backend } = this;
+    const classId = setup.classId;
+    if (!backend || !classId) return this.showSetup(tr('pizarraLiveOffline', this.locale));
+    try {
+      await backend.start(classId, setup.skill, setup.minutes);
+    } catch (e) {
+      if (this.sys.isActive()) this.showSetup(tr(ERROR_TEXT[toTeacherError(e).code], this.locale));
+      return;
+    }
+    if (!this.sys.isActive()) return;
+    const players = clampPlayers(setup.players);
+    const maxHp = liveBossHp(players, setup.minutes);
+    const base = newPizarraGame({ boss: setup.boss ?? '', skill: setup.skill, teams: clampTeams(players), minutes: setup.minutes }, 0);
+    // No es el jefe guardado sin aparatos: ese se queda como estaba.
+    this.match = { ...base, maxHp, hp: maxHp };
+    this.enter(this.match);
+    const view = showPizarraLive(this.panel, setup.skill, this.locale, () => void this.endLive(true));
+    const run: LiveRun = { backend, classId, hits: 0, busy: false, done: false, view };
+    this.live = run;
+    run.poll = this.time.addEvent({ delay: LIVE.pollSeconds * 1000, loop: true, callback: () => void this.pollLive() });
+  }
+
+  /** Pregunta el total de aciertos de la clase y lo convierte en chispas. */
+  private async pollLive(): Promise<void> {
+    const run = this.live;
+    if (!run || run.done || run.busy) return;
+    run.busy = true;
+    try {
+      const status = await run.backend.status(run.classId);
+      if (this.live !== run || run.done) return;
+      run.view.update(Math.max(run.hits, status.hits), false);
+      await this.showLiveHits(run, status.hits);
+      if (run.done) return;
+      // Salvado (se termina el rato para todos) o se acabó el tiempo.
+      if ((this.match?.hp ?? 0) <= 0) void this.endLive(true);
+      else if (!status.active || this.endsAt <= Date.now()) void this.endLive(false);
+    } catch {
+      // Sin conexión: los golpes se cuentan cuando vuelva.
+      if (this.live === run && !run.done) run.view.update(run.hits, true);
+    } finally {
+      run.busy = false;
+    }
+  }
+
+  private async showLiveHits(run: LiveRun, total: number): Promise<void> {
+    const game = this.match;
+    if (!game || total <= run.hits) return;
+    const after: PizarraGame = { ...game, hp: liveBossLeft(game.maxHp, total) };
+    run.hits = total;
+    this.match = after;
+    const lost = game.hp - after.hp;
+    if (lost <= 0) return;
+    sfx('quest');
+    await this.sparks(game.hp, lost, Math.min(lost, LIVE.maxSparks));
+    if (pizarraPhase(game) === 0 && pizarraPhase(after) === 1) await this.shrink();
+  }
+
+  /** Se acaba el rato: por tiempo, porque el docente lo termina o porque lo han salvado. */
+  private async endLive(stop: boolean): Promise<void> {
+    const run = this.live;
+    if (!run || run.done) return;
+    run.done = true;
+    run.poll?.remove();
+    this.clock?.remove();
+    // Que acaben antes las chispas que estuvieran volando.
+    while (run.busy) await new Promise((resolve) => this.time.delayedCall(200, resolve));
+    if (stop) {
+      try {
+        await run.backend.stop(run.classId);
+      } catch {
+        // Sin conexión: el rato se acaba solo a su hora en los aparatos.
+      }
+    }
+    // Último recuento: los aciertos que han llegado justo al final.
+    try {
+      const status = await run.backend.status(run.classId);
+      run.view.update(Math.max(run.hits, status.hits), false);
+      await this.showLiveHits(run, status.hits);
+    } catch {
+      // Se queda con lo que ya había contado.
+    }
+    if (!this.sys.isActive() || this.live !== run) return;
+    const game = this.match;
+    if (!game) return;
+    if (game.hp <= 0) return this.rescued();
+    this.top.setClock('');
+    sfx('quest');
+    this.showEnd(game);
   }
 
   /** El jefe, del tamaño de su fase, respirando despacio. */
@@ -171,6 +307,11 @@ export class PizarraScene extends Phaser.Scene {
 
   private tickClock(): void {
     const left = this.endsAt - Date.now();
+    // Con aparatos, a su hora se termina el rato (si no está contando chispas; si no, al acabar).
+    if (this.live && !this.live.done && left <= 0 && !this.live.busy) {
+      void this.endLive(false);
+      return;
+    }
     this.top.setClock(left <= 0 ? tr('pizarraLastTurn', this.locale) : trf('pizarraMinutesLeft', this.locale, { n: this.minutesLeft() }));
   }
 
@@ -213,13 +354,16 @@ export class PizarraScene extends Phaser.Scene {
     this.nextTurn();
   }
 
-  /** Una chispa por acierto, desde abajo (donde están los equipos) hasta el jefe. */
-  private sparks(fromHp: number, hits: number): Promise<void> {
-    if (hits <= 0) return new Promise((resolve) => this.time.delayedCall(700, resolve));
-    const gap = Math.min(220, 2600 / hits);
+  /**
+   * Una chispa por acierto, desde abajo (donde están los equipos) hasta el jefe.
+   * Con muchos aciertos de golpe (con aparatos), se ven `shown` y cada una vale varios.
+   */
+  private sparks(fromHp: number, hits: number, shown = hits): Promise<void> {
+    if (hits <= 0 || shown <= 0) return new Promise((resolve) => this.time.delayedCall(700, resolve));
+    const gap = Math.min(220, 2600 / shown);
     return new Promise((resolve) => {
       let landed = 0;
-      for (let i = 0; i < hits; i++) {
+      for (let i = 0; i < shown; i++) {
         this.time.delayedCall(i * gap, () => {
           const x = 40 + ((i * 97) % (GAME_WIDTH - 80));
           sfx('spark');
@@ -227,9 +371,9 @@ export class PizarraScene extends Phaser.Scene {
             landed += 1;
             sfx('enemyHit');
             burst(this, BOSS_AT.x, BOSS_AT.y, 'spark', 10);
-            this.refreshTop(fromHp - landed);
+            this.refreshTop(fromHp - Math.round((hits * landed) / shown));
             if (!reducedMotion()) this.tweens.add({ targets: this.boss, x: BOSS_AT.x + 5, duration: 50, yoyo: true, repeat: 1 });
-            if (landed === hits) this.time.delayedCall(400, resolve);
+            if (landed === shown) this.time.delayedCall(400, resolve);
           });
         });
       }
@@ -278,8 +422,11 @@ export class PizarraScene extends Phaser.Scene {
       this.boss.setScale(2);
       this.tweens.add({ targets: this.boss, scale: RESCUED_SCALE, y: BOSS_AT.y + 20, duration: 700, ease: 'Back.easeOut', onComplete: () => this.breathe(RESCUED_SCALE) });
     } else this.boss.setScale(RESCUED_SCALE);
-    this.save.game = null;
-    this.persist();
+    // Sin aparatos, el jefe salvado deja de estar guardado; con aparatos, el guardado no se toca.
+    if (!this.live) {
+      this.save.game = null;
+      this.persist();
+    }
     this.showEnd(game);
   }
 
@@ -295,10 +442,11 @@ export class PizarraScene extends Phaser.Scene {
   }
 
   private showEnd(game: PizarraGame): void {
+    const liveHits = this.live ? this.live.hits : null;
     showPizarraEnd(this.panel, game, this.locale, {
       onAgain: () => {
-        if (game.hp <= 0) {
-          this.save.game = null;
+        if (game.hp <= 0 || liveHits !== null) {
+          if (liveHits === null) this.save.game = null;
           this.match = null;
           this.showSetup();
           return;
@@ -309,7 +457,7 @@ export class PizarraScene extends Phaser.Scene {
       },
       onExit: () => this.exit(),
       onDiplomas: () => this.diplomaForm(game),
-    });
+    }, liveHits);
   }
 
   /** Diplomas para la clase que ha salvado al jefe (#126). */

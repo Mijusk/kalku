@@ -56,10 +56,12 @@ function migrationColumns(): Map<string, string[]> {
     const names = columns.map((c) => c.trim().split(/\s+/)[0] ?? '').filter((n) => n && !['primary', 'unique', 'constraint', 'foreign', 'check'].includes(n));
     tables.set(m[1] ?? '', names);
   }
-  // Columnas añadidas después: `alter table public.x add column y …` (y `drop column`).
-  for (const m of sql.matchAll(/alter table public\.(\w+)\s+(add|drop) column (?:if (?:not )?exists )?(\w+)/g)) {
-    const table = tables.get(m[1] ?? '') ?? [];
-    tables.set(m[1] ?? '', m[2] === 'add' ? [...table, m[3] ?? ''] : table.filter((c) => c !== m[3]));
+  // Columnas añadidas después: `alter table public.x add column y …, add column z …` (y `drop column`).
+  for (const statement of sql.matchAll(/alter table public\.(\w+)\s+([^;]*);/g)) {
+    for (const m of (statement[2] ?? '').matchAll(/(?:^|,)\s*(add|drop) column (?:if (?:not )?exists )?(\w+)/g)) {
+      const table = tables.get(statement[1] ?? '') ?? [];
+      tables.set(statement[1] ?? '', m[1] === 'add' ? [...table, m[2] ?? ''] : table.filter((c) => c !== m[2]));
+    }
   }
   return tables;
 }

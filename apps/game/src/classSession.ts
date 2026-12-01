@@ -1,0 +1,142 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { parseLiveStatus, parseMySession, type LiveStatus, type MySession } from '@kalku/content';
+import type { SkillId } from '@kalku/exercises';
+import { getAdultSupabase, getSupabase } from './supabase';
+import { TeacherError, toTeacherError } from './teacher';
+
+/**
+ * Sesión corta del docente y clase en directo (#127). El docente (con su cuenta, en
+ * la pizarra o en «Mis clases») empieza un rato de clase; el servidor solo da el
+ * total de aciertos de la clase. Los aparatos de los niños preguntan si hay un
+ * rato en marcha y, mientras dura, juegan esa habilidad a su nivel.
+ */
+
+export interface LiveClass {
+  id: string;
+  name: string;
+}
+
+/** Lo que la pizarra necesita del servidor (se sustituye por uno falso en los tests). */
+export interface ClassSessionBackend {
+  /** ¿Hay un docente con sesión en este navegador? */
+  signedIn(): Promise<boolean>;
+  listClasses(): Promise<LiveClass[]>;
+  start(classId: string, skill: SkillId, minutes: number): Promise<{ endsAt: number }>;
+  stop(classId: string): Promise<void>;
+  status(classId: string): Promise<LiveStatus>;
+}
+
+export function supabaseClassSessionBackend(adult: SupabaseClient): ClassSessionBackend {
+  return {
+    async signedIn() {
+      const { data } = await adult.auth.getSession();
+      const user = data.session?.user;
+      return Boolean(user && !user.is_anonymous);
+    },
+    async listClasses() {
+      const { data, error } = await adult.from('classes').select('id, name').order('created_at');
+      if (error) throw toTeacherError(error);
+      return ((data ?? []) as { id: unknown; name: unknown }[]).map((c) => ({ id: String(c.id), name: String(c.name) }));
+    },
+    async start(classId, skill, minutes) {
+      const { data, error } = await adult.rpc('start_class_session', { p_class: classId, p_skill: skill, p_minutes: minutes });
+      if (error) throw toTeacherError(error);
+      const endsAt = Date.parse(String((data as { ends_at?: unknown } | null)?.ends_at ?? ''));
+      if (!Number.isFinite(endsAt)) throw new TeacherError('network');
+      return { endsAt };
+    },
+    async stop(classId) {
+      const { error } = await adult.rpc('stop_class_session', { p_class: classId });
+      if (error) throw toTeacherError(error);
+    },
+    async status(classId) {
+      const { data, error } = await adult.rpc('class_session_status', { p_class: classId });
+      if (error) throw toTeacherError(error);
+      const status = parseLiveStatus(data);
+      if (!status) throw new TeacherError('network');
+      return status;
+    },
+  };
+}
+
+let cached: ClassSessionBackend | null | undefined;
+
+/** Backend de la clase en directo (null sin variables de entorno). */
+export function appClassSessionBackend(): ClassSessionBackend | null {
+  if (cached === undefined) {
+    const adult = getAdultSupabase();
+    cached = adult ? supabaseClassSessionBackend(adult) : null;
+  }
+  return cached;
+}
+
+// ---------- En el aparato del niño ----------
+
+/** En `sessionStorage`: el rato de clase en marcha (se va al cerrar la pestaña, como la sesión del alumno). */
+export const SESSION_KEY = 'kalku:class-session';
+
+interface Store {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+
+function sessionStore(): Store | undefined {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+export function readMySession(store: Store | undefined = sessionStore()): MySession | null {
+  try {
+    return parseMySession(JSON.parse(store?.getItem(SESSION_KEY) ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+export function writeMySession(session: MySession | null, store: Store | undefined = sessionStore()): void {
+  try {
+    if (session) store?.setItem(SESSION_KEY, JSON.stringify(session));
+    else store?.removeItem?.(SESSION_KEY);
+  } catch {
+    // Sin almacenamiento: el niño juega lo suyo.
+  }
+}
+
+/** La habilidad del rato de clase si sigue en marcha ahora; si no, null. */
+export function activeSessionSkill(now = Date.now(), store: Store | undefined = sessionStore()): SkillId | null {
+  const session = readMySession(store);
+  return session && session.endsAt > now ? session.skill : null;
+}
+
+/** Pregunta al servidor (con la cuenta del alumno) si su clase tiene un rato en marcha. Sin red, deja lo que hubiera. */
+export async function fetchMySession(client: SupabaseClient | null = getSupabase()): Promise<MySession | null | undefined> {
+  if (!client) return undefined;
+  try {
+    const { data, error } = await client.rpc('my_class_session');
+    if (error) return undefined;
+    return parseMySession(data);
+  } catch {
+    return undefined;
+  }
+}
+
+export type SessionChange = { kind: 'start'; session: MySession } | { kind: 'end' };
+
+/**
+ * Qué ha cambiado entre lo que había y lo que dice el servidor: un rato que
+ * empieza (o cambia de habilidad) o uno que se acaba. `undefined` del servidor
+ * es «sin red»: no cambia nada.
+ */
+export function sessionChange(before: MySession | null, after: MySession | null | undefined, now: number): SessionChange | null {
+  if (after === undefined) return before && before.endsAt <= now ? { kind: 'end' } : null;
+  const wasOn = before !== null && before.endsAt > now;
+  const isOn = after !== null && after.endsAt > now;
+  if (isOn && (!wasOn || before?.skill !== after.skill)) return { kind: 'start', session: after };
+  if (wasOn && !isOn) return { kind: 'end' };
+  if (!wasOn && before !== null && !isOn) return { kind: 'end' };
+  return null;
+}

@@ -16,5 +16,6 @@ export const ERROR_TEXT: Record<TeacherErrorCode, StringKey> = {
   'code-taken': 'teacherErrCodeTaken',
   'class-full': 'teacherErrClassFull',
   'invalid-student': 'teacherErrStudent',
+  'invalid-session': 'teacherErrSession',
   network: 'teacherErrNetwork',
 };

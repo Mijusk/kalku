@@ -7,8 +7,8 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.4';
-export const PRIVACY_DATE = '2026-11-25';
+export const PRIVACY_VERSION = '0.5';
+export const PRIVACY_DATE = '2026-12-01';
 
 /** Versión de la plantilla del contrato de encargo (docs/legal/) que acepta el centro al darse de alta. */
 export const CONTRACT_VERSION = '0.1';
@@ -216,14 +216,14 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
   },
   {
     table: 'classes',
-    columns: ['id', 'teacher_id', 'name', 'created_at'],
+    columns: ['id', 'teacher_id', 'name', 'created_at', 'session_skill', 'session_minutes', 'session_started_at', 'session_ends_at'],
     what: {
-      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación.',
-      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació.',
+      es: 'Una clase: su identificador, el docente que la lleva, su nombre (por ejemplo «3.º A») y la fecha de creación. Del último rato de clase con los aparatos: qué habilidad, cuántos minutos y cuándo empezó y acabó.',
+      ca: 'Una classe: el seu identificador, el docent que la porta, el seu nom (per exemple «3r A») i la data de creació. De l’última estona de classe amb els aparells: quina habilitat, quants minuts i quan va començar i acabar.',
     },
     purpose: {
-      es: 'Que el docente vea el progreso de su grupo.',
-      ca: 'Que el docent vegi el progrés del seu grup.',
+      es: 'Que el docente vea el progreso de su grupo y que, durante un rato de clase, los aparatos de los niños sepan qué practicar y la pizarra enseñe solo el total de aciertos de la clase (nunca por niño).',
+      ca: 'Que el docent vegi el progrés del seu grup i que, durant una estona de classe, els aparells dels infants sàpiguen què practicar i la pissarra mostri només el total d’encerts de la classe (mai per infant).',
     },
     retention: {
       es: 'Hasta que el docente la borre o borre su cuenta.',
