@@ -331,6 +331,39 @@ export function outfitPieces(outfit: Outfit): OutfitPiece[] {
   });
 }
 
+/** El cuerpo sin los brazos de los lados, para la pose de levantar un objeto. */
+const ARMLESS_ROWS = BODY_ROWS.map((row, y) => (y >= 9 && y <= 11 ? '...kssssssssk...' : row));
+
+/** Los dos brazos levantados por encima de la cabeza, con las manos abiertas arriba. */
+const RAISED_ARMS_ROWS = [
+  BLANK,
+  '.kk..........kk.',
+  'kssk........kssk',
+  'kssk........kssk',
+  '.ksk........ksk.',
+  '.ksk........ksk.',
+  '.ksk........ksk.',
+  '.ksk........ksk.',
+  '.kss........ssk.',
+  '..kk........kk..',
+];
+
+/**
+ * El personaje con los brazos arriba, como cuando levanta algo que acaba de
+ * conseguir: el mismo atuendo, pero el cuerpo sin los brazos de los lados y
+ * los brazos (del tono de piel) dibujados encima de todo, por si el sombrero
+ * es ancho.
+ */
+export function liftPose(outfit: Outfit): PieceArt[] {
+  const pieces = outfitPieces(outfit);
+  const body = pieces.find((p) => p.layer === 'body');
+  const skinColor = body?.art.colors.s ?? hex('#e8b48a');
+  return [
+    ...pieces.map((p) => (p.layer === 'body' ? { rows: ARMLESS_ROWS, colors: p.art.colors } : p.art)),
+    { rows: RAISED_ARMS_ROWS, colors: { k: OUTLINE, s: skinColor } },
+  ];
+}
+
 /** Un atuendo nuevo con otra pieza en su capa. No muta el que recibe; rechaza piezas de otra capa o que no existen. */
 export function setPiece(outfit: Outfit, layer: OutfitLayer, id: string): Outfit {
   const piece = getPiece(id);

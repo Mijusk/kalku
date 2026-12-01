@@ -1,5 +1,6 @@
 import { bestGear, buyGear, gearLock, gearTrack, hasBoots, speedBars, type GearItem, buyPiece, lockReason, ownsPiece, piecesForLayer, setPiece, shopPieces, wearPiece, type Outfit, type OutfitLayer, type OutfitPiece } from '@kalku/content';
 import { sfx } from '../audio/sound';
+import { gotGear, gotPiece, showItemGet } from './itemToast';
 import { tr, trf, type StringKey } from '../i18n';
 import { gearLockText, heroCanvas, lockText, riderCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
@@ -281,6 +282,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       sfx('chest');
       confetti(40);
       say(tr('shopBought', locale), 'good');
+      void showItemGet([gotPiece(bought, 'itemGotWearing')]);
       renderStage();
       renderGrid();
       close.focus();
@@ -305,6 +307,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       sfx('chest');
       confetti(40);
       say(tr(bought.track === 'shoes' ? 'gearBoughtShoes' : upgrade ? 'gearUpgraded' : 'gearBoughtBike', locale), 'good');
+      void showItemGet([gotGear(bought)]);
       renderStage();
       renderGrid();
       close.focus();

@@ -14,11 +14,14 @@ import {
   type SceneId,
   type StoryEvent,
   type StoryOutcome,
+  TOOLS,
+  type ToolId,
 } from '@kalku/content';
 import { createRng, randomSeed } from '@kalku/exercises';
 import { loadProgress, saveProgress, type PlayerProgress } from './progress';
 import { appBackend, NICKNAME_KEY, needsNickname } from './sync';
 import { playDialog } from './ui/DialogBox';
+import { gotTool, showItemGet } from './ui/itemToast';
 
 /**
  * Pegamento entre la historia (datos y lógica pura en `@kalku/content`) y
@@ -51,7 +54,15 @@ export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = lo
   return outcome;
 }
 
-/** Enseña los diálogos de la historia uno detrás de otro. */
+/** La herramienta que se da con este diálogo (el del paso donde se gana: las botas de Cima, la cesta de Remo). */
+export function toolGivenIn(scene: SceneId): ToolId | undefined {
+  return (Object.keys(TOOLS) as ToolId[]).find((tool) => TOOLS[tool].step === scene);
+}
+
+/**
+ * Enseña los diálogos de la historia uno detrás de otro. Si con uno se gana
+ * una herramienta, al acabarlo el personaje la levanta («¡Has conseguido…!»).
+ */
 export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void } = {}): Promise<void> {
   for (const id of ids) {
     const progress = loadProgress();
@@ -61,6 +72,8 @@ export async function playScenes(ids: readonly SceneId[], options: { skippable?:
       voice: progress.settings.autoVoice,
       ...options,
     });
+    const tool = toolGivenIn(id);
+    if (tool) await showItemGet([gotTool(tool)]);
   }
 }
 

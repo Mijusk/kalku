@@ -1401,11 +1401,13 @@ export class WorldScene extends Phaser.Scene {
       const before = wardrobeOf(progress);
       progress.treasures = [...progress.treasures, zone.def.treasure.id];
       saveProgress(progress);
-      showNewItems(earnedSince(before, progress), progress);
+      const earned = earnedSince(before, progress);
+      showNewItems(earned, progress);
       zone.chestSprite.setTexture(CHEST_TEXTURES.open);
       sfx('chest');
       confetti(30);
-      this.showMessage(`${tr('zoneTreasure', progress.locale)} ${zone.def.treasure.name[progress.locale]}`);
+      // Si el tesoro es un objeto, ya lo enseña «¡Has conseguido…!»; si no, el mensaje de siempre.
+      if (earned.length === 0) this.showMessage(`${tr('zoneTreasure', progress.locale)} ${zone.def.treasure.name[progress.locale]}`);
     }
   }
 

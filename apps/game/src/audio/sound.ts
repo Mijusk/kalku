@@ -65,6 +65,7 @@ export type SfxId =
   | 'door'
   | 'talk'
   | 'quest'
+  | 'itemGet'
   | 'step';
 
 const EFFECTS: Record<SfxId, Effect> = {
@@ -114,6 +115,19 @@ const EFFECTS: Record<SfxId, Effect> = {
   door: { voice: { wave: 'sawtooth', volume: 0.05, slide: 0.5 }, notes: [{ f: A3, d: 0.25 }, { f: F3, d: 0.35 }] },
   talk: { voice: { wave: 'square', volume: 0.03 }, notes: [{ f: A4n, d: 0.03 }] },
   quest: { voice: { wave: 'triangle', volume: 0.13 }, notes: [{ f: E5, d: 0.1 }, { f: C5, d: 0.1 }, { f: G5, d: 0.25 }] },
+  // Objeto conseguido: sube rápido y se queda arriba, brillando (melodía propia).
+  itemGet: {
+    voice: { wave: 'triangle', volume: 0.14 },
+    notes: [
+      { f: G4, d: 0.08 },
+      { f: B4, d: 0.08 },
+      { f: D5, d: 0.08 },
+      { f: G5, d: 0.08 },
+      { f: 0, d: 0.05 },
+      { f: D5, d: 0.06 },
+      { f: G5, d: 0.34 },
+    ],
+  },
   step: { voice: { wave: 'triangle', volume: 0.02 }, notes: [{ f: C3, d: 0.03 }] },
 };
 

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { drawCharacter, getPx } from '@kalku/art';
 import {
   DEFAULT_OUTFIT,
+  getPiece,
+  liftPose,
+  type Outfit,
   OUTFIT_LAYERS,
   OUTFIT_PIECES,
   outfitPieces,
@@ -90,5 +93,34 @@ describe('parseOutfit', () => {
   });
   it('datos corruptos dan el atuendo por defecto', () => {
     for (const raw of [undefined, null, 5, 'x', [], { body: 3, hair: null }]) expect(parseOutfit(raw)).toEqual(DEFAULT_OUTFIT);
+  });
+});
+
+describe('liftPose (levantar un objeto)', () => {
+  const lifted = (outfit: Outfit) => drawCharacter(liftPose(outfit), 0);
+  const skinOf = (id: string): number => getPiece(id)?.art.colors.s ?? -1;
+
+  it('los brazos suben por encima de la cabeza, con el tono de piel del niño', () => {
+    for (const body of ['piel-1', 'piel-4']) {
+      const g = lifted(setPiece(DEFAULT_OUTFIT, 'body', body));
+      expect(getPx(g, 1, 2)).toBe(skinOf(body));
+      expect(getPx(g, 14, 2)).toBe(skinOf(body));
+    }
+  });
+
+  it('ya no hay brazos a los lados del cuerpo', () => {
+    const standing = drawCharacter(outfitPieces(DEFAULT_OUTFIT).map((p) => p.art), 0);
+    const g = lifted(DEFAULT_OUTFIT);
+    expect(getPx(standing, 2, 10)).not.toBe(-1);
+    expect(getPx(g, 2, 10)).toBe(-1);
+    expect(getPx(g, 13, 10)).toBe(-1);
+  });
+
+  it('lleva puesto lo mismo: la ropa y el sombrero no cambian', () => {
+    const outfit = DEFAULT_OUTFIT;
+    const standing = drawCharacter(outfitPieces(outfit).map((p) => p.art), 0);
+    const g = lifted(outfit);
+    // La cara y la camiseta (columnas del centro) son iguales.
+    for (let y = 0; y < 16; y++) for (let x = 5; x <= 10; x++) expect(getPx(g, x, y)).toBe(getPx(standing, x, y));
   });
 });

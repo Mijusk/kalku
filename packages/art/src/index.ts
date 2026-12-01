@@ -14,3 +14,4 @@ export * from './title.js';
 export * from './furniture.js';
 export * from './landmarks.js';
 export * from './gear.js';
+export * from './reward.js';

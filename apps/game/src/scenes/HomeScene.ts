@@ -17,6 +17,7 @@ import {
 } from '@kalku/content';
 import { CREATURE_FRAMES, TILE_PX } from '@kalku/art';
 import { playMusic, sfx } from '../audio/sound';
+import { gotFurniture, showItemGet } from '../ui/itemToast';
 import { ANIMATION_MS, createHeroTexture, furnitureTexture, HERO_KEY, roomTexture } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { furnitureCanvas, lockText, wardrobeOf } from '../items';
@@ -359,6 +360,8 @@ export class HomeScene extends Phaser.Scene {
     this.tab = 'mine';
     this.select(id);
     this.say(tr('homeBought', this.progress.locale), 'good');
+    const piece = getFurniture(id);
+    if (piece) void showItemGet([gotFurniture(piece)]);
   }
 
   private storeSelected(): void {

@@ -1,5 +1,6 @@
 import { characterName, exchangeSparks, REGION_STORIES, regionOpen, setPiece, sparkBalance, sparkPieces, SPARKS, sparksFoundIn, type Outfit } from '@kalku/content';
 import { sfx } from '../audio/sound';
+import { gotPiece, showItemGet } from './itemToast';
 import { tr, trf } from '../i18n';
 import { heroCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
@@ -63,7 +64,7 @@ export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit
             now.outfit = setPiece(now.outfit, piece.layer, piece.id);
             saveProgress(now);
             onOutfit(now.outfit);
-            sfx('quest');
+            void showItemGet([gotPiece(piece, 'itemGotWearing')]);
             said = tr('teclaThanks', locale);
             render();
           });
