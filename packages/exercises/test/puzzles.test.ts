@@ -138,6 +138,15 @@ describe('puzles de números', () => {
     }
   });
 
+  it('balanza grande (Bosque de las Decenas): totales hasta 100 con pesas de 10 y de 1', () => {
+    for (const p of puzzles('add-within-100-carry', { family: 'scale' })) {
+      if (p.family !== 'scale') throw new Error('debería ser una balanza');
+      expect(p.pieces).toEqual(p.answer > 20 ? [10, 1] : [10, 5, 2, 1]);
+      expect(p.parts[0] + p.parts[1]).toBe(p.answer);
+      expect(scaleTilt(p, solution(p.answer, p.pieces))).toBe(0);
+    }
+  });
+
   it('río: la rana salta hacia delante en las sumas y hacia atrás en las restas, sin salirse del río', () => {
     for (const skill of ['add-within-10', 'sub-within-10', 'add-within-20-carry', 'sub-within-20-borrow'] as const) {
       for (const p of puzzles(skill, { family: 'river' })) {

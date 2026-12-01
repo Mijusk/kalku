@@ -30,6 +30,8 @@ export interface PieceButton {
 
 export interface PuzzleView {
   title: string;
+  /** En una sala: «Puzle 1 de 3» y cuánto lleva (0–1). */
+  step?: { label: string; progress: number };
   /** Qué hay que hacer, en una frase corta. */
   how: string;
   /** La cuenta con el hueco («7 + ▢ = 12»). */
@@ -90,6 +92,7 @@ export class PuzzlePanel {
 
     this.root.replaceChildren(
       el('p', 'panel-title', view.title),
+      ...(view.step ? stepBar(view.step) : []),
       this.equation,
       this.placed,
       this.feedback,
@@ -139,6 +142,43 @@ export class PuzzlePanel {
     );
     this.root.querySelector<HTMLElement>('.btn-primary')?.focus();
   }
+
+  /**
+   * Sala terminada: los trocitos de corazón (el nuevo da un saltito), qué ha
+   * ganado y el botón para volver al mapa.
+   */
+  showRoomDone(title: string, hearts: { filled: number; total: number; fresh: number | undefined }, lines: readonly string[], buttonLabel: string, onClick: () => void): void {
+    this.root.dataset.state = 'result';
+    this.lock(false);
+    const heartsRow = el('div', 'room-hearts');
+    heartsRow.setAttribute('role', 'img');
+    heartsRow.setAttribute('aria-label', `${hearts.filled} / ${hearts.total}`);
+    for (let i = 0; i < hearts.total; i++) {
+      const heart = el('span', i < hearts.filled ? 'heart' : 'heart heart-lost', '♥');
+      if (i === hearts.fresh) heart.classList.add('heart-pop');
+      heartsRow.append(heart);
+    }
+    const texts = lines.map((line, i) => {
+      const p = el('p', 'panel-feedback', line);
+      p.dataset.kind = i === 0 ? 'good' : 'info';
+      return p;
+    });
+    this.root.replaceChildren(el('p', 'panel-title', title), heartsRow, ...texts, button(buttonLabel, 'btn btn-primary', onClick));
+    this.root.querySelector<HTMLElement>('.btn-primary')?.focus();
+  }
+}
+
+function stepBar(step: { label: string; progress: number }): HTMLElement[] {
+  const bar = el('div', 'progress-bar');
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-label', step.label);
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(Math.round(step.progress * 100)));
+  const fill = el('span');
+  fill.style.width = `${Math.round(step.progress * 100)}%`;
+  bar.append(fill);
+  return [bar, el('p', 'panel-progress', step.label)];
 }
 
 function el(tag: string, className = '', text = ''): HTMLElement {

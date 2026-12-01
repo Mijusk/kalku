@@ -16,6 +16,9 @@ import type { Band } from './story/scenes.js';
  *   Cifras de más. Se gana solo acertando; nunca se resta nada.
  * - Si pierdes dos combates seguidos, el siguiente empieza con un corazón más
  *   (sin avisar), para que nadie se quede atascado.
+ * - Trocitos de corazón (1 dic, #118): cada sala terminada da uno; cada 4,
+ *   un corazón más en todos los combates, como mucho 2 (`extraHearts` en
+ *   `rooms.ts`). Solo se ganan resolviendo puzles.
  */
 export const HEARTS = {
   /** Corazones por combate según el inicio de la historia (5–8 años y 8–12 años). */
@@ -38,9 +41,9 @@ export interface HeartsState {
   readonly streak: number;
 }
 
-/** Corazones al empezar un combate. */
-export function startHearts(band: Band, boss: boolean, lossStreak: number): HeartsState {
-  const max = HEARTS.base[band] + (boss ? HEARTS.bossExtra : 0) + (lossStreak >= HEARTS.comebackAfter ? 1 : 0);
+/** Corazones al empezar un combate. `extra`: corazones ganados con trocitos de corazón. */
+export function startHearts(band: Band, boss: boolean, lossStreak: number, extra = 0): HeartsState {
+  const max = HEARTS.base[band] + (boss ? HEARTS.bossExtra : 0) + (lossStreak >= HEARTS.comebackAfter ? 1 : 0) + Math.max(0, Math.floor(extra));
   return { hearts: max, max, shield: false, streak: 0 };
 }
 

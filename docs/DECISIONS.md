@@ -518,3 +518,13 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - **El giro** (la tercera parte de una sala, #118): la pieza que es la respuesta no está y solo se pueden usar las piezas justas; en el río hasta 20, solo tienen número las piedras de 5 en 5.
 - Las salas que los ponen en el mapa son la siguiente tarea (#118). Mientras tanto se prueban desde el panel DEV («Puzles»).
 
+## Salas de una idea y trocitos de corazón (#118, 2026-12-01)
+
+- **8 salas**, 4 en Pradera Uno y 4 en el Bosque de las Decenas (`packages/content/src/rooms.ts`). En el mapa son un portal de piedra entre árboles (`roomPiece` en `@kalku/world`, entrada `R`), con su ramal de camino como las zonas.
+- **Dentro, tres puzles de la misma idea:** el primero con ayuda (Uni dice la idea y la primera pista ya está puesta), el segundo normal y el tercero con el giro. La última sala de cada región mezcla las ideas («las tres pruebas»).
+- **Cada niño a su nivel (regla 4):** las cuentas siguen saliendo de `pickSkill`. Si una cuenta no encaja con la familia de la sala, sale la familia que le va. Para que el Bosque tenga balanza, la balanza ya admite totales hasta 100 (con pesas de 10 y de 1).
+- **El portal brilla según el estado:** gris sin descubrir, runa amarilla con chispas si ya la ha visto (a 6 casillas o menos) y runa azul si la ha terminado.
+- **Trocitos de corazón** (no «piezas de corazón», para no copiar el nombre de otro juego): uno por sala terminada, la primera vez. Con 4, todos los combates empiezan con un corazón más; como mucho 2 (las 8 salas). Se ganan solo resolviendo (regla 1).
+- **Salir no quita nada:** se puede salir a mitad de sala; los puzles resueltos ya han dado sus Cifras y su dominio. Al volver se empieza la sala desde el primero. Repetir una sala hecha se puede (repaso), pero no da otro trocito.
+- Las salas del mapa añaden ramales de camino: con un terreno al azar, el camino tiene que cruzar agua en el 4,2 % de las semillas (antes, 2,4 %). El test de «puentes raros» pasa del 3 % al 5 %; los mapas de verdad (semilla fija) no tienen ningún puente, con test.
+

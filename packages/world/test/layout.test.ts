@@ -39,6 +39,37 @@ function pieceCells(map: RegionMap): Set<number> {
   return cells;
 }
 
+describe('salas de una idea (#118)', () => {
+  it('cada sala tiene su entrada (R) en el borde de los árboles y se llega andando, con cualquier semilla', () => {
+    for (const spec of REGIONS) {
+      const rooms = spec.places.filter((p) => p.room !== undefined);
+      expect(rooms.length, spec.id).toBe(4);
+      for (const seed of SEEDS.slice(0, 200)) {
+        const map = generateRegion(spec, seed);
+        for (const place of map.places.filter((p) => p.room !== undefined)) {
+          expect(place.door, place.id).toBeDefined();
+          if (!place.door) continue;
+          expect(map.tiles[place.door.y * map.width + place.door.x]).toBe('path');
+          expect(isReachable(map, map.entrance, place.door)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo', () => {
+    for (const spec of REGIONS) {
+      const map = generateRegion(spec, spec.seed);
+      const terrain = generateTerrain(spec, spec.seed);
+      const cells = pieceCells(map);
+      const stops = [map.entrance, ...map.places.map((p) => p.link)];
+      const inClearing = (i: number): boolean =>
+        stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
+      const bridges = map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrain.tiles[i] === 'water');
+      expect(bridges, spec.id).toEqual([]);
+    }
+  });
+});
+
 describe('generateRegion: Pradera Uno', () => {
   const maps = SEEDS.map((seed) => ({ seed, map: generateRegion(PRADERA_UNO, seed) }));
 
@@ -79,6 +110,10 @@ describe('generateRegion: Pradera Uno', () => {
       'zona-puente',
       'zona-cueva',
       'zona-puerta',
+      'sala-tablones',
+      'sala-balanza',
+      'sala-rana',
+      'sala-tres-pruebas',
     ]);
     let cellsInPieces = 0;
     for (const p of map.places) {
@@ -122,7 +157,9 @@ describe('generateRegion: Pradera Uno', () => {
       const reachesAll = map.places.every((p) => isReachable(withoutBridge, map.entrance, p.link));
       expect(reachesAll, `semilla ${seed}: el puente se podía evitar`).toBe(false);
     }
-    expect(seedsWithBridge).toBeLessThanOrEqual(SEEDS.length * 0.03);
+    // Con las 4 salas (#118) hay más ramales que pueden quedar rodeados de agua en un terreno al azar:
+    // antes salía en un 2,4 % de las semillas y ahora en un 4,2 %. El mapa de verdad (semilla fija) no tiene puente.
+    expect(seedsWithBridge).toBeLessThanOrEqual(SEEDS.length * 0.05);
   });
 
   it('fuera de las piezas no quedan árboles ni agua sueltos', () => {

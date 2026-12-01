@@ -64,6 +64,11 @@ export interface PlaceSpec {
    * un ramal desde el lugar anterior que no sea zona (o desde la entrada).
    */
   readonly zone?: string;
+  /**
+   * Id de la sala de una idea (ver `ROOMS` en `@kalku/content`) si el lugar
+   * es una sala. Como las zonas, sale en ramal y no está en el camino principal.
+   */
+  readonly room?: string;
   readonly x: number;
   readonly y: number;
 }
@@ -112,6 +117,10 @@ export interface PlacedPiece {
   readonly gate?: Point;
   /** Casilla del cofre (`K`) de la pieza, en coordenadas del mapa. */
   readonly chest?: Point;
+  /** Id de la sala, si el lugar es una sala de una idea. */
+  readonly room?: string;
+  /** Casilla de la entrada de la sala (`R`), en coordenadas del mapa. */
+  readonly door?: Point;
 }
 
 /** Mapa de una región con su entrada y sus lugares. */

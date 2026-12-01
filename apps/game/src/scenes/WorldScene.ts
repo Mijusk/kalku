@@ -28,6 +28,7 @@ import { openMissionsPanel } from '../ui/MissionsPanel';
 import { banner, confetti } from '../ui/fx';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
+import { WorldRooms } from './worldRooms';
 import { currentDayTime, currentWeather } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
@@ -129,6 +130,8 @@ export class WorldScene extends Phaser.Scene {
   private companion: Phaser.GameObjects.Image | undefined;
   /** El cofre sorpresa de hoy en este mapa, si aún no se ha abierto. */
   private surprise: { tile: Point; sprite: Phaser.GameObjects.Image } | undefined;
+  /** Salas de una idea (#118): portales en el mapa. */
+  private rooms!: WorldRooms;
 
   constructor() {
     super('world');
@@ -147,6 +150,7 @@ export class WorldScene extends Phaser.Scene {
     this.createBuildings();
     this.createZones();
     this.createSurprise();
+    this.rooms = new WorldRooms(this, this.region);
     this.createWeather();
 
     this.encounterStarted = false;
@@ -589,6 +593,17 @@ export class WorldScene extends Phaser.Scene {
   /** La tienda (al pararse delante de su puerta) y el cofre sorpresa (al pisarlo). */
   private checkPlaces(): boolean {
     if (this.storyBusy || this.encounterStarted) return false;
+    const room = this.rooms.at(this.tile);
+    if (room) {
+      // Al volver, aparece delante de la puerta (no encima, para no entrar otra vez sin querer).
+      this.state.tile = { x: room.door.x, y: room.door.y + 1 };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      this.route = [];
+      sfx('door');
+      this.scene.start('puzzle', { room: room.def.id });
+      return true;
+    }
     const surprise = this.surprise;
     if (surprise && surprise.tile.x === this.tile.x && surprise.tile.y === this.tile.y) {
       this.state.tile = { ...this.tile };
@@ -862,6 +877,12 @@ export class WorldScene extends Phaser.Scene {
     const shown = this.zones.find((zone) => !zone.opened && near(this.tile, zone.gate));
     if (shown) this.showLocked(shown, progress.locale);
     else if (this.signZone !== undefined && !this.signTimer) this.removeSign();
+    // Una sala de una idea a la vista por primera vez: su portal se enciende.
+    const room = this.rooms.discover(this.tile);
+    if (room) {
+      sfx('quest');
+      this.showMessage(`${tr('roomFound', progress.locale)} ${room.name[progress.locale]}`);
+    }
 
     for (const zone of this.zones) {
       if (!zone.opened || this.tile.x !== zone.chest.x || this.tile.y !== zone.chest.y) continue;

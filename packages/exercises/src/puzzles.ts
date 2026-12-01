@@ -12,8 +12,9 @@ import type { Exercise, SkillId } from './types.js';
  *
  * - **Puente de tablones** (`bridge`): falta una parte. El hueco mide el total,
  *   ya hay un tablón con la parte que se sabe y se completa con tablones.
- * - **Balanza** (`scale`): falta el total (hasta 20). En un platillo están las
- *   dos partes; se ponen pesas en el otro hasta que se equilibra.
+ * - **Balanza** (`scale`): falta el total. En un platillo están las dos
+ *   partes; se ponen pesas en el otro hasta que se equilibra (hasta 20, con
+ *   pesas de 10, 5, 2 y 1; más allá, con pesas de 10 y de 1).
  * - **Río numerado** (`river`): cuentas hasta 20 que piden el resultado. La rana
  *   está en una piedra y salta hacia delante (suma) o hacia atrás (resta).
  * - **Carretilla** (`cart`): decenas y unidades, y totales hasta 100. Se carga
@@ -119,7 +120,7 @@ export function fitsFamily(ex: Exercise, family: PuzzleFamily): boolean {
     case 'river':
       return !tens && small && ex.hidden === 'c';
     case 'scale':
-      return !tens && small && hidesWhole(ex);
+      return !tens && hidesWhole(ex);
     case 'cart':
       return tens || (!small && hidesWhole(ex));
     case 'bridge':

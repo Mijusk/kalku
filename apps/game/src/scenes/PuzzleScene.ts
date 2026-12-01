@@ -25,6 +25,7 @@ import {
   type SkillId,
   type Slot,
 } from '@kalku/exercises';
+import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, ROOM_STEPS, type RoomDefinition } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
@@ -45,6 +46,8 @@ export interface PuzzleSceneData {
   twist?: boolean;
   /** Habilidad fija (panel de desarrollo). Sin ella, la que toca según su nivel (`pickSkill`). */
   skill?: SkillId;
+  /** Sala de una idea (#118): tres puzles seguidos (con ayuda, normal y con giro) y un trocito de corazón. */
+  room?: string;
 }
 
 /** Intentos con «¡Listo!» o «¡Aquí!» antes de enseñar cómo se hace (no se pierde nada). */
@@ -109,6 +112,9 @@ export class PuzzleScene extends Phaser.Scene {
   private family: PuzzleFamily | undefined;
   private twist = false;
   private skill: SkillId | undefined;
+  private room: RoomDefinition | undefined;
+  /** En una sala: qué puzle va (0, 1 o 2). */
+  private step = 0;
   /** Piezas puestas, en orden (tablones, pesas, barras y cubos). */
   private placed: number[] = [];
   /** Río: piedras por las que ha pasado la rana (la última es donde está). */
@@ -130,6 +136,8 @@ export class PuzzleScene extends Phaser.Scene {
     this.family = data.family;
     this.twist = data.twist ?? false;
     this.skill = data.skill;
+    this.room = data.room === undefined ? undefined : getRoom(data.room);
+    this.step = 0;
   }
 
   create(): void {
@@ -190,7 +198,10 @@ export class PuzzleScene extends Phaser.Scene {
 
     const pick = this.skill ? { skill: this.skill, slot: 'current' as const } : pickSkill(this.progress.profile, createRng(randomSeed()));
     this.slot = pick.slot;
-    this.puzzle = createPuzzle(pick.skill, createRng(randomSeed()), { ...(this.family ? { family: this.family } : {}), twist: this.twist });
+    // En una sala, la familia y el giro los pone el paso; si la cuenta no encaja, sale la familia que le va.
+    const family = this.room ? this.room.steps[this.step] : this.family;
+    const twist = this.room ? this.step === ROOM_STEPS - 1 : this.twist;
+    this.puzzle = createPuzzle(pick.skill, createRng(randomSeed()), { ...(family ? { family } : {}), twist });
     const p = this.puzzle;
     this.placed = [];
     this.path = p.family === 'river' ? [p.start] : [];
@@ -220,16 +231,32 @@ export class PuzzleScene extends Phaser.Scene {
     }
     this.uni = this.add.image(0, 0, mapSpriteKey('uni')).setScale(2).setDepth(6).setVisible(false);
 
+    const locale = this.progress.locale;
     this.panel.lock(false);
     this.panel.show({
-      title: tr(TITLE[p.family], this.progress.locale),
-      how: this.howText(),
+      title: this.room ? this.room.name[locale] : tr(TITLE[p.family], locale),
+      ...(this.room ? { step: { label: trf('roomStep', locale, { n: this.step + 1, total: ROOM_STEPS }), progress: this.step / ROOM_STEPS } } : {}),
+      how: this.introText(),
       equation: formatExercise(p.exercise, '▢', this.progress.locale),
       pieces: this.pieceButtons(),
       ...(this.confirmLabel() ? { confirm: this.confirmLabel() } : {}),
       exitLabel: tr('backToMap', this.progress.locale),
     });
     this.render();
+  }
+
+  /** Lo primero que se lee: en una sala, la idea y la ayuda de Uni (1.º) o el aviso del giro (3.º). */
+  private introText(): string {
+    const room = this.room;
+    const locale = this.progress.locale;
+    if (!room) return this.howText();
+    if (this.step === 0) {
+      // El primero, con ayuda: la primera pista ya está dicha y la siguiente es Uni poniendo una pieza.
+      this.hintLevel = 1;
+      return `${room.idea[locale]} ${tr('roomAssisted', locale)} ${getHint(this.puzzle.exercise, 1, locale).text}`;
+    }
+    if (this.step === ROOM_STEPS - 1) return `${tr('roomTwist', locale)} ${this.howText()}`;
+    return this.howText();
   }
 
   private howText(): string {
@@ -241,7 +268,7 @@ export class PuzzleScene extends Phaser.Scene {
     else if (p.family === 'scale') how = tr('puzzleScaleHow', locale);
     else how = tr(p.mode === 'build' ? 'puzzleCartBuild' : 'puzzleCartFill', locale);
     if (p.family === 'river' && p.labels === 'fives') how += ` ${tr('puzzleRiverFives', locale)}`;
-    if (p.family !== 'river' && p.limit !== undefined) how += ` ${trf('puzzleLimit', locale, { n: p.limit })}`;
+    if (p.family !== 'river' && p.limit !== undefined) how += ` ${p.limit === 1 ? tr('puzzleLimitOne', locale) : trf('puzzleLimit', locale, { n: p.limit })}`;
     return how;
   }
 
@@ -464,8 +491,8 @@ export class PuzzleScene extends Phaser.Scene {
     this.panel.setEquation(formatExercise(p.exercise, String(p.answer), locale));
     this.panel.say(tr('puzzleReveal', locale), 'info');
     this.time.delayedCall(3200, () => {
-      // Mismo tipo de puzle, con otra cuenta.
-      this.family = p.family;
+      // Mismo tipo de puzle, con otra cuenta (en una sala, el mismo paso).
+      if (!this.room) this.family = p.family;
       this.newPuzzle();
     });
   }
@@ -512,12 +539,57 @@ export class PuzzleScene extends Phaser.Scene {
     this.panel.setEquation(filled);
     this.panel.say(tr(DONE[p.family], locale), 'good');
     this.celebrate();
+    const room = this.room;
+    const last = this.step >= ROOM_STEPS - 1;
     this.time.delayedCall(reducedMotion() ? 600 : 1500, () => {
+      if (room && last) return this.finishRoom(room);
+      const next = room
+        ? { label: tr('roomNext', locale), primary: true, onClick: () => this.nextStep() }
+        : { label: tr('puzzleAnother', locale), onClick: () => this.newPuzzle() };
       this.panel.showSolved(tr('puzzleSolved', locale), filled, `+${earned.coins} ${tr('coins', locale)}`, [
-        { label: tr('puzzleAnother', locale), onClick: () => this.newPuzzle() },
-        { label: tr('backToMap', locale), primary: true, onClick: () => this.leave() },
+        ...(room ? [{ label: tr('backToMap', locale), onClick: () => this.leave() }] : []),
+        next,
+        ...(room ? [] : [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]),
       ]);
     });
+  }
+
+  private nextStep(): void {
+    this.step += 1;
+    this.newPuzzle();
+  }
+
+  /** Sala terminada: un trocito de corazón (solo la primera vez) y, cada 4, un corazón más. */
+  private finishRoom(room: RoomDefinition): void {
+    const locale = this.progress.locale;
+    const already = this.progress.roomsDone.includes(room.id);
+    const before = heartPieces(this.progress.roomsDone);
+    if (!already) {
+      this.progress.roomsDone = [...this.progress.roomsDone, room.id];
+      if (!this.progress.roomsSeen.includes(room.id)) this.progress.roomsSeen = [...this.progress.roomsSeen, room.id];
+      saveProgress(this.progress);
+    }
+    const after = heartPieces(this.progress.roomsDone);
+    const toward = piecesTowardNext(after);
+    const full = { filled: HEART_PIECES.perHeart, total: HEART_PIECES.perHeart };
+    let hearts: { filled: number; total: number; fresh: number | undefined };
+    let lines: string[];
+    if (already) {
+      hearts = { ...(toward ? { filled: toward.have, total: toward.need } : full), fresh: undefined };
+      lines = [tr('roomAgain', locale)];
+    } else if (extraHearts(after) > extraHearts(before)) {
+      hearts = { ...full, fresh: HEART_PIECES.perHeart - 1 };
+      lines = [tr('roomPiece', locale), tr('roomNewHeart', locale)];
+    } else if (toward) {
+      hearts = { filled: toward.have, total: toward.need, fresh: toward.have - 1 };
+      lines = [tr('roomPiece', locale), trf('roomPieces', locale, { have: toward.have, need: toward.need })];
+    } else {
+      hearts = { ...full, fresh: undefined };
+      lines = [tr('roomPiece', locale), tr('roomAllHearts', locale)];
+    }
+    sfx(already ? 'correct' : 'levelUp');
+    if (!already) confetti(90);
+    this.panel.showRoomDone(tr('roomDone', locale), hearts, lines, tr('backToMap', locale), () => this.leave());
   }
 
   private celebrate(): void {
@@ -677,7 +749,7 @@ export class PuzzleScene extends Phaser.Scene {
     g.fillStyle(0xf4c542).fillCircle(PIVOT_X, PIVOT_Y, 5);
     const tags: CanvasTag[] = [];
     for (const [end, side] of [[left, 'l'], [right, 'r']] as const) {
-      const panY = Math.round(end.y + 56);
+      const panY = Math.round(end.y + 66);
       const x = Math.round(end.x);
       g.lineStyle(1, K).lineBetween(end.x, end.y, x - PAN + 4, panY).lineBetween(end.x, end.y, x + PAN - 4, panY);
       g.fillStyle(K).fillRect(x - PAN, panY, PAN * 2, 6);
@@ -696,11 +768,13 @@ export class PuzzleScene extends Phaser.Scene {
         }
       } else {
         // Las pesas que pone el niño, en filas de abajo arriba.
+        // Las pesas grandes primero; con totales de más de 20, más pequeñas para que quepan.
+        const compact = p.answer > 20;
         let cx = x - PAN + 2;
         let rowY = panY;
         let rowH = 0;
-        for (const v of this.placed) {
-          const [w, h] = WEIGHT_SIZE[v] ?? [10, 8];
+        for (const v of [...this.placed].sort((m, n) => n - m)) {
+          const [w, h] = compact ? (v === 10 ? [18, 13] : [9, 9]) : (WEIGHT_SIZE[v] ?? [10, 8]);
           if (cx + w > x + PAN - 2) {
             cx = x - PAN + 2;
             rowY -= rowH + 1;
