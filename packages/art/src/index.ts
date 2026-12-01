@@ -12,3 +12,4 @@ export * from './character.js';
 export * from './npcs.js';
 export * from './title.js';
 export * from './furniture.js';
+export * from './landmarks.js';

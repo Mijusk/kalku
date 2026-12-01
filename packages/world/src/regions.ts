@@ -1,4 +1,4 @@
-import { ARENA_BOSQUE, ARENA_PRADERA, CAMPAMENTO_BOSQUE, PUEBLO_PRADERA, roomPiece, ZONA_ARBOL, ZONA_CLARO, ZONA_CUEVA, ZONA_PUENTE, ZONA_PUERTA } from './pieces.js';
+import { ARBOL_GIGANTE, ARENA_BOSQUE, ARENA_PRADERA, CAMPAMENTO_BOSQUE, PUEBLO_PRADERA, roomPiece, TORRE_RELOJ, ZONA_ARBOL, ZONA_CLARO, ZONA_CUEVA, ZONA_PUENTE, ZONA_PUERTA } from './pieces.js';
 import type { RegionSpec } from './types.js';
 
 /**
@@ -30,6 +30,8 @@ export const PRADERA_UNO: RegionSpec = {
     { piece: roomPiece('sala-balanza'), x: 52, y: 2, room: 'sala-balanza' },
     { piece: roomPiece('sala-rana'), x: 12, y: 22, room: 'sala-rana' },
     { piece: roomPiece('sala-tres-pruebas'), x: 38, y: 22, room: 'sala-tres-pruebas' },
+    // Gran hito (#120): la torre del reloj, en el centro, se ve desde casi todo el mapa.
+    { piece: TORRE_RELOJ, x: 26, y: 15, landmark: 'torre-reloj' },
   ],
   wildlife: {
     max: 3,
@@ -66,6 +68,8 @@ export const BOSQUE_DECENAS: RegionSpec = {
     { piece: roomPiece('sala-puente-largo'), x: 44, y: 1, room: 'sala-puente-largo' },
     { piece: roomPiece('sala-gran-balanza'), x: 52, y: 14, room: 'sala-gran-balanza' },
     { piece: roomPiece('sala-tres-retos'), x: 4, y: 32, room: 'sala-tres-retos' },
+    // Gran hito (#120): el árbol gigante, en mitad del bosque.
+    { piece: ARBOL_GIGANTE, x: 24, y: 20, landmark: 'arbol-gigante' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };

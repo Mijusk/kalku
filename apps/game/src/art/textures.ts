@@ -2,6 +2,8 @@ import { CREATURES, outfitPieces, shinyLook, shinySprite, type FurniturePiece, t
 import {
   CHARACTER_FRAMES,
   drawBuilding,
+  drawLandmark,
+  type LandmarkKind,
   drawFurniture,
   drawRoom,
   drawCharacter,
@@ -96,6 +98,13 @@ export function buildingTexture(scene: Phaser.Scene, b: Pick<Building, 'kind' | 
   if (!scene.textures.exists(key)) {
     addSheet(scene, key, toSheet([drawBuilding(b.kind, b.width, b.height)]));
   }
+  return key;
+}
+
+/** Textura de un gran hito del mapa (la crea la primera vez que se pide) y su clave. */
+export function landmarkTexture(scene: Phaser.Scene, kind: LandmarkKind): string {
+  const key = `landmark-${kind}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawLandmark(kind)]));
   return key;
 }
 

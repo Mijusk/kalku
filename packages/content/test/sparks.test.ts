@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateRegion, isReachable, REGIONS } from '@kalku/world';
 import {
   buyPiece,
+  emptyHalfScreens,
   exchangeSparks,
   getPiece,
   orderNext,
@@ -53,6 +54,19 @@ describe('chispitas perdidas en el mapa (#119)', () => {
 
     it(`en ${spec.id}: cada plantilla sale al menos dos veces`, () => {
       for (const t of SPARK_TEMPLATES) expect(spots.filter((s) => s.template === t).length).toBeGreaterThanOrEqual(2);
+    });
+
+    it(`en ${spec.id}: no hay ninguna media pantalla transitable sin nada a la vista (#120)`, () => {
+      expect(emptyHalfScreens(map, spots.map((s) => s.tile))).toEqual([]);
+    });
+
+    it(`en ${spec.id}: la regla aguanta con otras semillas del terreno`, () => {
+      let empty = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const other = generateRegion(spec, seed);
+        empty += emptyHalfScreens(other, sparkSpots(other, spec.id).map((s) => s.tile)).length;
+      }
+      expect(empty).toBe(0);
     });
 
     it(`en ${spec.id}: el cofre sorpresa nunca tapa una chispita`, () => {

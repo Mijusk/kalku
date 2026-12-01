@@ -1,0 +1,143 @@
+import type { Locale } from '@kalku/exercises';
+import type { MapCell } from '@kalku/content';
+import type { Point, RegionMap, TileKind } from '@kalku/world';
+import { tr, trf } from '../i18n';
+import { sparkIcon } from './SparkPanel';
+import './map.css';
+
+export type RoomMark = 'off' | 'on' | 'done';
+
+/** Lo que enseña la pantalla de mapa de una región. */
+export interface MapView {
+  regionName: string;
+  map: RegionMap;
+  hero: Point;
+  rooms: readonly { door: Point; state: RoomMark; name: string }[];
+  /** Chispitas ya recogidas en esta región (las que faltan no se ven: hay que buscarlas). */
+  sparksFound: readonly Point[];
+  sparks: { found: number; total: number };
+  /** Lugares con nombre (pueblo, gran hito…), sobre el dibujo. */
+  labels: readonly { area: MapCell; text: string; kind: 'place' | 'landmark' }[];
+  heartPieces: number;
+}
+
+/** Color de cada casilla en el mapa pequeño (un píxel por casilla). */
+const TILE_COLOR: Readonly<Record<TileKind, string>> = {
+  grass: '#7cc35a',
+  tallGrass: '#5ea84a',
+  flowers: '#a6d86c',
+  tree: '#2f6b3a',
+  water: '#4a9be0',
+  path: '#dcbb7e',
+  house: '#d9654f',
+  shop: '#4f8fd9',
+  boss: '#8a5ab8',
+  gate: '#5b4a3a',
+  chest: '#f2c14e',
+  landmark: '#8c7b6b',
+};
+
+/**
+ * Pantalla de mapa (#120): la región en pequeño, dónde está el niño, las
+ * salas por colores, las chispitas que ya ha encontrado y los grandes
+ * lugares con su nombre. Se cierra con «Cerrar» o Escape sin mover al personaje.
+ */
+export function openMapPanel(container: HTMLElement, view: MapView, locale: Locale): Promise<void> {
+  return new Promise((resolve) => {
+    const root = el('div', 'settings map-panel');
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-label', `${tr('mapTitle', locale)}: ${view.regionName}`);
+    root.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const close = (): void => {
+      document.removeEventListener('keydown', onKey, true);
+      root.remove();
+      resolve();
+    };
+    // Escape cierra; las flechas no llegan al mapa de detrás (no se mueve nadie).
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' || e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        return;
+      }
+      if (e.key.startsWith('Arrow') || ['w', 'a', 's', 'd'].includes(e.key.toLowerCase())) e.stopPropagation();
+    };
+    document.addEventListener('keydown', onKey, true);
+
+    const { map } = view;
+    const board = el('div', 'map-board');
+    board.style.aspectRatio = `${map.width} / ${map.height}`;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'map-canvas';
+    canvas.width = map.width;
+    canvas.height = map.height;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+          ctx.fillStyle = TILE_COLOR[map.tiles[y * map.width + x] ?? 'grass'];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    board.append(canvas);
+    /** Un punto en el mapa, en el centro de su casilla. */
+    const at = (node: HTMLElement, p: Point): HTMLElement => {
+      node.style.left = `${((p.x + 0.5) / map.width) * 100}%`;
+      node.style.top = `${((p.y + 0.5) / map.height) * 100}%`;
+      return node;
+    };
+    for (const label of view.labels) {
+      const tag = el('span', `map-label map-label-${label.kind}`, label.text);
+      tag.style.left = `${((label.area.x + label.area.width / 2) / map.width) * 100}%`;
+      tag.style.top = `${((label.area.y + label.area.height / 2) / map.height) * 100}%`;
+      board.append(tag);
+    }
+    for (const room of view.rooms) {
+      const mark = at(el('span', `map-room map-room-${room.state}`), room.door);
+      mark.title = room.name;
+      board.append(mark);
+    }
+    for (const spark of view.sparksFound) board.append(at(sparkIcon('map-spark'), spark));
+    const hero = at(el('span', 'map-hero'), view.hero);
+    hero.setAttribute('role', 'img');
+    hero.setAttribute('aria-label', tr('mapYou', locale));
+    board.append(hero);
+
+    const legend = el('ul', 'map-legend');
+    const item = (marker: HTMLElement, text: string): void => {
+      const li = el('li');
+      li.append(marker, document.createTextNode(text));
+      legend.append(li);
+    };
+    item(el('span', 'map-hero map-hero-key'), tr('mapYou', locale));
+    item(el('span', 'map-room map-room-off'), tr('mapRoomOff', locale));
+    item(el('span', 'map-room map-room-on'), tr('mapRoomOn', locale));
+    item(el('span', 'map-room map-room-done'), tr('mapRoomDone', locale));
+    item(sparkIcon('map-spark map-spark-key'), tr('mapSpark', locale));
+
+    const done = view.rooms.filter((r) => r.state === 'done').length;
+    const stats = el('p', 'map-stats');
+    stats.textContent = [
+      trf('mapSparks', locale, { n: view.sparks.found, total: view.sparks.total }),
+      trf('mapRooms', locale, { n: done, total: view.rooms.length }),
+      trf('mapHearts', locale, { n: view.heartPieces }),
+    ].join(' · ');
+
+    const closeButton = el('button', 'btn btn-primary', tr('mapClose', locale)) as HTMLButtonElement;
+    closeButton.type = 'button';
+    closeButton.addEventListener('click', close);
+    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, closeButton);
+    container.append(root);
+    closeButton.focus();
+  });
+}
+
+function el(tag: string, className = '', text = ''): HTMLElement {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}

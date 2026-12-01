@@ -565,6 +565,24 @@ const STRINGS = {
   teclaThanks: { es: '¡Aquí tienes! Ya lo llevas puesto.', ca: 'Aquí el tens! Ja el portes posat.' },
   teclaBye: { es: 'Gracias, abuela', ca: 'Gràcies, àvia' },
   lockSparks: { es: 'La abuela Tecla lo cambia por {n} chispitas', ca: 'L’àvia Tecla el canvia per {n} espurnetes' },
+  // Pantalla de mapa y grandes hitos (#120).
+  mapButton: { es: 'Mapa', ca: 'Mapa' },
+  mapTitle: { es: 'Mapa', ca: 'Mapa' },
+  mapClose: { es: 'Cerrar', ca: 'Tancar' },
+  mapYou: { es: 'Tú', ca: 'Tu' },
+  mapRoomOff: { es: 'Sala por descubrir', ca: 'Sala per descobrir' },
+  mapRoomOn: { es: 'Sala por hacer', ca: 'Sala per fer' },
+  mapRoomDone: { es: 'Sala hecha', ca: 'Sala feta' },
+  mapSpark: { es: 'Chispita encontrada', ca: 'Espurneta trobada' },
+  mapSparks: { es: 'Chispitas: {n} de {total}', ca: 'Espurnetes: {n} de {total}' },
+  mapRooms: { es: 'Salas: {n} de {total}', ca: 'Sales: {n} de {total}' },
+  mapHearts: { es: 'Trocitos de corazón: {n}', ca: 'Trossets de cor: {n}' },
+  mapVillage: { es: 'Pueblo', ca: 'Poble' },
+  mapCamp: { es: 'Campamento', ca: 'Campament' },
+  mapArena: { es: '¡Peligro!', ca: 'Perill!' },
+  landmarkTower: { es: 'Torre del reloj', ca: 'Torre del rellotge' },
+  landmarkTree: { es: 'Árbol gigante', ca: 'Arbre gegant' },
+  mapHint: { es: 'Toca «Mapa» para ver toda la región.', ca: 'Toca «Mapa» per veure tota la regió.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;

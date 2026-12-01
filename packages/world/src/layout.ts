@@ -20,6 +20,7 @@ const STEP_COST: Readonly<Record<TileKind, number>> = {
   chest: 2,
   house: Number.POSITIVE_INFINITY,
   shop: Number.POSITIVE_INFINITY,
+  landmark: Number.POSITIVE_INFINITY,
 };
 
 /** Radio (en pasos en cruz) del claro que se deja alrededor de la entrada y de los enlaces. */
@@ -73,7 +74,8 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
     );
     const zone = place.zone === undefined ? {} : { zone: place.zone };
     const room = place.room === undefined ? {} : { room: place.room };
-    return { id, x: place.x, y: place.y, width: size.width, height: size.height, link, ...found, ...zone, ...room };
+    const landmark = place.landmark === undefined ? {} : { landmark: place.landmark };
+    return { id, x: place.x, y: place.y, width: size.width, height: size.height, link, ...found, ...zone, ...room, ...landmark };
   });
 
   // Claro de hierba alrededor de la entrada y de cada enlace, para que el
@@ -91,12 +93,13 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
   }
 
   tiles[index(entrance)] = 'path';
-  // Camino principal: entrada → lugar → lugar… Una zona o una sala sale en ramal del último lugar del camino principal.
+  // Camino principal: entrada → lugar → lugar… Una zona, una sala o el gran hito sale en ramal del último lugar del camino principal.
   let anchor: Point = entrance;
   for (const [k, place] of places.entries()) {
     const from = anchor;
     const to = place.link;
-    if (region.places[k]?.zone === undefined && region.places[k]?.room === undefined) anchor = to;
+    const spec = region.places[k];
+    if (spec?.zone === undefined && spec?.room === undefined && spec?.landmark === undefined) anchor = to;
     const route = cheapestRoute(tiles, locked, width, height, index(from), index(to));
     if (route === null) {
       throw new RangeError(`No hay forma de llegar de (${from.x}, ${from.y}) a (${to.x}, ${to.y}): revisa las piezas`);

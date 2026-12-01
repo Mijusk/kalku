@@ -104,6 +104,8 @@ const PUZZLE_KEYS: StringKey[] = [
   'sparkHintDouble', 'sparkHintOrder', 'sparkHintPlates', 'sparkGot', 'sparkHave', 'sparkHaveOne', 'sparkTecla', 'sparkLater',
   'sparkContinue', 'teclaTitle', 'teclaHello', 'teclaHave', 'teclaHaveOne', 'teclaFound', 'teclaPrice', 'teclaPriceOne', 'teclaSwap',
   'teclaOwned', 'teclaNeed', 'teclaNeedOne', 'teclaThanks', 'teclaBye', 'lockSparks',
+  'mapButton', 'mapTitle', 'mapClose', 'mapYou', 'mapRoomOff', 'mapRoomOn', 'mapRoomDone', 'mapSpark', 'mapSparks', 'mapRooms',
+  'mapHearts', 'mapVillage', 'mapCamp', 'mapArena', 'landmarkTower', 'landmarkTree', 'mapHint',
 ];
 
 describe('textos de los puzles', () => {

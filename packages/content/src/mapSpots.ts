@@ -38,3 +38,53 @@ export function distanceToPlace(map: RegionMap, p: Point): number {
   }
   return best;
 }
+
+/** Media pantalla del juego, en casillas (la pantalla es de 30 × 17). */
+export const HALF_SCREEN = { width: 15, height: 8 } as const;
+
+/** Una media pantalla es transitable si se puede pisar al menos una de cada 10 casillas. */
+export const MIN_WALKABLE_SHARE = 0.1;
+
+/** Un trozo rectangular del mapa, en casillas. */
+export interface MapCell {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** El mapa partido en medias pantallas, por filas (las del borde pueden ser más pequeñas). */
+export function halfScreenCells(map: Pick<RegionMap, 'width' | 'height'>): MapCell[] {
+  const cells: MapCell[] = [];
+  for (let y = 0; y < map.height; y += HALF_SCREEN.height) {
+    for (let x = 0; x < map.width; x += HALF_SCREEN.width) {
+      cells.push({ x, y, width: Math.min(HALF_SCREEN.width, map.width - x), height: Math.min(HALF_SCREEN.height, map.height - y) });
+    }
+  }
+  return cells;
+}
+
+export function inCell(cell: MapCell, p: Point): boolean {
+  return p.x >= cell.x && p.x < cell.x + cell.width && p.y >= cell.y && p.y < cell.y + cell.height;
+}
+
+/** ¿Se anda por esta media pantalla? (`reach`, de `reachableFromEntrance`). */
+export function isTransitable(map: RegionMap, reach: Uint8Array, cell: MapCell): boolean {
+  let walk = 0;
+  for (let y = cell.y; y < cell.y + cell.height; y++) for (let x = cell.x; x < cell.x + cell.width; x++) walk += reach[y * map.width + x] ?? 0;
+  return walk >= cell.width * cell.height * MIN_WALKABLE_SHARE;
+}
+
+/** ¿Algún lugar hecho a mano (pueblo, zona, sala, gran hito…) asoma en esta media pantalla? */
+export function placeInCell(map: RegionMap, cell: MapCell): boolean {
+  return map.places.some((p) => p.x < cell.x + cell.width && p.x + p.width > cell.x && p.y < cell.y + cell.height && p.y + p.height > cell.y);
+}
+
+/**
+ * Medias pantallas transitables sin nada que hacer ni descubrir: ni un lugar
+ * hecho a mano ni ninguno de los `spots` (chispitas…). Debería salir vacío.
+ */
+export function emptyHalfScreens(map: RegionMap, spots: readonly Point[]): MapCell[] {
+  const reach = reachableFromEntrance(map);
+  return halfScreenCells(map).filter((cell) => isTransitable(map, reach, cell) && !placeInCell(map, cell) && !spots.some((p) => inCell(cell, p)));
+}

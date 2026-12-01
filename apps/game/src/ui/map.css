@@ -1,0 +1,118 @@
+/* ---------- Pantalla de mapa (#120) ---------- */
+.map-board {
+  position: relative;
+  width: min(720px, 100%, calc((100vh - 230px) * 1.5));
+  min-width: min(320px, 100%);
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #7cc35a;
+}
+
+.map-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.map-board > span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.map-hero {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e8463a;
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: map-hero-pulse 1.2s ease-in-out infinite;
+}
+
+.map-board > .map-hero {
+  z-index: 2;
+}
+
+@keyframes map-hero-pulse {
+  50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 8px rgb(232 70 58 / 35%); }
+}
+
+.map-room {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+.map-room-off { background: #9a958a; }
+.map-room-on { background: #f4c542; }
+.map-room-done { background: #4aa8ff; }
+
+.map-spark {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.map-label {
+  padding: 1px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 88%);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.map-label-landmark {
+  background: #fff3b0;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-legend .map-hero-key {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  animation: none;
+}
+
+.map-legend .spark-icon {
+  margin-right: 0;
+}
+
+.map-stats {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.world-button.world-button-map {
+  top: 232px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-hero {
+    animation: none;
+  }
+}

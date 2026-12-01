@@ -1,7 +1,8 @@
 /**
  * Tipos de casilla del mapa.
- * `house`, `shop`, `boss`, `gate` (puerta de una zona cerrada) y `chest` (cofre)
- * solo salen de piezas escritas a mano (pueblo, arena).
+ * `house`, `shop`, `boss`, `gate` (puerta de una zona cerrada), `chest` (cofre)
+ * y `landmark` (el gran hito de la región: torre, árbol gigante…) solo salen
+ * de piezas escritas a mano (pueblo, arena).
  */
 export type TileKind =
   | 'grass'
@@ -14,7 +15,8 @@ export type TileKind =
   | 'shop'
   | 'boss'
   | 'gate'
-  | 'chest';
+  | 'chest'
+  | 'landmark';
 
 /** Casillas que una región reparte por proporción. La hierba es lo que sobra. */
 export type FeatureKind = 'water' | 'tree' | 'tallGrass' | 'flowers';
@@ -69,6 +71,11 @@ export interface PlaceSpec {
    * es una sala. Como las zonas, sale en ramal y no está en el camino principal.
    */
   readonly room?: string;
+  /**
+   * Id del gran hito de la región (`torre-reloj`, `arbol-gigante`): se ve de
+   * lejos y no se pisa. Sale en ramal, como las zonas y las salas.
+   */
+  readonly landmark?: string;
   readonly x: number;
   readonly y: number;
 }
@@ -121,6 +128,8 @@ export interface PlacedPiece {
   readonly room?: string;
   /** Casilla de la entrada de la sala (`R`), en coordenadas del mapa. */
   readonly door?: Point;
+  /** Id del gran hito, si el lugar lo es. */
+  readonly landmark?: string;
 }
 
 /** Mapa de una región con su entrada y sus lugares. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { creaturesForSkill, dateKey, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -32,19 +32,22 @@ import { WorldRooms } from './worldRooms';
 import { WorldSparks } from './worldSparks';
 import { openSparkPanel } from '../ui/SparkPanel';
 import { openTeclaPanel } from '../ui/TeclaPanel';
+import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { currentDayTime, currentWeather } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
 /** Para decir solo una vez por partida «Esta es tu casa» al pasar cerca. */
 const HOME_HINT_KEY = 'homeHinted';
+/** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
+const MAP_HINT_KEY = 'mapHinted';
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
 import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory';
-import { CREATURE_FRAMES, findBuildings, tilemapData } from '@kalku/art';
+import { CREATURE_FRAMES, findBuildings, isLandmarkKind, tilemapData, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, TILESET_KEYS } from '../art/textures';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
 import { openWardrobe } from '../ui/WardrobePanel';
@@ -497,7 +500,13 @@ export class WorldScene extends Phaser.Scene {
     home.textContent = tr('homeButton', loadProgress().locale);
     home.addEventListener('pointerdown', (e) => e.stopPropagation());
     home.addEventListener('click', () => this.enterHome());
-    ui.replaceChildren(button, missions, wardrobe, home);
+    const map = document.createElement('button');
+    map.type = 'button';
+    map.className = 'btn btn-small world-button world-button-map';
+    map.textContent = tr('mapButton', loadProgress().locale);
+    map.addEventListener('pointerdown', (e) => e.stopPropagation());
+    map.addEventListener('click', () => void this.openMap());
+    ui.replaceChildren(button, missions, wardrobe, home, map);
     // En un aparato de clase (#53), «Salir» deja el aparato limpio para el siguiente alumno.
     if (activeClassId(sessionStorage) !== null) {
       const leave = document.createElement('button');
@@ -770,6 +779,68 @@ export class WorldScene extends Phaser.Scene {
         .setOrigin(0)
         .setDepth(1);
     }
+    // El gran hito de la región (#120), justo encima de sus casillas.
+    const landmark = this.landmark();
+    if (landmark) this.add.image(landmark.area.x * TILE_SIZE, landmark.area.y * TILE_SIZE, landmarkTexture(this, landmark.kind)).setOrigin(0).setDepth(1);
+  }
+
+  /** El gran hito de esta región y las casillas que ocupa. */
+  private landmark(): { kind: LandmarkKind; area: MapCell } | undefined {
+    const place = this.region.places.find((p) => isLandmarkKind(p.landmark));
+    if (!place || !isLandmarkKind(place.landmark)) return undefined;
+    const { width, tiles } = this.region;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = place.y; y < place.y + place.height; y++) {
+      for (let x = place.x; x < place.x + place.width; x++) {
+        if (tiles[y * width + x] !== 'landmark') continue;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+    }
+    if (x1 < 0) return undefined;
+    return { kind: place.landmark, area: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } };
+  }
+
+  /** Pantalla de mapa (#120): se abre encima y, al cerrarla, el personaje sigue donde estaba. */
+  private async openMap(): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui || this.encounterStarted || this.storyBusy || this.moving || dialogOpen()) return;
+    const progress = loadProgress();
+    const locale = progress.locale;
+    const rooms = this.region.places.flatMap((p) => {
+      const def = p.room === undefined ? undefined : getRoom(p.room);
+      if (!def || !p.door) return [];
+      const state = progress.roomsDone.includes(def.id) ? 'done' : progress.roomsSeen.includes(def.id) ? 'on' : 'off';
+      return [{ door: p.door, state, name: def.name[locale] } as const];
+    });
+    const found = new Set(progress.sparks);
+    const labels: MapView['labels'][number][] = [];
+    const landmark = this.landmark();
+    if (landmark) labels.push({ area: landmark.area, text: tr(landmark.kind === 'torre-reloj' ? 'landmarkTower' : 'landmarkTree', locale), kind: 'landmark' });
+    for (const p of this.region.places) {
+      const name = p.id === 'pueblo-pradera' ? tr('mapVillage', locale) : p.id === 'campamento-bosque' ? tr('mapCamp', locale) : undefined;
+      if (name) labels.push({ area: { x: p.x, y: p.y, width: p.width, height: p.height }, text: name, kind: 'place' });
+    }
+    const view: MapView = {
+      regionName: regionStory(this.spec.id).name[locale],
+      map: this.region,
+      hero: { ...this.tile },
+      rooms,
+      sparksFound: sparkSpots(this.region, this.spec.id).filter((s) => found.has(s.id)).map((s) => s.tile),
+      sparks: { found: sparksFoundIn(progress.sparks, this.spec.id), total: SPARKS.perRegion },
+      labels,
+      heartPieces: heartPieces(progress.roomsDone),
+    };
+    sfx('tap');
+    await this.tell(() => openMapPanel(ui, view, locale));
+    // Lo que se haya pulsado con el mapa abierto no mueve al personaje.
+    this.queued = undefined;
+    this.route = [];
   }
 
   override update(_time: number, delta: number): void {
@@ -815,6 +886,8 @@ export class WorldScene extends Phaser.Scene {
     for (const direction of Object.keys(this.keys) as Direction[]) {
       for (const key of this.keys[direction]) key.on('down', () => (this.queued = direction));
     }
+    // «M» abre la pantalla de mapa.
+    keyboard?.addKey(K.M).on('down', () => void this.openMap());
   }
 
   private pressedDirection(): Direction | undefined {
@@ -948,6 +1021,17 @@ export class WorldScene extends Phaser.Scene {
     if (room) {
       sfx('quest');
       this.showMessage(`${tr('roomFound', progress.locale)} ${room.name[progress.locale]}`);
+    }
+    // Junto al gran hito, una vez por partida, se cuenta que existe el mapa.
+    const landmark = this.landmark();
+    if (!room && landmark && !this.registry.get(MAP_HINT_KEY)) {
+      const { area } = landmark;
+      const dx = Math.max(area.x - this.tile.x, 0, this.tile.x - (area.x + area.width - 1));
+      const dy = Math.max(area.y - this.tile.y, 0, this.tile.y - (area.y + area.height - 1));
+      if (dx + dy <= 3) {
+        this.registry.set(MAP_HINT_KEY, true);
+        this.showMessage(`${tr(landmark.kind === 'torre-reloj' ? 'landmarkTower' : 'landmarkTree', progress.locale)}. ${tr('mapHint', progress.locale)}`);
+      }
     }
 
     for (const zone of this.zones) {
