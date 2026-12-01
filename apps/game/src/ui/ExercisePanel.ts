@@ -143,13 +143,15 @@ export class ExercisePanel {
     this.renderAnswer();
   }
 
-  showResult(title: string, detail: string, buttonLabel: string = tr('nextBattle', this.locale)): void {
+  /** `exam`: estrellas de la prueba del jefe y un ánimo (#136), en su propia línea. */
+  showResult(title: string, detail: string, buttonLabel: string = tr('nextBattle', this.locale), exam?: { stars: string; note: string }): void {
     this.root.dataset.state = 'result';
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.replaceChildren(
       el('p', 'panel-title', title),
       el('p', 'panel-feedback', detail),
+      ...(exam ? [el('p', 'exam-stars', exam.stars), el('p', 'panel-feedback exam-note', exam.note)] : []),
       button(buttonLabel, 'btn btn-primary', () => this.callbacks.onNext()),
     );
   }

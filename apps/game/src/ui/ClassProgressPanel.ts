@@ -1,5 +1,5 @@
 import { SKILLS, type Locale, type SkillId } from '@kalku/exercises';
-import { buildClassProgress, cellLabel, classSkills, masteryLevel, skillsInProgress, type StudentProgress } from '@kalku/content';
+import { blockCriteriaCodes, blockResultLabel, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
 import { tr } from '../i18n';
 import type { ClassProgressBackend } from '../classProgress';
 import { toTeacherError } from '../teacher';
@@ -81,7 +81,66 @@ export class ClassProgressPanel {
     const wrap = document.createElement('div');
     wrap.className = 'progress-scroll';
     wrap.append(table);
-    nodes.push(wrap, back);
+    const curriculum = button('btn btn-small', tr('progressCurriculum', locale), () => void this.showCurriculum());
+    nodes.push(wrap, curriculum, back);
+    show(this.root, ...nodes);
+  }
+
+  /**
+   * Informe por criterio (#137): alumnos × bloques del currículo con la última prueba de jefe.
+   * Orden alfabético, sin rankings ni tiempos. Se puede imprimir.
+   */
+  private async showCurriculum(): Promise<void> {
+    const { locale } = this;
+    const title = text('panel-title', `${tr('curriculumTitle', locale)} · ${this.options.className}`);
+    const feedback = status('', 'info');
+    show(this.root, title, feedback);
+    let report: ReturnType<typeof buildExamReport> = [];
+    try {
+      report = buildExamReport(await this.options.backend.exams(this.options.classId));
+    } catch (e) {
+      say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
+    }
+    const blocks = reportBlocks();
+    const table = document.createElement('table');
+    table.className = 'progress-table curriculum-table';
+    const head = table.createTHead().insertRow();
+    const corner = document.createElement('th');
+    corner.scope = 'col';
+    corner.textContent = tr('progressStudent', locale);
+    head.append(corner);
+    for (const b of blocks) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = `${b.name[locale]} · ${blockCriteriaCodes(b)}`;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const s of report) {
+      const row = body.insertRow();
+      const name = document.createElement('th');
+      name.scope = 'row';
+      name.textContent = s.nickname;
+      row.append(name);
+      for (const b of blocks) {
+        const result = s.blocks.get(b.id);
+        const cell = row.insertCell();
+        cell.className = `progress-cell exam-${result?.kind === 'done' ? result.level : 'notPractised'}`;
+        cell.textContent = blockResultLabel(result, locale);
+      }
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'progress-scroll';
+    wrap.append(table);
+    const missing = uncoveredSabers().map((x) => x.text[locale]);
+    const nodes: HTMLElement[] = [title, feedback, text('panel-feedback', tr('curriculumIntro', locale))];
+    if (report.length === 0) nodes.push(text('panel-feedback', tr('progressEmpty', locale)));
+    else nodes.push(wrap);
+    nodes.push(
+      text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${missing.join(' · ')}`),
+      button('btn btn-small', tr('curriculumPrint', locale), () => window.print()),
+      button('btn btn-small', tr('progressBackToTable', locale), () => void this.showTable()),
+    );
     show(this.root, ...nodes);
   }
 

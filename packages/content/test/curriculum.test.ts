@@ -1,0 +1,132 @@
+import { SKILL_IDS } from '@kalku/exercises';
+import { describe, expect, it } from 'vitest';
+import {
+  BOSS_EXAM_SKILLS,
+  CRITERIA,
+  CURRICULUM_BLOCKS,
+  REGION_STORIES,
+  SABERS,
+  bestExam,
+  blockOfSkill,
+  examHighlights,
+  examQueue,
+  gradeExam,
+  levelFor,
+  parseExamBests,
+  starsFor,
+  uncoveredSabers,
+  validateCurriculum,
+  type ExamAnswer,
+} from '../src/index.js';
+
+describe('currículo oficial (Decret 175/2022)', () => {
+  it('los datos son coherentes', () => {
+    expect(validateCurriculum()).toEqual([]);
+  });
+
+  it('toda habilidad del juego tiene su bloque, con saberes y criterios que existen', () => {
+    for (const skill of SKILL_IDS) {
+      const block = blockOfSkill(skill);
+      expect(block.sabers.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('todo texto está en castellano y catalán', () => {
+    for (const item of [...CRITERIA, ...SABERS]) {
+      expect(item.text.es.length).toBeGreaterThan(5);
+      expect(item.text.ca.length).toBeGreaterThan(5);
+    }
+    for (const b of CURRICULUM_BLOCKS) {
+      expect(b.name.es && b.name.ca).toBeTruthy();
+    }
+  });
+
+  it('el ciclo inicial tiene los 20 criterios oficiales, numerados por competencia', () => {
+    const inicial = CRITERIA.filter((c) => c.cycle === 'inicial');
+    expect(inicial).toHaveLength(20);
+    for (const c of inicial) expect(c.code.startsWith(`${c.competence}.`)).toBe(true);
+  });
+
+  it('dice con honestidad lo que aún no se trabaja (comparar, contar hasta 199, euros)', () => {
+    const missing = uncoveredSabers().map((s) => s.id);
+    expect(missing).toContain('cat.ci.num.comparacio');
+    expect(missing).toContain('cat.ci.num.monetari');
+    expect(missing).toContain('cat.ci.num.comptatge');
+  });
+});
+
+describe('el jefe como prueba de bloque', () => {
+  it('cada región de la historia tiene su prueba', () => {
+    for (const r of REGION_STORIES) expect(BOSS_EXAM_SKILLS[r.id]?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('la prueba tiene 12 preguntas con todas las habilidades de la región, igual con la misma semilla', () => {
+    const q = examQueue('pradera-uno', 42);
+    expect(q).toHaveLength(12);
+    expect(new Set(q)).toEqual(new Set(BOSS_EXAM_SKILLS['pradera-uno']));
+    expect(examQueue('pradera-uno', 42)).toEqual(q);
+    expect(examQueue('no-existe', 1)).toEqual([]);
+  });
+
+  it('cortes de nota y estrellas', () => {
+    expect([levelFor(100), levelFor(90), levelFor(89), levelFor(75), levelFor(74), levelFor(50), levelFor(49)]).toEqual([
+      'excellent',
+      'excellent',
+      'notable',
+      'notable',
+      'satisfactory',
+      'satisfactory',
+      'notYet',
+    ]);
+    expect([starsFor(75), starsFor(74), starsFor(50), starsFor(0)]).toEqual([3, 2, 2, 1]);
+  });
+
+  it('ejemplo de Aina: 9 de 12 a la primera es un notable con 3 estrellas, y dice qué reforzar', () => {
+    const a = (skill: ExamAnswer['skill'], firstTry: boolean): ExamAnswer => ({ skill, firstTry });
+    const answers = [
+      a('add-within-100-carry', true),
+      a('sub-within-100-borrow', true),
+      a('add-within-100-no-carry', true),
+      a('sub-within-100-no-borrow', true),
+      a('add-within-100-carry', true),
+      a('word-problems-within-100', true),
+      a('word-problems-within-100', true),
+      a('word-problems-within-100', true),
+      a('word-problems-within-100', false),
+      a('tens-units', true),
+      a('tens-units', false),
+      a('tens-units', false),
+    ];
+    const r = gradeExam(answers);
+    expect(r?.percent).toBe(75);
+    expect(r?.level).toBe('notable');
+    expect(r?.stars).toBe(3);
+    const by = Object.fromEntries((r?.byBlock ?? []).map((p) => [p.block, p.level]));
+    expect(by).toEqual({ 'base-ten': 'notYet', 'add-sub-100': 'excellent', problems: 'notable' });
+    expect(r && examHighlights(r)).toEqual({ best: 'add-sub-100', toPractise: 'base-ten' });
+  });
+
+  it('con muy pocas respuestas no hay nota (el jefe se escapó pronto)', () => {
+    expect(gradeExam([{ skill: 'add-within-10', firstTry: false }])).toBeUndefined();
+  });
+
+  it('nunca da 0 estrellas', () => {
+    const none = Array.from({ length: 12 }, () => ({ skill: 'add-within-10' as const, firstTry: false }));
+    expect(gradeExam(none)?.stars).toBe(1);
+  });
+
+  it('repetir nunca baja la marca', () => {
+    const good = { stars: 3 as const, percent: 80, date: '2026-12-01' };
+    const worse = { stars: 1 as const, percent: 20, date: '2026-12-02' };
+    expect(bestExam(good, worse)).toEqual(good);
+    expect(bestExam(worse, good)).toEqual(good);
+    expect(bestExam(undefined, worse)).toEqual(worse);
+  });
+
+  it('lee lo guardado sin fiarse', () => {
+    expect(parseExamBests({ 'pradera-uno': { stars: 2, percent: 60, date: '2026-12-01' }, x: { stars: 9 }, y: 3 })).toEqual({
+      'pradera-uno': { stars: 2, percent: 60, date: '2026-12-01' },
+    });
+    expect(parseExamBests(null)).toEqual({});
+  });
+});

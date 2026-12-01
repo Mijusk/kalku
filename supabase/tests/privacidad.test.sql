@@ -9,8 +9,8 @@ select columns_are('public', 'progress',
   array['child_id', 'skill', 'mastery', 'attempts', 'correct', 'updated_at'],
   'progress solo guarda el dominio por habilidad');
 select columns_are('public', 'answers',
-  array['id', 'child_id', 'skill', 'seed', 'given', 'correct', 'hints_used', 'created_at'],
-  'answers solo guarda la respuesta y su semilla');
+  array['id', 'child_id', 'skill', 'seed', 'given', 'correct', 'hints_used', 'created_at', 'exam_id', 'exam_region', 'exam_index'],
+  'answers solo guarda la respuesta, su semilla y, si es de un jefe, la marca de la prueba');
 
 -- Centros y docentes (#51): el correo no se copia, solo ids, nombre del centro y del grupo (sin nombres de niños).
 select columns_are('public', 'schools', array['id', 'name', 'join_code_hash', 'created_at'], 'schools: nombre del centro y hash del código');

@@ -27,3 +27,6 @@ export * from './mapSpots.js';
 export * from './pizarra.js';
 export * from './classSession.js';
 export * from './weeklyChallenge.js';
+export * from './curriculum.js';
+export * from './bossExam.js';
+export * from './examReport.js';

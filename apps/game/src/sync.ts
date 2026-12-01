@@ -1,5 +1,5 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
-import { SKILL_IDS, type Exercise, type PlacementAnswer, type SkillId, type SkillProgress, type Slot } from '@kalku/exercises';
+import { SKILL_IDS, type ExamTag, type Exercise, type PlacementAnswer, type SkillId, type SkillProgress, type Slot } from '@kalku/exercises';
 import {
   defaultProgress,
   fromServerRows,
@@ -49,7 +49,7 @@ export class AnswerRejected extends Error {
 }
 
 export type AnswerBody =
-  | { kind: 'answer'; skill: SkillId; seed: string; given: number; exercise: ExerciseView; helped: boolean; slot: Slot; hintsUsed: 0 | 1 | 2 | 3 }
+  | { kind: 'answer'; skill: SkillId; seed: string; given: number; exercise: ExerciseView; helped: boolean; slot: Slot; hintsUsed: 0 | 1 | 2 | 3; exam?: ExamTag }
   | { kind: 'placement'; answers: PlacementAnswer[] };
 
 type ExerciseView = { a: number; b: number; c: number; hidden: Exercise['hidden'] };

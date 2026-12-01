@@ -40,6 +40,18 @@ export interface AnswerRequest {
   helped: boolean;
   slot: Slot;
   hintsUsed: 0 | 1 | 2 | 3;
+  /** Si la respuesta es de la prueba de un jefe (#136): qué prueba, de qué región y qué pregunta. */
+  exam?: ExamTag;
+}
+
+/** Marca de una respuesta de prueba de jefe. El servidor la guarda para el informe del docente. */
+export interface ExamTag {
+  /** uuid en minúsculas, uno por intento de prueba. */
+  id: string;
+  /** Región del jefe (minúsculas, números y guiones). */
+  region: string;
+  /** Número de pregunta dentro de la prueba (0–31). */
+  index: number;
 }
 
 export interface PlacementAnswer {
@@ -58,6 +70,7 @@ export interface AnswerRecord {
   given: number;
   correct: boolean;
   hintsUsed: number;
+  exam?: ExamTag;
 }
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -116,12 +129,26 @@ function parseCommon(raw: Record<string, unknown>): Parsed<PlacementAnswer> {
   return { ok: true, value: { skill, seed, given, exercise, helped: raw.helped, hintsUsed } };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function parseExamTag(v: unknown): ExamTag | undefined {
+  if (!isRecord(v)) return undefined;
+  const { id, region, index } = v;
+  if (typeof id !== 'string' || !UUID.test(id)) return undefined;
+  if (typeof region !== 'string' || !/^[a-z0-9-]{1,40}$/.test(region)) return undefined;
+  if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 31) return undefined;
+  return { id, region, index: index as number };
+}
+
 export function parseAnswerRequest(raw: unknown): Parsed<AnswerRequest> {
   if (!isRecord(raw)) return { ok: false, error: 'body' };
   const common = parseCommon(raw);
   if (!common.ok) return common;
   if (!(SLOTS as readonly unknown[]).includes(raw.slot)) return { ok: false, error: 'slot' };
-  return { ok: true, value: { ...common.value, slot: raw.slot as Slot } };
+  if (raw.exam === undefined) return { ok: true, value: { ...common.value, slot: raw.slot as Slot } };
+  const exam = parseExamTag(raw.exam);
+  if (!exam) return { ok: false, error: 'exam' };
+  return { ok: true, value: { ...common.value, slot: raw.slot as Slot, exam } };
 }
 
 export function parsePlacementRequest(raw: unknown): Parsed<PlacementAnswer[]> {
@@ -153,7 +180,16 @@ export function validateAnswer(profile: MasteryProfile, request: AnswerRequest):
   return {
     ok: true,
     profile: next,
-    records: [{ skill: request.skill, seed: request.seed, given: request.given, correct, hintsUsed: request.hintsUsed }],
+    records: [
+      {
+        skill: request.skill,
+        seed: request.seed,
+        given: request.given,
+        correct,
+        hintsUsed: request.hintsUsed,
+        ...(request.exam ? { exam: request.exam } : {}),
+      },
+    ],
     changed: [request.skill],
   };
 }
