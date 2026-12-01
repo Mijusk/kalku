@@ -1,4 +1,5 @@
 import { formatExercise, speakExercise, type Exercise, type Locale } from '@kalku/exercises';
+import type { SpellId } from '@kalku/content';
 import { tr } from '../i18n';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
 
@@ -8,11 +9,30 @@ import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
  * nítidos, con teclado numérico en pantalla para tablets.
  */
 export interface PanelCallbacks {
-  onAction(action: 'quick' | 'strong' | 'rescue'): void;
+  onAction(action: SpellId | 'rescue'): void;
   onSubmit(answer: string): void;
   onHint(): void;
   onNext(): void;
   onOpenSettings(): void;
+}
+
+/** Un hechizo del duelo tal como se pinta: icono, nombre y qué hará ahora. */
+export interface SpellChoice {
+  id: SpellId;
+  icon: string;
+  label: string;
+  detail: string;
+  /** Pista para los de 5–8 años: el hechizo que mejor contesta (con una bombilla). */
+  suggested?: boolean;
+}
+
+export interface ActionsView {
+  spells: SpellChoice[];
+  canRescue?: boolean;
+  /** Línea de abajo (por ejemplo, la respuesta revelada). */
+  tag?: string;
+  /** Lo que anuncia la criatura, repetido en el panel para leerlo con calma: qué hará y qué significa. */
+  intent?: { title: string; note: string };
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -59,19 +79,30 @@ export class ExercisePanel {
     this.autoVoice = autoVoice;
   }
 
-  showActions(tag?: string, canRescue = false): void {
+  /**
+   * Los hechizos del duelo, con lo que anuncia la criatura encima. Cada botón
+   * dice en pequeño qué hará ahora (su daño, o «no le da» si se esconde).
+   */
+  showActions(options: ActionsView): void {
     this.root.dataset.state = 'actions';
     // El ejercicio ya no está en pantalla: que no se lea ni al cargar voces tarde.
     this.stopWatchingVoices?.();
     stopSpeaking();
+    const grid = el('div', 'spell-grid');
+    for (const choice of options.spells) {
+      const node = spell(choice.icon, choice.label, choice.detail, `btn btn-spell btn-spell-${choice.id}`, () => this.callbacks.onAction(choice.id));
+      if (choice.suggested) {
+        node.dataset.suggested = 'true';
+        node.prepend(el('span', 'spell-idea', '💡'));
+      }
+      grid.append(node);
+    }
     this.root.replaceChildren(
+      ...(options.intent ? [intentLine(options.intent)] : []),
       el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale)),
-      row(
-        spell('✨', tr('quickAttack', this.locale), tr('quickAttackHint', this.locale), 'btn btn-primary btn-spell', () => this.callbacks.onAction('quick')),
-        spell('⚡', tr('strongAttack', this.locale), tr('strongAttackHint', this.locale), 'btn btn-danger btn-spell', () => this.callbacks.onAction('strong')),
-      ),
-      ...(canRescue ? [button(tr('rescue', this.locale), 'btn btn-rescue', () => this.callbacks.onAction('rescue'))] : []),
-      tag ? el('p', 'panel-feedback', tag) : el('span'),
+      grid,
+      ...(options.canRescue ? [button(tr('rescue', this.locale), 'btn btn-rescue', () => this.callbacks.onAction('rescue'))] : []),
+      options.tag ? el('p', 'panel-feedback', options.tag) : el('span'),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
     );
   }
@@ -211,6 +242,12 @@ function headerOf(chrome: ExerciseChrome): HTMLElement[] {
   fill.style.width = `${Math.round(chrome.progress * 100)}%`;
   bar.append(fill);
   return [el('p', 'panel-title', chrome.title), bar, el('p', 'panel-progress', chrome.progressLabel)];
+}
+
+function intentLine(intent: { title: string; note: string }): HTMLElement {
+  const node = el('p', 'panel-intent');
+  node.append(el('strong', '', intent.title), el('span', '', intent.note));
+  return node;
 }
 
 function row(...children: HTMLElement[]): HTMLElement {

@@ -1,5 +1,24 @@
 import Phaser from 'phaser';
-import { characterName, FAVORS_SOURCE, MEDALS, regionDone, albumPages, chooseCompanion, collectionStatus, EVENTS_ALBUM, EXPLORER_RANKS, explorerRank, gemStatus, getEvent, pointsToNextRank, regionStory, shinySprite, studyCard, studyPoints, studyTaskText, TREASURE_SOURCES, type CreatureDefinition } from '@kalku/content';
+import {
+  characterName,
+  chooseCompanion,
+  EVENTS_ALBUM,
+  EXPLORER_RANKS,
+  explorerRank,
+  FAVORS_SOURCE,
+  gemStatus,
+  getEvent,
+  MEDALS,
+  pointsToNextRank,
+  regionDone,
+  regionStory,
+  shinySprite,
+  studyCard,
+  studyPoints,
+  studyTaskText,
+  TREASURE_SOURCES,
+  type CreatureDefinition,
+} from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { drawChest, drawMapSprite, gridToRgba, OBJECT_PX } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
@@ -7,234 +26,560 @@ import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
 import { sfx } from '../audio/sound';
 import { gemCanvas } from '../ui/gemCanvas';
+import { albumSections, firstPick, openingSection, turnPage, type AlbumSection } from '../album';
 import '../ui/medals.css';
+import '../ui/album.css';
 
 /** Color de la silueta de las criaturas que faltan. */
 const SILHOUETTE = '#1b2a1f';
 
+/** Colores de las pestañas del álbum, como separadores de un archivador. */
+const TAB_COLORS = ['#ffd166', '#9be08a', '#8fd3ff', '#ffb0cb', '#c9b6ff', '#ffb38a', '#a8e6cf', '#f6a6a6'];
+
+/** Por qué página iba: al volver al álbum en la misma partida se abre por ahí. */
+let lastSection: string | undefined;
+
+/** Una pegatina del álbum: su hueco en la página y lo que se ve al tocarla. */
+interface Sticker {
+  owned: boolean;
+  label: string;
+  /** Marcas pequeñas en la esquina (brillante, ficha completa, compañera). */
+  badges: string;
+  picture: () => HTMLCanvasElement;
+  detail: () => HTMLElement[];
+}
+
 /**
- * Colección de criaturas rescatadas, como un álbum con una página por región
- * (y otra para los invitados de temporada): las que ya tienes con su dibujo y
- * su nombre (brillantes, con su pegatina), y las que faltan en silueta. Solo se mira; no da
- * ventaja en el combate. Todo es HTML, como el resto de textos.
+ * Colección como un libro de pegatinas a pantalla completa (antes era una
+ * columna a la derecha y la mitad de la pantalla quedaba vacía). Pestañas para
+ * cada región, los invitados, las gemas, los tesoros y las medallas; a la
+ * izquierda las pegatinas de la página y a la derecha la que se ha tocado, en
+ * grande, con su ficha de estudio. En pantallas estrechas se ve una página y la
+ * pegatina se abre encima. Solo se mira: no da ventaja en el combate.
  */
 export class CollectionScene extends Phaser.Scene {
+  private locale: Locale = 'es';
+  private book: HTMLElement | undefined;
+  private tabs: { id: string; button: HTMLButtonElement }[] = [];
+  private page: HTMLElement | undefined;
+  private detail: HTMLElement | undefined;
+  private sections: AlbumSection[] = [];
+  private section = '';
+  private stickers: Sticker[] = [];
+  private slots: HTMLButtonElement[] = [];
+  private picked = 0;
+
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      // Dentro de la página, las flechas mueven entre pegatinas; en el resto, pasan página.
+      const inGrid = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('album-slot');
+      if (inGrid) return;
+      e.preventDefault();
+      this.turn(e.key === 'ArrowRight' ? 1 : -1, true);
+    } else if (e.key === 'Escape') {
+      if (this.book?.dataset.detail === 'open') this.closeDetail();
+      else this.scene.start('world');
+    }
+  };
+
   constructor() {
     super('collection');
   }
 
   create(): void {
     const progress = loadProgress();
-    const locale = progress.locale;
+    this.locale = progress.locale;
     applySettings(progress.settings);
-    this.cameras.main.setBackgroundColor('#2d4a35');
+    this.cameras.main.setBackgroundColor('#1b2a1f');
 
     const ui = document.getElementById('ui');
     if (!ui) throw new Error('Falta el contenedor #ui');
     ui.replaceChildren();
 
-    const status = collectionStatus(progress.collection);
-    const rescued = status.filter((s) => s.rescued).length;
-    const shinies = status.filter((s) => s.shiny).length;
+    this.sections = albumSections(progress);
+    this.section = openingSection(this.sections, lastSection, progress.at);
 
-    const root = document.createElement('div');
-    root.className = 'collection';
-    const title = document.createElement('p');
-    title.className = 'panel-title';
-    title.textContent = `${tr('collection', locale)} · ${rescued}/${status.length} ${tr('collectionCount', locale)}${shinies > 0 ? ` · ✨ ${shinies} ${tr('shinyCount', locale)}` : ''}`;
-    const note = document.createElement('p');
-    note.className = 'panel-note';
-    note.textContent = tr('companionNote', locale);
-    root.append(title, this.rankLine(locale));
-    if (rescued > 0) root.append(note);
-    const companionButtons: { id: string; button: HTMLButtonElement }[] = [];
-    const refreshCompanion = (): void => {
-      const current = loadProgress().companion?.id;
-      for (const { id, button } of companionButtons) {
-        const on = id === current;
-        button.setAttribute('aria-pressed', String(on));
-        button.textContent = tr(on ? 'companionActive' : 'companionChoose', locale);
-      }
-    };
+    const book = document.createElement('div');
+    book.className = 'album-book';
+    book.dataset.detail = 'closed';
+    this.book = book;
 
-    // Álbum: una página por región (y la de los invitados de temporada), con su pegatina al completarla.
-    for (const page of albumPages(progress.collection)) {
-      const heading = document.createElement('p');
-      heading.className = 'album-heading';
-      const pageName = page.id === EVENTS_ALBUM ? tr('albumEvents', locale) : regionStory(page.id).name[locale];
-      heading.textContent = `${pageName} · ${page.entries.filter((e) => e.rescued).length}/${page.entries.length}`;
-      if (page.complete) {
-        const sticker = document.createElement('span');
-        sticker.className = 'album-sticker';
-        sticker.textContent = `⭐ ${tr('albumComplete', locale)}`;
-        heading.append(' ', sticker);
-      }
-      const grid = document.createElement('ul');
-      grid.className = 'collection-grid';
-      for (const { creature, rescued: has, shiny } of page.entries) {
-        const item = document.createElement('li');
-        item.className = 'collection-item';
-        item.dataset.rescued = String(has);
-        const name = document.createElement('span');
-        name.className = 'collection-name';
-        name.textContent = has ? creature.name[locale] : '?';
-        const picture = this.drawCreature(creature, has, locale, shiny);
-        if (!has) picture.setAttribute('aria-hidden', 'true');
-        item.append(picture, name);
-        const card = studyCard(progress.study, creature.id);
-        if (card?.complete) {
-          const done = document.createElement('span');
-          done.className = 'album-study-done';
-          done.textContent = `⭐ ${tr('studyCompleteTag', locale)}`;
-          item.append(done);
-        }
-        if (has) {
-          // Compañero: solo compañía por el mapa y en el combate, sin ventaja.
-          const pick = document.createElement('button');
-          pick.type = 'button';
-          pick.className = 'btn btn-small companion-button';
-          pick.addEventListener('click', () => {
-            const p = loadProgress();
-            p.companion = p.companion?.id === creature.id ? null : (chooseCompanion(p.collection, creature.id) ?? null);
-            saveProgress(p);
-            sfx(p.companion ? 'quest' : 'tap');
-            refreshCompanion();
-          });
-          companionButtons.push({ id: creature.id, button: pick });
-          item.append(pick);
-        }
-        if (shiny) {
-          const badge = document.createElement('span');
-          badge.className = 'album-shiny';
-          badge.textContent = `✨ ${tr('shinyTag', locale)}`;
-          item.append(badge);
-        }
-        const event = creature.guest === undefined ? undefined : getEvent(creature.guest);
-        if (!has) {
-          // Pista de dónde sale: el evento de las invitadas o lo que hay que practicar.
-          const hint = document.createElement('span');
-          hint.className = 'gem-hint';
-          hint.textContent = event ? `${tr('guestHint', locale)}: ${event.name[locale]}` : `${tr('studyHint', locale)}: ${getSkill(creature.skill).name[locale]}`;
-          item.append(hint);
-        }
-        if (card) {
-          const open = document.createElement('button');
-          open.type = 'button';
-          open.className = 'btn btn-small study-button';
-          open.textContent = `📖 ${tr('studyOpen', locale)} ${card.done}/${card.tasks.length}`;
-          open.addEventListener('click', () => {
-            sfx('tap');
-            this.showStudy(creature, has, shiny, locale, root);
-          });
-          item.append(open);
-        }
-        grid.append(item);
-      }
-      root.append(heading, grid);
-    }
+    const spread = document.createElement('div');
+    spread.className = 'album-spread';
+    const page = document.createElement('section');
+    page.className = 'album-page album-page-left';
+    page.id = 'album-page';
+    page.setAttribute('role', 'tabpanel');
+    const detail = document.createElement('aside');
+    detail.className = 'album-page album-detail';
+    detail.setAttribute('aria-live', 'polite');
+    spread.append(page, detail);
+    this.page = page;
+    this.detail = detail;
 
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'btn btn-primary';
-    back.textContent = tr('back', locale);
-    back.addEventListener('click', () => this.scene.start('world'));
+    book.append(this.topBar(), this.tabBar(), spread);
+    ui.append(book);
+    this.showSection(this.section, 0);
 
+    window.addEventListener('keydown', this.onKey);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', this.onKey);
+      this.book = undefined;
+    });
+  }
+
+  /** Arriba: cuántas lleva, su rango de exploración y los botones de salir. */
+  private topBar(): HTMLElement {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const status = this.sections.filter((s) => s.kind === 'creatures');
+    const rescued = status.reduce((n, s) => n + s.have, 0);
+    const total = status.reduce((n, s) => n + s.total, 0);
+    const shinies = progress.collection.filter((e) => e.shiny !== undefined).length;
+
+    const bar = document.createElement('header');
+    bar.className = 'album-top';
+    const text = document.createElement('div');
+    text.className = 'album-top-text';
+    const title = document.createElement('h1');
+    title.className = 'album-title';
+    title.textContent = `${tr('collection', locale)} · ${rescued}/${total} ${tr('collectionCount', locale)}${shinies > 0 ? ` · ✨ ${shinies} ${tr('shinyCount', locale)}` : ''}`;
+    text.append(title, this.rankLine());
+
+    const actions = document.createElement('div');
+    actions.className = 'album-top-actions';
     // Cambiar el personaje cuando quiera, sin perder nada.
     const outfit = document.createElement('button');
     outfit.type = 'button';
     outfit.className = 'btn btn-small';
     outfit.textContent = tr('createChange', locale);
     outfit.addEventListener('click', () => this.scene.start('create', { fromSettings: true }));
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn btn-primary btn-small album-back';
+    back.textContent = tr('back', locale);
+    back.addEventListener('click', () => this.scene.start('world'));
+    actions.append(outfit, back);
 
-    const gems = gemStatus(progress.gems);
-    const gemsTitle = document.createElement('p');
-    gemsTitle.className = 'panel-title';
-    gemsTitle.textContent = `${tr('myGems', locale)} · ${gems.filter((g) => g.earned).length}/${gems.length}`;
-    const gemGrid = document.createElement('ul');
-    gemGrid.className = 'collection-grid gem-grid';
-    for (const { skill, earned } of gems) {
-      const item = document.createElement('li');
-      item.className = 'collection-item gem-item';
-      item.dataset.earned = String(earned);
+    bar.append(text, actions);
+    return bar;
+  }
+
+  /** Pestañas: una por página, con un dibujito, el nombre y cuántas lleva. */
+  private tabBar(): HTMLElement {
+    const nav = document.createElement('div');
+    nav.className = 'album-tabs';
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', tr('albumPages', this.locale));
+    this.tabs = this.sections.map((section, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'album-tab';
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', 'album-page');
+      button.dataset.complete = String(section.complete);
+      button.style.setProperty('--tab', TAB_COLORS[index % TAB_COLORS.length] ?? '#fff');
       const name = document.createElement('span');
-      name.className = 'collection-name';
-      name.textContent = skill.name[locale];
-      item.append(gemCanvas(skill, earned, 'gem-sprite'), name);
-      if (!earned) {
-        const hint = document.createElement('span');
-        hint.className = 'gem-hint';
-        hint.textContent = `${tr('gemHint', locale)}: ${skill.name[locale]}`;
-        item.append(hint);
+      name.className = 'album-tab-name';
+      name.textContent = this.sectionName(section);
+      const count = document.createElement('span');
+      count.className = 'album-tab-count';
+      count.textContent = `${section.complete ? '⭐ ' : ''}${section.have}/${section.total}`;
+      button.append(this.tabIcon(section), name, count);
+      button.addEventListener('click', () => {
+        if (section.id === this.section) return;
+        sfx('tap');
+        this.showSection(section.id, index > this.sectionIndex() ? 1 : -1);
+      });
+      nav.append(button);
+      return { id: section.id, button };
+    });
+    return nav;
+  }
+
+  private sectionIndex(id = this.section): number {
+    return this.sections.findIndex((s) => s.id === id);
+  }
+
+  private sectionName(section: AlbumSection): string {
+    const locale = this.locale;
+    switch (section.kind) {
+      case 'creatures':
+        return section.id === EVENTS_ALBUM ? tr('albumEvents', locale) : regionStory(section.id).name[locale];
+      case 'gems':
+        return tr('myGems', locale);
+      case 'treasures':
+        return tr('treasures', locale);
+      case 'medals':
+        return tr('medalsTitle', locale);
+    }
+  }
+
+  /** Dibujito de la pestaña: la primera criatura de la página (en silueta si falta), una gema, un cofre o una medalla. */
+  private tabIcon(section: AlbumSection): HTMLCanvasElement {
+    let icon: HTMLCanvasElement;
+    if (section.kind === 'creatures') {
+      const first = section.page.entries.find((e) => e.rescued) ?? section.page.entries[0];
+      icon = first ? this.drawCreature(first.creature, first.rescued) : document.createElement('canvas');
+    } else if (section.kind === 'gems') {
+      const first = gemStatus(loadProgress().gems).find((g) => g.earned) ?? gemStatus([])[0];
+      icon = first ? gemCanvas(first.skill, first.earned, '') : document.createElement('canvas');
+    } else if (section.kind === 'treasures') {
+      icon = this.chestCanvas(section.have > 0);
+    } else {
+      icon = this.medalCanvas(section.have > 0 ? 'whole' : 'none');
+    }
+    icon.className = 'album-tab-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.removeAttribute('role');
+    return icon;
+  }
+
+  /** Pasar página con las flechas (o el teclado). */
+  private turn(step: 1 | -1, withSound: boolean): void {
+    const next = turnPage(this.sections, this.section, step);
+    if (next === this.section) return;
+    if (withSound) sfx('tap');
+    this.closeDetail();
+    this.showSection(next, step);
+    this.tabs.find((t) => t.id === next)?.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** Dibuja la página `id`. `direction` es hacia dónde se pasa la hoja (0, sin animación). */
+  private showSection(id: string, direction: -1 | 0 | 1, keepPick = false): void {
+    const section = this.sections.find((s) => s.id === id);
+    const page = this.page;
+    if (!section || !page) return;
+    this.section = id;
+    lastSection = id;
+    for (const { id: tabId, button } of this.tabs) {
+      const on = tabId === id;
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    this.stickers = this.stickersFor(section);
+    if (!keepPick || this.picked >= this.stickers.length) this.picked = firstPick(this.stickers.map((s) => s.owned));
+
+    const head = document.createElement('div');
+    head.className = 'album-page-head';
+    const prev = this.turnButton(-1);
+    const next = this.turnButton(1);
+    const titleBox = document.createElement('div');
+    const title = document.createElement('h2');
+    title.className = 'album-page-title';
+    title.textContent = this.sectionName(section);
+    const count = document.createElement('p');
+    count.className = 'album-page-count';
+    count.textContent = `${section.have}/${section.total}`;
+    if (section.complete) {
+      const sticker = document.createElement('span');
+      sticker.className = 'album-sticker';
+      sticker.textContent = `⭐ ${tr('albumComplete', this.locale)}`;
+      count.append(' ', sticker);
+    }
+    titleBox.append(title, count);
+    head.append(prev, titleBox, next);
+    page.setAttribute('aria-label', title.textContent);
+
+    const grid = document.createElement('ul');
+    grid.className = 'album-stickers';
+    grid.dataset.kind = section.kind;
+    this.slots = this.stickers.map((sticker, index) => {
+      const li = document.createElement('li');
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'album-slot';
+      slot.dataset.owned = String(sticker.owned);
+      const picture = sticker.picture();
+      picture.classList.add('album-slot-picture');
+      const name = document.createElement('span');
+      name.className = 'album-slot-name';
+      name.textContent = sticker.label;
+      slot.append(picture, name);
+      if (sticker.badges) {
+        const badges = document.createElement('span');
+        badges.className = 'album-slot-badges';
+        badges.textContent = sticker.badges;
+        badges.setAttribute('aria-hidden', 'true');
+        slot.append(badges);
       }
-      gemGrid.append(item);
+      slot.addEventListener('click', () => {
+        sfx('tap');
+        this.pick(index, true);
+      });
+      slot.addEventListener('keydown', (e) => this.moveInGrid(e, index));
+      li.append(slot);
+      grid.append(li);
+      return slot;
+    });
+
+    page.replaceChildren(head, grid);
+    page.scrollTop = 0;
+    if (direction !== 0) {
+      page.classList.remove('album-turn-next', 'album-turn-prev');
+      void page.offsetWidth;
+      page.classList.add(direction > 0 ? 'album-turn-next' : 'album-turn-prev');
+    }
+    this.pick(this.picked, false);
+  }
+
+  private turnButton(step: 1 | -1): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'album-turn-button';
+    button.textContent = step > 0 ? '▶' : '◀';
+    button.setAttribute('aria-label', tr(step > 0 ? 'albumNext' : 'albumPrev', this.locale));
+    button.addEventListener('click', () => this.turn(step, true));
+    return button;
+  }
+
+  /** Flechas dentro de la cuadrícula de pegatinas: de una a la siguiente. */
+  private moveInGrid(e: KeyboardEvent, index: number): void {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = this.slots[index + step];
+    if (next) next.focus();
+    else this.turn(step, true);
+  }
+
+  /** Enseña de cerca la pegatina `index`. En pantallas estrechas, `open` la abre encima de la página. */
+  private pick(index: number, open: boolean): void {
+    const sticker = this.stickers[index];
+    const detail = this.detail;
+    if (!sticker || !detail) return;
+    this.picked = index;
+    this.slots.forEach((slot, i) => slot.setAttribute('aria-current', String(i === index)));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn btn-small album-detail-close';
+    close.textContent = `✕ ${tr('studyClose', this.locale)}`;
+    close.addEventListener('click', () => {
+      sfx('tap');
+      this.closeDetail();
+    });
+    detail.replaceChildren(close, ...sticker.detail());
+    detail.scrollTop = 0;
+    if (open && this.book && window.matchMedia('(max-width: 699px)').matches) {
+      this.book.dataset.detail = 'open';
+      close.focus();
+    }
+  }
+
+  private closeDetail(): void {
+    if (!this.book || this.book.dataset.detail !== 'open') return;
+    this.book.dataset.detail = 'closed';
+    this.slots[this.picked]?.focus();
+  }
+
+  /** Las pegatinas de una página del álbum. */
+  private stickersFor(section: AlbumSection): Sticker[] {
+    switch (section.kind) {
+      case 'creatures':
+        return section.page.entries.map(({ creature, rescued, shiny }) => this.creatureSticker(creature, rescued, shiny));
+      case 'gems':
+        return this.gemStickers();
+      case 'treasures':
+        return this.treasureStickers();
+      case 'medals':
+        return this.medalStickers();
+    }
+  }
+
+  private creatureSticker(creature: CreatureDefinition, rescued: boolean, shiny: boolean): Sticker {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const card = studyCard(progress.study, creature.id);
+    const companion = rescued && progress.companion?.id === creature.id;
+    return {
+      owned: rescued,
+      label: rescued ? creature.name[locale] : '?',
+      badges: `${shiny ? '✨' : ''}${card?.complete ? '⭐' : ''}${companion ? '🐾' : ''}`,
+      picture: () => this.drawCreature(creature, rescued, shiny),
+      detail: () => this.creatureDetail(creature, rescued, shiny),
+    };
+  }
+
+  /** La criatura en grande: quién es, si te acompaña y su ficha de estudio. */
+  private creatureDetail(creature: CreatureDefinition, rescued: boolean, shiny: boolean): HTMLElement[] {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const out: HTMLElement[] = [];
+    const picture = this.drawCreature(creature, rescued, shiny);
+    picture.classList.add('album-detail-picture');
+    const name = document.createElement('h2');
+    name.className = 'album-detail-name';
+    name.textContent = rescued ? creature.name[locale] : '?';
+    out.push(picture, name);
+
+    const card = studyCard(progress.study, creature.id);
+    if (shiny || card?.complete) {
+      const tags = document.createElement('p');
+      tags.className = 'album-detail-tags';
+      if (shiny) {
+        const badge = document.createElement('span');
+        badge.className = 'album-shiny';
+        badge.textContent = `✨ ${tr('shinyTag', locale)}`;
+        tags.append(badge);
+      }
+      if (card?.complete) {
+        const done = document.createElement('span');
+        done.className = 'album-study-done';
+        done.textContent = `⭐ ${tr('studyCompleteTag', locale)}`;
+        tags.append(done);
+      }
+      out.push(tags);
     }
 
-    const treasuresTitle = document.createElement('p');
-    treasuresTitle.className = 'panel-title';
-    // Cofres de las zonas y secretos de las botas de saltos (#140).
-    const owned = TREASURE_SOURCES.filter((z) => progress.treasures.includes(z.treasure.id)).length;
-    treasuresTitle.textContent = `${tr('treasures', locale)} · ${owned}/${TREASURE_SOURCES.length}`;
-    const treasureGrid = document.createElement('ul');
-    treasureGrid.className = 'collection-grid gem-grid';
-    for (const zone of TREASURE_SOURCES) {
-      const has = progress.treasures.includes(zone.treasure.id);
-      const item = document.createElement('li');
-      item.className = 'collection-item gem-item';
-      item.dataset.earned = String(has);
-      const name = document.createElement('span');
-      name.className = 'collection-name';
-      name.textContent = has ? zone.treasure.name[locale] : '?';
-      item.append(this.chestCanvas(has), name);
-      if (!has) {
-        const hint = document.createElement('span');
-        hint.className = 'gem-hint';
-        hint.textContent = zone.id === FAVORS_SOURCE.id ? tr('favorsHint', locale) : `${tr('treasureHint', locale)}: ${zone.name[locale]}`;
-        item.append(hint);
-      }
-      treasureGrid.append(item);
+    const about = document.createElement('p');
+    about.className = 'album-detail-about';
+    about.textContent = rescued ? creature.description[locale] : tr('studyUnknown', locale);
+    out.push(about);
+
+    if (rescued) {
+      // Compañera: solo compañía por el mapa y en el combate, sin ventaja.
+      const on = progress.companion?.id === creature.id;
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'btn btn-small companion-button';
+      pick.setAttribute('aria-pressed', String(on));
+      pick.textContent = tr(on ? 'companionActive' : 'companionChoose', locale);
+      pick.addEventListener('click', () => {
+        const p = loadProgress();
+        p.companion = p.companion?.id === creature.id ? null : (chooseCompanion(p.collection, creature.id) ?? null);
+        saveProgress(p);
+        sfx(p.companion ? 'quest' : 'tap');
+        // Repinta la página (la huella 🐾 cambia de pegatina) sin moverse de esta.
+        const open = this.book?.dataset.detail === 'open';
+        this.showSection(this.section, 0, true);
+        if (open && this.book) this.book.dataset.detail = 'open';
+        this.detail?.querySelector<HTMLButtonElement>('.companion-button')?.focus();
+      });
+      const note = document.createElement('p');
+      note.className = 'album-detail-note';
+      note.textContent = tr('companionNote', locale);
+      out.push(pick, note);
+    } else {
+      // Pista de dónde sale: el evento de las invitadas o lo que hay que practicar.
+      const event = creature.guest === undefined ? undefined : getEvent(creature.guest);
+      const hint = document.createElement('p');
+      hint.className = 'album-detail-hint';
+      hint.textContent = event ? `${tr('guestHint', locale)}: ${event.name[locale]}` : `${tr('studyHint', locale)}: ${getSkill(creature.skill).name[locale]}`;
+      out.push(hint);
     }
 
-    root.append(gemsTitle, gemGrid, treasuresTitle, treasureGrid, ...this.medalSection(locale), outfit, back);
-    ui.append(root);
-    refreshCompanion();
+    if (card) {
+      const study = document.createElement('section');
+      study.className = 'album-study';
+      const title = document.createElement('h3');
+      title.className = 'album-study-title';
+      title.textContent = `📖 ${tr('studyTitle', locale)} · ${card.done}/${card.tasks.length}`;
+      const list = document.createElement('ul');
+      list.className = 'study-tasks';
+      for (const { task, done, count } of card.tasks) {
+        const li = document.createElement('li');
+        li.dataset.done = String(done);
+        const counted = task.n !== undefined && !done ? ` (${count}/${task.n})` : '';
+        li.textContent = `${done ? '✅' : '⬜'} ${studyTaskText(task, creature)[locale]}${counted}`;
+        list.append(li);
+      }
+      const fact = document.createElement('p');
+      fact.className = 'study-fact';
+      fact.dataset.open = String(card.complete);
+      fact.textContent = card.complete ? `⭐ ${tr('studyFact', locale)}: ${card.entry.fact[locale]}` : `🔒 ${tr('studyFactLocked', locale)}`;
+      study.append(title, list, fact);
+      out.push(study);
+    }
+    return out;
+  }
+
+  private gemStickers(): Sticker[] {
+    const locale = this.locale;
+    return gemStatus(loadProgress().gems).map(({ skill, earned }) => ({
+      owned: earned,
+      label: skill.name[locale],
+      badges: '',
+      picture: () => gemCanvas(skill, earned, 'gem-sprite'),
+      detail: () => {
+        const picture = gemCanvas(skill, earned, 'album-detail-picture');
+        const name = document.createElement('h2');
+        name.className = 'album-detail-name';
+        name.textContent = skill.name[locale];
+        const about = document.createElement('p');
+        about.className = earned ? 'album-detail-about' : 'album-detail-hint';
+        about.textContent = earned ? tr('gemEarned', locale) : `${tr('gemHint', locale)}: ${skill.name[locale]}`;
+        return [picture, name, about];
+      },
+    }));
+  }
+
+  private treasureStickers(): Sticker[] {
+    const locale = this.locale;
+    const owned = new Set(loadProgress().treasures);
+    // Cofres de las zonas, secretos de las botas de saltos (#140) y el de la cadena de favores.
+    return TREASURE_SOURCES.map((zone) => {
+      const has = owned.has(zone.treasure.id);
+      return {
+        owned: has,
+        label: has ? zone.treasure.name[locale] : '?',
+        badges: '',
+        picture: () => this.chestCanvas(has),
+        detail: () => {
+          const picture = this.chestCanvas(has);
+          picture.className = 'album-detail-picture';
+          const name = document.createElement('h2');
+          name.className = 'album-detail-name';
+          name.textContent = has ? zone.treasure.name[locale] : '?';
+          const about = document.createElement('p');
+          about.className = has ? 'album-detail-about' : 'album-detail-hint';
+          about.textContent = has
+            ? trf('treasureFound', locale, { place: zone.name[locale] })
+            : zone.id === FAVORS_SOURCE.id
+              ? tr('favorsHint', locale)
+              : `${tr('treasureHint', locale)}: ${zone.name[locale]}`;
+          return [picture, name, about];
+        },
+      };
+    });
   }
 
   /**
    * Medallas partidas (#146): las hechas, enteras; las mitades que lleva en la
    * mochila, con quién tiene la otra; y las demás, en silueta con dónde buscar.
    */
-  private medalSection(locale: Locale): HTMLElement[] {
+  private medalStickers(): Sticker[] {
+    const locale = this.locale;
     const progress = loadProgress();
     const state = progress.medals;
-    const title = document.createElement('p');
-    title.className = 'panel-title';
-    title.textContent = `${tr('medalsTitle', locale)} · ${state.done.length}/${MEDALS.length}`;
-    const grid = document.createElement('ul');
-    grid.className = 'collection-grid gem-grid medal-grid';
-    for (const medal of MEDALS) {
+    return MEDALS.map((medal) => {
       const done = state.done.includes(medal.id);
       const half = !done && state.halves.includes(medal.id);
-      const item = document.createElement('li');
-      item.className = 'collection-item gem-item';
-      item.dataset.earned = String(done);
-      item.dataset.medal = medal.id;
-      const name = document.createElement('span');
-      name.className = 'collection-name';
-      name.textContent = done ? medal.name[locale] : half ? trf('medalInBag', locale, { n: medal.mine }) : '?';
-      item.append(this.medalCanvas(done ? 'whole' : half ? 'half' : 'none'), name);
-      if (!done) {
-        const region = regionStory(medal.region).name[locale];
-        const open = regionDone(progress.story, medal.region);
-        const hint = document.createElement('span');
-        hint.className = 'gem-hint';
-        hint.textContent = half
+      const kind = done ? 'whole' : half ? 'half' : 'none';
+      const label = done ? medal.name[locale] : half ? trf('medalInBag', locale, { n: medal.mine }) : '?';
+      const region = regionStory(medal.region).name[locale];
+      const hint = done
+        ? tr('medalWhole', locale)
+        : half
           ? trf('medalHolderHint', locale, { npc: characterName(medal.npc)[locale], region })
-          : trf(open ? 'medalHiddenHint' : 'medalLockedHint', locale, { region });
-        item.append(hint);
-      }
-      grid.append(item);
-    }
-    return [title, grid];
+          : trf(regionDone(progress.story, medal.region) ? 'medalHiddenHint' : 'medalLockedHint', locale, { region });
+      return {
+        owned: done,
+        label,
+        badges: half ? '½' : '',
+        picture: () => this.medalCanvas(kind),
+        detail: () => {
+          const picture = this.medalCanvas(kind);
+          picture.className = 'album-detail-picture';
+          const name = document.createElement('h2');
+          name.className = 'album-detail-name';
+          name.textContent = label;
+          const about = document.createElement('p');
+          about.className = done ? 'album-detail-about' : 'album-detail-hint';
+          about.textContent = hint;
+          return [picture, name, about];
+        },
+      };
+    });
   }
 
   /** La medalla entera, la media que lleva o la silueta de la medalla. */
@@ -265,7 +610,8 @@ export class CollectionScene extends Phaser.Scene {
   }
 
   /** Rango de exploración (#145): la lupa que tiene, sus puntos y cuánto falta para la siguiente. */
-  private rankLine(locale: Locale): HTMLElement {
+  private rankLine(): HTMLElement {
+    const locale = this.locale;
     const study = loadProgress().study;
     const rank = EXPLORER_RANKS[explorerRank(study)];
     const missing = pointsToNextRank(study);
@@ -276,61 +622,6 @@ export class CollectionScene extends Phaser.Scene {
       missing !== undefined && next ? trf('studyNext', locale, { n: missing, rank: next.name[locale].toLowerCase() }) : tr('studyTopRank', locale)
     }`;
     return line;
-  }
-
-  /** Ficha de estudio de una criatura (#145): sus tareas, hechas o no, y el dato curioso si está completa. */
-  private showStudy(creature: CreatureDefinition, rescued: boolean, shiny: boolean, locale: Locale, root: HTMLElement): void {
-    const card = studyCard(loadProgress().study, creature.id);
-    if (!card) return;
-    root.querySelector('.study-overlay')?.remove();
-    const overlay = document.createElement('div');
-    overlay.className = 'study-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    const box = document.createElement('div');
-    box.className = 'study-card';
-    const title = document.createElement('p');
-    title.className = 'study-title';
-    title.textContent = `${tr('studyTitle', locale)} · ${rescued ? creature.name[locale] : '?'}`;
-    overlay.setAttribute('aria-label', title.textContent);
-    const picture = this.drawCreature(creature, rescued, locale, shiny);
-    picture.classList.add('study-sprite');
-    const about = document.createElement('p');
-    about.className = 'study-about';
-    about.textContent = rescued ? creature.description[locale] : tr('studyUnknown', locale);
-    const list = document.createElement('ul');
-    list.className = 'study-tasks';
-    for (const { task, done, count } of card.tasks) {
-      const li = document.createElement('li');
-      li.dataset.done = String(done);
-      const counted = task.n !== undefined && !done ? ` (${count}/${task.n})` : '';
-      li.textContent = `${done ? '✅' : '⬜'} ${studyTaskText(task, creature)[locale]}${counted}`;
-      list.append(li);
-    }
-    const fact = document.createElement('p');
-    fact.className = 'study-fact';
-    fact.dataset.open = String(card.complete);
-    fact.textContent = card.complete ? `⭐ ${tr('studyFact', locale)}: ${card.entry.fact[locale]}` : `🔒 ${tr('studyFactLocked', locale)}`;
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'btn btn-primary';
-    close.textContent = tr('studyClose', locale);
-    const shut = (): void => {
-      overlay.remove();
-      window.removeEventListener('keydown', onKey);
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') shut();
-    };
-    close.addEventListener('click', shut);
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) shut();
-    });
-    window.addEventListener('keydown', onKey);
-    box.append(title, picture, about, list, fact, close);
-    overlay.append(box);
-    root.append(overlay);
-    close.focus();
   }
 
   /** Cofre dibujado por código: abierto si ya tienes el tesoro, cerrado si no. */
@@ -350,14 +641,14 @@ export class CollectionScene extends Phaser.Scene {
   }
 
   /** Primer fotograma de la criatura en un canvas HTML; en silueta si no está rescatada. */
-  private drawCreature(creature: CreatureDefinition, rescued: boolean, locale: Locale, shiny = false): HTMLCanvasElement {
+  private drawCreature(creature: CreatureDefinition, rescued: boolean, shiny = false): HTMLCanvasElement {
     const frame = this.textures.getFrame(rescued && shiny ? shinySprite(creature.sprite) : creature.sprite, 0);
     const canvas = document.createElement('canvas');
     canvas.className = 'collection-sprite';
     canvas.width = frame.cutWidth;
     canvas.height = frame.cutHeight;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', rescued ? creature.name[locale] : '?');
+    canvas.setAttribute('aria-label', rescued ? creature.name[this.locale] : '?');
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
     ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, frame.cutWidth, frame.cutHeight);

@@ -321,3 +321,17 @@
   background: var(--primary);
   color: #fff;
 }
+
+/* En horizontal la casa es un panel más (a la derecha y de arriba abajo, sin
+   hueco debajo), y los muebles caben en varias filas en vez de en una tira. */
+@media (orientation: landscape) and (max-height: 600px), (min-aspect-ratio: 4/3) and (min-width: 900px) {
+  .home-panel {
+    justify-content: flex-start;
+  }
+
+  .home-panel .home-grid {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+  }
+}

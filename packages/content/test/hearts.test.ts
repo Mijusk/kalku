@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEARTS, isPerfect, outOfHearts, perfectBonus, scoreHit, startHearts, takeHit } from '../src/index.js';
+import { HEARTS, isPerfect, outOfHearts, perfectBonus, raiseShield, scoreHit, startHearts, takeHit, useShield } from '../src/index.js';
 
 describe('corazones del combate', () => {
   it('empiezan según la edad, con uno más contra el jefe y otro tras dos derrotas seguidas', () => {
@@ -52,5 +52,15 @@ describe('corazones del combate', () => {
     expect(isPerfect(s)).toBe(false);
     expect(perfectBonus(false)).toBeGreaterThan(0);
     expect(perfectBonus(true)).toBeGreaterThan(perfectBonus(false));
+  });
+
+  it('el golpe fuerte del duelo quita 2 corazones, nunca por debajo de 0, y el escudo lo para entero', () => {
+    const s = startHearts('older', false, 0);
+    expect(takeHit(s, 2).state.hearts).toBe(s.hearts - 2);
+    expect(takeHit({ ...s, hearts: 1 }, 2).state.hearts).toBe(0);
+    const shielded = raiseShield(s);
+    expect(shielded.shield).toBe(true);
+    expect(takeHit(shielded, 2)).toMatchObject({ blocked: true, state: { hearts: s.hearts, shield: false } });
+    expect(useShield(shielded)).toEqual({ ...s, shield: false });
   });
 });

@@ -37,3 +37,4 @@ export * from './examReport.js';
 export * from './study.js';
 export * from './medals.js';
 export * from './gear.js';
+export * from './duel.js';

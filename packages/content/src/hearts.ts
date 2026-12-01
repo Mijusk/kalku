@@ -49,10 +49,23 @@ export function startHearts(band: Band, boss: boolean, lossStreak: number, extra
 
 export type HitResult = { readonly state: HeartsState; readonly blocked: boolean };
 
-/** La criatura ataca tras un fallo: el escudo lo para; si no, se pierde un corazón (nunca por debajo de 0). */
-export function takeHit(state: HeartsState): HitResult {
+/**
+ * La criatura ataca tras un fallo: el escudo lo para entero; si no, se pierden
+ * `power` corazones (1, o 2 con el golpe fuerte del duelo), nunca por debajo de 0.
+ */
+export function takeHit(state: HeartsState, power = 1): HitResult {
   if (state.shield) return { state: { ...state, shield: false, streak: 0 }, blocked: true };
-  return { state: { ...state, hearts: Math.max(0, state.hearts - 1), streak: 0 }, blocked: false };
+  return { state: { ...state, hearts: Math.max(0, state.hearts - Math.max(1, Math.floor(power))), streak: 0 }, blocked: false };
+}
+
+/** El Escudo del duelo: se levanta (si ya lo había, se queda igual; nunca hay dos). */
+export function raiseShield(state: HeartsState): HeartsState {
+  return { ...state, shield: true };
+}
+
+/** El escudo se gasta sin quitar nada (cuando el golpe fuerte rebota en él). */
+export function useShield(state: HeartsState): HeartsState {
+  return { ...state, shield: false };
 }
 
 /** Un acierto: suma a la racha y, cada `shieldStreak` seguidos, da un escudo si no lo tiene. */
