@@ -61,12 +61,12 @@ describe('salas de una idea (#118)', () => {
     expect(extraHearts(ROOMS.length)).toBe(HEART_PIECES.maxExtra);
   });
 
-  it('el combate empieza con los corazones de más', () => {
-    const base = startHearts('older', false, 0);
-    const more = startHearts('older', false, 0, extraHearts(4));
+  it('los trocitos suben el máximo de corazones', () => {
+    const base = startHearts('older', undefined);
+    const more = startHearts('older', undefined, extraHearts(4));
     expect(more.hearts).toBe(base.hearts + 1);
     expect(more.max).toBe(base.max + 1);
-    expect(startHearts('young', true, 2, 2).hearts).toBe(startHearts('young', true, 2).hearts + 2);
+    expect(startHearts('young', undefined, 2).max).toBe(startHearts('young', undefined).max + 2);
   });
 
   it('cuántos trocitos faltan para el siguiente corazón', () => {

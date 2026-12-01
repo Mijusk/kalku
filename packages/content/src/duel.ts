@@ -18,12 +18,13 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
  * - **Los repasos y el Rayo se recargan**: después de usar uno, el turno
  *   siguiente toca lo que estás aprendiendo (o el Escudo). Así, aunque el niño
  *   busque siempre la debilidad, sigue practicando lo de ahora.
- * - **⚡ Rayo**: un ejercicio de reto (la siguiente habilidad) con más daño.
+ * - **⚡ Rayo**: una cuenta más difícil (la siguiente habilidad) que hace más
+ *   daño. No es ninguna operación: ni hace el doble ni se le protege.
  * - **🛡️ Escudo**: no atacas este turno; para el siguiente golpe y, si es un
  *   golpe fuerte, se lo devuelve.
  * - **La criatura actúa cada turno** y avisa antes: ataca (−1 ♥), carga y
- *   luego da un golpe fuerte (−2 ♥), descansa o se protege de una operación
- *   (esa no le hace nada, y además ataca).
+ *   luego da un golpe fuerte (−2 ♥), descansa o se protege de una operación de
+ *   repaso (esa no le hace nada, y además ataca; lo de ahora siempre le da).
  * - **Fallar ya no quita corazones**: da una pista y otra oportunidad, como
  *   siempre. Si aciertas con ayuda, el hechizo sale a medias; tras tres
  *   intentos se pierde. Nunca se pierde nada de lo ganado (regla 2).
@@ -44,6 +45,8 @@ export const DUEL = {
   bounce: 10,
   /** Corazones que quita lo que anuncia, al final del turno (si no hay escudo). */
   hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0 } as Readonly<Record<IntentId, number>>,
+  /** Vida de cada una de las tres fases del jefe. */
+  bossPhaseHp: 32,
   /** Probabilidad de que se proteja justo de la operación que le hace daño doble. */
   guardWeakChance: 0.6,
 } as const;
@@ -57,7 +60,7 @@ export interface Spell {
   id: SpellId;
   skill: SkillId;
   slot: Slot;
-  /** Operación del hechizo (para la debilidad y la guardia). 💡 y algunos Rayos no tienen. */
+  /** Operación del hechizo (para la debilidad y la guardia). 💡 y el Rayo no tienen. */
   operator: Operator | undefined;
 }
 
@@ -97,7 +100,8 @@ export function spellBook(profile: MasteryProfile, options: { forced?: SkillId; 
   }
   if (operatorOf(current) === undefined) spells.push(spellOf(current, 'current'));
   const next = challengeSkill(profile);
-  if (next) spells.push({ ...spellOf(next, 'challenge'), id: 'rayo' });
+  // El Rayo es «una cuenta más difícil»: no cuenta como ninguna operación (ni debilidad ni guardia).
+  if (next) spells.push({ id: 'rayo', skill: next, slot: 'challenge', operator: undefined });
   if (withShield) spells.push({ id: 'escudo', skill: current, slot: 'current', operator: undefined });
   return spells;
 }
@@ -111,9 +115,13 @@ export function spellReady(spell: Spell, last: Spell | undefined): boolean {
   return spell.slot === 'current' || last === undefined || last.slot === 'current';
 }
 
-/** Operaciones de las que se puede proteger la criatura: las de los hechizos de operación del niño. */
+/**
+ * Operaciones de las que se puede proteger la criatura: las de los repasos.
+ * Nunca de lo que está aprendiendo, que siempre le hace daño (y así protegerse
+ * empuja a practicar lo de ahora).
+ */
 export function guardableOperators(spells: readonly Spell[]): Operator[] {
-  return spells.filter((s) => s.id !== 'rayo' && s.id !== 'escudo' && s.operator !== undefined).map((s) => s.operator as Operator);
+  return spells.filter((s) => s.slot === 'review' && s.operator !== undefined).map((s) => s.operator as Operator);
 }
 
 /** Lo que hace un hechizo si se acierta. */
@@ -196,7 +204,7 @@ export interface IntentContext {
   phase: number;
   /** Primer combate (tutorial): ataca y descansa por turnos, sin sorpresas. */
   tutorial: boolean;
-  /** Operaciones de las que se puede proteger (las de los hechizos del niño). */
+  /** Operaciones de las que se puede proteger (las de los repasos del niño, ver `guardableOperators`). */
   guardable: readonly Operator[];
   /** Su debilidad: se protege de ella más a menudo. */
   weakTo: Operator | undefined;
@@ -208,9 +216,9 @@ export interface Intent {
   guard?: Operator;
 }
 
-/** Solo se protege si al niño le queda otra operación con la que hacerle daño. */
+/** Solo de 8 a 12 años, y solo si tiene de qué protegerse (lo de ahora siempre le hace daño). */
 function canGuard(ctx: IntentContext): boolean {
-  return ctx.band === 'older' && ctx.guardable.length >= 2;
+  return ctx.band === 'older' && ctx.guardable.length >= 1;
 }
 
 function guardIntent(ctx: IntentContext, rng: Rng): Intent {
