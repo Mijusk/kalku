@@ -36,3 +36,4 @@ export * from './bossExam.js';
 export * from './examReport.js';
 export * from './study.js';
 export * from './medals.js';
+export * from './gear.js';

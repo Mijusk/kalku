@@ -1,7 +1,7 @@
-import { buyPiece, lockReason, ownsPiece, piecesForLayer, setPiece, shopPieces, wearPiece, type Outfit, type OutfitLayer, type OutfitPiece } from '@kalku/content';
+import { bestGear, buyGear, gearLock, gearTrack, hasBoots, speedBars, type GearItem, buyPiece, lockReason, ownsPiece, piecesForLayer, setPiece, shopPieces, wearPiece, type Outfit, type OutfitLayer, type OutfitPiece } from '@kalku/content';
 import { sfx } from '../audio/sound';
 import { tr, trf, type StringKey } from '../i18n';
-import { heroCanvas, lockText, wardrobeOf } from '../items';
+import { gearLockText, heroCanvas, lockText, riderCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
 import { confetti, reducedMotion } from './fx';
 import './items.css';
@@ -21,6 +21,8 @@ export interface WardrobeOptions {
   mode: 'wardrobe' | 'shop';
   /** Se llama cada vez que cambia lo que lleva puesto (para rehacer el personaje del mapa). */
   onOutfit: (outfit: Outfit) => void;
+  /** Se llama al comprar bambas o bici (para rehacer el personaje y los botones del mapa). */
+  onGear?: () => void;
 }
 
 /**
@@ -37,6 +39,10 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     let tab: OutfitLayer = 'hat';
     /** En la tienda: la pieza que se está probando (aún sin comprar). */
     let trying: OutfitPiece | undefined;
+    /** En la tienda: ropa o equipo para moverse (bambas y bici). */
+    let shopTab: 'clothes' | 'gear' = 'clothes';
+    /** En la pestaña de equipo: la pieza elegida (aún sin comprar). */
+    let pickedGear: GearItem | undefined;
 
     const root = document.createElement('div');
     root.className = `settings wardrobe${shop ? ' wardrobe-shop' : ''}`;
@@ -83,7 +89,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     const shown = (): Outfit => (trying ? setPiece(progress.outfit, trying.layer, trying.id) : progress.outfit);
 
     const renderStage = (): void => {
-      const big = heroCanvas(shown(), 'wardrobe-hero');
+      const big = shopTab === 'gear' ? gearStage() : heroCanvas(shown(), 'wardrobe-hero');
       if (!reducedMotion()) big.classList.add('wardrobe-hero-pop');
       stage.replaceChildren(big);
       coins.textContent = `● ${trf('shopYouHave', locale, { n: progress.coins })}`;
@@ -116,14 +122,106 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       return b;
     };
 
+    const gearState = () => ({ owned: progress.gear, xp: progress.xp });
+
+    /** El personaje grande con lo elegido: en bici, o con las bambas en los pies. */
+    const gearStage = (): HTMLCanvasElement => {
+      const bike = (pickedGear?.track === 'bike' ? pickedGear : bestGear(progress.gear, 'bike'))?.bike;
+      if (pickedGear?.track === 'bike' && bike) return riderCanvas(progress.outfit, bike, 'wardrobe-hero wardrobe-hero-bike');
+      const feet = (pickedGear?.track === 'shoes' ? pickedGear : bestGear(progress.gear, 'shoes'))?.feet;
+      return heroCanvas(progress.outfit, 'wardrobe-hero', 0, feet ? [feet] : []);
+    };
+
+    const speedText = (speed: number): string => `${tr('gearSpeed', locale)} ${'⚡'.repeat(speedBars(speed))}`;
+
+    const gearCard = (item: GearItem): HTMLButtonElement => {
+      const lock = gearLock(item, gearState());
+      const owned = lock === undefined;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wardrobe-card gear-card';
+      b.dataset.owned = String(owned);
+      b.dataset.locked = String(!owned && lock.kind !== 'price');
+      b.dataset.wearing = String(owned && bestGear(progress.gear, item.track)?.id === item.id);
+      if (pickedGear?.id === item.id) b.dataset.trying = 'true';
+      const art = item.bike ? riderCanvas(progress.outfit, item.bike, 'wardrobe-card-art gear-card-bike') : heroCanvas(progress.outfit, 'wardrobe-card-art', 0, item.feet ? [item.feet] : []);
+      const name = document.createElement('span');
+      name.className = 'wardrobe-card-name';
+      name.textContent = item.name[locale];
+      const speed = document.createElement('span');
+      speed.className = 'gear-card-speed';
+      speed.textContent = speedText(item.speed);
+      const status = document.createElement('span');
+      status.className = 'wardrobe-card-status';
+      if (owned) status.textContent = `✓ ${tr('shopOwned', locale)}`;
+      else status.textContent = lock.kind === 'price' ? `● ${lock.price}` : `🔒 ${gearLockText(lock, locale)}`;
+      b.append(art, name, speed, status);
+      b.addEventListener('click', () => {
+        pickedGear = owned ? undefined : item;
+        sfx('tap');
+        if (owned) say(item.blurb[locale], 'info');
+        else if (lock.kind === 'price') {
+          const missing = lock.price - progress.coins;
+          say(missing > 0 ? trf('shopNeedCoins', locale, { n: missing }) : `${item.name[locale]} · ${item.blurb[locale]}`, missing > 0 ? 'bad' : 'info');
+        } else say(`🔒 ${gearLockText(lock, locale)}`, 'info');
+        renderStage();
+        renderGrid();
+      });
+      return b;
+    };
+
+    /** Las botas de saltos de Cima: salen aquí, pero las da la historia (no se compran). */
+    const bootsCard = (): HTMLElement => {
+      const owned = hasBoots(progress.story);
+      const c = document.createElement('div');
+      c.className = 'wardrobe-card gear-card gear-card-boots';
+      c.dataset.owned = String(owned);
+      c.dataset.locked = String(!owned);
+      const icon = document.createElement('span');
+      icon.className = 'gear-card-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = '🥾';
+      const name = document.createElement('span');
+      name.className = 'wardrobe-card-name';
+      name.textContent = tr('gearBoots', locale);
+      const note = document.createElement('span');
+      note.className = 'gear-card-speed';
+      note.textContent = tr('gearBootsBlurb', locale);
+      const status = document.createElement('span');
+      status.className = 'wardrobe-card-status';
+      status.textContent = owned ? `✓ ${tr('gearBootsOwned', locale)}` : `🔒 ${tr('gearBootsLock', locale)}`;
+      c.append(icon, name, note, status);
+      return c;
+    };
+
+    const heading = (key: StringKey): HTMLElement => {
+      const h = document.createElement('p');
+      h.className = 'gear-heading';
+      h.textContent = tr(key, locale);
+      return h;
+    };
+
     const renderGrid = (): void => {
-      const pieces = shop ? shopPieces() : piecesForLayer(tab);
-      grid.replaceChildren(...pieces.map(card));
-      for (const t of tabs.querySelectorAll<HTMLButtonElement>('button')) t.setAttribute('aria-selected', String(t.dataset.layer === tab));
+      if (shop && shopTab === 'gear') {
+        grid.replaceChildren(heading('gearShoes'), ...gearTrack('shoes').map(gearCard), bootsCard(), heading('gearBike'), ...gearTrack('bike').map(gearCard));
+      } else {
+        const pieces = shop ? shopPieces() : piecesForLayer(tab);
+        grid.replaceChildren(...pieces.map(card));
+      }
+      for (const t of tabs.querySelectorAll<HTMLButtonElement>('button')) t.setAttribute('aria-selected', String(t.dataset.layer === (shop ? shopTab : tab)));
+      note.textContent = tr(shop ? (shopTab === 'gear' ? 'gearNote' : 'shopHello') : 'wardrobeNote', locale);
       renderBuy();
     };
 
     const renderBuy = (): void => {
+      if (shop && shopTab === 'gear') {
+        const lock = pickedGear ? gearLock(pickedGear, gearState()) : undefined;
+        buy.hidden = lock?.kind !== 'price';
+        if (lock?.kind !== 'price') return;
+        buy.textContent = trf('shopBuy', locale, { n: lock.price });
+        buy.disabled = progress.coins < lock.price;
+        return;
+      }
       const lock = trying ? lockReason(trying, wardrobeOf(progress)) : undefined;
       // Solo se ofrece comprar lo que ya se puede comprar (sin nivel ni gema pendientes).
       buy.hidden = !shop || lock?.kind !== 'price';
@@ -165,6 +263,10 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     };
 
     buy.addEventListener('click', () => {
+      if (shopTab === 'gear') {
+        buyPickedGear();
+        return;
+      }
       if (!trying) return;
       const result = buyPiece(wardrobeOf(progress), progress.coins, trying.id);
       if (!result.ok) {
@@ -184,7 +286,49 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       close.focus();
     });
 
-    if (!shop) {
+    const buyPickedGear = (): void => {
+      if (!pickedGear) return;
+      const result = buyGear(gearState(), progress.coins, pickedGear.id);
+      if (!result.ok) {
+        renderBuy();
+        return;
+      }
+      const bought = pickedGear;
+      const upgrade = bought.track === 'bike' && bestGear(progress.gear, 'bike') !== undefined;
+      progress.coins = result.coins;
+      progress.gear = result.owned;
+      // Una bici nueva o mejorada se estrena: sube directamente.
+      if (bought.track === 'bike') progress.riding = true;
+      pickedGear = undefined;
+      saveProgress(progress);
+      options.onGear?.();
+      sfx('chest');
+      confetti(40);
+      say(tr(bought.track === 'shoes' ? 'gearBoughtShoes' : upgrade ? 'gearUpgraded' : 'gearBoughtBike', locale), 'good');
+      renderStage();
+      renderGrid();
+      close.focus();
+    };
+
+    if (shop) {
+      for (const [id, label] of [['clothes', 'shopTabClothes'], ['gear', 'shopTabGear']] as const) {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'btn btn-small wardrobe-tab';
+        t.dataset.layer = id;
+        t.setAttribute('role', 'tab');
+        t.textContent = tr(label, locale);
+        t.addEventListener('click', () => {
+          shopTab = id;
+          trying = undefined;
+          pickedGear = undefined;
+          say('', 'info');
+          renderStage();
+          renderGrid();
+        });
+        tabs.append(t);
+      }
+    } else {
       for (const { layer, label } of TABS) {
         const t = document.createElement('button');
         t.type = 'button';
@@ -201,7 +345,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       }
     }
 
-    root.append(title, note, stage, ...(shop ? [coins] : [tabs]), grid, feedback, buy, close);
+    root.append(title, note, stage, ...(shop ? [coins, tabs] : [tabs]), grid, feedback, buy, close);
     container.append(root);
     renderStage();
     renderGrid();
