@@ -10,6 +10,7 @@ import {
 } from '@kalku/content';
 import { getHint, SKILLS, type Exercise, type Locale } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
+import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
 import type { PizarraSetup } from '../pizarra';
 import { button, checkRow } from './dom';
 import './pizarra.css';
@@ -284,6 +285,8 @@ export interface EndCallbacks {
   /** Salvado: otra partida. Guardado: cinco minutos más. */
   onAgain(): void;
   onExit(): void;
+  /** Salvado: imprimir diplomas (#126). */
+  onDiplomas?(): void;
 }
 
 /** Final del rato: el jefe se guarda para mañana o la clase lo ha salvado. */
@@ -301,10 +304,53 @@ export function showPizarraEnd(root: HTMLElement, game: PizarraGame, locale: Loc
     );
   }
   const actions = el('div', 'pizarra-actions');
-  const again = button('btn btn-primary', tr(won ? 'pizarraAgain' : 'pizarraMore', locale), () => callbacks.onAgain());
+  const again = button(won ? 'btn' : 'btn btn-primary', tr(won ? 'pizarraAgain' : 'pizarraMore', locale), () => callbacks.onAgain());
+  const { onDiplomas } = callbacks;
+  const diplomas = won && onDiplomas ? button('btn btn-primary', tr('pizarraDiplomas', locale), () => onDiplomas()) : null;
+  if (diplomas) actions.append(diplomas);
   actions.append(again, button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit()));
   root.replaceChildren(box, actions);
-  again.focus();
+  (diplomas ?? again).focus();
+}
+
+export interface DiplomaCallbacks {
+  onPrint(count: number, className: string): void;
+  onBack(): void;
+}
+
+/** Antes de imprimir: cuántos diplomas y, si se quiere, el nombre de la clase. Ningún nombre de niño. */
+export function showDiplomaForm(root: HTMLElement, count: number, className: string, locale: Locale, callbacks: DiplomaCallbacks): void {
+  let n = clampDiplomas(count);
+  const form = el('div', 'pizarra-diploma-form');
+  const countField = el('div', 'pizarra-field');
+  countField.append(el('p', 'pizarra-label', tr('diplomaCount', locale)));
+  const row = el('div', 'pizarra-stepper');
+  const value = el('output', 'pizarra-stepper-value', String(n));
+  value.setAttribute('aria-live', 'polite');
+  const change = (delta: number): void => {
+    n = clampDiplomas(n + delta);
+    value.textContent = String(n);
+  };
+  const less = button('btn pizarra-step', '−', () => change(-1));
+  less.setAttribute('aria-label', tr('diplomaLess', locale));
+  const more = button('btn pizarra-step', '+', () => change(1));
+  more.setAttribute('aria-label', tr('diplomaMore', locale));
+  row.append(less, value, more);
+  countField.append(row);
+
+  const classField = el('label', 'pizarra-field');
+  const input = el('input', 'nickname-input pizarra-class-input');
+  input.value = className;
+  input.maxLength = DIPLOMAS.classNameMax;
+  input.autocomplete = 'off';
+  classField.append(el('span', 'pizarra-label', tr('diplomaClass', locale)), input, el('span', 'panel-note', tr('diplomaClassHint', locale)));
+  form.append(countField, classField);
+
+  const actions = el('div', 'pizarra-actions');
+  const print = button('btn btn-primary', tr('diplomaPrint', locale), () => callbacks.onPrint(n, cleanClassName(input.value)));
+  actions.append(print, button('btn btn-small', tr('back', locale), () => callbacks.onBack()));
+  root.replaceChildren(form, el('p', 'panel-note', tr('diplomaSheets', locale)), actions);
+  print.focus();
 }
 
 /** Barra de arriba (en #game): quién es, su vida en grande y los minutos que quedan, discretos. */

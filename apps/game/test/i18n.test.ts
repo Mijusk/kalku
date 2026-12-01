@@ -112,6 +112,8 @@ const PUZZLE_KEYS: StringKey[] = [
   'pizarraTurn', 'pizarraChoose', 'pizarraReveal', 'pizarraHow', 'pizarraAsk', 'pizarraHits', 'pizarraOneHit', 'pizarraNoHits',
   'pizarraLeft', 'pizarraLeftOne', 'pizarraMinutesLeft', 'pizarraLastTurn', 'pizarraShrinks', 'pizarraStop', 'pizarraSavedTitle',
   'pizarraSavedText', 'pizarraSavedTextOne', 'pizarraMore', 'pizarraExit', 'pizarraWonTitle', 'pizarraWonText', 'pizarraAgain',
+  'pizarraDiplomas', 'diplomaCount', 'diplomaLess', 'diplomaMore', 'diplomaClass', 'diplomaClassHint', 'diplomaPrint', 'diplomaSheets',
+  'diplomaTitle', 'diplomaName', 'diplomaBody', 'diplomaSkill', 'diplomaClassLine',
 ];
 
 describe('textos de los puzles', () => {

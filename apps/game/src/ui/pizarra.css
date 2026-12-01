@@ -463,3 +463,161 @@ body.pizarra-mode #ui:has(> .panel) {
   margin: 0;
   text-align: left;
 }
+
+/* ---------- Diplomas (#126): dos por hoja A4, solo al imprimir ---------- */
+.pizarra-diploma-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 32px;
+  width: 100%;
+}
+
+.pizarra-diploma-form .pizarra-field {
+  width: min(420px, 100%);
+}
+
+.pizarra-class-input {
+  width: 100%;
+}
+
+.diploma-sheets {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body.printing-diplomas #app {
+    display: none;
+  }
+
+  body.printing-diplomas {
+    margin: 0;
+    background: #fff;
+  }
+
+  body.printing-diplomas .diploma-sheets {
+    display: block;
+  }
+
+  .diploma-sheet {
+    box-sizing: border-box;
+    width: 210mm;
+    height: 297mm;
+    display: grid;
+    grid-template-rows: 148.5mm 148.5mm;
+    break-after: page;
+    page-break-after: always;
+    overflow: hidden;
+  }
+
+  .diploma {
+    box-sizing: border-box;
+    height: 148.5mm;
+    margin: 0;
+    padding: 9mm 11mm;
+    border-bottom: 0.3mm dashed #888;
+    display: flex;
+    flex-direction: column;
+    gap: 3mm;
+    font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+    color: #1b2a1f;
+    outline: 1.6mm solid #2f6b3a;
+    outline-offset: -6mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .diploma p,
+  .diploma h2 {
+    margin: 0;
+  }
+
+  .diploma-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5mm;
+    padding-top: 3mm;
+  }
+
+  .diploma-title {
+    font-size: 26pt;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+
+  .diploma-star {
+    color: #e0a800;
+    font-size: 22pt;
+  }
+
+  .diploma-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8mm;
+    padding: 0 6mm;
+  }
+
+  .diploma-pic {
+    width: 44mm;
+    height: 44mm;
+    image-rendering: pixelated;
+  }
+
+  .diploma-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5mm;
+  }
+
+  .diploma-name {
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+  }
+
+  .diploma-line {
+    display: block;
+    height: 12mm;
+    border-bottom: 0.6mm solid #1b2a1f;
+  }
+
+  .diploma-name-label {
+    font-size: 9pt;
+    color: #5b6b5e;
+  }
+
+  .diploma-text {
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .diploma-result {
+    font-size: 12pt;
+  }
+
+  .diploma-skill {
+    font-size: 11pt;
+    color: #5b6b5e;
+  }
+
+  .diploma-foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 6mm 3mm;
+    font-size: 10pt;
+  }
+
+  .diploma-brand {
+    font-weight: 900;
+    color: #2f6b3a;
+  }
+}

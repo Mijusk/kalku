@@ -555,3 +555,9 @@ Luis dijo «seguimos» al documento «Kalku: ideas para hacerlo muy chulo». Con
 - **Sin marcador de quién acierta.** Solo la barra de vida del jefe y cuántos golpes le quedan. Sin nombres. El sonido se puede quitar y no hay música.
 - **Letra para el fondo de la clase.** En la pizarra el jefe va arriba y las cuentas debajo a todo lo ancho, con los números tan grandes como quepan (hasta 6 rem). Con teclado o mando, un número marca cuántos equipos acertaron.
 - **Lo que no entra aquí** (espera a que Luis decida, ver el doc del currículo): jefes como prueba con estrellas o nota por criterio. El modo pizarra no guarda resultados por niño, así que no choca con nada de eso.
+
+## Diplomas de la clase (#126, 2026-12-01)
+
+- Al salvar al jefe en el modo pizarra, «Imprimir diplomas»: el docente elige cuántos (de 1 a 30, por defecto 25) y, si quiere, el nombre de la clase («2.º B»). Salen dos por hoja A4, para recortar, con la impresión del navegador (sin PDF ni servicios de fuera).
+- **El nombre de cada niño se escribe a mano** en una línea en blanco: no se pide ni se guarda ninguno (regla 5). El nombre de la clase y el número se recuerdan en el aparato del aula para la próxima vez.
+- Cada diploma lleva el dibujo del jefe ya salvado (Borroncito u Ovillo), «ha ayudado a salvar al Gran Borrón resolviendo cuentas con su equipo», lo que se practicó y la fecha, en el idioma del juego. No lleva nota ni resultado: eso espera a la decisión sobre jefes como prueba.

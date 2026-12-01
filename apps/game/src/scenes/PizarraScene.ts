@@ -16,7 +16,8 @@ import { tr, trf } from '../i18n';
 import { loadPizarra, savePizarra, type PizarraSave, type PizarraSetup } from '../pizarra';
 import { loadProgress } from '../progress';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
-import { bossName, PizarraTopBar, showPizarraEnd, showPizarraSetup, showPizarraTurn } from '../ui/PizarraPanel';
+import { printDiplomas } from '../ui/diplomaPrint';
+import { bossName, PizarraTopBar, showDiplomaForm, showPizarraEnd, showPizarraSetup, showPizarraTurn } from '../ui/PizarraPanel';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
@@ -307,6 +308,20 @@ export class PizarraScene extends Phaser.Scene {
         this.nextTurn();
       },
       onExit: () => this.exit(),
+      onDiplomas: () => this.diplomaForm(game),
+    });
+  }
+
+  /** Diplomas para la clase que ha salvado al jefe (#126). */
+  private diplomaForm(game: PizarraGame): void {
+    const { setup } = this.save;
+    showDiplomaForm(this.panel, setup.diplomas, setup.className, this.locale, {
+      onPrint: (count, className) => {
+        this.save.setup = { ...this.save.setup, diplomas: count, className };
+        this.persist();
+        printDiplomas({ boss: game.boss, skill: game.skill, className, locale: this.locale, date: new Date() }, count);
+      },
+      onBack: () => this.showEnd(game),
     });
   }
 
