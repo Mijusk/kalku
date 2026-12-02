@@ -40,14 +40,15 @@ Cada capítulo dura de 5 a 15 minutos para un niño de 1.º. Juntos dan unas 2 o
 
 ### Prólogo · La noche del Borrón (primer minuto)
 
-Cuatro viñetas con texto grande y voz:
+Se juega en vez de leerse (`PrologueScene`, textos en `scenes.ts` y `scenesOlder.ts`):
 
-1. Kalku es un mundo donde todo funciona con números: el puente se sostiene con sumas y el reloj de la plaza cuenta las horas.
-2. Una noche llega el Gran Borrón y empieza a comerse los números. El pueblo se queda gris.
-3. Las criaturas pierden su chispa y se esconden en la hierba alta, asustadas.
-4. En una casita del pueblo, alguien se despierta… ¡eres tú!
+1. Dos viñetas: Kalku funciona con números… y esta noche ha llegado el Gran Borrón.
+2. **Duelo imposible.** De noche, el niño (aún a oscuras, sin personaje) y Uni delante del Borrón, que se come los números del pueblo. Uni pide una chispa: el niño resuelve una cuenta fácil de su curso, la chispa le da (−12 de 999)… y el Borrón se la come, se cura y crece. Un Rayo con otra cuenta: lo mismo.
+3. El Borrón lo borra todo con una ola de goma y la pantalla se queda en blanco.
+4. La abuela Tecla llega con la luz de su ábaco, el Borrón huye («¡Volveré!») y Tecla le dice al niño que **ha acertado las dos**, pero que contra el Borrón hace falta un Calculista: le enseñará.
+5. A la mañana siguiente, el pueblo está gris. Uni: «¡Por fin te despiertas! ¿Cómo eres?» → crear personaje.
 
-Se puede saltar con «Saltar» (y no vuelve a salir).
+Es una derrota de guion: las cuentas no cuentan para el dominio, fallar solo da pista y la chispa sale siempre. Se puede saltar con «Saltar» (y no vuelve a salir). En «Aventura» (8–12) es la misma escena con el tono de la Liga de Calculistas.
 
 ### Capítulo 1 · La chispa (minutos 1 a 5)
 

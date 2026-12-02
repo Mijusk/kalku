@@ -63,7 +63,7 @@ export function toolGivenIn(scene: SceneId): ToolId | undefined {
  * Enseña los diálogos de la historia uno detrás de otro. Si con uno se gana
  * una herramienta, al acabarlo el personaje la levanta («¡Has conseguido…!»).
  */
-export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void } = {}): Promise<void> {
+export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void; onSkip?: () => void } = {}): Promise<void> {
   for (const id of ids) {
     const progress = loadProgress();
     await playDialog(sceneLines(id, progress.band), {

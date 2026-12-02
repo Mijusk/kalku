@@ -290,6 +290,8 @@ export class BattleScene extends Phaser.Scene {
     });
     this.panel.setLocale(this.progress.locale);
     this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    // Sitio de una cuenta reservado desde el principio: al pasar de hechizos a cuenta y a «¡Bien!» el combate no salta.
+    this.panel.reserve(generateExercise('add-within-20-carry', createRng(1)));
     document.querySelectorAll('#game .creature-name, #game .creature-weakness, #game .battle-hearts, #game .battle-intent').forEach((e) => e.remove());
     this.nameLabel = this.createLabel('creature-name');
     this.weaknessLabel = this.createLabel('creature-weakness');
