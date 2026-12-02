@@ -2,6 +2,7 @@ import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import './count.css';
+import { expectAnswer } from '../testHook';
 
 export interface CountPanelOptions {
   /** «¿Cuántas setas rojas hay alrededor de Olma?» */
@@ -27,6 +28,7 @@ export function openCountPanel(container: HTMLElement, options: CountPanelOption
     const root = el('div', 'count-panel');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', options.question);
+    expectAnswer(options.answer);
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     const top = el('div', 'count-part count-top');

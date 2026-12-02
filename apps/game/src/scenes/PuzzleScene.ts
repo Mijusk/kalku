@@ -48,6 +48,7 @@ import { showLevelUp } from '../ui/LevelUp';
 import { PuzzlePanel, type PieceButton } from '../ui/PuzzlePanel';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
+import { expectAnswer } from '../testHook';
 
 /** Qué puzle lanzar. Sin familia, sale la que mejor le va a la cuenta que toca. */
 export interface PuzzleSceneData {
@@ -321,6 +322,7 @@ export class PuzzleScene extends Phaser.Scene {
       ...(p.family === 'share' ? { keypad: tr(SHARE_ASK[p.mode], locale) } : {}),
       exitLabel: tr('backToMap', this.progress.locale),
     });
+    expectAnswer(p.family === 'share' ? p.answer : undefined);
     if (p.family === 'stones') this.moveHero();
     this.render();
   }

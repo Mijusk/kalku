@@ -129,6 +129,21 @@
   font-weight: 700;
 }
 
+.wardrobe-actions {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--ink);
+  background: var(--panel);
+}
+
 .wardrobe-buy[hidden] {
   display: none;
 }
