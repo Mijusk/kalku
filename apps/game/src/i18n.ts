@@ -1020,6 +1020,57 @@ const STRINGS = {
   docsEns: { es: 'Seguridad: Esquema Nacional de Seguridad', ca: 'Seguretat: Esquema Nacional de Seguretat' },
   docsPrivacy: { es: 'Política de privacidad', ca: 'Política de privacitat' },
   docsAccessibility: { es: 'Declaración de accesibilidad', ca: 'Declaració d’accessibilitat' },
+  // Presupuesto para centros (#158).
+  quoteCard: { es: 'Pedir presupuesto', ca: 'Demanar pressupost' },
+  quoteCardText: {
+    es: 'Para pagar contra factura y por curso escolar, sin tarjeta. Sale al momento y no se guarda nada.',
+    ca: 'Per pagar contra factura i per curs escolar, sense targeta. Surt al moment i no es guarda res.',
+  },
+  quoteTitle: { es: 'Presupuesto de la licencia de centro', ca: 'Pressupost de la llicència de centre' },
+  quoteHelp: {
+    es: '2 € por alumno y curso escolar (mínimo 99 €), más IVA. Sin renovación automática. Lo que escribas aquí no se guarda: solo sirve para imprimir el presupuesto.',
+    ca: '2 € per alumne i curs escolar (mínim 99 €), més IVA. Sense renovació automàtica. El que escriguis aquí no es guarda: només serveix per imprimir el pressupost.',
+  },
+  quoteSchool: { es: 'Nombre del centro', ca: 'Nom del centre' },
+  quoteSchoolNif: { es: 'NIF del centro (si lo sabes)', ca: 'NIF del centre (si el saps)' },
+  quoteStudents: { es: 'Número de alumnos', ca: "Nombre d'alumnes" },
+  quoteEmail: { es: 'Correo del centro (opcional)', ca: 'Correu del centre (opcional)' },
+  quoteYear: { es: 'Curso escolar', ca: 'Curs escolar' },
+  quoteMake: { es: 'Ver presupuesto', ca: 'Veure pressupost' },
+  quoteNeedSchool: { es: 'Escribe el nombre del centro.', ca: 'Escriu el nom del centre.' },
+  quoteNeedStudents: { es: 'Escribe cuántos alumnos (de 1 a 3.000).', ca: "Escriu quants alumnes (d'1 a 3.000)." },
+  quotePrint: { es: 'Imprimir o guardar en PDF', ca: 'Imprimir o desar en PDF' },
+  quoteSend: { es: 'Enviar a Kalku por correo', ca: 'Enviar a Kalku per correu' },
+  quoteDraft: {
+    es: 'Borrador: Kalku aún no tiene los datos de facturación, así que este presupuesto no vale todavía para contratar.',
+    ca: 'Esborrany: Kalku encara no té les dades de facturació, així que aquest pressupost encara no val per contractar.',
+  },
+  quoteDocTitle: { es: 'Presupuesto {n}', ca: 'Pressupost {n}' },
+  quoteDocDates: { es: 'Fecha: {date} · Válido hasta: {until}', ca: 'Data: {date} · Vàlid fins al: {until}' },
+  quoteDocSupplier: { es: 'Proveedor: {name} · NIF {nif} · {address} · {email}', ca: 'Proveïdor: {name} · NIF {nif} · {address} · {email}' },
+  quoteDocClient: { es: 'Cliente: {school}', ca: 'Client: {school}' },
+  quoteDocClientNif: { es: 'NIF {nif}', ca: 'NIF {nif}' },
+  quoteDocConcept: {
+    es: 'Concepto: licencia de centro de Kalku para el curso {year} (del 1 de septiembre de {from} al 31 de agosto de {to}): {n} alumnos × {price}.',
+    ca: 'Concepte: llicència de centre de Kalku per al curs {year} (de l’1 de setembre de {from} al 31 d’agost de {to}): {n} alumnes × {price}.',
+  },
+  quoteDocMinimum: { es: 'Se aplica el importe mínimo de {min}.', ca: "S'aplica l'import mínim de {min}." },
+  quoteDocIncludes: {
+    es: 'Incluye: el juego para todo el alumnado del centro, panel de docentes y de dirección, informe por criterio del currículo, modo pizarra, descargar y borrar los datos al final de curso y soporte por correo.',
+    ca: 'Inclou: el joc per a tot l’alumnat del centre, panell de docents i de direcció, informe per criteri del currículum, mode pissarra, descarregar i esborrar les dades al final de curs i suport per correu.',
+  },
+  quoteDocAmounts: { es: 'Base imponible: {base} · IVA ({vat} %): {tax} · Total: {total}', ca: 'Base imposable: {base} · IVA ({vat} %): {tax} · Total: {total}' },
+  quoteDocTerms: {
+    es: 'Sin renovación automática. Pago por transferencia contra factura electrónica (FACe o e.FACT), tras la aceptación del centro.',
+    ca: 'Sense renovació automàtica. Pagament per transferència contra factura electrònica (FACe o e.FACT), després de l’acceptació del centre.',
+  },
+  quoteDocData: {
+    es: 'Protección de datos: incluye el contrato de encargo de tratamiento (art. 28 RGPD), versión {v}. Datos alojados en la Unión Europea. Sin anuncios ni compras dentro del juego.',
+    ca: 'Protecció de dades: inclou el contracte d’encàrrec de tractament (art. 28 RGPD), versió {v}. Dades allotjades a la Unió Europea. Sense anuncis ni compres dins del joc.',
+  },
+  quoteDocSign: { es: 'Conforme, la dirección del centro (firma y sello): ______________________', ca: 'Conforme, la direcció del centre (signatura i segell): ______________________' },
+  quoteMailSubject: { es: 'Presupuesto {n} · {school}', ca: 'Pressupost {n} · {school}' },
+  quotePending: { es: '[pendiente]', ca: '[pendent]' },
   accessLogEmpty: { es: 'Todavía no hay nada.', ca: 'Encara no hi ha res.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 

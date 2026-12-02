@@ -9,7 +9,9 @@ import { ERROR_TEXT } from './teacherErrors';
 import { box, button, checkRow, choiceCard, externalLink, say, show, status, text } from './dom';
 import { showEmailStep } from './mailStep';
 import { accessLine, CONFIRM_WORD, confirmsDeletion, type SchoolDataBackend } from '../schoolData';
-import { confirmField, printReceipt } from './dataTools';
+import { confirmField, printLines, printReceipt } from './dataTools';
+import { QUOTE_STUDENTS_MAX, quotableYears, quoteFor, schoolYearLabel, validStudents, type Quote } from '@kalku/content';
+import { quoteLines, quoteMailto, quoteOffered, type QuoteClient } from '../schoolQuote';
 
 export interface TeacherCallbacks {
   /** `null` sin servidor: el panel solo avisa. */
@@ -109,6 +111,63 @@ export class TeacherPanel {
     show(this.root, text('panel-title', tr('docsTitle', locale)), text('panel-note', tr('docsHelp', locale)), ...links, button('btn btn-small', tr('back', locale), back));
   }
 
+  /** Presupuesto para centros (#158): solo cuando hay titular (o en la vista previa con `?presupuesto`). */
+  private quoteCard(back: () => void): HTMLButtonElement[] {
+    if (!quoteOffered(window.location.search)) return [];
+    const { locale } = this;
+    return [choiceCard(tr('quoteCard', locale), tr('quoteCardText', locale), () => this.showQuoteForm(back), 'gold')];
+  }
+
+  private showQuoteForm(back: () => void, client: QuoteClient = { school: '', nif: '', email: '' }, students = ''): void {
+    const { locale } = this;
+    const school = field(tr('quoteSchool', locale));
+    school.value = client.school;
+    school.maxLength = 120;
+    const nif = field(tr('quoteSchoolNif', locale));
+    nif.value = client.nif;
+    nif.maxLength = 12;
+    const count = field(tr('quoteStudents', locale), 'number');
+    count.min = '1';
+    count.max = String(QUOTE_STUDENTS_MAX);
+    count.inputMode = 'numeric';
+    count.value = students;
+    const email = field(tr('quoteEmail', locale), 'email');
+    email.value = client.email;
+    const years = quotableYears(new Date());
+    const year = document.createElement('select');
+    year.className = 'nickname-input';
+    year.setAttribute('aria-label', tr('quoteYear', locale));
+    for (const y of years) {
+      const o = document.createElement('option');
+      o.value = String(y.startYear);
+      o.textContent = `${tr('quoteYear', locale)} ${schoolYearLabel(y)}`;
+      year.append(o);
+    }
+    year.value = String(years[years.length - 1]?.startYear ?? '');
+    const feedback = status();
+    const make = button('btn btn-primary', tr('quoteMake', locale), () => {
+      const c: QuoteClient = { school: school.value, nif: nif.value, email: email.value };
+      const n = Number(count.value);
+      if (!c.school.trim()) return say(feedback, tr('quoteNeedSchool', locale), 'bad');
+      if (!validStudents(n)) return say(feedback, tr('quoteNeedStudents', locale), 'bad');
+      const q = quoteFor(c.school, n, { startYear: Number(year.value) }, new Date());
+      this.showQuote(back, q, c);
+    });
+    show(this.root, text('panel-title', tr('quoteTitle', locale)), text('panel-note', tr('quoteHelp', locale)), school, nif, count, year, email, feedback, make, button('btn btn-small', tr('back', locale), back));
+    school.focus();
+  }
+
+  private showQuote(back: () => void, q: Quote, client: QuoteClient): void {
+    const { locale } = this;
+    const lines = quoteLines(q, client, locale);
+    const sheet = box(...lines.map((l, i) => text(i === 0 ? 'panel-subtitle' : 'panel-note', l)));
+    const nodes: HTMLElement[] = [text('panel-title', tr('quoteTitle', locale)), sheet, button('btn btn-primary', tr('quotePrint', locale), () => printLines(lines))];
+    const mail = quoteMailto(q, client, locale);
+    if (mail) nodes.push(externalLink(mail, tr('quoteSend', locale)));
+    nodes.push(button('btn btn-small', tr('back', locale), () => this.showQuoteForm(back, client, String(q.students))));
+    show(this.root, ...nodes);
+  }
+
   private signOutButton(backend: TeacherBackend): HTMLButtonElement {
     return button('btn btn-small', tr('teacherSignOut', this.locale), () => {
       void backend.signOut().then(() => this.showLogin(backend));
@@ -126,7 +185,7 @@ export class TeacherPanel {
       invalidText: tr('teacherEmailInvalid', locale),
       send: (email) => backend.sendLoginLink(email, `${window.location.origin}${window.location.pathname}`),
       errorText: (e) => this.errorText(e),
-      extra: [this.pizarraCard(), this.docsCard(() => this.showLogin(backend))],
+      extra: [this.pizarraCard(), this.docsCard(() => this.showLogin(backend)), ...this.quoteCard(() => this.showLogin(backend))],
       back: this.backButton(),
     });
   }
@@ -214,7 +273,7 @@ export class TeacherPanel {
     if (newCode) nodes.push(box(text('big-code', formatSchoolCode(newCode)), text('panel-note', tr('teacherCodeOnce', locale))));
     const classes = this.classesButton(() => this.showSchool(backend, school));
     if (classes) nodes.push(classes);
-    nodes.push(this.pizarraCard(), this.docsCard(() => this.showSchool(backend, school)));
+    nodes.push(this.pizarraCard(), this.docsCard(() => this.showSchool(backend, school)), ...this.quoteCard(() => this.showSchool(backend, school)));
     nodes.push(button('btn btn-small', tr('teacherMore', locale), () => this.showSchoolOptions(backend, school)), this.backButton());
     show(this.root, ...nodes);
   }
