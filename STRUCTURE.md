@@ -126,6 +126,7 @@ kalku/
 │       │   ├── favors.ts       Cadena de favores entre vecinos de las tres regiones: eslabones, números por tramo y el adorno del final
 │       │   ├── missions.ts     Misiones del día y de la semana: iguales para todos según la fecha (Europe/Madrid)
 │       │   ├── events.ts       Eventos de temporada como datos: fechas, criatura invitada y misión propia
+│       │   ├── coldOpen.ts     El primer minuto: las dos cuentas fáciles por curso del duelo contra el Borrón que no se puede ganar
 │       │   ├── shiny.ts        Criaturas brillantes: misma criatura con otra escala de color
 │       │   └── story/          La historia (docs/HISTORIA.md) como datos, por regiones (docs/JUEGO-SIN-FIN.md)
 │       │       ├── story.ts    Motor: advanceStory (nunca retrocede), objetivo de la tarjeta, zonas que abre, viajar entre regiones (travel, storyIn), herramientas de cada región (TOOLS: botas, cesta), validateStory

@@ -2,6 +2,12 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-02 · El primer minuto: un duelo contra el Borrón que no se puede ganar
+
+- **Qué:** tras elegir curso, dos viñetas y enseguida un duelo contra el Gran Borrón. El niño resuelve dos cuentas fáciles de su curso (una chispa y un Rayo); las dos le dan, pero el Borrón se las come, crece y lo borra todo. La abuela Tecla le rescata, le dice que ha acertado y que hace falta entrenar. Luego vienen apodo, personaje y la prueba de nivel, que ahora es ese entrenamiento.
+- **Por qué:** Luis quiere que el primer minuto sea épico y que se juegue enseguida (antes había cuatro viñetas, apodo, personaje y diez cuentas antes de la primera acción). La primera cuenta sale a los ~15 segundos de tocar «Jugar».
+- **Reglas:** es una derrota de guion, nunca del niño: las cuentas son fáciles (`coldOpenStrikes`), fallar solo da pista y a la tercera se enseña la respuesta y la chispa sale igual; no cuenta para el dominio ni da ni quita nada; los diálogos dicen siempre que ha acertado. Va dentro del paso `prologue` de la historia (no cambia el índice de los guardados) y se puede saltar entero.
+
 ## 2026-12-01 · Ir más rápido por el mapa: correr, bambas y bici
 
 - **Contexto:** jugando, a Luis andar se le hacía pesado. Pidió bambas por niveles, botas con alas, una bici que empiece «justita» y se mejore hasta «súper chetada», y correr con Mayúsculas. Modo autónomo: decide Claude.

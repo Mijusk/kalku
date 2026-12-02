@@ -66,6 +66,12 @@ const STRINGS = {
   missTaunt: { es: '¡Casi! Lo tienes cerca.', ca: 'Gairebé! Ho tens a prop.' },
   sound: { es: 'Sonido', ca: 'So' },
   skip: { es: 'Saltar', ca: 'Saltar' },
+  // El primer minuto: el duelo contra el Borrón que no se puede ganar (PrologueScene).
+  coldOpenSpark: { es: '✨ Lanza una chispa: resuelve la cuenta', ca: '✨ Llança una espurna: resol el compte' },
+  coldOpenBolt: { es: '⚡ ¡Rayo! Resuelve la cuenta', ca: '⚡ Llamp! Resol el compte' },
+  coldOpenNom: { es: '¡ÑAM!', ca: 'NYAM!' },
+  coldOpenBigger: { es: '¡Se hace más grande!', ca: 'Es fa més gran!' },
+  coldOpenGood: { es: '¡Bien hecho!', ca: 'Ben fet!' },
   chapter: { es: 'Capítulo', ca: 'Capítol' },
   friendHelps: { es: '¡viene a ayudarte!', ca: 've a ajudar-te!' },
   examStars: { es: 'Prueba del jefe:', ca: 'Prova del cap:' },

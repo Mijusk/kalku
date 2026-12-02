@@ -13,6 +13,8 @@ export interface DialogOptions {
   voice: boolean;
   /** Botón «Saltar» para las escenas largas. */
   skippable?: boolean;
+  /** Se llama al tocar «Saltar» (el prólogo se salta entero, no solo el globo). */
+  onSkip?: () => void;
   /** Se llama al enseñar cada globo (el prólogo cambia de viñeta). */
   onLine?: (index: number) => void;
 }
@@ -84,6 +86,7 @@ export function playDialog(lines: readonly DialogLine[], options: DialogOptions)
       skip.addEventListener('click', (e) => {
         e.stopPropagation();
         finish();
+        options.onSkip?.();
       });
       root.append(skip);
     }

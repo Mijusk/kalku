@@ -44,6 +44,10 @@ export interface DialogLine {
 
 export type SceneId =
   | 'prologue'
+  | 'cold-open-wake'
+  | 'cold-open-hit'
+  | 'cold-open-eaten'
+  | 'cold-open-rescue'
   | 'uni-hello'
   | 'tecla-training'
   | 'tecla-training-done'
@@ -120,36 +124,48 @@ export type SceneId =
 const l = (who: CharacterId, es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
 export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
+  // El primer minuto: dos viñetas y, enseguida, el duelo contra el Borrón (PrologueScene).
   prologue: [
+    l('narrator', 'Esto es Kalku, un mundo que funciona con números.', 'Això és Kalku, un món que funciona amb números.'),
     l(
       'narrator',
-      'Esto es Kalku, un mundo que funciona con números. El puente se sostiene con sumas y el reloj de la plaza cuenta las horas.',
-      "Això és Kalku, un món que funciona amb números. El pont s'aguanta amb sumes i el rellotge de la plaça compta les hores.",
+      'Pero esta noche ha llegado el Gran Borrón, una nube de goma de borrar… ¡y se está comiendo los números!',
+      'Però aquesta nit ha arribat el Gran Borrón, un núvol de goma d’esborrar… i s’està menjant els números!',
     ),
+  ],
+  'cold-open-wake': [
+    l('uni', '¡Eh, tú! ¡Despierta! ¡El Borrón se está comiendo el pueblo!', 'Ei, tu! Desperta! El Borrón s’està menjant el poble!'),
+    l('borron', '¡Ñam, ñam! ¡Qué números tan ricos!', 'Nyam, nyam! Quins números més bons!'),
+    l('uni', 'Soy Uni. ¡Rápido, lánzale una chispa! Las chispas salen de las cuentas bien hechas.', 'Soc la Uni. Ràpid, llança-li una espurna! Les espurnes surten dels comptes ben fets.'),
+  ],
+  'cold-open-hit': [
+    l('borron', '¿Una chispa? ¡ÑAM! ¡Gracias por el postre!', 'Una espurna? NYAM! Gràcies per les postres!'),
+    l('uni', '¡Has acertado! Pero… ¡se la ha comido! ¡Lánzale otra, más fuerte!', 'Ho has encertat! Però… se l’ha menjada! Llança-li’n una altra, més forta!'),
+  ],
+  'cold-open-eaten': [
+    l('borron', '¡Más, más! ¡Cuantas más chispas me lanzas, más grande me hago!', 'Més, més! Com més espurnes em llances, més gran em faig!'),
+    l('borron', 'Y ahora… ¡a BORRAR!', 'I ara… a ESBORRAR!'),
+    l('uni', '¡Agárrate fuerte!', 'Agafa’t fort!'),
+  ],
+  'cold-open-rescue': [
+    l('tecla', '¡Fuera de aquí, Borrón!', 'Fora d’aquí, Borrón!'),
+    l('borron', 'Grrr… ¡Volveré a por más números!', 'Grrr… Tornaré a buscar més números!'),
+    l('tecla', 'Has acertado las dos cuentas. ¡Qué valiente!', 'Has encertat els dos comptes. Quina valentia!'),
+    l('tecla', 'Pero contra el Borrón, una chispa sola no basta. Hace falta un Calculista. Mañana te enseño.', 'Però contra el Borrón, una espurna sola no n’hi ha prou. Cal un Calculista. Demà t’ensenyo.'),
     l(
       'narrator',
-      'Una noche llegó el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
-      'Una nit va arribar el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
-    ),
-    l(
-      'narrator',
-      'Se comió los números del puente, de la cueva y de la Puerta de Piedra. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
-      "Es va menjar els números del pont, de la cova i de la Porta de Pedra. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
-    ),
-    l(
-      'narrator',
-      'Pero en una casita del pueblo, alguien se está despertando… ¡Eres tú!',
-      "Però en una caseta del poble, algú s'està despertant… Ets tu!",
+      'A la mañana siguiente, el pueblo estaba gris y las criaturas, sin su chispa, se escondían asustadas.',
+      'L’endemà al matí, el poble era gris i les criatures, sense la seva espurna, s’amagaven espantades.',
     ),
   ],
   'uni-hello': [
-    l('uni', '¡Hola! Soy Uni, una chispa de número. ¡Por fin te despiertas!', 'Hola! Soc la Uni, una espurna de número. Per fi et despertes!'),
+    l('uni', '¡Buenos días! ¡Por fin te despiertas! Anoche estuviste genial.', 'Bon dia! Per fi et despertes! Ahir a la nit vas estar genial.'),
     l('uni', 'Con tanto gris casi no te veo. ¿Cómo eres?', 'Amb tant de gris gairebé no et veig. Com ets?'),
   ],
   'tecla-training': [
-    l('tecla', '¡{apodo}! Qué alegría verte. Soy la abuela Tecla, la última Calculista del pueblo.', "{apodo}! Quina alegria veure't. Soc l'àvia Tecla, l'última Calculista del poble."),
-    l('tecla', 'Para devolver los números necesitamos chispas. Y las chispas salen de las cuentas bien hechas.', 'Per tornar els números necessitem espurnes. I les espurnes surten dels comptes ben fets.'),
-    l('tecla', 'Vamos a entrenar un poco. Resuelve mis cuentas sin prisa: aquí no se puede fallar.', 'Entrenem una mica. Resol els meus comptes sense pressa: aquí no es pot fallar.'),
+    l('tecla', '¡{apodo}! Qué alegría verte de pie. Anoche le plantaste cara al Borrón.', "{apodo}! Quina alegria veure't en peu. Ahir a la nit vas plantar cara al Borrón."),
+    l('tecla', 'Tus chispas son buenas, pero pequeñas. Para devolver los números hacen falta chispas de Calculista.', 'Les teves espurnes són bones, però petites. Per tornar els números calen espurnes de Calculista.'),
+    l('tecla', 'Vamos a entrenar. Resuelve mis cuentas sin prisa: aquí no se puede fallar.', 'Entrenem. Resol els meus comptes sense pressa: aquí no es pot fallar.'),
   ],
   'tecla-training-done': [
     l('tecla', '¡Qué buena puntería! Ya sé por dónde tienes que empezar.', 'Quina bona punteria! Ja sé per on has de començar.'),

@@ -9,35 +9,55 @@ import type { DialogLine, SceneId } from './scenes.js';
 const l = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
 export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
+  // El primer minuto: dos viñetas y, enseguida, el duelo contra el Borrón (PrologueScene).
   prologue: [
     l(
       'narrator',
-      'Kalku funciona con números: los puentes se sostienen con sumas y las puertas se abren con acertijos. Nadie se pregunta nunca qué pasaría sin ellos.',
-      'Kalku funciona amb números: els ponts s’aguanten amb sumes i les portes s’obren amb endevinalles. Ningú no es pregunta mai què passaria sense ells.',
+      'Kalku funciona con números: los puentes se sostienen con sumas y las puertas se abren con acertijos.',
+      'Kalku funciona amb números: els ponts s’aguanten amb sumes i les portes s’obren amb endevinalles.',
     ),
     l(
       'narrator',
-      'Hasta que una noche, sin ruido, los números empiezan a desaparecer. Solo queda un rastro: virutas grises, como de goma de borrar.',
-      'Fins que una nit, sense fer soroll, els números comencen a desaparèixer. Només en queda un rastre: encenalls grisos, com de goma d’esborrar.',
+      'Esta noche, algo está borrando los números de Pradera Uno. Y está justo delante de tu casa.',
+      'Aquesta nit, alguna cosa està esborrant els números de Pradera Un. I és just davant de casa teva.',
+    ),
+  ],
+  'cold-open-wake': [
+    l('uni', '¡Despierta! Soy Uni, de la Liga de Calculistas. Y eso de ahí es el Gran Borrón.', 'Desperta! Soc la Uni, de la Lliga de Calculistes. I això d’allà és el Gran Borrón.'),
+    l('borron', 'Mmm… Números frescos. ¿Vienes a traerme más?', 'Mmm… Números frescos. Vens a portar-me’n més?'),
+    l('uni', 'No hay tiempo para presentaciones: resuelve la cuenta y le lanzamos una chispa.', 'No hi ha temps per a presentacions: resol el compte i li llancem una espurna.'),
+  ],
+  'cold-open-hit': [
+    l('borron', '¡ÑAM! Crujiente. ¿Tienes más?', 'NYAM! Cruixent. En tens més?'),
+    l('uni', 'Cuenta perfecta… y se la ha comido. Vale. Plan B: un Rayo.', 'Compte perfecte… i se l’ha menjat. D’acord. Pla B: un Llamp.'),
+  ],
+  'cold-open-eaten': [
+    l('borron', 'Cada chispa que me lanzas me hace más grande. ¿Eso no os lo enseñan en la Liga?', 'Cada espurna que em llances em fa més gran. Això no us ho ensenyen a la Lliga?'),
+    l('borron', 'Mi turno. Que se borre TODO.', 'El meu torn. Que s’esborri TOT.'),
+    l('uni', '¡Al suelo!', 'A terra!'),
+  ],
+  'cold-open-rescue': [
+    l('tecla', '¡Atrás, Borrón! Este pueblo todavía tiene Calculista.', 'Enrere, Borrón! Aquest poble encara té Calculista.'),
+    l('borron', 'Una abuela con ábaco… Por hoy ya he cenado. Volveré.', 'Una àvia amb àbac… Per avui ja he sopat. Tornaré.'),
+    l('tecla', 'Dos cuentas sin un fallo, y contra eso. Tienes buena cabeza.', 'Dos comptes sense cap error, i contra això. Tens bon cap.'),
+    l(
+      'tecla',
+      'Pero el Borrón se come las chispas sueltas. Para pararlo hace falta método: el de la Liga. Te lo enseñaré.',
+      'Però el Borrón es menja les espurnes soltes. Per aturar-lo cal mètode: el de la Lliga. Te l’ensenyaré.',
     ),
     l(
       'narrator',
-      'Por la mañana, Pradera Uno está gris. El puente, caído. La cueva, a oscuras. Y las criaturas, sin chispa, ya no se fían de nadie.',
-      'Al matí, Pradera Un és grisa. El pont, caigut. La cova, a les fosques. I les criatures, sense espurna, ja no es refien de ningú.',
-    ),
-    l(
-      'narrator',
-      'La Liga de Calculistas necesita a alguien nuevo. Alguien con buena cabeza para los números… Te acaban de despertar.',
-      'La Lliga de Calculistes necessita algú de nou. Algú amb bon cap per als números… T’acaben de despertar.',
+      'Al amanecer, Pradera Uno está gris. El puente, caído. La cueva, a oscuras. Y las criaturas ya no se fían de nadie.',
+      'A trenc d’alba, Pradera Un és grisa. El pont, caigut. La cova, a les fosques. I les criatures ja no es refien de ningú.',
     ),
   ],
   'uni-hello': [
-    l('uni', 'Por fin. Soy Uni, chispa oficial de la Liga. Y no, no soy una luciérnaga.', 'Per fi. Soc la Uni, espurna oficial de la Lliga. I no, no soc una cuca de llum.'),
-    l('uni', 'Antes de investigar nada, déjame verte bien. ¿Qué pinta tienes?', 'Abans d’investigar res, deixa’m veure’t bé. Quina pinta fas?'),
+    l('uni', 'Por fin despiertas. Te lo recuerdo: Uni, chispa oficial de la Liga. Y no, no soy una luciérnaga.', 'Per fi et despertes. T’ho recordo: la Uni, espurna oficial de la Lliga. I no, no soc una cuca de llum.'),
+    l('uni', 'Anoche estaba muy oscuro. Déjame verte bien. ¿Qué pinta tienes?', 'Ahir a la nit era molt fosc. Deixa’m veure’t bé. Quina pinta fas?'),
   ],
   'tecla-training': [
-    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Retirada… hasta hoy.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Retirada… fins avui.'),
-    l('tecla', 'Alguien está borrando los números de Kalku. Para seguirle la pista necesitamos chispas, y las chispas salen de cuentas bien resueltas.', 'Algú està esborrant els números de Kalku. Per seguir-li la pista necessitem espurnes, i les espurnes surten de comptes ben resolts.'),
+    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Retirada… hasta anoche.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Retirada… fins ahir a la nit.'),
+    l('tecla', 'Tus chispas funcionan, pero el Borrón se las come. Para pararlo necesitamos chispas de Calculista.', 'Les teves espurnes funcionen, però el Borrón se les menja. Per aturar-lo necessitem espurnes de Calculista.'),
     l('tecla', 'Primero, una prueba de acceso. Sin cronómetro y sin trampas: quiero ver cómo piensas.', 'Primer, una prova d’accés. Sense cronòmetre i sense trampes: vull veure com penses.'),
   ],
   'tecla-training-done': [

@@ -2232,3 +2232,63 @@ textarea:focus-visible,
   border: 2px solid #5a6170;
   min-height: 48px;
 }
+
+/* Primer minuto: la vida del Gran Borrón, enorme, arriba del duelo (PrologueScene). */
+.cold-boss {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: rgb(20 18 40 / 0.85);
+  color: #fff;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.cold-boss-name {
+  font-size: 1.05rem;
+}
+
+.cold-boss-track {
+  height: 14px;
+  border-radius: 7px;
+  background: #3a3550;
+  overflow: hidden;
+}
+
+.cold-boss-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b9b2c9, #e9e4f2);
+  transition: width 0.35s ease-out;
+}
+
+.cold-boss-hp {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cold-boss-eating .cold-boss-fill {
+  background: linear-gradient(90deg, #ff8fa3, #ffd0d8);
+  transition-duration: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cold-boss-fill {
+    transition: none;
+  }
+}
+
+/* En pantallas estrechas, la vida del Borrón baja un poco para no taparse con «Saltar». */
+@media (max-width: 600px) {
+  .cold-boss {
+    top: 64px;
+  }
+}
