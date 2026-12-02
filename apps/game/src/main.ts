@@ -24,6 +24,7 @@ import { installAudioUnlock, setAudioPrefs, sfx } from './audio/sound';
 import { loadProgress } from './progress';
 import { getAdultSupabase } from './supabase';
 import './ui/styles.css';
+import './ui/gameboy.css';
 
 // El cliente del adulto lee el enlace de acceso del correo al abrir el juego (#47).
 getAdultSupabase();

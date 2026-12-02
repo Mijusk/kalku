@@ -77,6 +77,8 @@ import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, landmarkTexture, CHES
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
 import { openWardrobe } from '../ui/WardrobePanel';
+import { CONSOLE_QUERY, CONSOLE_WIDTH, isConsoleLayout } from '../ui/consoleLayout';
+import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
 /**
  * Tamaño de las criaturas en el mapa: se dibujan a 32 px para el combate y
@@ -147,6 +149,8 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key[]>;
   /** Última dirección pulsada, para que un toque rápido de tecla dé al menos un paso. */
   private queued: Direction | undefined;
+  /** Dirección que se aprieta en la cruceta de la consola (móvil en vertical). */
+  private padDirection: Direction | undefined;
   private state!: WorldState;
   private wild = new Map<number, Phaser.GameObjects.Image>();
   private encounterStarted = false;
@@ -190,6 +194,7 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     // El mapa solo usa la interfaz HTML para el botón de la colección.
     this.createCollectionButton();
+    this.fitScreen();
 
     playMusic('world');
     ensureFxTextures(this);
@@ -618,7 +623,12 @@ export class WorldScene extends Phaser.Scene {
     hearts.addEventListener('click', () => this.showMessage(heartsText()));
     // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.
     if (left <= 2) hearts.classList.add('world-button-alert');
-    ui.replaceChildren(button, missions, wardrobe, home, map, hearts);
+    // Los cinco botones van juntos: en el móvil en vertical forman la fila de abajo de la consola.
+    const menu = document.createElement('div');
+    menu.className = 'world-menu';
+    menu.append(button, missions, wardrobe, home, map);
+    ui.replaceChildren(menu, hearts);
+    this.createPad(ui);
     // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
     // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
     if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
@@ -641,7 +651,7 @@ export class WorldScene extends Phaser.Scene {
       leave.textContent = tr('classLeave', loadProgress().locale);
       leave.addEventListener('pointerdown', (e) => e.stopPropagation());
       leave.addEventListener('click', () => void this.leaveClass(leave));
-      ui.append(leave);
+      menu.append(leave);
     }
   }
 
@@ -1281,7 +1291,85 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private pressedDirection(): Direction | undefined {
-    return (Object.keys(this.keys) as Direction[]).find((d) => this.keys[d].some((key) => key.isDown));
+    return (Object.keys(this.keys) as Direction[]).find((d) => this.keys[d].some((key) => key.isDown)) ?? this.padDirection;
+  }
+
+  /**
+   * Móvil en vertical, estilo consola: el mapa ocupa todo el hueco de arriba y
+   * los botones van abajo (gameboy.css). El juego pasa a ser más alto que ancho
+   * para que no quede una franja; al salir del mapa vuelve a su tamaño de siempre.
+   */
+  private fitScreen(): void {
+    let alive = true;
+    const apply = (): void => {
+      if (!alive) return;
+      const box = document.getElementById('game')?.getBoundingClientRect();
+      if (isConsoleLayout() && box && box.width > 0 && box.height > 0) {
+        const height = Math.max(160, Math.min(Math.round((CONSOLE_WIDTH * box.height) / box.width), CONSOLE_WIDTH * 2));
+        if (this.scale.width !== CONSOLE_WIDTH || this.scale.height !== height) this.scale.setGameSize(CONSOLE_WIDTH, height);
+      } else if (this.scale.width !== GAME_WIDTH || this.scale.height !== GAME_HEIGHT) {
+        this.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
+      }
+      // Phaser solo mira el tamaño del hueco de vez en cuando: que lo mida ya, para no dejar el mapa pequeño.
+      this.scale.getParentBounds();
+      this.scale.refresh();
+    };
+    apply();
+    // Al girar el móvil, cambiar la ventana o al aparecer y quitarse los botones de abajo, se vuelve a ajustar.
+    const onChange = (): void => {
+      requestAnimationFrame(apply);
+    };
+    const query = window.matchMedia(CONSOLE_QUERY);
+    query.addEventListener('change', onChange);
+    window.addEventListener('resize', onChange);
+    const area = document.getElementById('game');
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onChange);
+    if (area) observer?.observe(area);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      alive = false;
+      observer?.disconnect();
+      query.removeEventListener('change', onChange);
+      window.removeEventListener('resize', onChange);
+      this.padDirection = undefined;
+      // Las demás escenas (combate, casa…) están dibujadas para 480 × 270.
+      this.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
+    });
+  }
+
+  /** La cruceta de la consola: mientras se aprieta una flecha, el personaje anda hacia allí. */
+  private createPad(ui: HTMLElement): void {
+    const locale = loadProgress().locale;
+    const pad = document.createElement('div');
+    pad.className = 'world-pad';
+    const arrows: [Direction, string, 'padUp' | 'padDown' | 'padLeft' | 'padRight'][] = [
+      ['up', '▲', 'padUp'],
+      ['left', '◀', 'padLeft'],
+      ['right', '▶', 'padRight'],
+      ['down', '▼', 'padDown'],
+    ];
+    for (const [direction, icon, label] of arrows) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pad-key pad-${direction}`;
+      b.textContent = icon;
+      b.setAttribute('aria-label', tr(label, locale));
+      const release = (): void => {
+        if (this.padDirection === direction) this.padDirection = undefined;
+      };
+      b.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        b.setPointerCapture?.(e.pointerId);
+        this.route = [];
+        this.padDirection = direction;
+      });
+      b.addEventListener('pointerup', release);
+      b.addEventListener('pointercancel', release);
+      b.addEventListener('lostpointercapture', release);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      pad.append(b);
+    }
+    ui.append(pad);
   }
 
   /** Anda una casilla hasta `to` (si es la misma, solo se gira). */
