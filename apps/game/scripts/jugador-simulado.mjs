@@ -146,7 +146,9 @@ async function look() {
     const ui = document.getElementById('ui');
     const hud = /world-button|world-move|quest-card|world-hearts|rotate-hint|hud|gear-|btn-run|run-button|world-sign|toast|banner/;
     const layer = [...(ui?.children ?? [])].filter((e) => visible(e) && e.className && !hud.test(String(e.className))).map((e) => String(e.className).split(' ')[0]);
+    const question = document.querySelector('.exercise-line, .count-question, .puzzle-ask, .puzzle-equation')?.textContent ?? '';
     const result = {
+      question,
       layer,
       scenes,
       text: (ui?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300),
@@ -317,7 +319,7 @@ let lastPrompt = '';
 /** Pulsa un botón por su selector; si está fuera de la pantalla, el niño desplaza para verlo (y se apunta). */
 async function tapLocator(locator, what) {
   const vh = page.viewportSize()?.height ?? 768;
-  let b = await locator.boundingBox();
+  let b = await locator.boundingBox({ timeout: 2000 }).catch(() => null);
   if (!b) return;
   if (b.y + b.height > vh || b.y < 0) {
     note(`Para pulsar ${what} hay que desplazar la pantalla (no se ve entero en ${device}).`);
@@ -353,7 +355,8 @@ function mistake(answer) {
 }
 
 async function answerExercise(st) {
-  const prompt = `${st.scenes.join()}|${st.text.slice(0, 120)}`;
+  // Mismo ejercicio = misma pregunta y misma respuesta (el texto del panel cambia al fallar).
+  const prompt = `${st.scenes.join()}|${st.question || st.text.slice(0, 120)}`;
   const answer = st.answer;
   if (typeof answer !== 'number') {
     // Pantalla con teclado pero sin respuesta conocida (piedras del puzle): prueba números pequeños.
@@ -653,6 +656,13 @@ while (Date.now() < deadline) {
       const panelOpen = st.layer.length > 0 || Boolean(st.overlay);
       if (panelOpen) {
         menuTicks += 1;
+        // «Seguir explorando», «Continuar»…: el botón grande de seguir se pulsa antes que nada.
+        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(Seguir|Continuar|Vale|¡Vale|Genial|Gracias)/i.test(b.text));
+        if (go) {
+          await tapBox(go);
+          menuTicks = 0;
+          continue;
+        }
         if (menuTicks === 2) {
           // Mira algo dentro: una pestaña o una prenda.
           const inside = st.buttons.filter((b) => /tab|wardrobe-item|item|shop-item/.test(b.cls));
