@@ -26,9 +26,14 @@ export function confirmField(label: string): HTMLInputElement {
 
 /** Imprime el justificante de borrado en una hoja (lo demás de la página se oculta al imprimir). */
 export function printReceipt(receipt: DeletionReceipt, what: { kind: 'class' | 'school'; name: string }, locale: Locale): void {
+  printLines(receiptLines(receipt, what, locale));
+}
+
+/** Imprime una hoja con un título y párrafos (justificante, presupuesto). */
+export function printLines(lines: readonly string[]): void {
   const sheet = document.createElement('section');
   sheet.className = 'print-receipt';
-  const [title = '', ...rest] = receiptLines(receipt, what, locale);
+  const [title = '', ...rest] = lines;
   const h = document.createElement('h1');
   h.textContent = title;
   sheet.append(h);

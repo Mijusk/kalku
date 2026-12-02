@@ -7,8 +7,8 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.7';
-export const PRIVACY_DATE = '2026-12-01';
+export const PRIVACY_VERSION = '0.8';
+export const PRIVACY_DATE = '2026-12-02';
 
 /**
  * Edad a partir de la cual un niño puede dar por sí mismo el consentimiento
@@ -66,12 +66,12 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
     table: 'auth.users',
     columns: [],
     what: {
-      es: 'Niño: un identificador anónimo generado por el sistema de acceso (sin correo ni contraseña). Adulto de una cuenta de familia, de centro o de docente: su correo electrónico y un identificador. El correo se guarda solo aquí, nunca en los datos del niño.',
-      ca: 'Infant: un identificador anònim generat pel sistema d’accés (sense correu ni contrasenya). Adult d’un compte de família, de centre o de docent: el seu correu electrònic i un identificador. El correu es guarda només aquí, mai a les dades de l’infant.',
+      es: 'Niño: un identificador anónimo generado por el sistema de acceso (sin correo ni contraseña). Adulto de una cuenta de familia, de centro o de docente: su correo electrónico y un identificador. El correo se guarda solo aquí, nunca en los datos del niño. Si un docente entra con su cuenta de Google o de Microsoft, se guarda además el identificador que le da ese servicio; el nombre y la foto de la cuenta se borran antes de guardarse.',
+      ca: 'Infant: un identificador anònim generat pel sistema d’accés (sense correu ni contrasenya). Adult d’un compte de família, de centre o de docent: el seu correu electrònic i un identificador. El correu es guarda només aquí, mai a les dades de l’infant. Si un docent entra amb el seu compte de Google o de Microsoft, es guarda també l’identificador que li dona aquest servei; el nom i la foto del compte s’esborren abans de guardar-se.',
     },
     purpose: {
-      es: 'Niño: recuperar su progreso sin dar ningún dato personal. Adulto: entrar con un enlace enviado por correo (sin contraseña) para ver el progreso de sus hijos y recuperarlo en otro aparato.',
-      ca: 'Infant: recuperar el seu progrés sense donar cap dada personal. Adult: entrar amb un enllaç enviat per correu (sense contrasenya) per veure el progrés dels seus fills i recuperar-lo en un altre aparell.',
+      es: 'Niño: recuperar su progreso sin dar ningún dato personal. Adulto: entrar con un enlace enviado por correo (sin contraseña) para ver el progreso de sus hijos y recuperarlo en otro aparato. Un docente puede entrar también con la cuenta de Google o de Microsoft de su centro: Kalku no ve su contraseña.',
+      ca: 'Infant: recuperar el seu progrés sense donar cap dada personal. Adult: entrar amb un enllaç enviat per correu (sense contrasenya) per veure el progrés dels seus fills i recuperar-lo en un altre aparell. Un docent pot entrar també amb el compte de Google o de Microsoft del seu centre: Kalku no veu la seva contrasenya.',
     },
     retention: RETENTION_CHILD,
   },

@@ -1,7 +1,7 @@
 # Registre d’activitats de tractament de l’encarregat (art. 30.2 RGPD)
 
 > **Esborrany pendent de revisió legal**
-> Registre que porta el titular de Kalku com a encarregat del tractament dels centres educatius. L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.7.
+> Registre que porta el titular de Kalku com a encarregat del tractament dels centres educatius. L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.8.
 
 ## 1. Encarregat
 

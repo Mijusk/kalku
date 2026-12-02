@@ -1,7 +1,7 @@
 # Kalku en una pàgina, per a la direcció i el DPD del centre
 
 > **Esborrany pendent de revisió legal**
-> Resum per a centres educatius. El que diu és al contracte d’encàrrec, l’avaluació d’impacte i la política de privacitat (versió 0.7), que són els que valen. Versió: 0.1 (1 de desembre de 2026).
+> Resum per a centres educatius. El que diu és al contracte d’encàrrec, l’avaluació d’impacte i la política de privacitat (versió 0.8), que són els que valen. Versió: 0.1 (1 de desembre de 2026).
 
 **Què és:** un joc de matemàtiques per a Primària, en català i castellà, lligat al currículum (Decret 175/2022 i Reial decret 157/2022). Cada atac del joc es guanya resolent un exercici al nivell de l’infant.
 

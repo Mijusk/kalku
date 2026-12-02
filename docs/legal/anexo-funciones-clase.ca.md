@@ -1,7 +1,7 @@
 # Annex 1 al contracte d’encàrrec: funcions de classe en línia
 
 > **Esborrany pendent de revisió legal**
-> Completa el contracte d’encàrrec de tractament (`contrato-encargo-tratamiento.ca.md`). No se signa fins que un advocat el revisi i s’omplin els marcadors `[PENDENT: …]`. Versió de l’annex: 0.1. Versió de la política associada: 0.7.
+> Completa el contracte d’encàrrec de tractament (`contrato-encargo-tratamiento.ca.md`). No se signa fins que un advocat el revisi i s’omplin els marcadors `[PENDENT: …]`. Versió de l’annex: 0.1. Versió de la política associada: 0.8.
 
 A [PENDENT: ciutat], el [PENDENT: data].
 

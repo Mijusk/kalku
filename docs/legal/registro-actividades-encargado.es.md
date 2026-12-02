@@ -1,7 +1,7 @@
 # Registro de actividades de tratamiento del encargado (art. 30.2 RGPD)
 
 > **Borrador pendiente de revisión legal**
-> Registro que lleva el titular de Kalku como encargado del tratamiento de los centros educativos. Lo tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.7.
+> Registro que lleva el titular de Kalku como encargado del tratamiento de los centros educativos. Lo tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.8.
 
 ## 1. Encargado
 

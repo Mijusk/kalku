@@ -1,7 +1,7 @@
 # Texto para la PGA y carta a las familias
 
 > **Borrador pendiente de revisión legal**
-> Textos para que el centro informe antes de usar Kalku, como piden las autoridades de protección de datos. El centro los adapta con su DPD. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.7.
+> Textos para que el centro informe antes de usar Kalku, como piden las autoridades de protección de datos. El centro los adapta con su DPD. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.8.
 
 ## 1. Párrafo para la Programación General Anual (PGA)
 

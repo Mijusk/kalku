@@ -1,7 +1,7 @@
 # Evaluación de impacto (EIPD): funciones de clase
 
 > **Borrador pendiente de revisión legal**
-> Borrador de evaluación de impacto relativa a la protección de datos (art. 35 RGPD) para las funciones de clase de Kalku. La tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él y con el centro. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.7.
+> Borrador de evaluación de impacto relativa a la protección de datos (art. 35 RGPD) para las funciones de clase de Kalku. La tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él y con el centro. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.8.
 
 ## 1. Qué se evalúa
 
@@ -34,7 +34,7 @@ Los datos son de menores en un entorno escolar, un colectivo vulnerable, y las f
 - **Base jurídica:** la del contrato de encargo con el centro (art. 28 RGPD) y su anexo 1. En casa, el consentimiento de las familias que ya existe (para menores de la edad del art. 7 de la LOPDGDD).
 - **Control:** el rato de clase solo funciona cuando el docente lo pone en marcha; el reto de la semana viene apagado y se apaga cuando se quiera.
 - **Conservación:** no hay plazos nuevos; los datos de la clase se borran con la clase.
-- **Transparencia:** la política de privacidad (versión 0.7) explica las dos funciones.
+- **Transparencia:** la política de privacidad (versión 0.8) explica las dos funciones.
 
 ## 5. Riesgos y medidas
 

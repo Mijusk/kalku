@@ -1,7 +1,7 @@
 # Evaluación de impacto (EIPD): Kalku en el centro
 
 > **Borrador pendiente de revisión legal**
-> Borrador de evaluación de impacto relativa a la protección de datos (art. 35 RGPD) del servicio Kalku completo, para que el centro la adapte con su delegado de protección de datos. Completa la EIPD de las funciones de clase (`eipd-funciones-clase.es.md`). La tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él y con el centro. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.7.
+> Borrador de evaluación de impacto relativa a la protección de datos (art. 35 RGPD) del servicio Kalku completo, para que el centro la adapte con su delegado de protección de datos. Completa la EIPD de las funciones de clase (`eipd-funciones-clase.es.md`). La tiene que revisar un abogado; los marcadores `[PENDIENTE: …]` se rellenan con él y con el centro. Versión: 0.1 (1 de diciembre de 2026). Versión de la política asociada: 0.8.
 
 ## 1. Qué se evalúa
 
