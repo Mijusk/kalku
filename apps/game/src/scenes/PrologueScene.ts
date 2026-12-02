@@ -70,11 +70,14 @@ export class PrologueScene extends Phaser.Scene {
     if (!(await this.say('prologue', (i) => i === 1 && this.showPanel((panel) => this.borronArrives(panel))))) return;
     this.showPanel((panel) => this.duel(panel));
     playMusic('boss');
-    if (!(await this.say('cold-open-wake'))) return;
     const [first, second] = coldOpenStrikes(this.progress.grade, this.progress.band);
-    await this.strike(first);
+    const exercises = [first, second].map((s) => generateExercise(s.skill, createRng(randomSeed()))) as [Exercise, Exercise];
+    // El panel de la cuenta sale ya con su sitio reservado y se queda todo el duelo: nada se mueve al escribir o enviar.
+    this.openExercisePanel(exercises);
+    if (!(await this.say('cold-open-wake'))) return;
+    await this.strike(first, exercises[0]);
     if (!(await this.say('cold-open-hit'))) return;
-    await this.strike(second);
+    await this.strike(second, exercises[1]);
     if (!(await this.say('cold-open-eaten'))) return;
     await this.eraseEverything();
     playMusic('story');
@@ -230,13 +233,32 @@ export class PrologueScene extends Phaser.Scene {
 
   // ── Las dos chispas ──────────────────────────────────────────────────
 
+  /** Callbacks del panel: los pone la cuenta que está en pantalla. */
+  private onSubmit: (answer: string) => void = () => undefined;
+  private onHint: () => void = () => undefined;
+
+  /** Crea el panel del duelo y le reserva el sitio de la cuenta más grande, sin enseñarla aún. */
+  private openExercisePanel(exercises: readonly Exercise[]): void {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    const panel = new ExercisePanel(ui, {
+      onAction: () => undefined,
+      onSubmit: (answer) => this.onSubmit(answer),
+      onHint: () => this.onHint(),
+      onNext: () => undefined,
+      onOpenSettings: () => undefined,
+    });
+    panel.setLocale(this.progress.locale);
+    panel.setAutoVoice(this.progress.settings.autoVoice);
+    for (const exercise of exercises) panel.reserve(exercise, tr('coldOpenSpark', this.progress.locale));
+    this.exercisePanel = panel;
+  }
+
   /** Una cuenta y su chispa. Se resuelve cuando el Borrón ya se la ha comido. */
-  private strike(strike: ColdOpenStrike): Promise<void> {
+  private strike(strike: ColdOpenStrike, exercise: Exercise): Promise<void> {
     return new Promise((resolve) => {
-      if (this.finished) return resolve();
-      const exercise = generateExercise(strike.skill, createRng(randomSeed()));
-      const ui = document.getElementById('ui');
-      if (!ui) return resolve();
+      const panel = this.exercisePanel;
+      if (this.finished || !panel) return resolve();
       let tries = 0;
       let hintLevel: 0 | Hint['level'] = 0;
       let busy = false;
@@ -245,11 +267,7 @@ export class PrologueScene extends Phaser.Scene {
         busy = true;
         sfx('correct');
         panel.showCasting(tr('coldOpenGood', locale));
-        this.time.delayedCall(450, () => {
-          panel.destroy();
-          if (this.exercisePanel === panel) this.exercisePanel = undefined;
-          this.time.delayedCall(80, () => this.launch(strike, resolve));
-        });
+        this.time.delayedCall(450, () => this.launch(strike, resolve));
       };
       const hint = (prefix?: string): void => {
         if (busy) return;
@@ -257,40 +275,28 @@ export class PrologueScene extends Phaser.Scene {
         const text = getHint(exercise, hintLevel, locale).text;
         panel.showFeedback(prefix ? `${prefix} ${text}` : text, prefix ? 'bad' : 'info');
       };
-      const panel = new ExercisePanel(ui, {
-        onAction: () => undefined,
-        onSubmit: (answer) => {
-          if (busy) return;
-          const result = checkAnswer(exercise, answer);
-          if (result.status === 'invalid') return panel.showFeedback(tr('invalid', locale), 'info');
-          if (result.status === 'correct') return fire();
-          tries += 1;
-          panel.clearAnswer();
-          // Aquí no se puede fallar: a la tercera se enseña la respuesta y la chispa sale igual.
-          if (tries >= MAX_TRIES) {
-            busy = true;
-            panel.showFeedback(`${tr('reveal', locale)} ${exercise.answer}.`, 'info');
-            this.time.delayedCall(1400, () => {
-              busy = false;
-              fire();
-            });
-            return;
-          }
-          hint(tr('wrong', locale));
-        },
-        onHint: () => hint(),
-        onNext: () => undefined,
-        onOpenSettings: () => undefined,
-      });
-      panel.setLocale(locale);
-      panel.setAutoVoice(this.progress.settings.autoVoice);
-      this.exercisePanel = panel;
-      this.presentExercise(panel, exercise, strike);
+      this.onHint = () => hint();
+      this.onSubmit = (answer) => {
+        if (busy) return;
+        const result = checkAnswer(exercise, answer);
+        if (result.status === 'invalid') return panel.showFeedback(tr('invalid', locale), 'info');
+        if (result.status === 'correct') return fire();
+        tries += 1;
+        panel.clearAnswer();
+        // Aquí no se puede fallar: a la tercera se enseña la respuesta y la chispa sale igual.
+        if (tries >= MAX_TRIES) {
+          busy = true;
+          panel.showFeedback(`${tr('reveal', locale)} ${exercise.answer}.`, 'info');
+          this.time.delayedCall(1400, () => {
+            busy = false;
+            fire();
+          });
+          return;
+        }
+        hint(tr('wrong', locale));
+      };
+      panel.showExercise(exercise, tr(strike.strong ? 'coldOpenBolt' : 'coldOpenSpark', locale));
     });
-  }
-
-  private presentExercise(panel: ExercisePanel, exercise: Exercise, strike: ColdOpenStrike): void {
-    panel.showExercise(exercise, tr(strike.strong ? 'coldOpenBolt' : 'coldOpenSpark', this.progress.locale));
   }
 
   /** La chispa vuela, le da… y el Borrón se la come y crece. */
@@ -341,6 +347,9 @@ export class PrologueScene extends Phaser.Scene {
       this.bossBar?.remove();
       this.bossBar = undefined;
       this.eating?.remove();
+      // La ola se lo lleva todo, también el panel: la escena se queda a pantalla completa.
+      this.exercisePanel?.destroy();
+      this.exercisePanel = undefined;
       // Uni se pone delante del niño.
       if (this.uni) this.tweens.add({ targets: this.uni, x: HERO.x + 34, y: HERO.y - 40, duration: 300 });
       const white = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffffff, 0).setOrigin(0).setDepth(30);

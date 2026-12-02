@@ -61,17 +61,58 @@ export class ExercisePanel {
   private locale: Locale = 'es';
   private autoVoice = false;
   private stopWatchingVoices: (() => void) | undefined;
+  /** El alto más grande que ha tenido el panel: no encoge, para que el combate no salte (ver `holdSize`). */
+  private heldHeight = 0;
+  private readonly resizeListener = (): void => this.releaseSize();
 
   constructor(container: HTMLElement, private readonly callbacks: PanelCallbacks) {
     this.root = document.createElement('div');
     this.root.className = 'panel';
     container.append(this.root);
     window.addEventListener('keydown', this.keyListener);
+    window.addEventListener('resize', this.resizeListener);
+  }
+
+  /**
+   * Reserva desde el principio el sitio de un ejercicio (con teclado), sin
+   * enseñarlo. Así, al pasar de los hechizos a la cuenta, o de la cuenta al
+   * mensaje de «¡Bien!», el panel no crece ni encoge y el combate no se mueve.
+   */
+  reserve(exercise: Exercise, tag = '·'): void {
+    this.root.style.visibility = 'hidden';
+    // Con etiqueta: la mayoría de cuentas del combate la llevan (Rayo, repaso…).
+    this.showExercise(exercise, tag);
+    this.root.replaceChildren();
+    this.root.dataset.state = 'reserved';
+    this.root.style.visibility = '';
+  }
+
+  /**
+   * Cuando el panel va debajo del juego (móvil en vertical), su alto cambia
+   * el tamaño del combate. Se queda con el más grande que ha tenido: así no
+   * encoge al enviar ni crece al salir una pista. A la derecha (horizontal y
+   * ordenador) ya ocupa todo el alto y no hace falta.
+   */
+  private holdSize(): void {
+    const app = document.getElementById('app');
+    if (!app || getComputedStyle(app).flexDirection !== 'column') return;
+    const height = this.root.offsetHeight;
+    if (height <= this.heldHeight) return;
+    this.heldHeight = height;
+    this.root.style.minHeight = `${height}px`;
+  }
+
+  /** Al girar el móvil o cambiar el tamaño de la ventana, se vuelve a medir. */
+  private releaseSize(): void {
+    this.heldHeight = 0;
+    this.root.style.minHeight = '';
+    this.holdSize();
   }
 
   /** Quita el panel y deja de escuchar el teclado (al salir de la escena). */
   destroy(): void {
     window.removeEventListener('keydown', this.keyListener);
+    window.removeEventListener('resize', this.resizeListener);
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.remove();
@@ -115,6 +156,7 @@ export class ExercisePanel {
       options.tag ? el('p', 'panel-feedback', options.tag) : el('span'),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
     );
+    this.holdSize();
   }
 
   showExercise(exercise: Exercise, tag?: string, chrome?: ExerciseChrome): void {
@@ -157,6 +199,7 @@ export class ExercisePanel {
       ...(chrome ? [button(chrome.skipLabel, 'btn btn-quiet', () => chrome.onSkip())] : []),
     );
     this.renderAnswer();
+    this.holdSize();
   }
 
   /**
@@ -177,6 +220,7 @@ export class ExercisePanel {
     if (!feedback) return;
     feedback.textContent = text;
     feedback.dataset.kind = kind;
+    this.holdSize();
   }
 
   clearAnswer(): void {
@@ -215,7 +259,7 @@ export class ExercisePanel {
 
   private renderAnswer(): void {
     const answer = this.root.querySelector<HTMLElement>('.answer');
-    if (answer) answer.textContent = this.answer || ' ';
+    if (answer) answer.textContent = this.answer || '\u00a0';
   }
 
   private onKey(e: KeyboardEvent): void {

@@ -2292,3 +2292,14 @@ textarea:focus-visible,
     top: 64px;
   }
 }
+
+/* La pista cabe en dos líneas sin mover el teclado (el panel no salta al fallar). */
+.panel[data-state='exercise'] .panel-feedback {
+  min-height: 2.8em;
+}
+
+/* En el móvil en vertical el panel guarda su alto (ExercisePanel.holdSize): lo de dentro, arriba. */
+.panel[data-state='casting'],
+.panel[data-state='reserved'] {
+  justify-content: center;
+}
