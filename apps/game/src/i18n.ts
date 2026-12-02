@@ -595,6 +595,8 @@ const STRINGS = {
   padDown: { es: 'Andar hacia abajo', ca: 'Caminar cap avall' },
   padLeft: { es: 'Andar a la izquierda', ca: "Caminar cap a l'esquerra" },
   padRight: { es: 'Andar a la derecha', ca: 'Caminar cap a la dreta' },
+  menuOpen: { es: 'Abrir el menú', ca: 'Obrir el menú' },
+  menuClose: { es: 'Cerrar el menú', ca: 'Tancar el menú' },
   albumPrev: { es: 'Página anterior', ca: 'Pàgina anterior' },
   albumNext: { es: 'Página siguiente', ca: 'Pàgina següent' },
   gemEarned: { es: '¡Gema conseguida! Ya dominas esta habilidad.', ca: 'Gemma aconseguida! Ja domines aquesta habilitat.' },

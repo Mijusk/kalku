@@ -9,38 +9,39 @@
   display: contents;
 }
 
-.world-pad {
+.world-pad,
+.world-menu-toggle {
   display: none;
 }
 
 @media (orientation: portrait) and (max-width: 700px) {
   :root {
     /* Alto de la consola del mapa y del panel de ejercicios: fijos, para que la pantalla no salte. */
-    --gb-deck: calc(318px + env(safe-area-inset-bottom));
+    --gb-deck: calc(212px + env(safe-area-inset-bottom));
     /* El combate (480 × 270) va pegado arriba a todo lo ancho y el panel ocupa justo el resto.
        En móviles muy bajitos el panel se queda con 440 px como mínimo y el combate se ve algo más pequeño. */
     --gb-panel: max(min(440px, calc(100dvh - 150px)), calc(100dvh - 56.25vw));
     --gb-body: #e9e2cf;
   }
 
-  /* ---------- Mapa: cruceta, correr y menú abajo ---------- */
+  /* ---------- Mapa: cruceta en el centro, menú arriba a la derecha y Correr abajo a la derecha ---------- */
   #ui:has(> .world-menu) {
     display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(96px, 1fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas:
-      'pad act'
-      'menu menu';
-    align-items: center;
-    gap: 14px 12px;
+      '. pad toggle'
+      '. pad act';
+    column-gap: 12px;
     height: var(--gb-deck);
-    padding: 14px 18px calc(12px + env(safe-area-inset-bottom));
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     border-top: 4px solid var(--ink);
     background: var(--gb-body);
   }
 
   .world-pad {
     grid-area: pad;
+    align-self: end;
     display: grid;
     grid-template-columns: repeat(3, 60px);
     grid-template-rows: repeat(3, 56px);
@@ -48,9 +49,7 @@
       '. up .'
       'left . right'
       '. down .';
-    justify-self: start;
     width: max-content;
-    border-radius: 14px;
     filter: drop-shadow(0 4px 0 rgb(27 42 31 / 0.3));
     touch-action: none;
     user-select: none;
@@ -103,36 +102,122 @@
     border-radius: 0 12px 12px 0;
   }
 
-  /* Correr y bici: los botones redondos de la derecha, como los de acción de una consola. */
+  /* Los corazones, en una cajita arriba a la derecha del mapa: debajo de la misión
+     se tapaban cuando la misión ocupa varias líneas. */
+  #ui > .world-hearts {
+    top: 8px;
+    right: 8px;
+    left: auto;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 3px 4px;
+    min-height: 0;
+    padding: 7px 9px;
+    border-radius: 14px;
+  }
+
+  #ui > .world-hearts .heart {
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+
+  /* El botón de menú: arriba a la derecha de la consola, como el «select» de una consola. */
+  .world-menu-toggle {
+    grid-area: toggle;
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 52px;
+    padding: 0;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--ink);
+    color: #f6f1e3;
+    font: 700 1.6rem/1 system-ui, sans-serif;
+    box-shadow: 0 4px 0 rgb(27 42 31 / 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .world-menu-toggle:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgb(27 42 31 / 0.3);
+  }
+
+  .world-menu-toggle.is-open {
+    background: #fff;
+    color: var(--ink);
+  }
+
+  /* Correr y bici: los botones redondos de abajo a la derecha, como los de acción de una consola. */
   #ui > .world-move {
     grid-area: act;
     position: static;
+    align-self: end;
+    justify-self: end;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   #ui > .world-move .btn {
     width: 96px;
-    min-height: 64px;
+    min-height: 56px;
     border-radius: 999px;
     font-size: 1rem;
   }
 
+  /* Con bici hay dos botones: más bajitos para que quepan los dos con el menú encima. */
+  #ui > .world-move:has(> .btn:not([hidden]) + .btn:not([hidden])) .btn {
+    min-height: 48px;
+    padding-block: 0;
+    font-size: 0.9375rem;
+  }
+
+  /* El menú: escondido hasta que se pulsa ☰, y entonces se despliega hacia arriba, encima del mapa. */
   .world-menu {
-    grid-area: menu;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: none;
+  }
+
+  .world-menu.is-open {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--gb-deck) + 8px);
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+    width: min(360px, calc(100vw - 24px));
+    padding: 12px;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 6px 0 var(--ink);
+    transform-origin: bottom right;
+    animation: gb-menu-in 0.18s ease-out;
   }
 
   .world-menu .world-button {
     position: static;
-    flex: 1 1 28%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     min-width: 0;
-    padding-inline: 8px;
+    min-height: 80px;
+    padding: 6px 4px;
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .world-menu .world-button::before {
+    content: attr(data-icon);
+    font-size: 1.75rem;
+    line-height: 1;
   }
 
   /* Lo que se anuncia abajo sale encima de la consola, no tapándola. */
@@ -216,11 +301,10 @@
 /* Móviles más bajos (la mayoría con la barra del navegador): todo un poco más junto. */
 @media (orientation: portrait) and (max-width: 700px) and (max-height: 760px) {
   :root {
-    --gb-deck: calc(286px + env(safe-area-inset-bottom));
+    --gb-deck: calc(186px + env(safe-area-inset-bottom));
   }
 
   #ui:has(> .world-menu) {
-    gap: 10px 12px;
     padding-block: 10px calc(10px + env(safe-area-inset-bottom));
   }
 
@@ -230,7 +314,7 @@
   }
 
   #ui > .world-move .btn {
-    min-height: 56px;
+    min-height: 52px;
   }
 
   #ui > .panel[data-state] {
@@ -299,10 +383,15 @@
   }
 }
 
-/* Móviles muy estrechos: que «Colección» quepa entera en su botón. */
-@media (orientation: portrait) and (max-width: 360px) {
-  .world-menu .world-button {
-    padding-inline: 4px;
-    font-size: 0.9375rem;
+@keyframes gb-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-menu.is-open {
+    animation: none;
   }
 }

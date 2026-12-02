@@ -483,7 +483,14 @@ async function inWorld(st) {
         if (h) await tapBox(h);
         return;
       }
-      const b = findButton(st, new RegExp(`^${next}`, 'i'));
+      let b = findButton(st, new RegExp(`^${next}`, 'i'));
+      // Móvil en vertical: los botones del mapa están dentro del menú ☰ de la consola.
+      const toggle = st.buttons.find((x) => x.cls.includes('world-menu-toggle'));
+      if (!b && toggle) {
+        await tapBox(toggle);
+        await wait(400);
+        b = findButton(await look(), new RegExp(`^${next}`, 'i'));
+      }
       if (b) {
         await tapBox(b);
         menuTicks = 0;

@@ -623,12 +623,19 @@ export class WorldScene extends Phaser.Scene {
     hearts.addEventListener('click', () => this.showMessage(heartsText()));
     // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.
     if (left <= 2) hearts.classList.add('world-button-alert');
-    // Los cinco botones van juntos: en el móvil en vertical forman la fila de abajo de la consola.
+    // Los cinco botones van juntos: en el móvil en vertical se esconden en el menú de la consola.
     const menu = document.createElement('div');
     menu.className = 'world-menu';
+    menu.id = 'world-menu';
+    button.dataset.icon = '📖';
+    missions.dataset.icon = '📜';
+    wardrobe.dataset.icon = '👕';
+    home.dataset.icon = '🏠';
+    map.dataset.icon = '🗺️';
     menu.append(button, missions, wardrobe, home, map);
     ui.replaceChildren(menu, hearts);
     this.createPad(ui);
+    this.createMenuToggle(ui, menu);
     // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
     // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
     if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
@@ -651,6 +658,7 @@ export class WorldScene extends Phaser.Scene {
       leave.textContent = tr('classLeave', loadProgress().locale);
       leave.addEventListener('pointerdown', (e) => e.stopPropagation());
       leave.addEventListener('click', () => void this.leaveClass(leave));
+      leave.dataset.icon = '🚪';
       menu.append(leave);
     }
   }
@@ -1334,6 +1342,42 @@ export class WorldScene extends Phaser.Scene {
       // Las demás escenas (combate, casa…) están dibujadas para 480 × 270.
       this.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
     });
+  }
+
+  /**
+   * Botón de menú de la consola (móvil en vertical): abre los botones del mapa
+   * hacia arriba, encima del mapa, y se cierra al elegir uno o al tocar fuera.
+   */
+  private createMenuToggle(ui: HTMLElement, menu: HTMLElement): void {
+    const locale = loadProgress().locale;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'world-menu-toggle';
+    toggle.setAttribute('aria-controls', menu.id);
+    toggle.setAttribute('aria-label', tr('menuOpen', locale));
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<span aria-hidden="true">☰</span>';
+    const setOpen = (open: boolean): void => {
+      menu.classList.toggle('is-open', open);
+      toggle.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', tr(open ? 'menuClose' : 'menuOpen', loadProgress().locale));
+      toggle.innerHTML = `<span aria-hidden="true">${open ? '✕' : '☰'}</span>`;
+    };
+    toggle.addEventListener('pointerdown', (e) => e.stopPropagation());
+    toggle.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')));
+    // Elegir una opción cierra el menú (la opción hace lo suyo igual).
+    menu.addEventListener('click', () => setOpen(false));
+    // Tocar fuera (el mapa, la cruceta…) también lo cierra.
+    const outside = (e: PointerEvent): void => {
+      if (!menu.classList.contains('is-open')) return;
+      const target = e.target as Node | null;
+      if (target && (menu.contains(target) || toggle.contains(target))) return;
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.removeEventListener('pointerdown', outside, true));
+    ui.append(toggle);
   }
 
   /** La cruceta de la consola: mientras se aprieta una flecha, el personaje anda hacia allí. */
