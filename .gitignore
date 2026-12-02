@@ -10,3 +10,6 @@ coverage/
 Thumbs.db
 dist-types/
 supabase/.temp
+
+# Capturas e informes de los jugadores simulados (docs/PRUEBA-JUGADORES.md)
+prueba-jugadores/

@@ -3,6 +3,7 @@ import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import './count.css';
+import { expectAnswer } from '../testHook';
 
 export interface FavorPanelOptions {
   link: FavorLink;
@@ -41,6 +42,7 @@ export function openFavorPanel(container: HTMLElement, options: FavorPanelOption
     feedback.setAttribute('role', 'status');
     const keys = el('div', 'keypad');
     const answer = favorAnswer(link, band);
+    expectAnswer(answer);
     let value = '';
     let done = false;
     const render = (): void => {

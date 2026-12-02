@@ -1,0 +1,717 @@
+/**
+ * Jugador simulado (docs/PRUEBA-JUGADORES.md): un «niño» que juega a Kalku en
+ * un navegador de verdad, pulsando lo que hay en pantalla como lo haría él, y
+ * deja capturas, problemas de pantalla y un resumen de su partida.
+ *
+ *   npm run dev            # en otra terminal: el juego en http://localhost:5173
+ *   npm run jugador -w @kalku/game -- --curso 3 --aparato movil --nivel justito --modo juego --minutos 6
+ *
+ * Opciones:
+ *   --curso 1..6           curso del niño (elige la historia y el nivel de partida)
+ *   --aparato ordenador | movil | movil-horizontal
+ *   --nivel fuerte | justito   (dentro de su curso: acierta más o menos)
+ *   --modo recorrido | juego   recorrido = pasa por todas las pantallas a propósito (fase 1);
+ *                              juego = juega libre un rato (fase 2)
+ *   --minutos N            tiempo real de juego (por defecto 6)
+ *   --semilla N            para repetir la misma partida
+ *   --salida DIR           carpeta de capturas e informe (por defecto prueba-jugadores/<id>, en la raíz)
+ *   --url URL              por defecto http://localhost:5173/
+ *
+ * Necesita `npm run dev`: las respuestas correctas las apunta `src/testHook.ts`,
+ * que solo existe en desarrollo. El niño decide si acierta según su nivel.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+
+// ---------- Opciones ----------
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1] ?? '']] : acc), []),
+);
+const grade = Number(args.curso ?? 3);
+const device = args.aparato ?? 'ordenador';
+const level = args.nivel ?? 'fuerte';
+const mode = args.modo ?? 'juego';
+const minutes = Number(args.minutos ?? 6);
+const seed = Number(args.semilla ?? grade * 1000 + (device === 'ordenador' ? 0 : device === 'movil' ? 100 : 200) + (level === 'fuerte' ? 1 : 2));
+const id = args.id ?? `${grade}-${device}-${level}`;
+const out = args.salida ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'prueba-jugadores', id);
+const url = args.url ?? 'http://localhost:5173/';
+mkdirSync(out, { recursive: true });
+
+// ---------- Azar con semilla (CLAUDE.md: nada aleatorio sin semilla) ----------
+let s = seed >>> 0;
+const rand = () => {
+  s = (s + 0x6d2b79f5) >>> 0;
+  let t = s;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const pick = (list) => list[Math.floor(rand() * list.length)];
+
+/** Cuánto acierta a la primera: fuerte ≈ 85-90 %, justito ≈ 60-65 % (con un poco menos en problemas con texto). */
+const baseRight = level === 'fuerte' ? 0.88 : 0.62;
+
+// ---------- Lo que se apunta ----------
+const report = {
+  id, grade, device, level, mode, seed, minutes,
+  startedAt: new Date().toISOString(),
+  views: {}, // vista → { first: captura, visits, layout: [problemas] }
+  answers: { asked: 0, firstTryRight: 0, wrong: 0, hintsSeen: 0, byPlace: {} },
+  battles: { started: 0, won: 0, escaped: 0, rescued: 0 },
+  stuck: [], // atascos: { vista, captura, qué pasaba }
+  errors: [], // errores de JavaScript
+  notes: [], // cosas que ha «pensado» el niño (navegación confusa, etc.)
+  timeline: [], // [segundos, vista]
+};
+const t0 = Date.now();
+const secs = () => Math.round((Date.now() - t0) / 1000);
+const note = (text) => {
+  if (!report.notes.some((n) => n.text === text)) report.notes.push({ t: secs(), text });
+};
+
+// ---------- Navegador ----------
+const browser = await chromium.launch();
+const contextOptions =
+  device === 'movil'
+    ? { ...devices['Pixel 7'] }
+    : device === 'movil-horizontal'
+      ? { ...devices['Pixel 7 landscape'] }
+      : { viewport: { width: 1366, height: 768 } };
+const context = await browser.newContext({ ...contextOptions, locale: 'es-ES' });
+const page = await context.newPage();
+const touch = device !== 'ordenador';
+page.on('pageerror', (e) => report.errors.push({ t: secs(), text: e.message }));
+page.on('console', (m) => {
+  if (m.type() === 'error') report.errors.push({ t: secs(), text: m.text().slice(0, 300) });
+});
+
+let shots = 0;
+async function shot(name) {
+  const file = `${String(++shots).padStart(3, '0')}-${name}.png`;
+  await page.screenshot({ path: join(out, file) }).catch(() => {});
+  return file;
+}
+const wait = (ms) => page.waitForTimeout(ms);
+
+/** Pulsa en un punto de la pantalla como lo haría el niño (dedo o ratón). */
+async function tapAt(x, y) {
+  if (process.env.DEBUG) console.log('tap', Math.round(x), Math.round(y));
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+/** Pulsa un botón por su caja en pantalla (si está tapado por otra cosa, lo pulsa lo de encima, como en la vida real). */
+async function tapBox(b) {
+  const vp = page.viewportSize() ?? { width: 1366, height: 768 };
+  if (b.text !== undefined && (b.y + b.h / 2 > vp.height || b.y + b.h / 2 < 0)) {
+    // Fuera de la pantalla: el niño tiene que desplazar para encontrarlo (se apunta).
+    note(`Para pulsar «${b.text}» hay que desplazar la pantalla (${device}).`);
+    const moved = await page.evaluate((text) => {
+      const el = [...document.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') || x.textContent || '').trim().replace(/\s+/g, ' ').startsWith(text));
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }, b.text);
+    if (!moved) return;
+    await wait(250);
+    b = moved;
+  }
+  await tapAt(b.x + b.w / 2, b.y + b.h / 2);
+}
+
+// ---------- Leer la pantalla ----------
+async function look() {
+  return page.evaluate(async () => {
+    const game = window.kalkuGame;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const visible = (e) => {
+      const r = e.getBoundingClientRect();
+      const st = getComputedStyle(e);
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
+    };
+    const box = (e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    };
+    const buttons = [...document.querySelectorAll('button')]
+      .filter((b) => visible(b) && !b.disabled && !b.closest('.dev-tools, #dev-tools') && b.textContent.trim() !== 'DEV')
+      .map((b) => ({ text: (b.getAttribute('aria-label') || b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60), cls: b.className, ...box(b) }));
+    const scenes = game ? game.scene.getScenes(true).map((sc) => sc.scene.key) : [];
+    const has = (sel) => [...document.querySelectorAll(sel)].some(visible);
+    const panelState = document.querySelector('.panel')?.dataset.state;
+    const ui = document.getElementById('ui');
+    const hud = /world-button|world-move|quest-card|world-hearts|rotate-hint|hud|gear-|btn-run|run-button|world-sign|toast|banner/;
+    const layer = [...(ui?.children ?? [])].filter((e) => visible(e) && e.className && !hud.test(String(e.className))).map((e) => String(e.className).split(' ')[0]);
+    const result = {
+      layer,
+      scenes,
+      text: (ui?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300),
+      buttons,
+      dialog: has('.dialog'),
+      keypad: has('.keypad'),
+      spells: has('.btn-spell'),
+      pieces: has('.btn-piece'),
+      panelState,
+      answer: window.kalkuRespuesta,
+      feedback: document.querySelector('.panel-feedback, .count-feedback')?.textContent ?? '',
+      overlay: [...document.querySelectorAll('[role="dialog"], .modal, .item-get, .level-up, .gem-celebration')].filter(visible).map((e) => e.className).join(' '),
+      vw,
+      vh,
+    };
+    const world = game?.scene.isActive('world') ? game.scene.getScene('world') : undefined;
+    if (world && world.hero) {
+      const cam = world.cameras.main;
+      const canvas = game.canvas.getBoundingClientRect();
+      const scale = canvas.width / game.scale.width;
+      const toScreen = (t) => {
+        const c = world.centerOf(t);
+        return { x: canvas.left + (cam.x + (c.x - cam.worldView.x) * cam.zoom) * scale, y: canvas.top + (cam.y + (c.y - cam.worldView.y) * cam.zoom) * scale };
+      };
+      const wanderers = world.state?.wildlife?.wanderers ?? [];
+      const target = world.story?.target(wanderers, world.tile);
+      const progress = JSON.parse(localStorage.getItem('kalku.progress') ?? localStorage.getItem('kalku-progress') ?? 'null');
+      // Por dónde va el camino hasta el objetivo: el niño toca el trozo de camino más lejano que ve.
+      if (!window.__kalkuPath) {
+        try {
+          window.__kalkuPath = (await import('/@id/@kalku/world')).pathTo;
+        } catch {
+          window.__kalkuPath = () => [];
+        }
+      }
+      const viaFor = (t) => {
+        if (!t) return undefined;
+        const path = window.__kalkuPath(world.region, world.tile, t) ?? [];
+        for (let i = path.length - 1; i >= 0; i--) {
+          const p = toScreen(path[i]);
+          const hit = document.elementFromPoint(p.x, p.y);
+          if (p.x > 4 && p.y > 4 && p.x < vw - 4 && p.y < vh - 4 && hit?.tagName === 'CANVAS') return { ...path[i], screen: p };
+        }
+        return undefined;
+      };
+      result.world = {
+        tile: world.tile,
+        hero: toScreen(world.tile),
+        target: target ? { ...target, screen: toScreen(target), via: viaFor(target) } : undefined,
+        shop: world.shopDoors?.[0] ? { ...world.shopDoors[0], screen: toScreen(world.shopDoors[0]), via: viaFor(world.shopDoors[0]) } : undefined,
+        heal: world.healDoor ? { ...world.healDoor, screen: toScreen(world.healDoor), via: viaFor(world.healDoor) } : undefined,
+        home: world.homeDoor ? { ...world.homeDoor, screen: toScreen(world.homeDoor), via: viaFor(world.homeDoor) } : undefined,
+        moving: Boolean(world.moving) || (world.route?.length ?? 0) > 0,
+        busy: Boolean(world.storyBusy) || Boolean(world.encounterStarted),
+        canvas: { x: canvas.left, y: canvas.top, w: canvas.width, h: canvas.height },
+        card: document.querySelector('.quest-card')?.textContent ?? '',
+        hearts: document.querySelector('.world-hearts')?.getAttribute('aria-label') ?? '',
+        hasProgress: Boolean(progress),
+        dialogInDom: Boolean(document.querySelector('.dialog')),
+        route: world.route?.length ?? 0,
+        queued: world.queued,
+        inputOn: world.input?.enabled,
+        atTarget: target ? (() => { const p = toScreen(target); const e = document.elementFromPoint(p.x, p.y); return e ? `${e.tagName}.${e.className}` : null; })() : null,
+      };
+    }
+    return result;
+  });
+}
+
+/** Nombre corto de la vista actual (para capturas y para el informe). */
+function viewName(st) {
+  const main = st.scenes.filter((k) => k !== 'boot')[0] ?? 'sin-escena';
+  let extra = '';
+  if (st.dialog) extra = 'dialogo';
+  else if (st.keypad) extra = 'ejercicio';
+  else if (st.spells) extra = 'hechizos';
+  else if (st.pieces) extra = 'piezas';
+  else if (st.overlay) extra = st.overlay.split(' ')[0];
+  else if (main === 'world' && st.layer.length) extra = st.layer[0];
+  return extra ? `${main}:${extra}` : main;
+}
+
+/** Revisa lo que se ve: botones fuera de la pantalla, botones pequeños, texto cortado, scroll de lado y cosas tapadas. */
+async function auditLayout() {
+  return page.evaluate((isTouch) => {
+    const issues = [];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const visible = (e) => {
+      const r = e.getBoundingClientRect();
+      const st = getComputedStyle(e);
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
+    };
+    const label = (e) => (e.getAttribute('aria-label') || e.textContent || e.className).trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (document.documentElement.scrollWidth > vw + 2) issues.push(`La página se mueve de lado (ancho ${document.documentElement.scrollWidth}px en ${vw}px).`);
+    const buttons = [...document.querySelectorAll('#ui button, body > button, .dialog button')].filter((b) => visible(b) && label(b) !== 'DEV');
+    for (const b of buttons) {
+      const r = b.getBoundingClientRect();
+      // Fuera de la pantalla solo cuenta si no se puede llegar desplazando (la página o una caja con scroll).
+      let scroller = b.parentElement;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+      const pageScrolls = document.scrollingElement.scrollHeight > vh + 2 && getComputedStyle(document.body).overflowY !== 'hidden';
+      const reachable = Boolean(scroller) || pageScrolls;
+      if (!reachable && (r.right < 2 || r.bottom < 2 || r.left > vw - 2 || r.top > vh - 2)) issues.push(`Botón fuera de la pantalla: «${label(b)}».`);
+      else if (!reachable && (r.left < -2 || r.top < -2 || r.right > vw + 2 || r.bottom > vh + 2)) issues.push(`Botón cortado por el borde: «${label(b)}».`);
+      if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+      const min = isTouch ? 44 : 40;
+      if ((r.height < min || r.width < min) && !b.classList.contains('key')) issues.push(`Botón pequeño (${Math.round(r.width)}×${Math.round(r.height)} px): «${label(b)}».`);
+      // ¿Qué hay encima del centro del botón? Si es otra cosa, no se puede pulsar.
+      const cx = Math.min(vw - 1, Math.max(0, r.left + r.width / 2));
+      const cy = Math.min(vh - 1, Math.max(0, r.top + r.height / 2));
+      const top = document.elementFromPoint(cx, cy);
+      // Un panel o diálogo encima de todo tapa a propósito lo de debajo: solo cuenta si tapa algo de su misma capa.
+      const modal = top?.closest('[role="dialog"], .dialog, .settings, .modal, .panel, .count-panel, .item-get, .level-up');
+      const intended = modal && !modal.contains(b);
+      if (top && !intended && top !== b && !b.contains(top) && !top.contains(b)) issues.push(`Botón tapado por «${label(top)}»: «${label(b)}».`);
+    }
+    for (const k of [...document.querySelectorAll('.key')].filter(visible)) {
+      const r = k.getBoundingClientRect();
+      if (r.height < 44 || r.width < 44) {
+        issues.push(`Teclas del teclado pequeñas (${Math.round(r.width)}×${Math.round(r.height)} px).`);
+        break;
+      }
+    }
+    for (const e of [...document.querySelectorAll('#ui *')].filter(visible)) {
+      if (!e.childNodes.length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const st = getComputedStyle(e);
+      if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis' || st.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 3) {
+        issues.push(`Texto cortado: «${label(e)}».`);
+      }
+      const size = parseFloat(st.fontSize);
+      if (size < 13 && e.textContent.trim().length > 3) issues.push(`Letra muy pequeña (${size}px): «${label(e)}».`);
+      const r = e.getBoundingClientRect();
+      if (r.bottom > vh + 4 && st.position !== 'fixed' && !e.closest('[style*="overflow"]')) {
+        // Fuera por abajo: solo cuenta si la caja que lo contiene no se puede desplazar.
+        let scroller = e.parentElement;
+        while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+        if (!scroller) issues.push(`Texto fuera de la pantalla por abajo: «${label(e)}».`);
+      }
+    }
+    const canvas = document.querySelector('#game canvas');
+    if (canvas) {
+      const r = canvas.getBoundingClientRect();
+      if (r.width < vw * 0.5 && r.height < vh * 0.5) issues.push(`El mundo se ve muy pequeño (${Math.round(r.width)}×${Math.round(r.height)} px).`);
+    }
+    return [...new Set(issues)].slice(0, 25);
+  }, touch);
+}
+
+async function visit(st) {
+  const name = viewName(st);
+  const v = report.views[name];
+  if (v) {
+    v.visits += 1;
+    return name;
+  }
+  await wait(400);
+  const file = await shot(name.replace(/[:]/g, '_'));
+  report.views[name] = { first: file, firstAt: secs(), visits: 1, layout: await auditLayout() };
+  report.timeline.push([secs(), name]);
+  return name;
+}
+
+// ---------- Cómo decide el niño ----------
+const tries = new Map(); // ejercicio → intentos
+let lastPrompt = '';
+
+/** Pulsa un botón por su selector; si está fuera de la pantalla, el niño desplaza para verlo (y se apunta). */
+async function tapLocator(locator, what) {
+  const vh = page.viewportSize()?.height ?? 768;
+  let b = await locator.boundingBox();
+  if (!b) return;
+  if (b.y + b.height > vh || b.y < 0) {
+    note(`Para pulsar ${what} hay que desplazar la pantalla (no se ve entero en ${device}).`);
+    await locator.scrollIntoViewIfNeeded().catch(() => {});
+    b = await locator.boundingBox();
+    if (!b) return;
+  }
+  await tapBox({ x: b.x, y: b.y, w: b.width, h: b.height });
+}
+
+/** Escribe un número con el teclado de la pantalla (o con el del ordenador, a veces). */
+async function typeNumber(n) {
+  const digits = String(n).split('');
+  const useKeyboard = !touch && rand() < 0.5;
+  for (const d of digits) {
+    if (useKeyboard) await page.keyboard.press(d);
+    else {
+      await tapLocator(page.locator('.keypad .key', { hasText: new RegExp(`^${d}$`) }).first(), 'las teclas de números');
+    }
+    await wait(120);
+  }
+  if (useKeyboard) await page.keyboard.press('Enter');
+  else {
+    await tapLocator(page.locator('.keypad .key-ok').first(), 'la tecla ✓');
+  }
+}
+
+/** Un error creíble de un niño: se pasa o se queda corto por poco, o se lía con las decenas. */
+function mistake(answer) {
+  const options = [answer + 1, answer - 1, answer + 10, answer - 10, answer + 2, Number(String(answer).split('').reverse().join(''))];
+  const ok = options.filter((x) => x >= 0 && x !== answer);
+  return ok.length ? pick(ok) : answer + 1;
+}
+
+async function answerExercise(st) {
+  const prompt = `${st.scenes.join()}|${st.text.slice(0, 120)}`;
+  const answer = st.answer;
+  if (typeof answer !== 'number') {
+    // Pantalla con teclado pero sin respuesta conocida (piedras del puzle): prueba números pequeños.
+    note(`Teclado sin respuesta apuntada en ${viewName(st)} (el niño prueba a ojo).`);
+    await typeNumber(1 + Math.floor(rand() * 10));
+    return;
+  }
+  const key = `${prompt}#${answer}`;
+  const n = (tries.get(key) ?? 0) + 1;
+  tries.set(key, n);
+  if (n === 1) {
+    report.answers.asked += 1;
+    const place = st.scenes.find((k) => k !== 'boot') ?? '?';
+    report.answers.byPlace[place] = (report.answers.byPlace[place] ?? 0) + 1;
+  }
+  const story = /[a-záéíóú]{4,}.*\?/.test(st.text) && st.text.length > 60;
+  const chance = n === 1 ? baseRight - (story && grade <= 2 ? 0.1 : 0) : n === 2 ? 0.75 : 0.95;
+  // El justito a veces pide la pista antes de contestar la segunda vez.
+  if (n === 2 && level === 'justito' && rand() < 0.6) {
+    const hint = st.buttons.find((b) => /^Pista|^Pista$|💡/.test(b.text));
+    if (hint) {
+      await tapBox(hint);
+      report.answers.hintsSeen += 1;
+      await wait(700);
+    }
+  }
+  const right = rand() < chance;
+  if (n === 1 && right) report.answers.firstTryRight += 1;
+  if (!right) report.answers.wrong += 1;
+  if (n > 6) note(`Ejercicio repetido más de 6 veces sin salir (${viewName(st)}).`);
+  lastPrompt = prompt;
+  await wait(level === 'fuerte' ? 300 : 700);
+  await typeNumber(right ? answer : mistake(answer));
+}
+
+async function chooseSpell(st) {
+  const spells = st.buttons.filter((b) => b.cls.includes('btn-spell'));
+  const rescue = st.buttons.find((b) => b.cls.includes('btn-rescue'));
+  if (rescue) {
+    report.battles.rescued += 1;
+    return tapBox(rescue);
+  }
+  if (!spells.length) return;
+  // El fuerte se fija en la pista 💡 o en el que hace doble; el justito suele pulsar el primero que ve.
+  const smart = spells.find((b) => /💡|doble/i.test(b.text)) ?? spells.find((b) => !/no le hace nada/i.test(b.text));
+  const choice = level === 'fuerte' ? (smart ?? spells[0]) : rand() < 0.5 ? spells[0] : pick(spells);
+  await tapBox(choice);
+}
+
+const findButton = (st, re) => st.buttons.find((b) => re.test(b.text));
+
+/** Pulsa lo que «sigue» en pantalla: Seguir, Vale, Continuar, el botón principal… */
+async function pressForward(st) {
+  const b =
+    findButton(st, /^(Seguir|Continuar|Vale|¡Vale|Entendido|Listo|¡A jugar|Empezar|Aceptar|¡Genial|Genial|Cerrar|OK)/i) ??
+    st.buttons.find((x) => x.cls.includes('btn-primary') && !/DEV/.test(x.text));
+  if (b) {
+    await tapBox(b);
+    return true;
+  }
+  return false;
+}
+
+/** Sale de una pantalla de menú (álbum, armario, tienda, casa…). */
+async function pressBack(st) {
+  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
+  if (b) {
+    await tapBox(b);
+    return true;
+  }
+  await page.keyboard.press('Escape');
+  return false;
+}
+
+/** En el mapa: ir hacia un sitio tocando el suelo (o con las flechas, en el ordenador, a veces). */
+async function walkTowards(st, target) {
+  const w = st.world;
+  const c = w.canvas;
+  let { x, y } = target.via?.screen ?? target.screen;
+  const inside = x > c.x + 8 && x < c.x + c.w - 8 && y > c.y + 8 && y < c.y + c.h - 8 && x > 0 && y > 0 && x < st.vw && y < st.vh;
+  if (!inside) {
+    // Lo que hace un niño: tocar hacia donde apunta la flecha, un poco antes del borde.
+    const dx = x - w.hero.x;
+    const dy = y - w.hero.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const reach = Math.min(c.w, c.h, st.vw, st.vh) * 0.38;
+    x = w.hero.x + (dx / len) * reach;
+    y = w.hero.y + (dy / len) * reach;
+  }
+  if (!touch && rand() < 0.3) {
+    const dx = target.x - w.tile.x;
+    const dy = target.y - w.tile.y;
+    const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : dy > 0 ? 'ArrowDown' : 'ArrowUp';
+    await page.keyboard.down(key);
+    await wait(500);
+    await page.keyboard.up(key);
+    return;
+  }
+  await tapAt(x, y);
+}
+
+// Recorrido de la fase 1: lo que el niño abre a propósito, una vez cada cosa, cuando ya está en el mapa.
+const tourPlan = ['Colección', 'Misiones', 'Armario', 'Mapa', 'tienda', 'casa-corazon', 'Mi casa', 'corazones'];
+const tourDone = new Set();
+let worldTicks = 0;
+let healing = false;
+let menuTicks = 0;
+
+async function inWorld(st) {
+  const w = st.world;
+  worldTicks += 1;
+  // Recorrido: cada 12 vueltas en el mapa, abre la siguiente cosa del plan.
+  const wantsMenu = mode === 'recorrido' ? worldTicks > 20 && worldTicks % 8 === 0 : rand() < 0.04;
+  if (wantsMenu) {
+    const next = mode === 'recorrido' ? tourPlan.find((p) => !tourDone.has(p)) : pick(['Colección', 'Misiones', 'Armario', 'Mapa', 'Mi casa', 'tienda']);
+    if (next) {
+      tourDone.add(next);
+      if (next === 'tienda' && w.shop) return walkUntil('shop', 'la tienda');
+      if (next === 'casa-corazon' && w.heal) return walkUntil('heal', 'la casa del corazón');
+      if (next === 'corazones') {
+        const h = st.buttons.find((b) => b.cls.includes('world-hearts'));
+        if (h) await tapBox(h);
+        return;
+      }
+      const b = findButton(st, new RegExp(`^${next}`, 'i'));
+      if (b) {
+        await tapBox(b);
+        menuTicks = 0;
+      } else note(`En el mapa no se encuentra el botón «${next}».`);
+      return;
+    }
+  }
+  if (w.moving || w.busy) return;
+  // Corazones: el fuerte va a curarse cuando le quedan 2; el justito, solo cuando no le queda ninguno.
+  const hearts = w.hearts.match(/(\d+) de (\d+)/);
+  if (hearts && w.heal && Number(hearts[1]) <= (level === 'fuerte' ? 2 : 0)) {
+    if (!healing) note(`Se ha quedado con ${hearts[1]} corazones y va a la casa del corazón.`);
+    healing = true;
+    return walkUntil('heal', 'la casa del corazón');
+  }
+  healing = false;
+  if (w.target) return walkTowards(st, w.target);
+  // Sin objetivo: pasea hacia algo (la tienda, la casa) o al azar.
+  const somewhere = pick([w.shop, w.heal, w.home].filter(Boolean));
+  if (somewhere && rand() < 0.3) return walkTowards(st, somewhere);
+  await tapAt(w.canvas.x + w.canvas.w * (0.2 + rand() * 0.6), w.canvas.y + w.canvas.h * (0.2 + rand() * 0.6));
+}
+
+/** Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla. */
+async function walkUntil(key, label) {
+  for (let i = 0; i < 40; i++) {
+    const st = await look();
+    if (!st.world || st.dialog || st.keypad || st.overlay) return;
+    if (!st.world.moving && st.world[key]) await walkTowards(st, st.world[key]);
+    await wait(700);
+    const after = await look();
+    if (!after.world || after.overlay || after.dialog) return;
+  }
+  note(`No ha conseguido llegar andando a ${label}.`);
+}
+
+/** Valor de una etiqueta como «4 × 5», «20» o «12 − 3» (para las chispitas de elegir). */
+function valueOf(label) {
+  const t = label.replace(/\s/g, '').replace(/×/g, '*').replace(/[−–]/g, '-').replace(/÷|:/g, '/');
+  if (!/^[\d+\-*/().]+$/.test(t)) return undefined;
+  try {
+    return Function(`return (${t})`)();
+  } catch {
+    return undefined;
+  }
+}
+
+/** Paneles de elegir entre botones (chispitas): el fuerte intenta razonar, el justito prueba. */
+async function chooseOption(st, options) {
+  const values = options.map((b) => valueOf(b.text));
+  let choice;
+  if (level === 'fuerte' || rand() < 0.4) {
+    if (/distinta|diferent/i.test(st.text) && values.every((v) => v !== undefined)) {
+      choice = options.find((_, i) => values.filter((v) => v === values[i]).length === 1);
+    } else if (/menos a más|menys a més/i.test(st.text) && values.every((v) => v !== undefined)) {
+      choice = options[values.indexOf(Math.min(...values))];
+    }
+  }
+  await tapBox(choice ?? pick(options));
+}
+
+/** La puerta de la zona de adultos: en el recorrido entra un adulto, mira y sale; un niño no sabe la cuenta. */
+async function adultGate(st) {
+  const m = st.text.match(/(\d+)\s*×\s*(\d+)/);
+  const input = page.locator('#ui input').first();
+  if (mode === 'recorrido' && m) {
+    await input.fill(String(Number(m[1]) * Number(m[2])));
+    const enter = findButton(st, /^Entrar$/);
+    if (enter) await tapBox(enter);
+    adultVisits += 1;
+    return;
+  }
+  // Un niño curioso: escribe algo, ve que no entra y vuelve.
+  if (!report.notes.some((n) => n.text.startsWith('El niño ha abierto'))) note('El niño ha abierto «Familias y docentes»: la cuenta de adultos le corta el paso (bien).');
+  await input.fill(String(10 + Math.floor(rand() * 90)));
+  await pressBack(st);
+}
+let adultVisits = 0;
+let adultTicks = 0;
+
+// ---------- Bucle principal ----------
+await page.goto(url);
+await page.waitForFunction(() => 'kalkuGame' in window, null, { timeout: 30000 });
+await wait(1500);
+
+const deadline = t0 + minutes * 60_000;
+let same = 0;
+let lastKey = '';
+let lastView = '';
+let viewSince = Date.now();
+
+while (Date.now() < deadline) {
+  let st;
+  try {
+    st = await look();
+  } catch (e) {
+    report.errors.push({ t: secs(), text: `No se puede leer la pantalla: ${e.message}` });
+    await wait(1000);
+    continue;
+  }
+  const view = await visit(st);
+  if (view !== lastView) {
+    lastView = view;
+    viewSince = Date.now();
+  }
+  // ¿Atascado? Misma pantalla, mismo texto y mismo sitio durante muchas vueltas.
+  const key = `${view}|${st.text}|${JSON.stringify(st.world?.tile ?? '')}|${st.answer}`;
+  same = key === lastKey ? same + 1 : 0;
+  lastKey = key;
+  if (same === 15) {
+    const file = await shot(`atasco-${view.replace(/[:]/g, '_')}`);
+    report.stuck.push({ t: secs(), view, file, text: st.text.slice(0, 160), buttons: st.buttons.map((b) => b.text).slice(0, 10) });
+  }
+  if (same >= 15 && same % 5 === 0) {
+    // Lo que haría un niño: pulsar cualquier cosa para salir.
+    if (!(await pressBack(st))) await pressForward(st);
+    if (same > 40) {
+      await page.goto(url);
+      await wait(1500);
+      same = 0;
+    }
+    await wait(500);
+    continue;
+  }
+
+  const scene = st.scenes.find((k) => k !== 'boot') ?? '';
+  if (process.env.DEBUG) console.log(secs(), view, JSON.stringify(st.world ?? st.buttons.map((b) => b.text)).slice(-500));
+  try {
+    if (st.dialog) {
+      await wait(level === 'fuerte' ? 200 : 500);
+      const b = st.buttons.find((x) => x.y > st.vh * 0.4 && /Seguir|▸|Saltar/.test(x.text)) ?? st.buttons.find((x) => /Seguir|▸/.test(x.text));
+      if (b) await tapBox(b);
+      else await page.keyboard.press('Space');
+    } else if (st.keypad) {
+      await answerExercise(st);
+    } else if (st.spells) {
+      if (!report.views.__battle || report.views.__battle !== st.text.slice(0, 20)) report.views.__battle = st.text.slice(0, 20);
+      await chooseSpell(st);
+    } else if (/Zona para adultos/.test(st.text) && (await page.locator('#ui input').count()) > 0) {
+      await adultGate(st);
+    } else if (scene === 'title' && adultVisits > 0 && !st.buttons.some((b) => b.cls.includes('btn-play'))) {
+      // Dentro de la zona de adultos: mira una opción (nunca «Borrar») y vuelve.
+      adultTicks += 1;
+      const safe = st.buttons.filter((b) => !/Borrar|Esborrar|Volver|Tornar|danger/i.test(b.text + b.cls));
+      if (adultTicks <= 2 && safe.length) await tapBox(pick(safe));
+      else await pressBack(st);
+    } else if (st.buttons.some((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls))) {
+      await chooseOption(st, st.buttons.filter((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls)));
+    } else if (scene === 'title') {
+      const play = st.buttons.find((b) => b.cls.includes('btn-play'));
+      if (mode === 'recorrido' && !tourDone.has('adultos')) {
+        tourDone.add('adultos');
+        const adults = findButton(st, /Familias y docentes/);
+        if (adults) await tapBox(adults);
+      } else if (play) await tapBox(play);
+    } else if (scene === 'grade') {
+      const names = ['Infantil 5 años', '1.º', '2.º', '3.º', '4.º', '5.º', '6.º'];
+      const b = st.buttons.find((x) => x.text === names[grade]);
+      if (b) await tapBox(b);
+    } else if (scene === 'nickname') {
+      const choice = st.buttons.find((b) => b.cls.includes('btn-small') && !/Volver/.test(b.text));
+      if (choice) await tapBox(choice);
+      await wait(300);
+      const go = (await look()).buttons.find((b) => b.cls.includes('btn-primary'));
+      if (go) await tapBox(go);
+    } else if (scene === 'create') {
+      const arrows = st.buttons.filter((b) => b.cls.includes('create-arrow'));
+      if (arrows.length && rand() < 0.6) await tapBox(pick(arrows));
+      else await pressForward(st);
+    } else if (scene === 'world' && st.world) {
+      // Un panel abierto encima del mapa (armario, tienda, misiones, mapa, colección…).
+      const panelOpen = st.layer.length > 0 || Boolean(st.overlay);
+      if (panelOpen) {
+        menuTicks += 1;
+        if (menuTicks === 2) {
+          // Mira algo dentro: una pestaña o una prenda.
+          const inside = st.buttons.filter((b) => /tab|wardrobe-item|item|shop-item/.test(b.cls));
+          if (inside.length) await tapBox(pick(inside));
+        } else if (menuTicks >= 4) {
+          await pressBack(st);
+          menuTicks = 0;
+        }
+      } else await inWorld(st);
+    } else if (['collection', 'home'].includes(scene)) {
+      menuTicks += 1;
+      if (menuTicks === 2) {
+        const inside = st.buttons.filter((b) => !/Volver|Salir|Seguir|DEV/.test(b.text) && !b.cls.includes('btn-primary'));
+        if (inside.length) await tapBox(pick(inside));
+      } else if (menuTicks >= 5) {
+        if (!(await pressBack(st))) await pressForward(st);
+        menuTicks = 0;
+      }
+    } else if (st.pieces) {
+      const pieces = st.buttons.filter((b) => b.cls.includes('btn-piece'));
+      if (rand() < 0.6 && pieces.length) await tapBox(pick(pieces));
+      else if (!(await pressForward(st))) await tapBox(pick(pieces));
+    } else if (scene === 'title' || scene === '') {
+      await pressForward(st);
+    } else {
+      // Cualquier otra pantalla: pulsa lo que «sigue»; si lleva mucho rato, intenta volver.
+      if (Date.now() - viewSince > 25_000) await pressBack(st);
+      else if (!(await pressForward(st))) await page.keyboard.press('Space');
+    }
+  } catch (e) {
+    report.errors.push({ t: secs(), text: `Acción fallida en ${view}: ${String(e.message).split('\n')[0]}` });
+  }
+  if (scene === 'battle' && view !== report.__lastBattleView) report.__lastBattleView = view;
+  await wait(st.world && !st.dialog ? 450 : 350);
+}
+
+// ---------- Resultado ----------
+const final = await look().catch(() => ({ scenes: [], text: '' }));
+await shot('final');
+const progress = await page.evaluate(() => {
+  for (const k of Object.keys(localStorage)) {
+    if (/progress/i.test(k)) {
+      try {
+        const p = JSON.parse(localStorage.getItem(k));
+        return { key: k, xp: p.xp, coins: p.coins, story: p.story, at: p.at, gems: p.gems?.length, collection: p.collection?.length ?? p.rescued?.length, hearts: p.hearts };
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+});
+delete report.views.__battle;
+delete report.__lastBattleView;
+report.final = { view: viewName(final), progress };
+report.seconds = secs();
+report.accuracy = report.answers.asked ? Math.round((report.answers.firstTryRight / report.answers.asked) * 100) : null;
+writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
+await browser.close();
+console.log(
+  `${id}: ${report.seconds}s · ${Object.keys(report.views).length} vistas · ${report.answers.asked} ejercicios (${report.accuracy ?? '-'} % a la primera) · ${report.stuck.length} atascos · ${report.errors.length} errores → ${out}`,
+);

@@ -348,7 +348,12 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       }
     }
 
-    root.append(title, note, stage, ...(shop ? [coins, tabs] : [tabs]), grid, feedback, buy, close);
+    // Comprar y Volver siempre a la vista: la lista de piezas es larga y en el móvil
+    // la salida quedaba al final, debajo de todo (prueba con jugadores simulados).
+    const actions = document.createElement('div');
+    actions.className = 'wardrobe-actions';
+    actions.append(buy, close);
+    root.append(title, note, stage, ...(shop ? [coins, tabs] : [tabs]), grid, feedback, actions);
     container.append(root);
     renderStage();
     renderGrid();

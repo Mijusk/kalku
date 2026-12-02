@@ -2,6 +2,7 @@ import { formatExercise, speakExercise, type Exercise, type Locale } from '@kalk
 import type { SpellId } from '@kalku/content';
 import { tr } from '../i18n';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
+import { expectAnswer } from '../testHook';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -118,6 +119,7 @@ export class ExercisePanel {
 
   showExercise(exercise: Exercise, tag?: string, chrome?: ExerciseChrome): void {
     this.answer = '';
+    expectAnswer(exercise.answer);
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'exercise';
