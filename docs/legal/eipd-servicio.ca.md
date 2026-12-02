@@ -1,7 +1,7 @@
 # Avaluació d’impacte (AIPD): Kalku al centre
 
 > **Esborrany pendent de revisió legal**
-> Esborrany d’avaluació d’impacte relativa a la protecció de dades (art. 35 RGPD) del servei Kalku complet, perquè el centre l’adapti amb el seu delegat de protecció de dades. Completa l’AIPD de les funcions de classe (`eipd-funciones-clase.ca.md`). L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell i amb el centre. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.7.
+> Esborrany d’avaluació d’impacte relativa a la protecció de dades (art. 35 RGPD) del servei Kalku complet, perquè el centre l’adapti amb el seu delegat de protecció de dades. Completa l’AIPD de les funcions de classe (`eipd-funciones-clase.ca.md`). L’ha de revisar un advocat; els marcadors `[PENDENT: …]` s’omplen amb ell i amb el centre. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.8.
 
 ## 1. Què s’avalua
 

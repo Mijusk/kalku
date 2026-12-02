@@ -1,7 +1,7 @@
 # Text per a la PGA i carta a les famílies
 
 > **Esborrany pendent de revisió legal**
-> Textos perquè el centre informi abans de fer servir Kalku, com demanen les autoritats de protecció de dades. El centre els adapta amb el seu DPD. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.7.
+> Textos perquè el centre informi abans de fer servir Kalku, com demanen les autoritats de protecció de dades. El centre els adapta amb el seu DPD. Versió: 0.1 (1 de desembre de 2026). Versió de la política associada: 0.8.
 
 ## 1. Paràgraf per a la Programació General Anual (PGA)
 

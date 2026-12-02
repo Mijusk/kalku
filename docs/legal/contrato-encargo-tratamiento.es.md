@@ -1,7 +1,7 @@
 # Contrato de encargo de tratamiento de datos (art. 28 RGPD)
 
 > **Borrador pendiente de revisión legal**
-> Plantilla para centros educativos. No se firma hasta que un abogado la revise y se rellenen los marcadores `[PENDIENTE: …]`. Versión del contrato: 0.2. Versión de la política asociada: 0.7.
+> Plantilla para centros educativos. No se firma hasta que un abogado la revise y se rellenen los marcadores `[PENDIENTE: …]`. Versión del contrato: 0.2. Versión de la política asociada: 0.8.
 
 En [PENDIENTE: ciudad], a [PENDIENTE: fecha].
 

@@ -1,7 +1,7 @@
 # Kalku en una página, para la dirección y el DPD del centro
 
 > **Borrador pendiente de revisión legal**
-> Resumen para centros educativos. Lo que dice está en el contrato de encargo, la evaluación de impacto y la política de privacidad (versión 0.7), que son los que valen. Versión: 0.1 (1 de diciembre de 2026).
+> Resumen para centros educativos. Lo que dice está en el contrato de encargo, la evaluación de impacto y la política de privacidad (versión 0.8), que son los que valen. Versión: 0.1 (1 de diciembre de 2026).
 
 **Qué es:** un juego de matemáticas para Primaria, en castellano y catalán, ligado al currículo (Decret 175/2022 y Real Decreto 157/2022). Cada ataque del juego se gana resolviendo un ejercicio al nivel del niño.
 

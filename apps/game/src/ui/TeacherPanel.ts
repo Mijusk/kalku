@@ -1,6 +1,6 @@
 import type { Locale } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
-import { CONTRACT_URL, formatSchoolCode, loadTeacherView, registerSchool, SCHOOL_DOCS, schoolDocUrl, toTeacherError, type SchoolInfo, type TeacherBackend } from '../teacher';
+import { CONTRACT_URL, formatSchoolCode, teacherProviders, type TeacherProvider, loadTeacherView, registerSchool, SCHOOL_DOCS, schoolDocUrl, toTeacherError, type SchoolInfo, type TeacherBackend } from '../teacher';
 import type { ClassBackend } from '../classes';
 import { ClassPanel } from './ClassPanel';
 import type { ClassProgressBackend } from '../classProgress';
@@ -47,7 +47,8 @@ export class TeacherPanel {
   private async start(): Promise<void> {
     const { backend } = this.options;
     if (!backend) {
-      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.pizarraCard(), this.backButton());
+      const again = (): void => void this.start();
+      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.pizarraCard(), this.docsCard(again), ...this.quoteCard(again), this.backButton());
       return;
     }
     try {
@@ -185,9 +186,25 @@ export class TeacherPanel {
       invalidText: tr('teacherEmailInvalid', locale),
       send: (email) => backend.sendLoginLink(email, `${window.location.origin}${window.location.pathname}`),
       errorText: (e) => this.errorText(e),
-      extra: [this.pizarraCard(), this.docsCard(() => this.showLogin(backend)), ...this.quoteCard(() => this.showLogin(backend))],
+      extra: [...this.providerButtons(backend), this.pizarraCard(), this.docsCard(() => this.showLogin(backend)), ...this.quoteCard(() => this.showLogin(backend))],
       back: this.backButton(),
     });
+  }
+
+  /** Entrar con Google o Microsoft (#159): solo si están encendidos y solo para adultos. */
+  private providerButtons(backend: TeacherBackend): HTMLElement[] {
+    const { locale } = this;
+    const signIn = backend.signInWithProvider?.bind(backend);
+    const providers = teacherProviders(import.meta.env.VITE_TEACHER_OAUTH);
+    if (!signIn || providers.length === 0) return [];
+    const feedback = status();
+    const label: Record<TeacherProvider, string> = { google: tr('teacherWithGoogle', locale), microsoft: tr('teacherWithMicrosoft', locale) };
+    const buttons = providers.map((p) =>
+      button('btn btn-provider', label[p], () => {
+        void this.run(feedback, () => signIn(p, `${window.location.origin}${window.location.pathname}`));
+      }),
+    );
+    return [text('panel-note', tr('teacherOrProvider', locale)), ...buttons, feedback];
   }
 
   /** Adulto con sesión y sin centro: tres caminos, cada uno en su pantalla. */

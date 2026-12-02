@@ -2168,3 +2168,11 @@ textarea:focus-visible,
 .rest-hearts {
   top: 12px;
 }
+
+/* Docentes: entrar con Google o Microsoft (#159). Blanco y sobrio, como piden sus guías de marca, sin logos copiados. */
+.btn-provider {
+  background: #fff;
+  color: #1f2430;
+  border: 2px solid #5a6170;
+  min-height: 48px;
+}

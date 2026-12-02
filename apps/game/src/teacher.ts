@@ -74,6 +74,8 @@ export interface TeacherBackend {
   /** Id del adulto si hay sesión de adulto, o `null`. */
   adultId(): Promise<string | null>;
   sendLoginLink(email: string, redirectTo: string): Promise<void>;
+  /** Entrar con la cuenta de Google o Microsoft del centro (#159). Sale de la página hacia el proveedor. */
+  signInWithProvider?(provider: TeacherProvider, redirectTo: string): Promise<void>;
   signOut(): Promise<void>;
   /** El centro del adulto, o `null` si no tiene. */
   mySchool(): Promise<SchoolInfo | null>;
@@ -94,6 +96,14 @@ export function supabaseTeacherBackend(adult: SupabaseClient): TeacherBackend {
     },
     async sendLoginLink(email, redirectTo) {
       const { error } = await adult.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo, shouldCreateUser: true } });
+      if (error) throw toTeacherError(error);
+    },
+    async signInWithProvider(provider, redirectTo) {
+      // Microsoft se llama «azure» en Supabase y solo da el correo si se pide.
+      const { error } = await adult.auth.signInWithOAuth({
+        provider: provider === 'microsoft' ? 'azure' : 'google',
+        options: { redirectTo, scopes: provider === 'microsoft' ? 'email' : undefined },
+      });
       if (error) throw toTeacherError(error);
     },
     async signOut() {
@@ -164,6 +174,19 @@ export async function registerSchool(backend: TeacherBackend, name: string, acce
 }
 
 /** Enlace al texto del contrato de encargo (plantilla pendiente de revisión legal), en cada idioma. */
+/** Docentes: entrar con Google o Microsoft (#159). */
+export type TeacherProvider = 'google' | 'microsoft';
+
+/**
+ * Qué botones se enseñan. Se encienden con `VITE_TEACHER_OAUTH` («google,microsoft»)
+ * cuando Luis haya creado las aplicaciones y puesto los secretos en Supabase;
+ * hasta entonces solo está el enlace por correo.
+ */
+export function teacherProviders(setting: string | undefined): TeacherProvider[] {
+  const wanted = new Set((setting ?? '').split(',').map((p) => p.trim().toLowerCase()));
+  return (['google', 'microsoft'] as const).filter((p) => wanted.has(p));
+}
+
 const DOCS_BASE = 'https://github.com/Mijusk/kalku/blob/main/docs/legal';
 
 /**

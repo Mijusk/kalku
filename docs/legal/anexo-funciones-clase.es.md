@@ -1,7 +1,7 @@
 # Anexo 1 al contrato de encargo: funciones de clase en línea
 
 > **Borrador pendiente de revisión legal**
-> Completa el contrato de encargo de tratamiento (`contrato-encargo-tratamiento.es.md`). No se firma hasta que un abogado lo revise y se rellenen los marcadores `[PENDIENTE: …]`. Versión del anexo: 0.1. Versión de la política asociada: 0.7.
+> Completa el contrato de encargo de tratamiento (`contrato-encargo-tratamiento.es.md`). No se firma hasta que un abogado lo revise y se rellenen los marcadores `[PENDIENTE: …]`. Versión del anexo: 0.1. Versión de la política asociada: 0.8.
 
 En [PENDIENTE: ciudad], a [PENDIENTE: fecha].
 

@@ -1020,6 +1020,10 @@ const STRINGS = {
   docsEns: { es: 'Seguridad: Esquema Nacional de Seguridad', ca: 'Seguretat: Esquema Nacional de Seguretat' },
   docsPrivacy: { es: 'Política de privacidad', ca: 'Política de privacitat' },
   docsAccessibility: { es: 'Declaración de accesibilidad', ca: 'Declaració d’accessibilitat' },
+  // Docentes: entrar con Google o Microsoft (#159).
+  teacherOrProvider: { es: 'O entra con la cuenta de tu centro:', ca: 'O entra amb el compte del teu centre:' },
+  teacherWithGoogle: { es: 'Entrar con Google', ca: 'Entrar amb Google' },
+  teacherWithMicrosoft: { es: 'Entrar con Microsoft', ca: 'Entrar amb Microsoft' },
   // Presupuesto para centros (#158).
   quoteCard: { es: 'Pedir presupuesto', ca: 'Demanar pressupost' },
   quoteCardText: {
