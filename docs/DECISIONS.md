@@ -2,6 +2,16 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-03 · Castillos por fuera, campanas por dentro (hito 11)
+
+- **Contexto:** las cuatro regiones repetían el mismo molde (recoge 3 → enciende 3 → 3 acertijos → jefe) y a Luis las misiones le parecían «por la cara». Pidió tres guiones inspirados en Zelda y los gimnasios de Pokémon (solo mecánicas, nada copiado), dudó entre el 1 (castillos) y el 2 (campanas) y, tras un debate entre una maestra y un investigador en juegos, eligió la mezcla. Guiones, debate y veredicto: https://claude.ai/artifact/C1j1WmMqwPEFhQEPvEZkWy
+- **Columna del guion 1:** un castillo por bloque del currículo, con portero, salas con llave, Guardián y prueba con nota. El sello del castillo es la nota que ve el docente y da un poder en el mapa. El Guardián acepta revanchas.
+- **Corazón del guion 2:** a cada castillo se llega ayudando a alguien con unas mates de varias respuestas buenas (puzle de elegir piezas que sumen lo que falta). Dentro, cada llave se gana de una forma distinta y mezcla lo nuevo con lo de antes. Cada castillo devuelve una campana a la torre del reloj (solo se ve y se oye: el cielo sigue con la hora real).
+- **La dificultad va en pensar, nunca en leer ni en orientarse.** En Brote, flecha siempre y búsquedas de una pantalla; en Aventura, veleta en clave y secretos que no hacen falta para terminar.
+- **Regla de las cuatro preguntas** para cualquier misión nueva: quién lo necesita, por qué está así, qué cambia en el mapa y qué te llevas. Está en `docs/HISTORIA.md`.
+- **Pradera Uno pasa a seis capítulos:** la chispa, el puente de Bruno, el Castillo de las Sumas, la muralla de zarzas (rescatar a Trufa), la Torre de las Restas y el Gran Borrón como revancha del primer minuto. Los Tachones, la banda del Borrón, son el culpable que se ve de cada obstáculo.
+- **Descartado:** el guion 3 («Kalku del revés», dos mundos) como estructura; de él se queda solo la revancha contra el Borrón. También se descarta que las llaves sean «aprendices» que solo son un ejercicio disfrazado.
+
 ## 2026-12-01 · Ir más rápido por el mapa: correr, bambas y bici
 
 - **Contexto:** jugando, a Luis andar se le hacía pesado. Pidió bambas por niveles, botas con alas, una bici que empiece «justita» y se mejore hasta «súper chetada», y correr con Mayúsculas. Modo autónomo: decide Claude.
