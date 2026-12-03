@@ -2,6 +2,19 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-03 · Cómo funcionan los castillos por dentro (hito 11, #195–#208)
+
+- **Contexto:** construir el hito 11 sin parar (modo autónomo de Luis). Decide Claude; aquí lo que se eligió y por qué.
+- **Pasos por nombre (#196):** el guardado lleva el id del paso (`stepId`) además del número. Los guardados de antes se traducen con una tabla fija (`LEGACY_STEPS`, una por región): quien había terminado sigue con la región terminada, los tablones o bellotas ganados cuentan como huecos ya hechos, y quien estaba en un paso que ya no existe va al más cercano. Zonas, tesoros, objetos y Cifras no dependen del paso, así que nunca se pierden.
+- **Castillos que ya quedaron atrás:** al leer un guardado, los castillos de antes del paso del niño se dan por ganados con todas sus llaves (`withCastlesSoFar`). Así quien ya tenía las botas o la cesta conserva su sello, su poder y su campana sin repetir nada.
+- **Llaves:** cuatro por castillo para abrir el trono y cinco tipos (rescate, cuadro, sala de una idea, puerta de tres preguntas o duelo con la guardia, vigía). Las cuentas salen del motor de siempre (`pickSkill`) y, si el niño ya domina algo, al menos una es de repaso. Fallar o salir a mitad no quita llaves.
+- **Guardián:** el duelo de operaciones del jefe en dos fases de 36 de vida, sin amigo que ayude, con las preguntas de la prueba del castillo (12, como la del jefe, cortes 90/75/50). Con el jugador simulado: acertando el 75 % se gana casi siempre con corazones llenos (100 % en 5–8 años, 99 % en 8–12); acertando el 40 % se pierde a menudo de 8 a 12 (gana un 41 %). La revancha mezcla lo de los castillos ganados, no da nota y nunca baja nada.
+- **Sellos para el adulto:** la prueba del castillo se guarda en el servidor como cualquier prueba, con el id del castillo como región. El informe del docente y el de la familia la cuentan en su bloque y añaden «Sello de la Suma: Notable» en esa casilla. Sin cambios en la base de datos.
+- **Poderes y secretos:** cada poder abre al menos un secreto con un tesoro para vestirse: el tablón en Pradera Uno, Trufa en el Bosque, los bloques en los Montes y la cuerda en el Lago (el primero que tiene). Ninguno hace falta para terminar.
+- **Andar frente a calcular (#205):** un test sigue la flecha de cada paso por el camino más corto con las zonas abiertas y compara lo que se tarda andando (150 ms por casilla) con lo que se tarda calculando (5 s por cuenta, por lo bajo). En ninguna misión de ninguna región se tarda más andando, y ningún tramo con la flecha pasa de 15 s. El tramo más largo de Pradera es volver del Castillo de las Sumas a ver la campana con Tecla y luego ir a la cueva (88 casillas, unos 13 s).
+- **Fortaleza de las Tablas:** se movió a entre la Piedra de las Tablas y la cueva del Eco porque tapaba un salto de piedra; una media medalla de Pradera se movió porque quedaba dentro de la muralla de zarzas.
+- **Pendiente para más adelante:** la veleta de Aventura con pistas en clave (#205) y que la torre del reloj suene al volver al pueblo; las campanas ya se ven en la torre.
+
 ## 2026-12-03 · Castillos por fuera, campanas por dentro (hito 11)
 
 - **Contexto:** las cuatro regiones repetían el mismo molde (recoge 3 → enciende 3 → 3 acertijos → jefe) y a Luis las misiones le parecían «por la cara». Pidió tres guiones inspirados en Zelda y los gimnasios de Pokémon (solo mecánicas, nada copiado), dudó entre el 1 (castillos) y el 2 (campanas) y, tras un debate entre una maestra y un investigador en juegos, eligió la mezcla. Guiones, debate y veredicto: https://claude.ai/artifact/C1j1WmMqwPEFhQEPvEZkWy
