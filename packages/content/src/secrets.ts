@@ -5,11 +5,14 @@ import { FAVORS_SOURCE, FAVORS_TREASURE } from './favors.js';
 import { parseKnownIds, ZONES, type ZoneTreasure } from './zones.js';
 
 /**
- * Secretos de las regiones de antes (#140, #167): unas piedras que suben muy
- * alto y solo se suben con las botas de saltos de los Montes, o una compuerta
- * escondida que solo se abre repartiendo con la cesta del Lago. Dentro hay un
- * premio de ropa (solo estética, nunca da ventaja). Así volver a una región
- * ya terminada tiene premio. Las herramientas se ganan jugando: nunca se compran.
+ * Secretos de las regiones (#140, #167, #201): unas piedras que suben muy
+ * alto y solo se suben con las botas de saltos de los Montes, una compuerta
+ * escondida que solo se abre repartiendo con la cesta del Lago, o un sitio
+ * que se arregla con el poder del sello de un castillo (tablones, zarzas que
+ * come Trufa, bloques, cuerda de nudos). Dentro hay un premio de ropa (solo
+ * estética, nunca da ventaja). Así volver a una región ya terminada tiene
+ * premio. Las herramientas se ganan jugando: nunca se compran. Ninguno hace
+ * falta para terminar la historia (#205).
  */
 export interface SecretDefinition {
   id: string;
@@ -19,7 +22,7 @@ export interface SecretDefinition {
   /** Dónde están las piedras, en casillas (como cualquier punto de la historia). */
   anchor: Anchor;
   treasure: ZoneTreasure;
-  /** Con qué se abre: las botas (si no se dice) o la cesta del reparto. */
+  /** Con qué se abre: las botas (si no se dice), la cesta del reparto o el poder de un sello. */
   tool?: ToolId;
 }
 
@@ -57,6 +60,43 @@ export const SECRETS: readonly SecretDefinition[] = [
     anchor: { place: 'refugio-montes', dx: -2, dy: 10 },
     treasure: { id: 'tesoro-ibon', name: { es: 'Gorro de pescador', ca: 'Barret de pescador' } },
     tool: 'basket',
+  },
+  // Poderes de los sellos de los castillos (#201, #203, #204): puzles de elegir piezas (#197).
+  {
+    id: 'secreto-embarcadero',
+    region: 'pradera-uno',
+    name: { es: 'Embarcadero roto', ca: 'Embarcador trencat' },
+    // En la otra orilla del río del norte, frente al saliente del lago: se arregla con los tablones del Sello de la Suma.
+    anchor: { place: 'pueblo-pradera', dx: 25, dy: -4 },
+    treasure: { id: 'tesoro-embarcadero', name: { es: 'Gorra de marinero', ca: 'Gorra de mariner' } },
+    tool: 'plank',
+  },
+  {
+    id: 'secreto-zarzal',
+    region: 'bosque-decenas',
+    name: { es: 'Zarzal del campamento', ca: 'Esbarzerar del campament' },
+    // En la hierba alta de encima del campamento: Trufa se come las zarzas justas.
+    anchor: { place: 'campamento-bosque', dx: 3, dy: -3 },
+    treasure: { id: 'tesoro-zarzal', name: { es: 'Corona de moras', ca: 'Corona de mores' } },
+    tool: 'trufa',
+  },
+  {
+    id: 'secreto-derrumbe',
+    region: 'montes-tablas',
+    name: { es: 'Derrumbe del refugio', ca: 'Esllavissada del refugi' },
+    // Junto a las rocas de la izquierda del refugio: se apartan con el poder de quitar bloques del Sello de la Resta.
+    anchor: { place: 'refugio-montes', dx: -3, dy: 4 },
+    treasure: { id: 'tesoro-derrumbe', name: { es: 'Casco de minero', ca: 'Casc de miner' } },
+    tool: 'block',
+  },
+  {
+    id: 'secreto-cuerdas',
+    region: 'lago-reparto',
+    name: { es: 'Claro de las cuerdas', ca: 'Clariana de les cordes' },
+    // Un claro entre los árboles, arriba de la arena del Lago: se cruza con la cuerda de nudos del Sello de las Decenas.
+    anchor: { place: 'arena-lago', dx: -2, dy: -4 },
+    treasure: { id: 'tesoro-cuerdas', name: { es: 'Sombrero de explorador', ca: "Barret d'explorador" } },
+    tool: 'rope',
   },
 ];
 
