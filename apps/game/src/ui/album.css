@@ -553,3 +553,21 @@
     transition: none;
   }
 }
+
+/* Libro de sellos (#201): la fachada del castillo es más ancha que alta (5×4 casillas). */
+.album-slot .castle-seal-sprite.album-slot-picture {
+  width: 80px;
+  height: 64px;
+}
+
+.album-detail .castle-seal-sprite.album-detail-picture {
+  width: 160px;
+  height: 128px;
+}
+
+.album-detail-stars {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 4px;
+  color: #c99b20;
+}

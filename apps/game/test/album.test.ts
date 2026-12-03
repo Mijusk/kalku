@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addToCollection, albumPages, CREATURES, EVENTS_ALBUM, MEDALS, NEW_MEDALS, TREASURE_SOURCES } from '@kalku/content';
+import { addToCollection, albumPages, CASTLES, CREATURES, EVENTS_ALBUM, MEDALS, NEW_MEDALS, TREASURE_SOURCES, winCastle } from '@kalku/content';
 import { SKILL_IDS } from '@kalku/exercises';
-import { albumSections, firstPick, GEMS_SECTION, MEDALS_SECTION, openingSection, TREASURES_SECTION, turnPage, type AlbumState } from '../src/album';
+import { albumSections, firstPick, GEMS_SECTION, MEDALS_SECTION, openingSection, SEALS_SECTION, TREASURES_SECTION, turnPage, type AlbumState } from '../src/album';
 
-const empty: AlbumState = { collection: [], gems: [], treasures: [], medals: NEW_MEDALS };
+const empty: AlbumState = { collection: [], gems: [], treasures: [], medals: NEW_MEDALS, castles: {} };
 
 describe('álbum como libro', () => {
-  it('tiene una página por región y la de invitados, y al final gemas, tesoros y medallas', () => {
+  it('tiene una página por región y la de invitados, y al final sellos, gemas, tesoros y medallas', () => {
     const sections = albumSections(empty);
     const pages = albumPages([]).map((p) => p.id);
-    expect(sections.map((s) => s.id)).toEqual([...pages, GEMS_SECTION, TREASURES_SECTION, MEDALS_SECTION]);
+    expect(sections.map((s) => s.id)).toEqual([...pages, SEALS_SECTION, GEMS_SECTION, TREASURES_SECTION, MEDALS_SECTION]);
     expect(pages).toContain(EVENTS_ALBUM);
     // Ninguna página se queda sin hueco: todas tienen algo que conseguir.
     for (const s of sections) expect(s.total).toBeGreaterThan(0);
@@ -32,8 +32,12 @@ describe('álbum como libro', () => {
       gems: SKILL_IDS,
       treasures: TREASURE_SOURCES.map((t) => t.treasure.id),
       medals: { halves: [], done: MEDALS.map((m) => m.id), claimed: [] },
+      castles: CASTLES.reduce((state, c) => winCastle(state, c.id), {}),
     });
     expect(full.every((s) => s.complete)).toBe(true);
+    // Los sellos cuentan los Guardianes ganados, no las llaves sueltas.
+    const seals = albumSections({ ...empty, castles: { 'castillo-sumas': { keys: ['patio'], won: false } } }).find((s) => s.id === SEALS_SECTION);
+    expect(seals?.have).toBe(0);
   });
 
   it('se abre por la última página que miró; si no, por la región donde está', () => {
