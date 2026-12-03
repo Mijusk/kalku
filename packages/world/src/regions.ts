@@ -12,6 +12,7 @@ import {
   REFUGIO_MONTES,
   roomPiece,
   TORRE_RELOJ,
+  castlePiece,
   ZONA_ARBOL,
   ZONA_CALA,
   ZONA_CLARO,
@@ -20,7 +21,7 @@ import {
   ZONA_GRUTA,
   ZONA_PASO,
   ZONA_PUENTE,
-  ZONA_PUERTA,
+  ZONA_ZARZAS,
 } from './pieces.js';
 import type { RegionSpec } from './types.js';
 
@@ -44,10 +45,11 @@ export const PRADERA_UNO: RegionSpec = {
   places: [
     { piece: PUEBLO_PRADERA, x: 22, y: 6 },
     { piece: ARENA_PRADERA, x: 50, y: 26 },
-    // Zonas cerradas: se abren con gemas o nivel (requisitos en `ZONES`, @kalku/content).
-    { piece: ZONA_PUENTE, x: 8, y: 28, zone: 'puente-roto' },
+    // Zonas cerradas: las abre la historia (`opensZone`, @kalku/content). Dos llevan castillo (hito 11):
+    // la isla del Castillo de las Sumas, detrás del puente, y la Torre de las Restas, detrás de las zarzas.
+    { piece: ZONA_PUENTE, x: 6, y: 28, zone: 'puente-roto', castle: 'castillo-sumas' },
     { piece: ZONA_CUEVA, x: 42, y: 8, zone: 'cueva' },
-    { piece: ZONA_PUERTA, x: 30, y: 30, zone: 'puerta-de-piedra' },
+    { piece: ZONA_ZARZAS, x: 50, y: 13, zone: 'muralla-zarzas', castle: 'torre-restas' },
     // Salas de una idea (#118): ids en `ROOMS`, @kalku/content. Una en cada rincón del mapa.
     { piece: roomPiece('sala-tablones'), x: 15, y: 2, room: 'sala-tablones' },
     { piece: roomPiece('sala-balanza'), x: 52, y: 2, room: 'sala-balanza' },
@@ -93,6 +95,8 @@ export const BOSQUE_DECENAS: RegionSpec = {
     { piece: roomPiece('sala-tres-retos'), x: 4, y: 32, room: 'sala-tres-retos' },
     // Gran hito (#120): el árbol gigante, en mitad del bosque.
     { piece: ARBOL_GIGANTE, x: 24, y: 20, landmark: 'arbol-gigante' },
+    // Castillo de las Decenas (hito 11), junto al Árbol Hueco de Cuco, su portero.
+    { piece: castlePiece('castillo-decenas', '.'), x: 43, y: 32, castle: 'castillo-decenas' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };
@@ -127,6 +131,8 @@ export const MONTES_TABLAS: RegionSpec = {
     { piece: ZONA_ECO, x: 20, y: 14, zone: 'cueva-eco' },
     { piece: roomPiece('sala-pesas'), x: 2, y: 18, room: 'sala-pesas' },
     { piece: roomPiece('sala-tres-cimas'), x: 23, y: 3, room: 'sala-tres-cimas' },
+    // Fortaleza de las Tablas (hito 11), por encima del refugio de Cima, su portera.
+    { piece: castlePiece('fortaleza-tablas', 'O'), x: 2, y: 39, castle: 'fortaleza-tablas' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };
@@ -160,6 +166,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { piece: ZONA_GRUTA, x: 14, y: 30, zone: 'gruta-nacar' },
     { piece: roomPiece('sala-redes'), x: 4, y: 34, room: 'sala-redes' },
     { piece: roomPiece('sala-tres-orillas'), x: 52, y: 34, room: 'sala-tres-orillas' },
+    // Palacio del Reparto (hito 11), en el agua junto al muelle de Remo, su portero.
+    { piece: castlePiece('palacio-reparto', 'A'), x: 38, y: 16, castle: 'palacio-reparto' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };

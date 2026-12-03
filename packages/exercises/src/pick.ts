@@ -20,7 +20,7 @@ import type { Exercise, SkillId } from './types.js';
  * - Con giro, solo están las piezas justas: una sola forma.
  * - Resuelto cuenta como acierto con ayuda (+5); fallar no resta nada.
  */
-export type PickLook = 'planks' | 'brambles' | 'sacks';
+export type PickLook = 'planks' | 'brambles' | 'sacks' | 'blocks' | 'rope';
 
 export interface PickPuzzle {
   readonly exercise: Exercise;

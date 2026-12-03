@@ -1,0 +1,574 @@
+import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
+import type { MapSpriteId } from '@kalku/art';
+import { EXAM_QUESTIONS, type ExamBest } from './bossExam.js';
+import { CURRICULUM_BLOCKS } from './curriculum.js';
+import { ROOM_STEPS } from './rooms.js';
+import { REGION_STORIES, regionIndex, regionStory } from './story/regions.js';
+import type { CharacterId, SceneId } from './story/scenes.js';
+import type { StepId, StoryState, ToolId } from './story/story.js';
+
+/**
+ * Castillos (hito 11, «castillos por fuera, campanas por dentro», docs/HISTORIA.md).
+ *
+ * Un castillo por bloque del currículo. Por fuera es una fachada en el mapa;
+ * por dentro, un plano pequeño con un patio, salas con llave y el salón del
+ * trono. Cada sala da una llave de una forma distinta (#199) y con todas se
+ * abre el trono: duelo con el Guardián y la prueba del castillo con estrellas
+ * (#200). Lo que te llevas es un sello con nota, un poder en el mapa y una
+ * campana para la torre del reloj (#201).
+ *
+ * Reglas (con test):
+ * - Salir a mitad no quita llaves ni nada ganado. Fallar no quita la llave.
+ * - Cada castillo usa al menos cuatro tipos de llave distintos.
+ * - Cada llave tiene un dibujo y una frase de alguien: nada de «aprendices» que son solo un ejercicio.
+ * - Las cuentas salen del motor (`pickSkill`) y mezclan con repaso si el niño ya sabe algo de antes.
+ * - La prueba sigue las reglas de la del jefe (#136) y repetirla nunca baja nada.
+ * - La revancha nunca baja nada: ni estrellas, ni llaves, ni el sello.
+ */
+
+/**
+ * Cómo se gana una llave:
+ * - `rescue`: una criatura lleva la llave colgada; se le devuelve la chispa (combate).
+ * - `painting`: un cuadro que pregunta un problema con texto (del temario del centro si lo hay).
+ * - `room`: una sala de una idea dentro del castillo (tres puzles).
+ * - `choice`: puerta-pregunta (tres cuentas seguidas) o duelo con su guardia: elige el niño.
+ * - `lookout`: el vigía de la torre, un duelo corto.
+ */
+export type KeyKind = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
+
+export const KEY_KINDS: readonly KeyKind[] = ['rescue', 'painting', 'room', 'choice', 'lookout'];
+
+/** Una sala del castillo con su llave. */
+export interface CastleRoom {
+  id: string;
+  name: Localized;
+  key: KeyKind;
+  /** Quién da la llave: su dibujo del mapa y lo que dice al entrar. */
+  who: { sprite: MapSpriteId; line: Localized };
+  /** Solo en `room`: las tres familias de puzle (con ayuda, normal y con giro) y la idea de la sala. */
+  puzzle?: { steps: readonly [PuzzleFamily, PuzzleFamily, PuzzleFamily]; idea: Localized };
+}
+
+/** Cómo se dibuja la fachada y el interior: castillo, torre, fortaleza de roca o palacio del agua. */
+export type CastleLook = 'castle' | 'tower' | 'fortress' | 'palace';
+
+export interface CastleSeal {
+  name: Localized;
+  /** Poder en el mapa que da el sello (una herramienta de la historia). */
+  power: ToolId;
+  powerName: Localized;
+  /** Lo que hace el poder, en una frase corta para el libro de sellos. */
+  powerLine: Localized;
+  /** Bloque del currículo (`CURRICULUM_BLOCKS`): el docente ve la nota del sello junto a él. */
+  block: string;
+}
+
+export interface CastleDefinition {
+  /** Id único; también es la «región» de su prueba en el servidor (`exam_region`). */
+  id: string;
+  /** Región del mapa donde está (`RegionStory.id`). */
+  region: string;
+  name: Localized;
+  /** Paso de la historia del castillo (de tipo `castle`). Antes de llegar a él, la puerta está cerrada. */
+  step: StepId;
+  /** Quien está en la puerta: explica el castillo y cuenta el punto débil del Guardián. */
+  doorman: CharacterId;
+  guardian: CharacterId;
+  /**
+   * El punto débil del Guardián, como lo cuenta el portero: qué hacer cuando
+   * carga (el Escudo le devuelve el golpe fuerte). Se repite en el plano, junto al trono.
+   */
+  weakness: Localized;
+  /** Diálogos del Guardián: al entrar en el salón del trono y al pasar a la segunda fase del duelo. */
+  scenes: { throne: SceneId; phase: SceneId };
+  /** Las habilidades del castillo, en orden de currículo (su bloque). Las de la prueba. */
+  skills: readonly SkillId[];
+  rooms: readonly CastleRoom[];
+  /** Llaves que abren el salón del trono. */
+  keysForThrone: number;
+  seal: CastleSeal;
+  /** Número de campana en la torre del reloj (1, 2, 3…). */
+  bell: number;
+  look: CastleLook;
+}
+
+const room = (
+  id: string,
+  key: KeyKind,
+  name: [string, string],
+  sprite: MapSpriteId,
+  line: [string, string],
+  puzzle?: CastleRoom['puzzle'],
+): CastleRoom => ({ id, key, name: { es: name[0], ca: name[1] }, who: { sprite, line: { es: line[0], ca: line[1] } }, ...(puzzle ? { puzzle } : {}) });
+
+export const CASTLES: readonly CastleDefinition[] = [
+  {
+    id: 'castillo-sumas',
+    region: 'pradera-uno',
+    name: { es: 'Castillo de las Sumas', ca: 'Castell de les Sumes' },
+    step: 'castle-sumas',
+    doorman: 'pedrolo',
+    guardian: 'aina',
+    weakness: { es: 'Cuando Aina coge carrerilla, ponte el escudo: su golpe fuerte le rebota.', ca: 'Quan l’Aina agafa embranzida, posa’t l’escut: el seu cop fort li rebota.' },
+    scenes: { throne: 'aina-throne', phase: 'aina-phase' },
+    skills: ['add-within-10', 'add-within-20-no-carry', 'add-within-20-carry'],
+    rooms: [
+      room('patio', 'rescue', ['Patio de las flores', 'Pati de les flors'], 'key-creature', [
+        'Un Sumus asustado lleva la llave del patio colgada. Si le devuelves la chispa, te la da.',
+        "Un Sumus espantat porta la clau del pati penjada. Si li tornes l'espurna, te la dona.",
+      ]),
+      room('galeria', 'painting', ['Galería de retratos', 'Galeria de retrats'], 'painting', [
+        'Soy el retrato del primer Calculista. Resuelve mi problema y la llave es tuya.',
+        'Soc el retrat del primer Calculista. Resol el meu problema i la clau és teva.',
+      ]),
+      room(
+        'biblioteca',
+        'room',
+        ['Biblioteca de las balanzas', 'Biblioteca de les balances'],
+        'book',
+        ['Los libros de esta sala se han caído. Ponlos en su sitio y la llave aparecerá.', "Els llibres d'aquesta sala han caigut. Posa'ls al seu lloc i la clau apareixerà."],
+        { steps: ['scale', 'bridge', 'scale'], idea: { es: 'Juntar dos números es sumar: el total pesa lo mismo que las partes.', ca: 'Ajuntar dos números és sumar: el total pesa el mateix que les parts.' } },
+      ),
+      room('puerta-que-habla', 'choice', ['Puerta que habla', 'Porta que parla'], 'talking-door', [
+        '¡Alto! Puedo hacerte tres preguntas… o puedes enfrentarte a mi guardia. Tú eliges.',
+        'Alto! Et puc fer tres preguntes… o pots enfrontar-te a la meva guàrdia. Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de la Suma', ca: 'Segell de la Suma' },
+      power: 'plank',
+      powerName: { es: 'El tablón', ca: 'El tauló' },
+      powerLine: { es: 'Tiende un tablón sobre los huecos pequeños del río.', ca: 'Estén un tauló sobre els forats petits del riu.' },
+      block: 'calc-20',
+    },
+    bell: 1,
+    look: 'castle',
+  },
+  {
+    id: 'torre-restas',
+    region: 'pradera-uno',
+    name: { es: 'Torre de las Restas', ca: 'Torre de les Restes' },
+    step: 'castle-restas',
+    doorman: 'lina',
+    guardian: 'quito',
+    weakness: { es: 'Cuando Quito cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan en Quito carregui, posa’t l’escut: el cop li rebota.' },
+    scenes: { throne: 'quito-throne', phase: 'quito-phase' },
+    skills: ['sub-within-10', 'sub-within-20-no-borrow', 'sub-within-20-borrow'],
+    rooms: [
+      room('mazmorra', 'rescue', ['Mazmorra de los ecos', 'Masmorra dels ecos'], 'key-creature', [
+        'Un Restus se ha encerrado con la llave porque le da miedo la oscuridad. Devuélvele la chispa.',
+        "Un Restus s'ha tancat amb la clau perquè li fa por la foscor. Torna-li l'espurna.",
+      ]),
+      room('salon-espejos', 'painting', ['Salón de los espejos', 'Saló dels miralls'], 'painting', [
+        'Soy un espejo que pregunta al revés. Si contestas bien, te doy la llave.',
+        "Soc un mirall que pregunta al revés. Si contestes bé, et dono la clau.",
+      ]),
+      room('escalera', 'choice', ['Escalera de caracol', 'Escala de cargol'], 'talking-door', [
+        'Para subir, tres preguntas… o un duelo con el guardia de la escalera. Tú eliges.',
+        "Per pujar, tres preguntes… o un duel amb el guàrdia de l'escala. Tu tries.",
+      ]),
+      room('almenas', 'lookout', ['Almenas del vigía', 'Merlets del vigia'], 'key-creature', [
+        'El vigía no deja pasar a nadie sin un duelo rápido. ¡No es malo, solo muy serio!',
+        'El vigia no deixa passar ningú sense un duel ràpid. No és dolent, només molt seriós!',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de la Resta', ca: 'Segell de la Resta' },
+      power: 'block',
+      powerName: { es: 'Quitar bloques', ca: 'Treure blocs' },
+      powerLine: { es: 'Aparta los bloques de piedra que tapan un camino.', ca: 'Aparta els blocs de pedra que tapen un camí.' },
+      block: 'calc-20',
+    },
+    bell: 2,
+    look: 'tower',
+  },
+  {
+    id: 'castillo-decenas',
+    region: 'bosque-decenas',
+    name: { es: 'Castillo de las Decenas', ca: 'Castell de les Desenes' },
+    step: 'castle-decenas',
+    doorman: 'cuco',
+    guardian: 'decimon',
+    weakness: { es: 'Cuando Decimón cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan en Decimó carregui, posa’t l’escut: el cop li rebota.' },
+    scenes: { throne: 'decimon-throne', phase: 'decimon-phase' },
+    skills: ['tens-units', 'add-within-100-no-carry', 'sub-within-100-no-borrow', 'add-within-100-carry', 'sub-within-100-borrow'],
+    rooms: [
+      room('establo', 'rescue', ['Establo de las bellotas', 'Estable de les glans'], 'key-creature', [
+        'Una criatura del bosque se ha comido la llave junto con diez bellotas. ¡Devuélvele la chispa!',
+        "Una criatura del bosc s'ha menjat la clau amb deu glans. Torna-li l'espurna!",
+      ]),
+      room('archivo', 'painting', ['Archivo del búho', 'Arxiu del mussol'], 'painting', [
+        'Soy el cuadro del primer guardabosques. Mi problema es de los gordos: piensa con calma.',
+        'Soc el quadre del primer guardaboscos. El meu problema és dels grossos: pensa amb calma.',
+      ]),
+      room(
+        'despensa',
+        'room',
+        ['Despensa de las carretillas', 'Rebost de les carretilles'],
+        'book',
+        ['La despensa está patas arriba. Llena cada carretilla con lo justo.', 'El rebost està potes enlaire. Omple cada carretilla amb el just.'],
+        { steps: ['cart', 'cart', 'bridge'], idea: { es: 'Diez unidades hacen una decena: carga barras y cubos.', ca: 'Deu unitats fan una desena: carrega barres i cubs.' } },
+      ),
+      room('puerta-de-roble', 'choice', ['Puerta de roble', 'Porta de roure'], 'talking-door', [
+        'Soy una puerta de roble de cien años. ¿Tres preguntas o un duelo con mi guardia?',
+        "Soc una porta de roure de cent anys. Tres preguntes o un duel amb la meva guàrdia?",
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de las Decenas', ca: 'Segell de les Desenes' },
+      power: 'rope',
+      powerName: { es: 'La cuerda de nudos', ca: 'La corda de nusos' },
+      powerLine: { es: 'Una cuerda con nudos de diez en diez para cruzar entre los árboles.', ca: 'Una corda amb nusos de deu en deu per creuar entre els arbres.' },
+      block: 'add-sub-100',
+    },
+    bell: 3,
+    look: 'castle',
+  },
+  {
+    id: 'fortaleza-tablas',
+    region: 'montes-tablas',
+    name: { es: 'Fortaleza de las Tablas', ca: 'Fortalesa de les Taules' },
+    step: 'castle-tablas',
+    doorman: 'cima',
+    guardian: 'multina',
+    weakness: { es: 'Cuando Multina cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan la Multina carregui, posa’t l’escut: el cop li rebota.' },
+    scenes: { throne: 'multina-throne', phase: 'multina-phase' },
+    skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
+    rooms: [
+      room('cuadra', 'rescue', ['Cuadra de las cabras', 'Quadra de les cabres'], 'key-creature', [
+        'Un Multus ha subido la llave a lo alto de la cuadra y no sabe bajar. ¡Ayúdale!',
+        'Un Multus ha pujat la clau a dalt de la quadra i no sap baixar. Ajuda’l!',
+      ]),
+      room('mirador', 'painting', ['Mirador de los picos', 'Mirador dels cims'], 'painting', [
+        'Desde este cuadro se ven todos los picos. Cuéntalos bien y la llave es tuya.',
+        "Des d'aquest quadre es veuen tots els cims. Compta'ls bé i la clau és teva.",
+      ]),
+      room(
+        'escalones',
+        'room',
+        ['Sala de los escalones', 'Sala dels esglaons'],
+        'book',
+        ['Los escalones de esta sala suben de tantos en tantos. Súbelos y llegarás a la llave.', "Els esglaons d'aquesta sala pugen de tants en tants. Puja'ls i arribaràs a la clau."],
+        { steps: ['stones', 'stones', 'stones'], idea: { es: 'Multiplicar es saltar siempre lo mismo: de 3 en 3, de 4 en 4…', ca: 'Multiplicar és saltar sempre el mateix: de 3 en 3, de 4 en 4…' } },
+      ),
+      room('torreon', 'lookout', ['Torreón del vigía', 'Torre del vigia'], 'key-creature', [
+        'El vigía del torreón ve venir las avalanchas. Gánale un duelo corto y te deja pasar.',
+        'El vigia de la torre veu venir les allaus. Guanya-li un duel curt i et deixa passar.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de las Tablas', ca: 'Segell de les Taules' },
+      power: 'boots',
+      powerName: { es: 'Las botas de saltos', ca: 'Les botes de salts' },
+      powerLine: { es: 'Sube por las piedras altas saltando de tantos en tantos.', ca: 'Puja per les pedres altes saltant de tants en tants.' },
+      block: 'mult',
+    },
+    bell: 4,
+    look: 'fortress',
+  },
+  {
+    id: 'palacio-reparto',
+    region: 'lago-reparto',
+    name: { es: 'Palacio del Reparto', ca: 'Palau del Repartiment' },
+    step: 'castle-reparto',
+    doorman: 'remo',
+    guardian: 'mitad',
+    weakness: { es: 'Cuando Mitad cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan la Meitat carregui, posa’t l’escut: el cop li rebota.' },
+    scenes: { throne: 'mitad-throne', phase: 'mitad-phase' },
+    skills: ['div-share', 'div-tables', 'div-remainder'],
+    rooms: [
+      room('acuario', 'rescue', ['Acuario del palacio', 'Aquari del palau'], 'key-creature', [
+        'Un Repartus se ha escondido con la llave entre las algas. Devuélvele la chispa.',
+        "Un Repartus s'ha amagat amb la clau entre les algues. Torna-li l'espurna.",
+      ]),
+      room('salon-conchas', 'painting', ['Salón de las conchas', 'Saló de les petxines'], 'painting', [
+        'Soy el cuadro de la primera barquera. Mi problema va de repartir: piensa en partes iguales.',
+        'Soc el quadre de la primera barquera. El meu problema va de repartir: pensa en parts iguals.',
+      ]),
+      room(
+        'cocina',
+        'room',
+        ['Cocina de las cestas', 'Cuina de les cistelles'],
+        'book',
+        ['En la cocina hay que repartir la comida en cestas iguales. ¡Que nadie se quede sin!', 'A la cuina cal repartir el menjar en cistelles iguals. Que ningú no se’n quedi sense!'],
+        { steps: ['share', 'share', 'share'], idea: { es: 'Repartir es dar a cada uno lo mismo: de uno en uno, o pensando con la tabla.', ca: 'Repartir és donar a cadascú el mateix: d’un en un, o pensant amb la taula.' } },
+      ),
+      room('puerta-de-nacar', 'choice', ['Puerta de nácar', 'Porta de nacre'], 'talking-door', [
+        '¿Tres preguntas de repartir, o un duelo con mi guardia de las olas? Tú eliges.',
+        'Tres preguntes de repartir, o un duel amb la meva guàrdia de les ones? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello del Reparto', ca: 'Segell del Repartiment' },
+      power: 'basket',
+      powerName: { es: 'La cesta del reparto', ca: 'La cistella del repartiment' },
+      powerLine: { es: 'Abre las compuertas repartiendo peces a partes iguales.', ca: 'Obre les comportes repartint peixos a parts iguals.' },
+      block: 'div',
+    },
+    bell: 5,
+    look: 'palace',
+  },
+];
+
+/** Un castillo por su id. */
+export function getCastle(id: string | undefined): CastleDefinition | undefined {
+  return CASTLES.find((c) => c.id === id);
+}
+
+/** Los castillos de una región, en orden. */
+export function castlesIn(region: string): CastleDefinition[] {
+  return CASTLES.filter((c) => c.region === region);
+}
+
+/** El castillo de un paso de la historia (de tipo `castle`). */
+export function castleOfStep(region: string, step: StepId): CastleDefinition | undefined {
+  return CASTLES.find((c) => c.region === region && c.step === step);
+}
+
+/**
+ * El duelo con el Guardián (#200): el duelo de operaciones del jefe, en dos
+ * fases y sin amigo que ayude, con las preguntas de la prueba del castillo.
+ * Ajustado para ganar por poco acertando el 75 % (lo comprueba el test con el
+ * jugador simulado). Único sitio donde viven estos números.
+ */
+export const GUARDIAN = {
+  phases: 2,
+  /** Vida de cada fase. Con 10 por acierto, unas 4 cuentas buenas por fase. */
+  phaseHp: 36,
+  /** Preguntas de la revancha (sin nota): todo lo de los castillos ganados, mezclado. */
+  rematchQuestions: 8,
+} as const;
+
+// ---------------------------------------------------------------- lo que se guarda
+
+/** Lo hecho en un castillo: llaves ganadas (ids de sala) y si ya se ganó al Guardián. */
+export interface CastleProgress {
+  keys: string[];
+  /** Ya se ganó al Guardián una vez: hay sello, poder y campana. Nunca vuelve a false. */
+  won: boolean;
+}
+
+export type CastlesState = Record<string, CastleProgress>;
+
+export const NEW_CASTLES: CastlesState = {};
+
+/** Lo hecho en un castillo (vacío si no ha entrado). */
+export function castleProgress(state: CastlesState, id: string): CastleProgress {
+  const saved = state[id];
+  return saved ? { keys: [...saved.keys], won: saved.won } : { keys: [], won: false };
+}
+
+/** Lee lo guardado sin fiarse: castillos y salas que no existen se descartan. */
+export function parseCastles(raw: unknown): CastlesState {
+  const out: CastlesState = {};
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const castle = getCastle(id);
+    if (!castle || typeof value !== 'object' || value === null) continue;
+    const v = value as Record<string, unknown>;
+    const rooms = new Set(castle.rooms.map((r) => r.id));
+    const keys = Array.isArray(v.keys) ? [...new Set(v.keys.filter((k): k is string => typeof k === 'string' && rooms.has(k)))] : [];
+    out[id] = { keys, won: v.won === true };
+  }
+  return out;
+}
+
+/**
+ * Castillos que la historia ya ha dejado atrás: los de las regiones de antes y
+ * los de esta cuyo paso ya ha pasado. Al leer un guardado se dan por ganados
+ * (con todas sus llaves): así quien jugaba antes del hito 11 y ya había pasado
+ * ese punto tiene su sello, su poder y su campana (#196, #201).
+ */
+export function castlesSoFar(story: StoryState): string[] {
+  const region = regionStory(story.region);
+  const here = regionIndex(region.id);
+  return CASTLES.filter((c) => {
+    const at = regionIndex(c.region);
+    if (at < 0) return false;
+    if (at !== here) return at < here;
+    const index = REGION_STORIES[at]?.steps.findIndex((s) => s.id === c.step) ?? -1;
+    return index >= 0 && story.step > index;
+  }).map((c) => c.id);
+}
+
+/** Suma a lo guardado los castillos que la historia ya ha dejado atrás (ganados y con todas las llaves). Sin mutar. */
+export function withCastlesSoFar(state: CastlesState, story: StoryState): CastlesState {
+  let out = state;
+  for (const id of castlesSoFar(story)) {
+    const castle = getCastle(id);
+    if (!castle || castleProgress(out, id).won) continue;
+    out = { ...out, [id]: { keys: castle.rooms.map((r) => r.id), won: true } };
+  }
+  return out;
+}
+
+/** Gana la llave de una sala (sin mutar). Ganarla otra vez no cambia nada. */
+export function winKey(state: CastlesState, castleId: string, roomId: string): CastlesState {
+  const castle = getCastle(castleId);
+  if (!castle || !castle.rooms.some((r) => r.id === roomId)) return state;
+  const now = castleProgress(state, castleId);
+  if (now.keys.includes(roomId)) return state;
+  return { ...state, [castleId]: { ...now, keys: [...now.keys, roomId] } };
+}
+
+/** Apunta que se ha ganado al Guardián (sin mutar). Se queda así para siempre. */
+export function winCastle(state: CastlesState, castleId: string): CastlesState {
+  if (!getCastle(castleId)) return state;
+  const now = castleProgress(state, castleId);
+  if (now.won) return state;
+  return { ...state, [castleId]: { ...now, won: true } };
+}
+
+/** ¿Está abierto el salón del trono? Con las llaves que pide (o si ya se ganó). */
+export function throneOpen(state: CastlesState, castle: CastleDefinition): boolean {
+  const now = castleProgress(state, castle.id);
+  return now.won || now.keys.length >= castle.keysForThrone;
+}
+
+/**
+ * La sala que toca (para la flecha y para que brille en el plano): la primera
+ * sin llave, en orden. Con todas, el trono. Con el castillo ganado, ninguna.
+ */
+export function nextRoom(state: CastlesState, castle: CastleDefinition): CastleRoom | 'throne' | undefined {
+  const now = castleProgress(state, castle.id);
+  if (now.won) return undefined;
+  const missing = castle.rooms.find((r) => !now.keys.includes(r.id));
+  if (missing && now.keys.length < castle.keysForThrone) return missing;
+  return 'throne';
+}
+
+// ---------------------------------------------------------------- cuentas de las llaves
+
+/**
+ * La habilidad del castillo que mejor le va al niño: la que está aprendiendo si
+ * es del castillo; si ya las ha pasado todas, la más alta del castillo (repaso);
+ * si aún no le tocan, la suya (cada niño juega a su nivel).
+ */
+export function castleSkill(castle: CastleDefinition, current: SkillId): SkillId {
+  if (castle.skills.includes(current)) return current;
+  const order = (s: SkillId): number => SKILL_IDS.indexOf(s);
+  const last = castle.skills[castle.skills.length - 1];
+  if (last && order(current) > order(last)) return last;
+  return current;
+}
+
+/**
+ * Las cuentas de una llave (#199): salen del motor (`pickSkill`, que ya mezcla
+ * lo de ahora, repaso y reto) y, si el niño sabe algo de antes, al menos una es
+ * de repaso: mezclar enseña más que practicar todo junto, pero solo se mezcla
+ * lo que ya se sabe. Así no se sale de su 70–85 %.
+ */
+export function keyPicks(profile: MasteryProfile, rng: Rng, count: number): SkillPick[] {
+  const picks = Array.from({ length: Math.max(1, count) }, () => pickSkill(profile, rng));
+  const review = masteredSkills(profile);
+  if (review.length > 0 && !picks.some((p) => p.slot === 'review')) {
+    picks[picks.length - 1] = { skill: rng.pick(review), slot: 'review' };
+  }
+  return picks;
+}
+
+// ---------------------------------------------------------------- prueba, sello y campanas
+
+/** Las preguntas de la prueba del castillo: sus habilidades por turnos, mezcladas con la semilla (como la del jefe). */
+export function castleExamQueue(castleId: string, seed: number): SkillId[] {
+  const castle = getCastle(castleId);
+  if (!castle || castle.skills.length === 0) return [];
+  const queue = Array.from({ length: EXAM_QUESTIONS }, (_, i) => castle.skills[i % castle.skills.length] as SkillId);
+  const rng = createRng(seed);
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [queue[i], queue[j]] = [queue[j] as SkillId, queue[i] as SkillId];
+  }
+  return queue;
+}
+
+/**
+ * La revancha (#200): todo lo de los castillos ganados hasta este, mezclado
+ * (repaso espaciado sin que lo parezca). No da nota ni puede bajar nada.
+ */
+export function rematchQueue(state: CastlesState, castleId: string, seed: number): SkillId[] {
+  const until = CASTLES.findIndex((c) => c.id === castleId);
+  if (until < 0) return [];
+  const skills = CASTLES.slice(0, until + 1)
+    .filter((c) => c.id === castleId || castleProgress(state, c.id).won)
+    .flatMap((c) => c.skills);
+  const rng = createRng(seed);
+  return Array.from({ length: GUARDIAN.rematchQuestions }, () => rng.pick(skills));
+}
+
+/** Un sello ganado: el castillo, sus estrellas (de la mejor prueba) y su poder. */
+export interface SealView {
+  castle: CastleDefinition;
+  /** Mejor marca de la prueba del castillo (1 si se ganó sin prueba guardada). */
+  stars: 1 | 2 | 3;
+  best: ExamBest | undefined;
+}
+
+/** Los sellos ganados, en el orden de los castillos (para el libro de sellos de la Colección). */
+export function sealsWon(state: CastlesState, exams: Readonly<Record<string, ExamBest>>): SealView[] {
+  return CASTLES.filter((c) => castleProgress(state, c.id).won).map((castle) => {
+    const best = exams[castle.id];
+    return { castle, stars: best?.stars ?? 1, best };
+  });
+}
+
+/** Campanas que ya han vuelto a la torre del reloj (números de campana), en orden. */
+export function bellsBack(state: CastlesState): number[] {
+  return CASTLES.filter((c) => castleProgress(state, c.id).won).map((c) => c.bell).sort((a, b) => a - b);
+}
+
+/** Cuántas campanas tiene la torre del reloj en total (una por castillo). */
+export const BELLS_TOTAL = CASTLES.length;
+
+// ---------------------------------------------------------------- validación
+
+/**
+ * Comprueba los castillos: ids únicos, salas que existen y llaves suficientes
+ * para el trono, al menos cuatro tipos de llave distintos, frases y textos en
+ * es y ca, habilidades del castillo en su bloque, campanas sin repetir y puzles
+ * de tres pasos en las salas de una idea.
+ */
+export function validateCastles(castles: readonly CastleDefinition[] = CASTLES): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const bells = new Set<number>();
+  for (const c of castles) {
+    const where = (msg: string): string => `${c.id}: ${msg}`;
+    if (ids.has(c.id)) errors.push(where('castillo repetido'));
+    ids.add(c.id);
+    if (!/^[a-z0-9-]{1,40}$/.test(c.id)) errors.push(where('el id no vale como región de la prueba'));
+    if (bells.has(c.bell)) errors.push(where(`la campana ${c.bell} ya es de otro castillo`));
+    bells.add(c.bell);
+    const roomIds = new Set<string>();
+    for (const r of c.rooms) {
+      if (roomIds.has(r.id)) errors.push(where(`sala repetida: ${r.id}`));
+      roomIds.add(r.id);
+      for (const text of [r.name, r.who.line]) if (!text.es.trim() || !text.ca.trim()) errors.push(where(`${r.id}: falta un texto en es o ca`));
+      if (r.key === 'room' && r.puzzle?.steps.length !== ROOM_STEPS) errors.push(where(`${r.id}: una sala de una idea necesita ${ROOM_STEPS} puzles`));
+      if (r.key !== 'room' && r.puzzle) errors.push(where(`${r.id}: solo las salas de una idea llevan puzles`));
+    }
+    if (c.rooms.length < c.keysForThrone || c.keysForThrone < 1) errors.push(where('no hay salas suficientes para abrir el trono'));
+    if (new Set(c.rooms.map((r) => r.key)).size < 4) errors.push(where('necesita al menos cuatro tipos de llave distintos'));
+    for (const text of [c.name, c.weakness, c.seal.name, c.seal.powerName, c.seal.powerLine]) if (!text.es.trim() || !text.ca.trim()) errors.push(where('falta un texto en es o ca'));
+    const block = CURRICULUM_BLOCKS.find((b) => b.id === c.seal.block);
+    if (!block) errors.push(where(`el bloque ${c.seal.block} no existe`));
+    if (c.skills.length === 0) errors.push(where('no tiene habilidades'));
+    for (const s of c.skills) if (!SKILL_IDS.includes(s)) errors.push(where(`la habilidad ${s} no existe`));
+    const blockSkills = CURRICULUM_BLOCKS.filter((b) => b.id === c.seal.block || b.id === 'base-ten').flatMap((b) => b.skills);
+    for (const s of c.skills) if (block && !blockSkills.includes(s)) errors.push(where(`${s} no es del bloque ${c.seal.block}`));
+    // Las habilidades, en orden de currículo.
+    const order = c.skills.map((s) => SKILL_IDS.indexOf(s));
+    if (order.some((v, i) => i > 0 && v < (order[i - 1] ?? 0))) errors.push(where('las habilidades no van en orden de currículo'));
+  }
+  return errors;
+}
+
+/** El nombre de una habilidad del castillo (para el libro de sellos). */
+export function castleSkillNames(castle: CastleDefinition, locale: 'es' | 'ca'): string[] {
+  return castle.skills.map((s) => getSkill(s).name[locale]);
+}

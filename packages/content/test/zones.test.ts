@@ -37,7 +37,7 @@ describe('isZoneOpen', () => {
   });
 
   it('con gemas y nivel: hacen falta las dos cosas', () => {
-    const req = zone('puerta-de-piedra').requirement;
+    const req = zone('muralla-zarzas').requirement;
     expect(isZoneOpen(req, { gems: ['add-within-20-carry'], level: 4 })).toBe(false);
     expect(isZoneOpen(req, { gems: [], level: 5 })).toBe(false);
     expect(isZoneOpen(req, { gems: ['add-within-20-carry'], level: 5 })).toBe(true);
@@ -50,7 +50,7 @@ describe('isZoneOpen', () => {
   });
 
   it('dice qué falta', () => {
-    const req = zone('puerta-de-piedra').requirement;
+    const req = zone('muralla-zarzas').requirement;
     expect(missingForZone(req, { gems: [], level: 2 })).toEqual({ gems: ['add-within-20-carry'], level: 5 });
     expect(missingForZone(req, { gems: ['add-within-20-carry'], level: 5 })).toEqual({ gems: [] });
   });

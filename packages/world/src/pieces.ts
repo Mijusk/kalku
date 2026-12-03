@@ -17,7 +17,8 @@ import type { PieceSpec, TileKind } from './types.js';
  * | `J`   | jefe         |
  * | `G`   | puerta (cerrada, no se pisa hasta abrirla) |
  * | `K`   | cofre        |
- * | `M`   | gran hito (torre, árbol gigante): no se pisa |
+ * | `M`   | gran hito o fachada de castillo: no se pisa |
+ * | `R`   | entrada de una sala o de un castillo (se pisa como el camino) |
  */
 export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   '.': 'grass',
@@ -32,7 +33,7 @@ export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   J: 'boss',
   G: 'gate',
   K: 'chest',
-  // Entrada de una sala de una idea: se pisa como el camino y se apunta en `PlacedPiece.door`.
+  // Entrada de una sala de una idea o de un castillo: se pisa como el camino y se apunta en `PlacedPiece.door`.
   R: 'path',
   M: 'landmark',
 };
@@ -118,7 +119,8 @@ export const ARENA_PRADERA: PieceSpec = {
 /**
  * Zona cerrada (PROVISIONAL): un claro con hierba alta y un cofre, rodeado
  * de árboles, con una puerta (`G`) abajo. El camino llega al enlace, justo
- * delante de la puerta. Cada zona de Pradera Uno usa esta forma con su id.
+ * delante de la puerta. La cueva de Pradera Uno y las zonas del Bosque usan
+ * esta forma con su id.
  */
 function zonePiece(id: string): PieceSpec {
   return {
@@ -153,20 +155,71 @@ export function roomPiece(id: string): PieceSpec {
 }
 
 /**
- * Zona del puente: una isla en el río. La puerta es el puente roto, que
- * Bruno arregla en el capítulo 2 (docs/HISTORIA.md).
+ * Zona del puente: una isla en el río con el Castillo de las Sumas (hito 11).
+ * La puerta es el puente roto, que se arregla hueco a hueco en el capítulo 2
+ * (docs/HISTORIA.md). La fachada del castillo tapa las casillas `M` y su
+ * puerta es la `R`; Pedrolo espera al lado.
  */
 export const ZONA_PUENTE: PieceSpec = {
   id: 'zona-puente',
   rows: [
-    'AAAAAAA',
-    'A"""""A',
-    'A".K."A',
-    'AAAGAAA',
-    '...#...',
+    'AAAAAAAAAAA',
+    'AA.......AA',
+    'A..MMMMM..A',
+    'A..MMMMM..A',
+    'A..MMMMM..A',
+    'A..MMRMM.KA',
+    'A....#....A',
+    'AAAAAGAAAAA',
+    '.....#.....',
   ],
-  link: { x: 3, y: 4 },
+  link: { x: 5, y: 8 },
 };
+
+/**
+ * La muralla de zarzas y la Torre de las Restas (hito 11): la puerta (`G`)
+ * es la muralla, que Trufa se come capa a capa. Detrás, la torre: fachada en
+ * las casillas `M` y puerta en la `R`.
+ */
+export const ZONA_ZARZAS: PieceSpec = {
+  id: 'zona-zarzas',
+  rows: [
+    'TTTTTTTTT',
+    'TT.MMM.TT',
+    'T..MMM..T',
+    'T..MMM..T',
+    'T..MMM..T',
+    'T..MRM.KT',
+    'T...#...T',
+    'TTTTGTTTT',
+    '....#....',
+  ],
+  link: { x: 4, y: 8 },
+};
+
+/**
+ * Castillo suelto en el mapa (hito 11): fachada en las casillas `M`, puerta
+ * en la `R` y el camino que llega por abajo. `around` es lo que lo rodea:
+ * hierba en el Bosque, rocas en la fortaleza de los Montes y agua en el
+ * palacio del Lago.
+ */
+export function castlePiece(id: string, around: '.' | 'O' | 'A'): PieceSpec {
+  const a = around;
+  return {
+    id,
+    rows: [
+      `${a}${a}.....${a}${a}`,
+      `${a}.MMMMM.${a}`,
+      `${a}.MMMMM.${a}`,
+      `${a}.MMMMM.${a}`,
+      `${a}.MMRMM.${a}`,
+      `${a}...#...${a}`,
+      `${a}${a}..#..${a}${a}`,
+    ],
+    link: { x: 4, y: 6 },
+  };
+}
+
 export const ZONA_CUEVA: PieceSpec = zonePiece('zona-cueva');
 
 /**
@@ -183,7 +236,6 @@ export const ARBOL_GIGANTE: PieceSpec = {
   rows: ['.......', '.MMMMM.', '.MMMMM.', '.MMMMM.', '.MMMMM.', '.MMMMM.', '*..#..*'],
   link: { x: 3, y: 6 },
 };
-export const ZONA_PUERTA: PieceSpec = zonePiece('zona-puerta');
 
 /** Campamento de Olma en el Bosque de las Decenas: una cabaña, una tienda pequeña y un claro. El camino entra por abajo. */
 export const CAMPAMENTO_BOSQUE: PieceSpec = {

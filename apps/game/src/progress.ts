@@ -1,4 +1,4 @@
-import { parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, stepIndex, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
+import { parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
 
@@ -172,7 +172,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const xp = sanitizeXp(parsed.xp);
   // Solo se lleva puesto lo que se tiene (un guardado tocado a mano no se pone lo que no ha ganado).
   const outfit = ownedOutfit(parseOutfit(parsed.outfit), { owned, treasures, gems, xp }, DEFAULT_OUTFIT);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: parseZonesOpened(parsed.zonesOpened), treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study: parseStudy(parsed.study), medals: parseMedals(parsed.medals), favors, gear: parseGear(parsed.gear), riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study: parseStudy(parsed.study), medals: parseMedals(parsed.medals), favors, gear: parseGear(parsed.gear), riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -218,7 +218,8 @@ export interface ExtraData {
   collection: Collection;
   zonesOpened: string[];
   treasures: string[];
-  story: StoryState;
+  /** Con el id del paso (#196): si la región cambia de pasos, el guardado sigue sabiendo dónde iba. */
+  story: SavedStory;
   at: string;
   outfit: Outfit;
   grade: number | null;
@@ -250,9 +251,9 @@ export interface ProgressRow {
 }
 
 export function toServerRows(progress: PlayerProgress): { extra: ExtraData; rows: ProgressRow[] } {
-  const { profile, version: _version, ...extra } = progress;
+  const { profile, version: _version, ...rest } = progress;
   const rows = SKILL_IDS.map((skill) => ({ skill, ...sanitizeSkill(profile[skill]) }));
-  return { extra, rows };
+  return { extra: { ...rest, story: serializeStory(progress.story) }, rows };
 }
 
 /** Inversa de `toServerRows`. Ignora habilidades desconocidas y datos corruptos. */
@@ -279,7 +280,7 @@ export function onProgressSaved(listener: SaveListener | undefined): void {
 /** Guarda la copia local (también tras bajar del servidor, para jugar sin conexión). */
 export function writeLocalProgress(progress: PlayerProgress): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...progress, story: serializeStory(progress.story) }));
   } catch {
     // Modo privado o almacenamiento lleno: el juego sigue, solo no guarda.
   }

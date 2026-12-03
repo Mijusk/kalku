@@ -34,7 +34,7 @@ export const ZONES: readonly ZoneDefinition[] = [
   {
     id: 'puente-roto',
     name: { es: 'Puente roto', ca: 'Pont trencat' },
-    locked: { es: 'Bruno puede arreglarlo con 3 tablones.', ca: 'En Bruno el pot arreglar amb 3 taulons.' },
+    locked: { es: 'Al puente le faltan tablones. Bruno sabe arreglarlo.', ca: 'Al pont li falten taulons. En Bruno el sap arreglar.' },
     requirement: { gems: ['sub-within-20-borrow'] },
     treasure: { id: 'tesoro-puente', name: { es: 'Farol del puente', ca: 'Fanal del pont' } },
   },
@@ -46,9 +46,10 @@ export const ZONES: readonly ZoneDefinition[] = [
     treasure: { id: 'tesoro-cueva', name: { es: 'Cristal de la cueva', ca: 'Cristall de la cova' } },
   },
   {
-    id: 'puerta-de-piedra',
-    name: { es: 'Puerta de piedra', ca: 'Porta de pedra' },
-    locked: { es: 'Pedrolo solo abre a quien resuelve sus acertijos.', ca: 'En Pedrolo només obre a qui resol les seves endevinalles.' },
+    // Hasta el hito 11 era la Puerta de Piedra de Pedrolo: el tesoro sigue siendo el mismo (quien lo tenía no lo pierde).
+    id: 'muralla-zarzas',
+    name: { es: 'Muralla de zarzas', ca: "Muralla d'esbarzers" },
+    locked: { es: 'Las zarzas no dejan pasar. ¡Alguien con hambre podría comérselas!', ca: 'Els esbarzers no deixen passar. Algú amb gana se’ls podria menjar!' },
     requirement: { gems: ['add-within-20-carry'], minLevel: 5 },
     treasure: { id: 'tesoro-puerta', name: { es: 'Corona de piedra', ca: 'Corona de pedra' } },
   },
