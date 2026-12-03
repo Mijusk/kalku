@@ -182,6 +182,17 @@ export class PuzzlePanel {
     e.preventDefault();
   }
 
+  /**
+   * Puzle de elegir piezas (#197): qué piezas están elegidas (por su valor,
+   * que ahí es la posición) y cuál señala Uni como pista.
+   */
+  setPressed(chosen: readonly number[], hinted?: number): void {
+    this.root.querySelectorAll<HTMLButtonElement>('.btn-piece').forEach((b, i) => {
+      b.setAttribute('aria-pressed', chosen.includes(i) ? 'true' : 'false');
+      b.classList.toggle('btn-piece-hint', hinted === i);
+    });
+  }
+
   /** Lo que lleva puesto («Has puesto: 10 + 2 + 1»). Vacío si no hay nada. */
   setPlaced(text: string): void {
     if (this.placed) this.placed.textContent = text || ' ';

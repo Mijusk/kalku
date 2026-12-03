@@ -78,7 +78,8 @@ export const MEDALS: readonly MedalDefinition[] = [
     op: '+',
     theirs: 8,
     mine: 2,
-    half: { place: 'arena-pradera', dx: 7, dy: -9 },
+    // Junto al camino de la arena, fuera de la muralla de zarzas (hito 11).
+    half: { place: 'arena-pradera', dx: 7, dy: -2 },
     reward: { kind: 'creature', creature: 'sumus-trebol', at: { entrance: true, dx: 20, dy: 17 } },
     name: t('Medalla de piedra', 'Medalla de pedra'),
   },

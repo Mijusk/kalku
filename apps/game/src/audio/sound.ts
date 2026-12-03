@@ -66,6 +66,7 @@ export type SfxId =
   | 'talk'
   | 'quest'
   | 'itemGet'
+  | 'bells'
   | 'step';
 
 const EFFECTS: Record<SfxId, Effect> = {
@@ -126,6 +127,21 @@ const EFFECTS: Record<SfxId, Effect> = {
       { f: 0, d: 0.05 },
       { f: D5, d: 0.06 },
       { f: G5, d: 0.34 },
+    ],
+  },
+  // Las campanas de la torre del reloj (hito 11): un carillón que baja, largo y suave.
+  bells: {
+    voice: { wave: 'triangle', volume: 0.11 },
+    notes: [
+      { f: C6, d: 0.28 },
+      { f: G5, d: 0.28 },
+      { f: A5, d: 0.28 },
+      { f: E5, d: 0.5 },
+      { f: 0, d: 0.12 },
+      { f: E5, d: 0.28 },
+      { f: A5, d: 0.28 },
+      { f: G5, d: 0.28 },
+      { f: C5, d: 0.7 },
     ],
   },
   step: { voice: { wave: 'triangle', volume: 0.02 }, notes: [{ f: C3, d: 0.03 }] },

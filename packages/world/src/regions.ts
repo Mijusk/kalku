@@ -131,8 +131,8 @@ export const MONTES_TABLAS: RegionSpec = {
     { piece: ZONA_ECO, x: 20, y: 14, zone: 'cueva-eco' },
     { piece: roomPiece('sala-pesas'), x: 2, y: 18, room: 'sala-pesas' },
     { piece: roomPiece('sala-tres-cimas'), x: 23, y: 3, room: 'sala-tres-cimas' },
-    // Fortaleza de las Tablas (hito 11), por encima del refugio de Cima, su portera.
-    { piece: castlePiece('fortaleza-tablas', 'O'), x: 2, y: 39, castle: 'fortaleza-tablas' },
+    // Fortaleza de las Tablas (hito 11), entre la Piedra de las Tablas y la cueva del Eco.
+    { piece: castlePiece('fortaleza-tablas', 'O'), x: 21, y: 21, castle: 'fortaleza-tablas' },
   ],
   wildlife: PRADERA_UNO.wildlife,
 };

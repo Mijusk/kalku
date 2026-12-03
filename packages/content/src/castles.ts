@@ -1,5 +1,5 @@
 import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
-import type { MapSpriteId } from '@kalku/art';
+import type { CastleStyle, MapSpriteId } from '@kalku/art';
 import { EXAM_QUESTIONS, type ExamBest } from './bossExam.js';
 import { CURRICULUM_BLOCKS } from './curriculum.js';
 import { ROOM_STEPS } from './rooms.js';
@@ -49,9 +49,6 @@ export interface CastleRoom {
   puzzle?: { steps: readonly [PuzzleFamily, PuzzleFamily, PuzzleFamily]; idea: Localized };
 }
 
-/** Cómo se dibuja la fachada y el interior: castillo, torre, fortaleza de roca o palacio del agua. */
-export type CastleLook = 'castle' | 'tower' | 'fortress' | 'palace';
-
 export interface CastleSeal {
   name: Localized;
   /** Poder en el mapa que da el sello (una herramienta de la historia). */
@@ -89,7 +86,8 @@ export interface CastleDefinition {
   seal: CastleSeal;
   /** Número de campana en la torre del reloj (1, 2, 3…). */
   bell: number;
-  look: CastleLook;
+  /** Cómo se dibuja la fachada en el mapa (`drawCastle` de `@kalku/art`): piedra, tejado y bandera. */
+  style: CastleStyle;
 }
 
 const room = (
@@ -143,7 +141,7 @@ export const CASTLES: readonly CastleDefinition[] = [
       block: 'calc-20',
     },
     bell: 1,
-    look: 'castle',
+    style: 'sumas',
   },
   {
     id: 'torre-restas',
@@ -182,7 +180,7 @@ export const CASTLES: readonly CastleDefinition[] = [
       block: 'calc-20',
     },
     bell: 2,
-    look: 'tower',
+    style: 'restas',
   },
   {
     id: 'castillo-decenas',
@@ -225,7 +223,7 @@ export const CASTLES: readonly CastleDefinition[] = [
       block: 'add-sub-100',
     },
     bell: 3,
-    look: 'castle',
+    style: 'decenas',
   },
   {
     id: 'fortaleza-tablas',
@@ -268,7 +266,7 @@ export const CASTLES: readonly CastleDefinition[] = [
       block: 'mult',
     },
     bell: 4,
-    look: 'fortress',
+    style: 'tablas',
   },
   {
     id: 'palacio-reparto',
@@ -311,7 +309,7 @@ export const CASTLES: readonly CastleDefinition[] = [
       block: 'div',
     },
     bell: 5,
-    look: 'palace',
+    style: 'reparto',
   },
 ];
 
@@ -333,8 +331,9 @@ export function castleOfStep(region: string, step: StepId): CastleDefinition | u
 /**
  * El duelo con el Guardián (#200): el duelo de operaciones del jefe, en dos
  * fases y sin amigo que ayude, con las preguntas de la prueba del castillo.
- * Ajustado para ganar por poco acertando el 75 % (lo comprueba el test con el
- * jugador simulado). Único sitio donde viven estos números.
+ * Acertando el 75 % se gana casi siempre (con corazones llenos); acertando
+ * poco, el Guardián gana más a menudo, sobre todo de 8 a 12 años (lo comprueba
+ * el test con el jugador simulado). Único sitio donde viven estos números.
  */
 export const GUARDIAN = {
   phases: 2,
