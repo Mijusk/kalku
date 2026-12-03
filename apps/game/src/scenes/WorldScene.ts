@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ZoneDefinition } from '@kalku/content';
+import { bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -73,7 +73,7 @@ import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory
 import { CREATURE_FRAMES, findBuildings, isLandmarkKind, tilemapData, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, TILESET_KEYS } from '../art/textures';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
 import { openWardrobe } from '../ui/WardrobePanel';
@@ -113,6 +113,16 @@ interface ZoneState {
 }
 
 const tileKey = (p: Point): string => `${p.x},${p.y}`;
+
+/** Lo que dice Uni junto a algo que necesita una herramienta que aún no tiene. */
+const NEED_TOOL: Readonly<Record<ToolId, StringKey>> = {
+  boots: 'stonesNeedBoots',
+  basket: 'sluiceNeedBasket',
+  plank: 'needPlank',
+  trufa: 'needTrufa',
+  block: 'needBlock',
+  rope: 'needRope',
+};
 
 /** Lo que dice un personaje cuando no toca nada con él (si no tiene frase propia, habla Uni). */
 function idleScene(npc: CharacterId): SceneId {
@@ -220,6 +230,8 @@ export class WorldScene extends Phaser.Scene {
       };
     }
     this.tile = { ...this.state.tile };
+    // Si ya se empieza junto a la torre (al volver de un combate), las campanas no suenan hasta irse y volver.
+    this.nearTower = this.towerNear();
     // Se rehace al entrar: así se ven las bambas y la bici recién compradas (o dadas desde el panel de desarrollo).
     createHeroTexture(this, loadProgress().outfit);
     this.hero = this.add.image(this.centerOf(this.tile).x, this.centerOf(this.tile).y, 'hero', 0).setDepth(2);
@@ -353,6 +365,8 @@ export class WorldScene extends Phaser.Scene {
       if (result.story.where !== 'wild') void this.tell(() => playScenes(['defeat']));
       return;
     }
+    // Lo de dentro de los castillos lo cuenta el plano del castillo, no el mapa.
+    if (result.story.where === 'castle' || result.story.where === 'guardian') return;
     const where = result.story.where === 'first' ? 'wild' : result.story.where;
     const outcome = applyStoryEvent({ type: 'battleWon', where, ...(result.story.crystal !== undefined ? { crystal: result.story.crystal } : {}) });
     if (outcome.changed) void this.showOutcome(outcome);
@@ -512,7 +526,22 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (action.type === 'needTool') {
-      this.showMessage(tr(action.tool === 'basket' ? 'sluiceNeedBasket' : 'stonesNeedBoots', loadProgress().locale));
+      this.showMessage(tr(NEED_TOOL[action.tool], loadProgress().locale));
+      return;
+    }
+    if (action.type === 'castleClosed') {
+      const castle = getCastle(action.castle);
+      const locale = loadProgress().locale;
+      this.showMessage(`${castle?.name[locale] ?? ''} · ${tr('castleClosed', locale)}`);
+      return;
+    }
+    if (action.type === 'castle') {
+      this.leaveFor('castle', { castle: action.castle });
+      return;
+    }
+    if (action.type === 'pick') {
+      sfx('step');
+      this.leaveFor('pick', action.pick);
       return;
     }
     if (action.type === 'climb') {
@@ -547,6 +576,15 @@ export class WorldScene extends Phaser.Scene {
     const outcome = applyStoryEvent({ type: 'talked', npc });
     if (outcome.changed) await this.showOutcome(outcome);
     else await this.tell(() => playScenes([idleScene(npc)]));
+  }
+
+  /** Sale del mapa a otra pantalla; al volver, el personaje está en la misma casilla. */
+  private leaveFor(scene: string, data: object): void {
+    this.state.tile = { ...this.tile };
+    this.registry.set(WORLD_STATE_KEY, this.state);
+    this.encounterStarted = true;
+    this.route = [];
+    this.scene.start(scene, data);
   }
 
   /** Sin corazones no se lucha (salvo el primer combate): hay que ir a casa a descansar. */
@@ -1170,13 +1208,57 @@ export class WorldScene extends Phaser.Scene {
     }
     // El gran hito de la región (#120), justo encima de sus casillas.
     const landmark = this.landmark();
-    if (landmark) this.add.image(landmark.area.x * TILE_SIZE, landmark.area.y * TILE_SIZE, landmarkTexture(this, landmark.kind)).setOrigin(0).setDepth(1);
+    // La torre del reloj enseña las campanas que han vuelto de los castillos (hito 11).
+    const bells = landmark?.kind === 'torre-reloj' ? bellsBack(loadProgress().castles).length : 0;
+    if (landmark) this.add.image(landmark.area.x * TILE_SIZE, landmark.area.y * TILE_SIZE, landmarkTexture(this, landmark.kind, bells)).setOrigin(0).setDepth(1);
+    this.bellTower = bells > 0 && landmark ? landmark.area : undefined;
+    this.createCastles();
+  }
+
+  /** La torre del reloj con campanas (si las hay) y si el personaje está cerca de ella. */
+  private bellTower: MapCell | undefined;
+  private nearTower = false;
+
+  private towerNear(): boolean {
+    const tower = this.bellTower;
+    if (!tower) return false;
+    const dx = Math.max(tower.x - this.tile.x, 0, this.tile.x - (tower.x + tower.width - 1));
+    const dy = Math.max(tower.y - this.tile.y, 0, this.tile.y - (tower.y + tower.height - 1));
+    return dx + dy <= 5;
+  }
+
+  /**
+   * Al llegar a la torre del reloj con campanas, suenan (#201): cada vez que
+   * se vuelve a ella desde lejos, no al salir de un combate al lado. Solo se oye.
+   */
+  private ringBells(): void {
+    const near = this.towerNear();
+    if (near && !this.nearTower) sfx('bells');
+    this.nearTower = near;
+  }
+
+  /** Las fachadas de los castillos (hito 11), justo encima de sus casillas `M`; con su campana si ya se ganó. */
+  private createCastles(): void {
+    const castles = loadProgress().castles;
+    for (const place of this.region.places) {
+      const castle = getCastle(place.castle);
+      const area = castle ? this.landmarkArea(place) : undefined;
+      if (!castle || !area) continue;
+      const texture = castleTexture(this, castle.style, area.width, area.height, castleProgress(castles, castle.id).won);
+      this.add.image(area.x * TILE_SIZE, area.y * TILE_SIZE, texture).setOrigin(0).setDepth(1);
+    }
   }
 
   /** El gran hito de esta región y las casillas que ocupa. */
   private landmark(): { kind: LandmarkKind; area: MapCell } | undefined {
     const place = this.region.places.find((p) => isLandmarkKind(p.landmark));
     if (!place || !isLandmarkKind(place.landmark)) return undefined;
+    const area = this.landmarkArea(place);
+    return area ? { kind: place.landmark, area } : undefined;
+  }
+
+  /** Las casillas `M` de un lugar (el gran hito o la fachada de un castillo). */
+  private landmarkArea(place: PlacedPiece): MapCell | undefined {
     const { width, tiles } = this.region;
     let x0 = Infinity;
     let y0 = Infinity;
@@ -1192,7 +1274,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (x1 < 0) return undefined;
-    return { kind: place.landmark, area: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } };
+    return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
   }
 
   /** Pantalla de mapa (#120): se abre encima y, al cerrarla, el personaje sigue donde estaba. */
@@ -1312,6 +1394,7 @@ export class WorldScene extends Phaser.Scene {
         this.moving = false;
         this.hero.setFrame(0);
         this.refreshZones();
+        this.ringBells();
         if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
     });
@@ -1390,9 +1473,8 @@ export class WorldScene extends Phaser.Scene {
       // El puente roto se queda dibujado (arreglado) al abrirse; las demás puertas desaparecen.
       const bridge = def.id === 'puente-roto';
       if (bridge && opened) this.add.image(place.gate.x * TILE_SIZE, place.gate.y * TILE_SIZE, mapSpriteKey('bridge-fixed')).setOrigin(0).setDepth(0.5);
-      const gateSprite = opened
-        ? undefined
-        : this.add.image(place.gate.x * TILE_SIZE, place.gate.y * TILE_SIZE, bridge ? mapSpriteKey('bridge-broken') : GATE_TEXTURE).setOrigin(0).setDepth(1);
+      const gateTexture = bridge ? mapSpriteKey('bridge-broken') : def.id === 'muralla-zarzas' ? mapSpriteKey('brambles') : GATE_TEXTURE;
+      const gateSprite = opened ? undefined : this.add.image(place.gate.x * TILE_SIZE, place.gate.y * TILE_SIZE, gateTexture).setOrigin(0).setDepth(1);
       const chestSprite = this.add.image(place.chest.x * TILE_SIZE, place.chest.y * TILE_SIZE, chestTexture).setOrigin(0).setDepth(1);
       if (opened) this.region = openGate(this.region, place.gate);
       this.zones.push({ place, gate: place.gate, chest: place.chest, def, interior, opened, gateSprite, chestSprite });

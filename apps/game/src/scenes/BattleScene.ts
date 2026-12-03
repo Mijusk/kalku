@@ -74,17 +74,23 @@ import { showLevelUp } from '../ui/LevelUp';
 import { showNewItems } from '../ui/itemToast';
 import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
 import { SettingsPanel } from '../ui/SettingsPanel';
-import { BATTLE_RESULT_KEY, WORLD_STATE_KEY, type BattleResult, type EncounterData, type StoryBattle, type WorldState } from '../worldState';
+import { BATTLE_RESULT_KEY, CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, WORLD_STATE_KEY, type BattleResult, type CastleResult, type EncounterData, type StoryBattle, type WorldState } from '../worldState';
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+import { castleExamQueue, getCastle, GUARDIAN, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import type { MapSpriteId } from '@kalku/art';
+import { applyStoryEvent } from '../storyFlow';
 
 /** Prueba del jefe en curso (#136): las primeras preguntas salen de una cola fija. */
 interface BossExam {
-  /** Del jefe, o la prueba de clase que lanza el docente (se hace en un combate normal). */
-  kind: 'boss' | 'class';
+  /**
+   * Del jefe, la prueba de clase que lanza el docente (se hace en un combate
+   * normal), la del Guardián de un castillo, o la revancha con él (sin nota).
+   */
+  kind: 'boss' | 'class' | 'castle' | 'rematch';
   id: string;
   region: string;
   queue: SkillId[];
@@ -139,6 +145,8 @@ interface Fighter {
 
 /** El Gran Borrón: tres fases, cada una más pequeño. */
 const BOSS = { scales: [4, 3.2, 2.5] } as const;
+/** El Guardián de un castillo (dibujo de 16 px, más ampliado): una fase por `GUARDIAN.phases`. */
+const GUARDIAN_SCALES = [7, 6] as const;
 
 /** Posiciones del personaje y la criatura en el combate. */
 const HERO_AT = { x: 120, y: 196 };
@@ -219,12 +227,20 @@ export class BattleScene extends Phaser.Scene {
   create(data?: EncounterData): void {
     this.encounter = data?.data ? data : undefined;
     this.storyBattle = this.encounter?.story;
-    this.boss = this.storyBattle?.where === 'boss';
+    this.guardian = this.storyBattle?.where === 'guardian' ? getCastle(this.storyBattle.castle) : undefined;
+    this.toWorld = false;
+    this.boss = this.storyBattle?.where === 'boss' || this.guardian !== undefined;
     this.tutorial = this.storyBattle?.where === 'first' ? { tip: false, hit: false, rescue: false } : undefined;
     this.bossPhase = 0;
     this.won = false;
     this.exam = undefined;
-    if (this.boss) {
+    if (this.guardian) {
+      // La prueba del castillo (#200) o, con el castillo ya ganado, la revancha sin nota.
+      const id = this.guardian.id;
+      const rematch = this.storyBattle?.rematch === true;
+      const queue = rematch ? rematchQueue(loadProgress().castles, id, randomSeed()) : castleExamQueue(id, randomSeed());
+      if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [] };
+    } else if (this.boss) {
       const region = loadProgress().at;
       const queue = examQueue(region, randomSeed());
       if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
@@ -248,7 +264,8 @@ export class BattleScene extends Phaser.Scene {
     applySettings(this.progress.settings);
 
     ensureFxTextures(this);
-    drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT, this.boss ? 'dusk' : this.storyBattle?.where === 'crystal' ? 'cave' : 'day');
+    const indoors = this.storyBattle?.where === 'crystal' || this.storyBattle?.where === 'castle' || this.guardian !== undefined;
+    drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT, this.boss && !this.guardian ? 'dusk' : indoors ? 'cave' : 'day');
     drawPlatform(this, HERO_AT.x, HERO_AT.y + 30, 96);
     drawPlatform(this, ENEMY_AT.x, ENEMY_AT.y + 62, 140);
     // El personaje no tiene barra: su vida son los corazones.
@@ -427,12 +444,14 @@ export class BattleScene extends Phaser.Scene {
       .setTexture(this.boss ? mapSpriteKey(this.bossInfo.sprite) : (this.creatureTexture ?? 'hero'), 0)
       .setAlpha(1)
       .setAngle(0)
-      .setScale(this.boss ? BOSS.scales[0] ?? 4 : 4)
+      .setScale(this.boss ? this.bossScales[0] ?? 4 : 4)
       .setPosition(this.enemy.home.x, this.enemy.home.y);
     this.enemy.bar.setVisible(true);
-    this.enemy.maxHp = this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
+    this.enemy.maxHp = this.guardian ? GUARDIAN.phaseHp : this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
     if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'info', 2600);
+    if (this.exam?.kind === 'castle') banner(tr('castleExamBanner', this.progress.locale), 'info', 2400);
+    if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
     // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
@@ -794,7 +813,7 @@ export class BattleScene extends Phaser.Scene {
 
     // Se espera a que llegue el hechizo antes de seguir; luego la criatura hace lo que anunció.
     this.time.delayedCall(correct && !turn.rescue ? 1400 : 900, () => {
-      if (this.boss && this.enemy.hp <= 0 && this.bossPhase < BOSS.scales.length - 1) return void this.nextBossPhase();
+      if (this.boss && this.enemy.hp <= 0 && this.bossPhase < this.bossScales.length - 1) return void this.nextBossPhase();
       if (this.rescuedNow || this.enemy.hp <= 0) return this.endBattle(true);
       this.creatureActs(() => this.afterCreatureActs(correct));
     });
@@ -827,7 +846,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Tras lo que hace la criatura: fin del combate o el siguiente turno, con lo que anuncia ahora. */
   private afterCreatureActs(correct: boolean): void {
-    if (this.boss && this.enemy.hp <= 0 && this.bossPhase < BOSS.scales.length - 1) return void this.nextBossPhase();
+    if (this.boss && this.enemy.hp <= 0 && this.bossPhase < this.bossScales.length - 1) return void this.nextBossPhase();
     if (this.enemy.hp <= 0) return this.endBattle(true);
     if (outOfHearts(this.hearts)) return this.endBattle(false);
     // Los hechizos pueden cambiar (una gema nueva, la prueba que sigue): la criatura elige con los de ahora.
@@ -858,7 +877,7 @@ export class BattleScene extends Phaser.Scene {
       helped,
       slot: turn.slot,
       hintsUsed: turn.hintLevel,
-      ...(turn.examIndex !== undefined && this.exam ? { exam: { id: this.exam.id, region: this.exam.region, index: turn.examIndex } } : {}),
+      ...(turn.examIndex !== undefined && this.exam && this.exam.kind !== 'rematch' ? { exam: { id: this.exam.id, region: this.exam.region, index: turn.examIndex } } : {}),
     }).then((skills) => {
       if (!skills) return;
       applyServerSkills(progress, skills);
@@ -1100,7 +1119,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.busy || this.enemy.hp <= 0) return;
     this.busy = true;
     this.turn = undefined;
-    if (this.boss) this.bossPhase = BOSS.scales.length - 1;
+    if (this.boss) this.bossPhase = this.bossScales.length - 1;
     this.hit(this.enemy, this.enemy.hp);
     this.time.delayedCall(400, () => this.endBattle(true));
   }
@@ -1110,6 +1129,7 @@ export class BattleScene extends Phaser.Scene {
     this.won = won;
     if (won) this.rewardPerfect();
     const exam = this.finishExam();
+    if (won && this.guardian) return this.guardianDefeated(this.guardian, exam);
     if (won && this.boss) return this.bossDefeated(exam);
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
@@ -1120,9 +1140,39 @@ export class BattleScene extends Phaser.Scene {
     this.panel.showResult(
       rescued ? tr('rescued', locale) : won ? tr('victory', locale) : trf('escaped', locale, { name: this.enemyName }),
       rescued ? `${tr(rescued === 'new' ? 'rescuedNew' : 'rescuedAgain', locale)} ${coins}` : won ? coins : `${tr('escapedNote', locale)} ${coins}`,
-      this.encounter ? tr('backToMap', locale) : tr('nextBattle', locale),
+      this.backToCastle ? tr('castleBackToCastle', locale) : this.encounter ? tr('backToMap', locale) : tr('nextBattle', locale),
       exam,
     );
+  }
+
+  /** Se vuelve al plano del castillo (una llave, la revancha, repetir la prueba o el Guardián sin ganar). */
+  private get backToCastle(): boolean {
+    const where = this.storyBattle?.where;
+    return where === 'castle' || (where === 'guardian' && !this.toWorld);
+  }
+
+  /**
+   * Ganado el Guardián (#200, #201): el castillo queda ganado para siempre (sello,
+   * poder y campana) y, si era su paso de la historia, el mapa enseña el final.
+   */
+  private guardianDefeated(castle: CastleDefinition, exam?: { stars: string; note: string }): void {
+    const locale = this.progress.locale;
+    sfx('win');
+    confetti(120);
+    burst(this, this.enemy.home.x, this.enemy.home.y, 'star', 40);
+    banner(tr('castleGuardianDone', locale), 'win', 3000);
+    this.progress.castles = winCastle(this.progress.castles, castle.id);
+    saveProgress(this.progress);
+    if (!this.storyBattle?.rematch && !this.storyBattle?.retest) {
+      const outcome = applyStoryEvent({ type: 'castleWon', castle: castle.id }, this.progress);
+      this.progress = loadProgress();
+      if (outcome.changed) {
+        this.registry.set(PENDING_OUTCOME_KEY, outcome);
+        this.toWorld = true;
+      }
+    }
+    if (!reducedMotion()) this.tweens.add({ targets: this.enemy.sprite, angle: -8, duration: 200, yoyo: true, repeat: 2 });
+    this.panel.showResult(tr('castleGuardianDone', locale), `${this.progress.coins} ${tr('coins', locale)}`, tr(this.toWorld ? 'backToMap' : 'castleBackToCastle', locale), exam);
   }
 
   /** Vuelve al mapa, a la casilla donde saltó el combate. Ganar o perder da igual: no se quita nada. */
@@ -1139,6 +1189,13 @@ export class BattleScene extends Phaser.Scene {
       }
       saveProgress(this.progress);
     }
+    const castle = this.storyBattle?.castle;
+    if (this.backToCastle && castle) {
+      const result: CastleResult = { castle, won: this.won, ...(this.storyBattle?.room ? { room: this.storyBattle.room } : {}) };
+      this.registry.set(CASTLE_RESULT_KEY, result);
+      this.scene.start('castle', { castle });
+      return;
+    }
     if (encounter) {
       const result: BattleResult = { won: this.won, rescued: this.rescuedNow !== undefined, story: encounter.story ?? { where: 'wild' } };
       this.registry.set(BATTLE_RESULT_KEY, result);
@@ -1149,6 +1206,15 @@ export class BattleScene extends Phaser.Scene {
   /** Combate de la historia (primer rescate, cristal, jefe) o undefined. */
   private storyBattle: StoryBattle | undefined;
   private boss = false;
+  /** El castillo del Guardián, si el combate es contra él (cuenta como jefe: dos fases y prueba). */
+  private guardian: CastleDefinition | undefined;
+  /** Ganado el Guardián en su paso de la historia: se vuelve al mapa para ver el final. */
+  private toWorld = false;
+
+  /** Tamaños del jefe en cada fase (el Borrón se encoge en tres; el Guardián, en dos). */
+  private get bossScales(): readonly number[] {
+    return this.guardian ? GUARDIAN_SCALES.slice(0, GUARDIAN.phases) : BOSS.scales;
+  }
   private bossPhase = 0;
   /** Prueba del jefe en curso, o undefined (#136). */
   private exam: BossExam | undefined;
@@ -1170,7 +1236,8 @@ export class BattleScene extends Phaser.Scene {
     this.enemy.hp = this.enemy.maxHp;
     this.drawBar(this.enemy);
     this.refreshGrey();
-    await this.friendHelps();
+    // Contra el Guardián no sale ningún amigo: el duelo es solo tuyo (y está ajustado para eso).
+    if (!this.guardian) await this.friendHelps();
     // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan.
     this.intentTurn = 0;
     this.lastSpell = undefined;
@@ -1207,6 +1274,11 @@ export class BattleScene extends Phaser.Scene {
 
   /** El jefe de la región donde está el niño (Gran Borrón, Gran Enredo…). */
   private get bossInfo(): BossInfo {
+    const castle = this.guardian;
+    if (castle) {
+      const sprite = castle.guardian as MapSpriteId;
+      return { character: castle.guardian, sprite, becomes: sprite, appears: castle.scenes.throne, shrinks: castle.scenes.phase };
+    }
     return regionStory(this.progress.at).boss;
   }
 
@@ -1220,6 +1292,8 @@ export class BattleScene extends Phaser.Scene {
     this.exam = undefined;
     if (!exam) return undefined;
     if (exam.kind === 'class') markClassExamDone();
+    // La revancha no tiene nota ni puede bajar nada.
+    if (exam.kind === 'rematch') return undefined;
     const result = gradeExam(exam.answers);
     if (!result) return undefined;
     const before = this.progress.exams[exam.region];

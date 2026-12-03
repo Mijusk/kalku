@@ -13,3 +13,4 @@ export * from './validate.js';
 export * from './levels.js';
 export * from './coinCap.js';
 export * from './puzzles.js';
+export * from './pick.js';

@@ -1,3 +1,4 @@
+import { CASTLE_PORTRAITS, type CastlePortraitId } from './castlePortraits.js';
 import { hex, newGrid, setPx, type Grid } from './grid.js';
 
 /**
@@ -8,7 +9,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export const PORTRAIT_SIZE = 16;
 
-export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo';
+export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo' | CastlePortraitId;
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -18,6 +19,7 @@ interface PortraitSpec {
 const OUTLINE = '#1b2a1f';
 
 export const PORTRAITS: Readonly<Record<PortraitId, PortraitSpec>> = {
+  ...CASTLE_PORTRAITS,
   // Uni: una lucecita amarilla con forma de 1 y ojos grandes.
   uni: {
     rows: [

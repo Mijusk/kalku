@@ -22,8 +22,8 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     ),
     l(
       'narrator',
-      'Por la mañana, Pradera Uno está gris. El puente, caído. La cueva, a oscuras. Y las criaturas, sin chispa, ya no se fían de nadie.',
-      'Al matí, Pradera Un és grisa. El pont, caigut. La cova, a les fosques. I les criatures, sense espurna, ja no es refien de ningú.',
+      'Por la mañana, Pradera Uno está gris. El puente, caído. El reloj de la plaza, sin campanas. Y las criaturas, sin chispa, ya no se fían de nadie.',
+      'Al matí, Pradera Un és grisa. El pont, caigut. El rellotge de la plaça, sense campanes. I les criatures, sense espurna, ja no es refien de ningú.',
     ),
     l(
       'narrator',
@@ -59,46 +59,31 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('tecla', 'Una nube que come números. No había oído nada parecido en cuarenta años de servicio.', 'Un núvol que menja números. No havia sentit res de semblant en quaranta anys de servei.'),
     l('tecla', 'Bruno, el carpintero, estaba junto al puente cuando se cayó. Interrógale… con amabilidad.', 'En Bruno, el fuster, era vora el pont quan va caure. Interroga’l… amb amabilitat.'),
   ],
-  'bruno-planks': [
-    l('bruno', '¡Yo no he sido! Estaba durmiendo y, ¡cataplum!, el puente sin números y al agua.', 'Jo no he estat! Dormia i, patapam!, el pont sense números i a l’aigua.'),
-    l('bruno', 'Encima, unas criaturas se llevaron mis tres tablones. Van grises, así que no lo hacen por maldad.', 'A sobre, unes criatures es van endur els meus tres taulons. Van grises, així que no ho fan per maldat.'),
-    l('bruno', 'Devuélveles la chispa en la hierba alta y recupera los tablones. Yo pongo el martillo.', 'Torna’ls l’espurna a l’herba alta i recupera els taulons. Jo hi poso el martell.'),
-  ],
   'bruno-fixes': [
-    l('bruno', 'Tres tablones. Ni uno más, ni uno menos. Eres de fiar, {apodo}.', 'Tres taulons. Ni un més, ni un menys. Ets de fiar, {apodo}.'),
-    l('bruno', 'Por cierto: entre las tablas encontré esto. Virutas grises. Y huelen a… cuaderno viejo.', 'Per cert: entre les taules he trobat això. Encenalls grisos. I fan olor de… quadern vell.'),
-    l('uni', 'Pista anotada. Y al otro lado del puente hay un cofre. No digo nada, solo lo digo.', 'Pista anotada. I a l’altra banda del pont hi ha un cofre. No dic res, només ho dic.'),
-    l('uni', 'Siguiente parada: la cueva. Lina, la exploradora, dice que ha visto algo raro.', 'Pròxima parada: la cova. La Lina, l’exploradora, diu que ha vist una cosa estranya.'),
+    l('bruno', 'Cinco huecos, cinco cuentas exactas. Eres de fiar, {apodo}.', 'Cinc forats, cinc comptes exactes. Ets de fiar, {apodo}.'),
+    l('bruno', 'Entre las tablas había virutas grises. Huelen a… cuaderno viejo.', 'Entre les taules hi havia encenalls grisos. Fan olor de… quadern vell.'),
+    l('uni', 'Pista anotada. Al otro lado, el Castillo de las Sumas. Y un portero de piedra que no parece de los que charlan.', 'Pista anotada. A l’altra banda, el Castell de les Sumes. I un porter de pedra que no sembla dels que xerren.'),
   ],
   'lina-cave': [
-    l('lina', '¡Agente! Soy Lina. Te lo juro: anoche algo enorme salió de esta cueva flotando.', 'Agent! Soc la Lina. T’ho juro: ahir a la nit una cosa enorme va sortir flotant d’aquesta cova.'),
-    l('lina', 'Se llevó la luz de los tres cristales. Unas criaturas grises los vigilan, como si les hubieran dado órdenes.', 'Es va endur la llum dels tres cristalls. Unes criatures grises els vigilen, com si els haguessin donat ordres.'),
-    l('lina', 'Enciende los cristales y veremos qué escondía ahí dentro.', 'Encén els cristalls i veurem què hi amagava a dins.'),
-  ],
-  'lina-light': [
-    l('lina', 'Mira las paredes: alguien ha escrito números… y los ha tachado uno a uno.', 'Mira les parets: algú hi ha escrit números… i els ha ratllat un per un.'),
-    l('lina', 'Las huellas grises van hacia la Puerta de Piedra. Quien sea, se esconde detrás.', 'Les petjades grises van cap a la Porta de Pedra. Sigui qui sigui, s’amaga al darrere.'),
+    l('lina', '¡Agente! Soy Lina. Esta es mi cueva… y ahora es la guarida de los Tachones.', 'Agent! Soc la Lina. Aquesta és la meva cova… i ara és el cau dels Ratllots.'),
+    l('lina', 'Apagaron los tres cristales y dejaron a unos Restus de guardia. Como si alguien les hubiera dado órdenes.', 'Van apagar els tres cristalls i hi van deixar uns Restus de guàrdia. Com si algú els hagués donat ordres.'),
+    l('lina', 'Enciende los cristales y veremos dónde tienen a Trufa.', 'Encén els cristalls i veurem on tenen la Trufa.'),
   ],
   'pedrolo-riddles': [
     l('pedrolo', 'Alto. Pedrolo, guardián de la Puerta. Llevo trescientos años sin dejar pasar a nadie y no pienso estropear la racha.', 'Alto. En Pedrolo, guardià de la Porta. Fa tres-cents anys que no deixo passar ningú i no penso espatllar la ratxa.'),
     l('pedrolo', 'Bueno, salvo a quien resuelva mis tres acertijos. Piensa con calma: las piedras no tenemos prisa.', 'Bé, llevat de qui resolgui les meves tres endevinalles. Pensa amb calma: les pedres no tenim pressa.'),
   ],
-  'pedrolo-opens': [
-    l('pedrolo', 'Tres de tres. Vaya. Se acabó la racha.', 'Tres de tres. Vaja. S’ha acabat la ratxa.'),
-    l('pedrolo', 'Lo que buscas está en el claro del este. Anoche le oí llorar. No suena a villano.', 'El que busques és a la clariana de l’est. Ahir a la nit el vaig sentir plorar. No sona a dolent.'),
-    l('uni', 'Las criaturas que has rescatado vienen con nosotros, {apodo}. Hora de resolver el caso.', 'Les criatures que has rescatat vénen amb nosaltres, {apodo}. Hora de resoldre el cas.'),
-  ],
   'borron-appears': [
-    l('borron', '¡ÑAM! ¿Una agente de la Liga? ¡Llegas tarde! ¡Ya casi no quedan números!', 'NYAM! Una agent de la Lliga? Arribes tard! Ja gairebé no queden números!'),
-    l('uni', 'Caso cerrado, Gran Borrón. Devuelve lo que te has comido.', 'Cas tancat, Gran Borrón. Torna el que t’has menjat.'),
-    l('borron', 'Si me los quitas, desapareceré… ¡como desaparecí del cuaderno donde nací!', 'Si me’ls treus, desapareixeré… com vaig desaparèixer del quadern on vaig néixer!'),
+    l('borron', '¡ÑAM! ¿La agente de la Liga? La otra noche ni me tocaste.', 'NYAM! L’agent de la Lliga? L’altra nit ni em vas tocar.'),
+    l('uni', 'La otra noche no teníamos dos sellos. Caso cerrado, Gran Borrón.', 'L’altra nit no teníem dos segells. Cas tancat, Gran Borrón.'),
+    l('borron', 'Si me quitas los números, desapareceré… ¡como desaparecí del cuaderno donde nací!', 'Si em treus els números, desapareixeré… com vaig desaparèixer del quadern on vaig néixer!'),
   ],
   'borron-shrinks': [l('borron', '¡Eh! ¡Sin números me encojo! Esto no estaba en el plan…', 'Eh! Sense números m’encongeixo! Això no era al pla…')],
   finale: [
     l('borroncito', 'Snif… Era un tachón de un cuaderno viejo. Alguien arrancó la hoja y me quedé sin casa.', 'Snif… Era una ratllada d’un quadern vell. Algú va arrencar el full i em vaig quedar sense casa.'),
     l('borroncito', 'Una voz me dijo que, si comía números, volvería a ser grande. No sé de quién era. Firmaba con un cero.', 'Una veu em va dir que, si menjava números, tornaria a ser gran. No sé de qui era. Signava amb un zero.'),
-    l('tecla', 'Un cero… Vaya. Eso explica muchas cosas. Pequeño, aquí tendrás tachones de sobra y nadie te arrancará de ningún sitio.', 'Un zero… Vaja. Això explica moltes coses. Petit, aquí tindràs ratllades de sobres i ningú no t’arrencarà d’enlloc.'),
-    l('uni', 'Pradera Uno recupera sus colores. Buen trabajo, agente {apodo}.', 'Pradera Un recupera els colors. Bona feina, agent {apodo}.'),
+    l('tecla', 'Un cero… Vaya. Eso explica muchas cosas. Pequeño, aquí tendrás tachones de sobra. Y tu banda también.', 'Un zero… Vaja. Això explica moltes coses. Petit, aquí tindràs ratllades de sobres. I la teva colla també.'),
+    l('uni', 'Pradera Uno recupera sus colores y las dos campanas suenan juntas. Buen trabajo, agente {apodo}.', 'Pradera Un recupera els colors i les dues campanes sonen juntes. Bona feina, agent {apodo}.'),
     l('tecla', 'Pero el caso no está cerrado. Al otro lado del río, en el Bosque de las Decenas, también faltan números… Continuará.', 'Però el cas no està tancat. A l’altra banda del riu, al Bosc de les Desenes, també hi falten números… Continuarà.'),
   ],
   defeat: [
@@ -122,23 +107,19 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'olma-hello': [
     l('olma', 'Así que vienes de la Liga. Soy Olma, guardabosques. Llevo tres noches sin dormir.', 'Així que véns de la Lliga. Soc l’Olma, guardaboscos. Fa tres nits que no dormo.'),
     l('olma', 'Algo ha liado las decenas con las unidades: donde ponía 47 ahora pone 74. Las criaturas están hechas un lío.', 'Alguna cosa ha embolicat les desenes amb les unitats: on hi deia 47 ara hi diu 74. Les criatures estan fetes un embolic.'),
-    l('olma', 'Devuélveles la chispa. Cada una guarda una bellota: tráeme tres y te abro paso.', 'Torna’ls l’espurna. Cadascuna guarda un gla: porta-me’n tres i t’obro pas.'),
+    l('olma', 'Cada familia del bosque necesita un saco con sus bellotas exactas. Tengo sacos de muchos tamaños: ayúdame a llenarlos.', 'Cada família del bosc necessita un sac amb els seus glans exactes. Tinc sacs de moltes mides: ajuda’m a omplir-los.'),
   ],
   'olma-path': [
-    l('olma', 'Tres bellotas. Trato hecho. El claro de los farolillos es tuyo.', 'Tres glans. Tracte fet. La clariana dels fanalets és teva.'),
+    l('olma', 'Tres sacos, cuentas exactas. Trato hecho. El claro de los farolillos es tuyo.', 'Tres sacs, comptes exactes. Tracte fet. La clariana dels fanalets és teva.'),
     l('olma', 'Ojo: alguien los apagó a propósito. Enciéndelos con buenas cuentas y verás qué esconden.', 'Compte: algú els va apagar expressament. Encén-los amb bons comptes i veuràs què amaguen.'),
   ],
   'olma-lanterns': [
     l('olma', 'Con luz se ven las huellas: van al Árbol Hueco. Huellas… redondas. Como ceros.', 'Amb llum es veuen les petjades: van a l’Arbre Buit. Petjades… rodones. Com zeros.'),
-    l('olma', 'Allí vive Cuco. Sabe más de lo que cuenta, pero solo habla con quien resuelve sus acertijos.', 'Allà hi viu en Cuco. Sap més del que explica, però només parla amb qui resol les seves endevinalles.'),
+    l('olma', 'Allí vive Cuco. Sabe más de lo que cuenta, y guarda la puerta del Castillo de las Decenas.', 'Allà hi viu en Cuco. Sap més del que explica, i guarda la porta del Castell de les Desenes.'),
   ],
   'cuco-riddles': [
     l('cuco', 'Uh-uh. Alguien de la Liga. Hacía años que no venía nadie.', 'Uh-uh. Algú de la Lliga. Feia anys que no en venia ningú.'),
     l('cuco', 'Tres acertijos. Sin prisa: el bosque lleva siglos esperando, puede esperar un poco más.', 'Tres endevinalles. Sense pressa: el bosc fa segles que espera, pot esperar una mica més.'),
-  ],
-  'cuco-opens': [
-    l('cuco', 'Tres de tres. Bien. Te diré lo que vi: una sombra redonda le susurró algo al Gran Enredo.', 'Tres de tres. Bé. Et diré el que vaig veure: una ombra rodona va xiuxiuejar alguna cosa al Gran Embolic.'),
-    l('cuco', 'Desde entonces está furioso y lo lía todo. Está en el corazón del bosque.', 'Des d’aleshores està furiós i ho embolica tot. És al cor del bosc.'),
   ],
   'enredo-appears': [
     l('enredo', '¡Cuarenta y siete! ¡Setenta y cuatro! ¿Qué más da? ¡Me dijeron que el orden no importa!', 'Quaranta-set! Setanta-quatre! Què hi fa? Em van dir que l’ordre no importa!'),
@@ -169,10 +150,6 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('cima', 'Bajó rodando sin parar, como si alguien lo hubiera empujado. Para subir tras él hacen falta botas de saltos.', "Va baixar rodolant sense parar, com si algú l'hagués empès. Per pujar-hi darrere calen botes de salts."),
     l('cima', 'Las criaturas tienen mis muelles. Devuélveles la chispa y tráeme tres.', "Les criatures tenen les meves molles. Torna'ls l'espurna i porta-me'n tres."),
   ],
-  'cima-boots': [
-    l('cima', 'Tres muelles. Botas listas: con ellas se sube de tres en tres, de cuatro en cuatro…', 'Tres molles. Botes llestes: amb elles es puja de tres en tres, de quatre en quatre…'),
-    l('cima', 'Los saltos de piedra llevan al paso de los cristales. Di el número de cada piedra antes de pisarla: si fallas, se hunde y vuelves atrás.', 'Els salts de pedra porten al pas dels cristalls. Digues el número de cada pedra abans de trepitjar-la: si falles, s’enfonsa i tornes enrere.'),
-  ],
   'stones-climbed': [
     l('uni', 'Desde arriba se ve el paso. Abierto… y a oscuras. Alguien apagó los cristales, y no fue el alud.', "Des de dalt es veu el pas. Obert… i a les fosques. Algú va apagar els cristalls, i no va ser l'allau."),
     l('uni', 'Estas botas suben donde antes no llegábamos. Seguro que en la pradera y en el bosque hay rincones que no vimos.', 'Aquestes botes pugen on abans no arribàvem. Segur que a la prada i al bosc hi ha racons que no vam veure.'),
@@ -186,8 +163,8 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('eco', 'Multiplicar es repetir: tres veces cuatro es cuatro más cuatro más cuatro. Tres acertijos y te cuento lo que oí.', "Multiplicar és repetir: tres vegades quatre és quatre més quatre més quatre. Tres endevinalles i t'explico el que vaig sentir."),
   ],
   'eco-opens': [
-    l('eco', 'Tres de tres. Oí una voz redonda: «Multiplícalo todo por cero y desaparecerá».', 'Tres de tres. Vaig sentir una veu rodona: «Multiplica-ho tot per zero i desapareixerà».'),
-    l('eco', 'Después, el Gran Alud empezó a rodar. La cueva sale a la cima. Ve.', 'Després, la Gran Allau va començar a rodolar. La cova surt al cim. Vés-hi.'),
+    l('eco', 'La Liga… la Liga. Soy Eco. Oí una voz redonda: «Multiplícalo todo por cero y desaparecerá».', 'La Lliga… la Lliga. Soc l’Eco. Vaig sentir una veu rodona: «Multiplica-ho tot per zero i desapareixerà».'),
+    l('eco', 'Después, el Gran Alud empezó a rodar. Mi cueva sale a la cima. Ve.', 'Després, la Gran Allau va començar a rodolar. La meva cova surt al cim. Vés-hi.'),
   ],
   'alud-appears': [
     l('alud', '¡Por cero! ¡Todo por cero! ¡Así no quedará nada!', 'Per zero! Tot per zero! Així no en quedarà res!'),
@@ -225,10 +202,6 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('remo', 'Desde que apareció el remolino, nada llega igual a ningún sitio. Y mi cesta, hecha pedazos.', "Des que va aparèixer el remolí, res no arriba igual enlloc. I la meva cistella, feta miques."),
     l('remo', 'Las criaturas tienen mis mimbres. Devuélveles la chispa y tráeme tres.', "Les criatures tenen els meus vims. Torna'ls l'espurna i porta-me'n tres."),
   ],
-  'remo-basket': [
-    l('remo', 'Tres mimbres. Cesta lista: con ella se reparte a partes iguales, uno a cada cesta, vuelta tras vuelta.', 'Tres vims. Cistella llesta: amb ella es reparteix a parts iguals, un a cada cistella, volta rere volta.'),
-    l('remo', 'Las compuertas de la orilla solo se abren con un reparto justo. Y si sobra algo, se queda en el muelle: eso también cuenta.', "Les comportes de la vora només s'obren amb un repartiment just. I si en sobra algun, es queda al moll: això també compta."),
-  ],
   'sluices-open': [
     l('uni', 'Compuertas abiertas. El agua corre hacia la cala… que está a oscuras. Alguien apagó los farolillos, y no fue el remolino.', "Comportes obertes. L'aigua corre cap a la cala… que està a les fosques. Algú va apagar els fanalets, i no va ser el remolí."),
     l('uni', 'Por cierto: con la cesta quizá haya compuertas escondidas en el Bosque y en los Montes. Apuntado.', 'Per cert: amb la cistella potser hi ha comportes amagades al Bosc i a les Muntanyes. Apuntat.'),
@@ -241,8 +214,8 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('nacar', 'Dividir es repartir sin que nadie salga perdiendo. Tres acertijos y te cuento lo que oí.', 'Dividir és repartir sense que ningú no hi surti perdent. Tres endevinalles i t’explico el que vaig sentir.'),
   ],
   'nacar-opens': [
-    l('nacar', 'Tres de tres. Oí una voz redonda: «Que nadie reparta nada. Que todo gire hasta el cero».', 'Tres de tres. Vaig sentir una veu rodona: «Que ningú no reparteixi res. Que tot giri fins al zero».'),
-    l('nacar', 'Después, el remolino creció. La gruta sale justo a su lado. Ve.', 'Després, el remolí va créixer. La gruta surt just al seu costat. Ves-hi.'),
+    l('nacar', 'La Liga. Por fin. Soy Nácar. Oí una voz redonda: «Que nadie reparta nada. Que todo gire hasta el cero».', 'La Lliga. Per fi. Soc la Nàcar. Vaig sentir una veu rodona: «Que ningú no reparteixi res. Que tot giri fins al zero».'),
+    l('nacar', 'Después, el remolino creció. Mi gruta sale justo a su lado. Ve.', 'Després, el remolí va créixer. La meva gruta surt just al seu costat. Vés-hi.'),
   ],
   'remolino-appears': [
     l('remolino', '¡Girar, girar! ¡Nada se reparte! ¡Todo para el remolino!', 'Girar, girar! Res no es reparteix! Tot per al remolí!'),
@@ -272,4 +245,127 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-remo': [l('remo', 'Veinticuatro peces, seis orillas: cuatro por orilla. Ni uno más, ni uno menos.', 'Vint-i-quatre peixos, sis vores: quatre per vora. Ni un més, ni un menys.')],
   'idle-nacar': [l('nacar', 'Veintitrés entre cinco: cuatro, y sobran tres. Lo que sobra también cuenta.', 'Vint-i-tres entre cinc: quatre, i en sobren tres. El que sobra també compta.')],
   'idle-rizo': [l('rizo', 'Ya no giro. Ahora reparto ondas: a cada orilla, la misma.', 'Ja no giro. Ara reparteixo ones: a cada vora, la mateixa.')],
+  'bruno-bridge': [
+    l('bruno', '¡Yo no he sido! Me dormí y, ¡cataplum!, cinco huecos en el puente. Al otro lado está el Castillo de las Sumas.', 'Jo no he estat! Em vaig adormir i, patapam!, cinc forats al pont. A l’altra banda hi ha el Castell de les Sumes.'),
+    l('bruno', 'Han sido los Tachones, una banda de gomitas que se come la madera. Torpes, pero hambrientos.', 'Han estat els Ratllots, una colla de gometes que es menja la fusta. Matussers, però afamats.'),
+    l('bruno', 'Tengo tablones de varios largos. Cada hueco pide un número exacto: ni un palmo más, ni uno menos.', 'Tinc taulons de diversos llargs. Cada forat demana un número exacte: ni un pam més, ni un menys.'),
+    l('uni', 'Hay más de una forma de cerrar cada hueco, agente. Elige la que quieras: si suma justo, vale.', 'Hi ha més d’una manera de tancar cada forat, agent. Tria la que vulguis: si suma just, val.'),
+  ],
+  'bridge-tachon': [
+    l('tachon', '¡Eh, eh! ¡Que me caigo! ¡Plof!', 'Eh, eh! Que caic! Plof!'),
+    l('uni', 'Ha dejado una nota flotando: «Por orden del jefe. Firmado: 0». Otra vez el cero.', 'Ha deixat una nota surant: «Per ordre del cap. Signat: 0». Un altre cop el zero.'),
+  ],
+  'bridge-twist': [
+    l('bruno', 'Último hueco y casi sin tablones. Aquí ya no vale cualquiera: solo una combinación encaja.', 'Últim forat i gairebé sense taulons. Aquí ja no val qualsevol: només una combinació encaixa.'),
+    l('uni', 'Un reto de verdad. Sin prisa: descarta los que no caben.', 'Un repte de debò. Sense pressa: descarta els que no hi caben.'),
+  ],
+  'pedrolo-castle': [
+    l('pedrolo', 'Alto. Pedrolo, portero del Castillo de las Sumas. Trescientos años de servicio y ni un día libre.', 'Alto. En Pedrolo, porter del Castell de les Sumes. Tres-cents anys de servei i ni un dia de festa.'),
+    l('pedrolo', 'El Borrón dejó aquí una campana del reloj. Aina, la Guardiana, solo la devuelve a quien demuestra que sabe sumar.', 'El Borrón va deixar aquí una campana del rellotge. L’Aina, la Guardiana, només la torna a qui demostra que sap sumar.'),
+    l('pedrolo', 'Cuatro salas, cuatro llaves. Luego, el trono. Y un consejo gratis: cuando Aina carga, escudo. El golpe le rebota.', 'Quatre sales, quatre claus. Després, el tron. I un consell de franc: quan l’Aina carrega, escut. El cop li rebota.'),
+    l('pedrolo', 'Ah, y otra aprendiz, Nora, pasó por aquí esta mañana. Iba con prisa.', 'Ah, i una altra aprenent, la Nora, ha passat per aquí aquest matí. Anava amb pressa.'),
+  ],
+  'aina-throne': [
+    l('aina', 'Cuatro llaves. No está mal. Pero las llaves se ganan; la campana se merece.', 'Quatre claus. No està malament. Però les claus es guanyen; la campana es mereix.'),
+    l('aina', 'Duelo y prueba: doce cuentas, sin prisa y sin trampas. En guardia, Calculista.', 'Duel i prova: dotze comptes, sense pressa i sense trampes. En guàrdia, Calculista.'),
+  ],
+  'aina-phase': [
+    l('aina', 'Interesante. Segunda ronda: aquí es donde la mayoría se rinde.', 'Interessant. Segona ronda: aquí és on la majoria es rendeix.'),
+  ],
+  'aina-bell': [
+    l('aina', 'Lo has merecido. El Sello de la Suma, con tus estrellas. Y la campana.', 'T’ho has merescut. El Segell de la Suma, amb les teves estrelles. I la campana.'),
+    l('aina', 'Con el sello va un poder: el tablón. Hay huecos en el río que solo se cruzan así.', 'Amb el segell va un poder: el tauló. Hi ha forats al riu que només es creuen així.'),
+    l('uni', 'La campana vuelve a la torre del reloj. Vamos al pueblo: Tecla querrá oírla.', 'La campana torna a la torre del rellotge. Anem al poble: la Tecla la voldrà sentir.'),
+  ],
+  'tecla-trufa': [
+    l('tecla', 'Esa campana… cuarenta años sin oírla. Buen trabajo, agente.', 'Aquesta campana… quaranta anys sense sentir-la. Bona feina, agent.'),
+    l('tecla', 'Pero hay novedades: los Tachones se han llevado a Trufa, mi criatura come-zarzas.', 'Però hi ha novetats: els Ratllots s’han endut la Trufa, la meva criatura menja-esbarzers.'),
+    l('tecla', 'Sin ella, una muralla de zarzas tapa la Torre de las Restas. Casualidad, ¿verdad? No lo creo.', 'Sense ella, una muralla d’esbarzers tapa la Torre de les Restes. Casualitat, oi? No ho crec.'),
+    l('uni', 'Lina sabe dónde se esconden esos Tachones: en su cueva. Vamos.', 'La Lina sap on s’amaguen aquests Ratllots: a la seva cova. Som-hi.'),
+  ],
+  'trufa-freed': [
+    l('lina', 'Ahí está Trufa. Atada con… ¿una goma de borrar?', 'Allà hi ha la Trufa. Lligada amb… una goma d’esborrar?'),
+    l('capitan-tachon', '¡Esto no queda así! ¡El jefe se va a enterar! ¡Tachones, en retirada!', 'Això no queda així! El cap se n’assabentarà! Ratllots, en retirada!'),
+    l('uni', 'El Capitán Tachón ha dejado un papel: una cuenta tachada y un cero bien gordo. No hace falta entenderlo para seguir… pero lo guardo.', 'El Capità Ratllot ha deixat un paper: un compte ratllat i un zero ben gros. No cal entendre’l per continuar… però me’l guardo.'),
+    l('trufa', '¡Ñam! Tengo un hambre de zarzas…', 'Nyam! Tinc una gana d’esbarzers…'),
+  ],
+  'brambles-twist': [
+    l('trufa', 'Última capa. Quedan las zarzas justas: si me das de más, me empacho; si me das de menos, me quedo con hambre.', 'Última capa. Queden els esbarzers justos: si me’n dones de més, m’empatxo; si me’n dones de menys, em quedo amb gana.'),
+  ],
+  'brambles-gone': [
+    l('trufa', '¡Ñam! Muralla despejada. Y yo, llenita.', 'Nyam! Muralla neta. I jo, ben tipa.'),
+    l('lina', 'La Torre de las Restas. Te espero en la puerta: tengo algo que contarte de su guardián.', 'La Torre de les Restes. T’espero a la porta: t’he d’explicar una cosa del seu guardià.'),
+    l('uni', 'Trufa se apunta al equipo. Si encontramos zarzas en otra región, ya sabemos quién se encarga.', 'La Trufa s’apunta a l’equip. Si trobem esbarzers en una altra regió, ja sabem qui se n’encarrega.'),
+  ],
+  'lina-tower': [
+    l('nora', 'Vaya, vaya. Tú debes de ser {apodo}. Soy Nora. Yo ya he estado arriba.', 'Vaja, vaja. Tu deus ser {apodo}. Soc la Nora. Jo ja he estat a dalt.'),
+    l('nora', 'Quito no me ha dado la campana: dice que me falta paciencia. Te dejo la revancha a ti.', 'En Quito no m’ha donat la campana: diu que em falta paciència. Et deixo la revenja a tu.'),
+    l('lina', 'Ya la has oído. Cuatro llaves y Quito. Cuando cargue, escudo: el golpe le rebota.', 'Ja l’has sentida. Quatre claus i en Quito. Quan carregui, escut: el cop li rebota.'),
+  ],
+  'quito-throne': [
+    l('quito', 'Cuatro llaves. Quito, Guardián de la Torre. Quito, de quitar: quito nubes, quito prisas, quito excusas.', 'Quatre claus. En Quito, Guardià de la Torre. Quito, de treure: trec núvols, trec presses, trec excuses.'),
+    l('quito', 'Duelo y prueba. Restas de verdad. Que gane quien piense mejor.', 'Duel i prova. Restes de debò. Que guanyi qui pensi millor.'),
+  ],
+  'quito-phase': [
+    l('quito', 'Me has quitado más de lo que esperaba. Segunda ronda.', 'M’has tret més del que esperava. Segona ronda.'),
+  ],
+  'quito-bell': [
+    l('quito', 'Paciencia y cabeza. Te has ganado el Sello de la Resta. Y la campana.', 'Paciència i cap. T’has guanyat el Segell de la Resta. I la campana.'),
+    l('quito', 'Su poder: quitar bloques. Hay caminos tapados con piedras que solo se abren restando.', 'El seu poder: treure blocs. Hi ha camins tapats amb pedres que només s’obren restant.'),
+    l('uni', 'Dos sellos, dos campanas. Hora de la revancha, agente: el Borrón está en el claro del este.', 'Dos segells, dues campanes. Hora de la revenja, agent: el Borrón és a la clariana de l’est.'),
+  ],
+  'idle-trufa': [
+    l('trufa', 'Zarzas del bosque, zarzas del río… Las pruebo todas. Por la ciencia.', 'Esbarzers del bosc, esbarzers del riu… Els tasto tots. Per la ciència.'),
+  ],
+  'cuco-castle': [
+    l('cuco', '¡Uh-uh! La Liga. Soy Cuco, portero del Castillo de las Decenas. Te abro mi árbol, que hay un cofre.', 'Uh-uh! La Lliga. Soc en Cuco, porter del Castell de les Desenes. T’obro el meu arbre, que hi ha un cofre.'),
+    l('cuco', 'Decimón guarda la tercera campana. Cuenta de diez en diez y no perdona un despiste.', 'En Decimó guarda la tercera campana. Compta de deu en deu i no perdona un descuit.'),
+    l('cuco', 'Cuando cargue, escudo. Y una cosa más: Nora entró ayer. Todavía no ha salido.', 'Quan carregui, escut. I una cosa més: la Nora hi va entrar ahir. Encara no n’ha sortit.'),
+  ],
+  'decimon-throne': [
+    l('decimon', 'Decimón. Todo lo cuento de diez en diez, hasta mis rivales.', 'En Decimó. Tot ho compto de deu en deu, fins i tot els meus rivals.'),
+    l('decimon', 'Duelo y prueba: decenas, unidades y cuentas de cien. En guardia.', 'Duel i prova: desenes, unitats i comptes de cent. En guàrdia.'),
+  ],
+  'decimon-phase': [
+    l('decimon', 'Has pasado de la primera decena. Pocos lo hacen.', 'Has passat de la primera desena. Pocs ho fan.'),
+  ],
+  'decimon-bell': [
+    l('decimon', 'Decenas y unidades, cada una en su sitio. El Sello de las Decenas es tuyo. Y la campana.', 'Desenes i unitats, cadascuna al seu lloc. El Segell de les Desenes és teu. I la campana.'),
+    l('decimon', 'El poder: la cuerda de nudos, de diez en diez. Hay ramas que solo se cruzan así.', 'El poder: la corda de nusos, de deu en deu. Hi ha branques que només es creuen així.'),
+    l('uni', 'Tercera campana camino del pueblo. Y el Gran Enredo, en el corazón del bosque.', 'Tercera campana camí del poble. I el Gran Embolic, al cor del bosc.'),
+  ],
+  'cima-fortress': [
+    l('cima', 'Tres muelles. Con ellos abro la puerta de la Fortaleza de las Tablas.', 'Tres molles. Amb elles obro la porta de la Fortalesa de les Taules.'),
+    l('cima', 'Multina, su Guardiana, guarda la cuarta campana. Y quien la gana se lleva las botas de saltos.', 'La Multina, la seva Guardiana, guarda la quarta campana. I qui la guanya s’emporta les botes de salts.'),
+    l('cima', 'Cuando cargue, escudo. Y si ves a una tal Nora, dile que me devuelva el mapa.', 'Quan carregui, escut. I si veus una tal Nora, digues-li que em torni el mapa.'),
+  ],
+  'multina-throne': [
+    l('multina', 'Multina. Lo multiplico todo: las piedras, los saltos, las ganas de ganar.', 'La Multina. Ho multiplico tot: les pedres, els salts, les ganes de guanyar.'),
+    l('multina', 'Duelo y prueba: tablas, todas. En guardia.', 'Duel i prova: taules, totes. En guàrdia.'),
+  ],
+  'multina-phase': [
+    l('multina', 'El doble de difícil a partir de ahora.', 'El doble de difícil a partir d’ara.'),
+  ],
+  'multina-bell': [
+    l('multina', 'Tablas dominadas. El Sello de las Tablas, con tus estrellas, y la campana.', 'Taules dominades. El Segell de les Taules, amb les teves estrelles, i la campana.'),
+    l('multina', 'El poder del sello: las botas de saltos. Subes de tantos en tantos, sin fallar un número.', 'El poder del segell: les botes de salts. Puges de tants en tants, sense fallar un número.'),
+    l('uni', 'Los saltos de piedra llevan al paso de los cristales. Vamos.', 'Els salts de pedra porten al pas dels cristalls. Som-hi.'),
+  ],
+  'remo-palace': [
+    l('remo', 'Tres mimbres. Con ellos arreglo la puerta del Palacio del Reparto.', 'Tres vims. Amb ells arreglo la porta del Palau del Repartiment.'),
+    l('remo', 'Mitad, su Guardiana, lo reparte todo. Quien la gana se lleva la campana y la cesta.', 'La Meitat, la seva Guardiana, ho reparteix tot. Qui la guanya s’emporta la campana i la cistella.'),
+    l('remo', 'Cuando cargue, escudo. Y Nora salió de ahí empapada. No preguntes.', 'Quan carregui, escut. I la Nora en va sortir xopa. No preguntis.'),
+  ],
+  'mitad-throne': [
+    l('mitad', 'Mitad. Reparto el agua, los peces y las derrotas: a partes iguales.', 'La Meitat. Reparteixo l’aigua, els peixos i les derrotes: a parts iguals.'),
+    l('mitad', 'Duelo y prueba: repartir sin que nadie salga perdiendo. En guardia.', 'Duel i prova: repartir sense que ningú no hi surti perdent. En guàrdia.'),
+  ],
+  'mitad-phase': [
+    l('mitad', 'Media fuerza, el doble de ganas.', 'Mitja força, el doble de ganes.'),
+  ],
+  'mitad-bell': [
+    l('mitad', 'Repartos justos, uno tras otro. El Sello del Reparto es tuyo. Y la campana.', 'Repartiments justos, un rere l’altre. El Segell del Repartiment és teu. I la campana.'),
+    l('mitad', 'El poder: la cesta del reparto. Las compuertas solo se abren con un reparto justo; lo que sobra, también cuenta.', 'El poder: la cistella del repartiment. Les comportes només s’obren amb un repartiment just; el que sobra, també compta.'),
+    l('uni', 'Cinco campanas en la torre. Vamos a las compuertas.', 'Cinc campanes a la torre. Anem a les comportes.'),
+  ],
 };

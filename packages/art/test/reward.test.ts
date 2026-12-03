@@ -30,7 +30,7 @@ describe('dibujos de «¡Has conseguido…!»', () => {
   });
 
   it('las herramientas caben en una casilla y llevan contorno', () => {
-    for (const tool of ['boots', 'basket'] as const) {
+    for (const tool of ['boots', 'basket', 'plank', 'trufa', 'block', 'rope'] as const) {
       const g = drawTool(tool);
       expect(g.width).toBeLessThanOrEqual(16);
       expect(g.height).toBeLessThanOrEqual(16);

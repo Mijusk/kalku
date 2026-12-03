@@ -1,5 +1,6 @@
 import { SKILL_IDS, type Localized, type SkillId } from '@kalku/exercises';
 import { levelFor, type ExamLevel } from './bossExam.js';
+import { CASTLES } from './castles.js';
 import { CURRICULUM_BLOCKS, blockOfSkill, criterion, type CurriculumBlock, type CurriculumId, type Cycle } from './curriculum.js';
 
 /**
@@ -29,10 +30,22 @@ export type BlockResult =
   | { kind: 'done'; questions: number; firstTry: number; percent: number; level: ExamLevel; /** AAAA-MM-DD */ date: string }
   | { kind: 'notPractised' };
 
+/** La última prueba del castillo de un alumno: su sello con nota (#201). */
+export interface SealResult {
+  questions: number;
+  firstTry: number;
+  percent: number;
+  level: ExamLevel;
+  /** AAAA-MM-DD */
+  date: string;
+}
+
 export interface StudentExamReport {
   studentId: string;
   nickname: string;
   blocks: Map<string, BlockResult>;
+  /** Sellos de los castillos con prueba hecha (id del castillo → nota). */
+  seals: Map<string, SealResult>;
 }
 
 /** Nombres de la escala para el adulto: la de los informes de Cataluña. */
@@ -97,7 +110,18 @@ export function buildExamReport(rows: readonly ExamRow[]): StudentExamReport[] {
       const date = mine.map((r) => r.takenAt as string).sort().at(-1)?.slice(0, 10) ?? '';
       blocks.set(block.id, { kind: 'done', questions, firstTry, percent, level: levelFor(percent), date });
     }
-    out.push({ studentId, nickname: s.nickname, blocks });
+    // La prueba de cada castillo es la nota de su sello (su «región» es el id del castillo).
+    const seals = new Map<string, SealResult>();
+    for (const castle of CASTLES) {
+      const mine = kept.filter((r) => r.region === castle.id);
+      const questions = mine.reduce((n, r) => n + r.questions, 0);
+      if (questions === 0) continue;
+      const firstTry = mine.reduce((n, r) => n + r.firstTry, 0);
+      const percent = Math.round((firstTry / questions) * 100);
+      const date = mine.map((r) => r.takenAt as string).sort().at(-1)?.slice(0, 10) ?? '';
+      seals.set(castle.id, { questions, firstTry, percent, level: levelFor(percent), date });
+    }
+    out.push({ studentId, nickname: s.nickname, blocks, seals });
   }
   return out.sort((a, b) => a.nickname.localeCompare(b.nickname, 'es'));
 }
@@ -106,4 +130,15 @@ export function buildExamReport(rows: readonly ExamRow[]): StudentExamReport[] {
 export function blockResultLabel(result: BlockResult | undefined, locale: 'es' | 'ca'): string {
   if (!result || result.kind === 'notPractised') return EXAM_LEVEL_NAMES.notPractised[locale];
   return `${EXAM_LEVEL_NAMES[result.level][locale]} · ${result.percent} % (${result.firstTry}/${result.questions})`;
+}
+
+/**
+ * Los sellos de un bloque del currículo para la casilla del docente:
+ * «Sello de la Suma: Notable». Solo los castillos con prueba hecha.
+ */
+export function blockSealLabels(student: StudentExamReport, blockId: string, locale: 'es' | 'ca'): string[] {
+  return CASTLES.filter((c) => c.seal.block === blockId).flatMap((c) => {
+    const seal = student.seals.get(c.id);
+    return seal ? [`${c.seal.name[locale]}: ${EXAM_LEVEL_NAMES[seal.level][locale]}`] : [];
+  });
 }

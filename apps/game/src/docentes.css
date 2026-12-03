@@ -247,3 +247,11 @@ body.teacher #ui:has(.progress-table) {
   font-size: 0.95rem;
   line-height: 1.4;
 }
+
+/* Sello del castillo con su nota, debajo del resultado del bloque (#201). */
+.progress-seal {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}

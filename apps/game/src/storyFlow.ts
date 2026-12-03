@@ -14,8 +14,7 @@ import {
   type SceneId,
   type StoryEvent,
   type StoryOutcome,
-  TOOLS,
-  type ToolId,
+  toolOfScene,
 } from '@kalku/content';
 import { createRng, randomSeed } from '@kalku/exercises';
 import { loadProgress, saveProgress, type PlayerProgress } from './progress';
@@ -54,11 +53,6 @@ export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = lo
   return outcome;
 }
 
-/** La herramienta que se da con este diálogo (el del paso donde se gana: las botas de Cima, la cesta de Remo). */
-export function toolGivenIn(scene: SceneId): ToolId | undefined {
-  return (Object.keys(TOOLS) as ToolId[]).find((tool) => TOOLS[tool].step === scene);
-}
-
 /**
  * Enseña los diálogos de la historia uno detrás de otro. Si con uno se gana
  * una herramienta, al acabarlo el personaje la levanta («¡Has conseguido…!»).
@@ -72,7 +66,7 @@ export async function playScenes(ids: readonly SceneId[], options: { skippable?:
       voice: progress.settings.autoVoice,
       ...options,
     });
-    const tool = toolGivenIn(id);
+    const tool = toolOfScene(id);
     if (tool) await showItemGet([gotTool(tool)]);
   }
 }
