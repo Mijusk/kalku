@@ -1,0 +1,443 @@
+/*
+ * Móvil en vertical, estilo consola portátil (consoleLayout.ts): la pantalla
+ * del juego arriba, lo más grande posible, y los botones abajo, siempre en el
+ * mismo sitio. Fuera de esta condición, todo sigue como antes.
+ */
+
+.world-menu {
+  /* En ordenador y en horizontal los botones siguen flotando sobre el mapa. */
+  display: contents;
+}
+
+.world-pad,
+.world-menu-toggle {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  :root {
+    /* Alto de la consola del mapa y del panel de ejercicios: fijos, para que la pantalla no salte. */
+    --gb-deck: calc(212px + env(safe-area-inset-bottom));
+    /* El combate (480 × 270) va pegado arriba a todo lo ancho y el panel ocupa justo el resto.
+       En móviles muy bajitos el panel se queda con 440 px como mínimo y el combate se ve algo más pequeño. */
+    --gb-panel: max(min(440px, calc(100dvh - 150px)), calc(100dvh - 56.25vw));
+    --gb-body: #e9e2cf;
+  }
+
+  /* ---------- Mapa: cruceta a la izquierda (pulgar izquierdo), botones redondos a la derecha (pulgar derecho) ---------- */
+  #ui:has(> .world-menu) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'pad . toggle'
+      'pad . act';
+    column-gap: 12px;
+    height: var(--gb-deck);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 4px solid var(--ink);
+    background: var(--gb-body);
+  }
+
+  .world-pad {
+    grid-area: pad;
+    align-self: end;
+    justify-self: start;
+    display: grid;
+    grid-template-columns: repeat(3, 60px);
+    grid-template-rows: repeat(3, 56px);
+    grid-template-areas:
+      '. up .'
+      'left . right'
+      '. down .';
+    width: max-content;
+    filter: drop-shadow(0 4px 0 rgb(27 42 31 / 0.3));
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* El centro de la cruz; los brazos son los cuatro botones. */
+  .world-pad::before {
+    content: '';
+    grid-area: 2 / 2;
+    background: var(--ink);
+  }
+
+  .pad-key {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--ink);
+    color: #f6f1e3;
+    font: 700 1.4rem/1 system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+
+  .pad-key:active {
+    background: #3a5a43;
+  }
+
+  .pad-up {
+    grid-area: up;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .pad-down {
+    grid-area: down;
+    border-radius: 0 0 12px 12px;
+  }
+
+  .pad-left {
+    grid-area: left;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .pad-right {
+    grid-area: right;
+    border-radius: 0 12px 12px 0;
+  }
+
+  /* Los corazones, en una cajita arriba a la derecha del mapa: debajo de la misión
+     se tapaban cuando la misión ocupa varias líneas. */
+  #ui > .world-hearts {
+    top: 8px;
+    right: 8px;
+    left: auto;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 3px 4px;
+    min-height: 0;
+    padding: 7px 9px;
+    border-radius: 14px;
+  }
+
+  #ui > .world-hearts .heart {
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+
+  /* El botón de menú: arriba a la derecha de la consola, como el «select» de una consola. */
+  .world-menu-toggle {
+    grid-area: toggle;
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 52px;
+    padding: 0;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--ink);
+    color: #f6f1e3;
+    font: 700 1.6rem/1 system-ui, sans-serif;
+    box-shadow: 0 4px 0 rgb(27 42 31 / 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .world-menu-toggle:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgb(27 42 31 / 0.3);
+  }
+
+  .world-menu-toggle.is-open {
+    background: #fff;
+    color: var(--ink);
+  }
+
+  /* Los botones de acción, redondos y en diagonal como en una consola portátil:
+     Correr abajo a la izquierda y, arriba a la derecha, el hueco del segundo botón
+     (ahora la bici, si la tiene; más adelante, la acción que se decida). */
+  #ui > .world-move {
+    grid-area: act;
+    position: relative;
+    align-self: end;
+    justify-self: end;
+    display: grid;
+    grid-template-columns: repeat(2, 68px);
+    grid-template-rows: repeat(3, 34px);
+    column-gap: 6px;
+    inset: auto;
+  }
+
+  /* El hueco del segundo botón, hundido en la carcasa: se ve que es un sitio, no un botón. */
+  #ui > .world-move::before {
+    content: '';
+    grid-area: 1 / 2 / 3 / 3;
+    border-radius: 50%;
+    background: rgb(27 42 31 / 0.1);
+    box-shadow: inset 0 3px 0 rgb(27 42 31 / 0.15);
+  }
+
+  #ui > .world-move .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0.875rem;
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+  }
+
+  #ui > .world-move .btn[hidden] {
+    display: none;
+  }
+
+  #ui > .world-move .btn:first-child {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+
+  #ui > .world-move .btn:nth-child(2) {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  /* El menú: escondido hasta que se pulsa ☰, y entonces se despliega hacia arriba, encima del mapa. */
+  .world-menu {
+    display: none;
+  }
+
+  .world-menu.is-open {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--gb-deck) + 8px);
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: min(360px, calc(100vw - 24px));
+    padding: 12px;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 6px 0 var(--ink);
+    transform-origin: bottom right;
+    animation: gb-menu-in 0.18s ease-out;
+  }
+
+  .world-menu .world-button {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 80px;
+    padding: 6px 4px;
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .world-menu .world-button::before {
+    content: attr(data-icon);
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  /* Lo que se anuncia abajo sale encima de la consola, no tapándola. */
+  .zone-sign {
+    bottom: calc(var(--gb-deck) + 10px);
+  }
+
+  /* Ya no hace falta girar el móvil: el mapa se ve grande en vertical. */
+  .rotate-hint {
+    display: none !important;
+  }
+
+  /* Colección: las pestañas de regiones se difuminan a la derecha para que se note que hay más. */
+  .album-tabs {
+    padding-right: 40px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+
+  /* ---------- Combate y ejercicios: el panel siempre mide lo mismo ---------- */
+  #ui:has(> .panel[data-state]) {
+    flex: none;
+    height: var(--gb-panel);
+  }
+
+  #ui > .panel[data-state] {
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+
+  /* El teclado va abajo del todo y no se mueve aunque cambie el texto de arriba. */
+  #ui > .panel[data-state] > .keypad {
+    margin-top: auto;
+  }
+
+  #ui > .panel[data-state='casting'] {
+    justify-content: center;
+  }
+
+  /* El combate se ve a todo lo ancho pero bajito: lo que va encima, más recogido para no tapar a nadie. */
+  .hud {
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    gap: 2px 12px;
+    padding: 3px 10px;
+    font-size: 0.875rem;
+  }
+
+  .battle-intent {
+    padding: 3px 10px;
+    border-width: 2px;
+    font-size: 0.9375rem;
+  }
+
+  .creature-name {
+    bottom: 38px;
+    padding: 2px 10px;
+    font-size: 0.9375rem;
+  }
+
+  .creature-weakness {
+    bottom: 4px;
+    padding: 2px 10px;
+    font-size: 0.875rem;
+  }
+
+  .battle-hearts {
+    left: 4px;
+    bottom: 4px;
+    padding: 0 8px;
+  }
+
+  .battle-hearts .heart {
+    font-size: 1.25rem;
+  }
+}
+
+/* Móviles más bajos (la mayoría con la barra del navegador): todo un poco más junto. */
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 760px) {
+  :root {
+    --gb-deck: calc(186px + env(safe-area-inset-bottom));
+  }
+
+  #ui:has(> .world-menu) {
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .world-pad {
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(3, 50px);
+  }
+
+  #ui > .panel[data-state] {
+    gap: 6px;
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  #ui > .panel[data-state] .keypad {
+    gap: 6px;
+  }
+
+  #ui > .panel[data-state] .key {
+    height: 50px;
+  }
+
+  #ui > .panel[data-state] .exercise:not(.exercise-story, .exercise-long) {
+    font-size: clamp(2rem, 9vw, 2.75rem);
+  }
+
+  #ui > .panel[data-state] .answer {
+    font-size: 2.125rem;
+    padding-block: 0;
+  }
+
+  #ui > .panel[data-state] .panel-feedback {
+    min-height: 1.2em;
+    font-size: 1rem;
+  }
+}
+
+/* Aún más bajos (iPhone pequeño con Safari): el teclado en dos filas de seis, como en horizontal. */
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 700px) {
+  #ui > .panel[data-state] {
+    padding-inline: 10px;
+  }
+
+  #ui > .panel[data-state] .keypad {
+    grid-template-columns: repeat(6, minmax(0, 48px));
+    width: 100%;
+    justify-content: center;
+  }
+
+  #ui > .panel[data-state] .key {
+    height: 54px;
+    font-size: 1.5rem;
+  }
+}
+
+/* El número que se escribe guarda su hueco aunque esté vacío, y el mensaje de debajo
+   tiene sitio para dos líneas: así nada salta al teclear ni al comprobar. */
+.panel .answer {
+  height: 1.3em;
+  line-height: 1.3;
+}
+
+.panel[data-state='exercise'] .panel-feedback {
+  min-height: 2.5em;
+  line-height: 1.25;
+}
+
+/* Los más bajitos de todos (iPhone SE con Safari): un pelo más junto. */
+@media (orientation: portrait) and (max-width: 700px) and (max-height: 600px) {
+  #ui > .panel[data-state] {
+    gap: 4px;
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Móviles estrechos (360 px o menos): cruceta y botones algo más pequeños para que quepan los dos pulgares. */
+@media (orientation: portrait) and (max-width: 380px) {
+  #ui:has(> .world-menu) {
+    column-gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .world-pad {
+    grid-template-columns: repeat(3, 50px);
+  }
+
+  #ui > .world-move {
+    grid-template-columns: repeat(2, 58px);
+    grid-template-rows: repeat(3, 29px);
+    column-gap: 4px;
+  }
+
+  #ui > .world-move .btn {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+@keyframes gb-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-menu.is-open {
+    animation: none;
+  }
+}
