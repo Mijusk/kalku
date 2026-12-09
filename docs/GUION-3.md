@@ -1,6 +1,6 @@
 # Kalku 3.º: el guion de un curso entero
 
-3 dic 2026 (actualizado el 7 dic con el currículo de Paula). Documento vivo: https://claude.ai/artifact/HBGDuqS6GUHuh3Xff6rrbN. Esta copia es para leerla desde el repo; la versión que manda es la del documento.
+3 dic 2026 (actualizado el 7 dic con el currículo de Paula y el 9 dic con el combate y los artilugios). Documento vivo: https://claude.ai/artifact/HBGDuqS6GUHuh3Xff6rrbN. Esta copia es para leerla desde el repo; la versión que manda es la del documento.
 
 Estado: **en teoría**. Nada de este guion está construido todavía, salvo lo que se dice en «Qué hay hecho».
 
@@ -13,7 +13,8 @@ Lo que ya ha decidido Luis (3 dic 2026):
 - Se hace **solo 3.º** primero, bien hecho, y lo que funcione se copia a los demás cursos.
 - El temario es **entero**: números, operaciones, medida, geometría, datos y ecuaciones sencillas, no solo cuentas.
 - El ritmo lo marca aprender, pero **el docente puede abrir capítulos por semanas** para que un niño que va retrasado siga a su clase.
-- Cada castillo da **un artilugio** (espada, varita, anillo, bici…) con poderes, y hay muchos objetos más que cambian cómo juegas.
+- Cada castillo **mejora uno de los tres botones del combate** y da **un artilugio grande** (varita, tambor, anillo, capa…) con poderes. Hay muchos objetos pequeños más, y algunos juntos hacen combo.
+- (9 dic) El **Escudo evoluciona**: azul al principio, rojo en la Torre de las Restas (devuelve daño al que ataca) y dorado en el Palacio del Reparto (además cura). «Cosas así hay que ir poniendo».
 - El final es **abierto**: se sigue jugando, y el curso siguiente llega como actualización.
 - (7 dic) En cada castillo vive **un matemático de la historia**, la mitad mujeres. Paula, la profesora que revisa el guion, lo ve «súper buena idea».
 
@@ -57,6 +58,7 @@ La historia de fondo: el Gran Borrón ha robado las diez campanas de la Torre de
 ### Prólogo · La noche del Borrón (1 hora)
 
 - Lo que ya hay: el duelo imposible del primer minuto, Uni, la abuela Tecla, la chispa y el primer rescate.
+- Nuevo: Uni te da la chispa y la abuela Tecla, su tapa de olla pintada de azul: el **Escudo azul**, las dos cartas y el Chispómetro con la Cadena.
 - Nuevo: el Borrón se lleva las campanas y el reloj de la plaza se para en las 12. Uni dice la frase que vuelve en todo el juego: «Cuando suenen todas, el tiempo volverá a andar».
 
 ### 1 · Castillo de las Sumas (Pradera Uno)
@@ -64,28 +66,28 @@ La historia de fondo: el Gran Borrón ha robado las diez campanas de la Torre de
 - **Llegas ayudando a** Bruno: el puente de los tablones, ahora con tablones de números de tres cifras.
 - **Dentro:** las cinco salas con llave del hito 11. La Guardiana Aina pide sumas llevando.
 - **Sala de la Balanza:** sacos en una balanza. «Hay 300 en un lado y 750 en el otro, ¿cuánto falta?».
-- **Te llevas:** el Sello de la Suma (tablones) y la **Varita de Tiza**, tu primer artilugio de ataque.
+- **Te llevas:** el Sello de la Suma (tablones), la **carta estrella** y la **Varita de Tiza**, tu primer artilugio.
 
 ### 2 · Torre de las Restas (Pradera Uno)
 
 - **Llegas ayudando a** la abuela Tecla: rescatar a Trufa de la cueva de los Tachones y comerse la muralla de zarzas.
 - **Dentro:** Quito, el caballero que siempre quiere quitar algo. Problemas de dos pasos.
 - **Sala de la Balanza:** «Quito se llevó unos cuantos y quedan 40. Eran 65. ¿Cuántos se llevó?».
-- **Te llevas:** el Sello de la Resta (quitar bloques), Trufa de compañera y la **Bici de Bruno**, que te hace con los tablones que sobraron.
+- **Te llevas:** el Sello de la Resta (quitar bloques), Trufa de compañera, el **Escudo rojo**, la **Goma de Quito** y, de regalo, la **Bici de Bruno**, que te hace con los tablones que sobraron.
 
 ### 3 · Castillo de las Cifras (Bosque)
 
 - **Llegas ayudando a** Olma, la guardabosques: el Borrón ha mezclado las cifras de los carteles del bosque y nadie sabe qué árbol es el 1.250 y cuál el 1.520.
 - **Dentro:** Decimón sube de nivel y pide millares. Una sala de redondear: «este puente aguanta hasta unos 2.000 kilos, ¿pasa el carro de 1.870?».
 - **Sala de la Balanza:** series. «2.500, 2.600, 2.700… ¿qué número sigue?».
-- **Te llevas:** el Sello de las Cifras (cuerda de nudos) y la **Lupa de las Cifras**.
+- **Te llevas:** el Sello de las Cifras (cuerda de nudos), la **reserva** del ábaco para la Cadena y la **Lupa de las Cifras**.
 
 ### 4 · Fortaleza de las Tablas (Montes de las Tablas)
 
 - **Llegas ayudando a** Cima, la del refugio: los muelles para la fortaleza, como ya está.
 - **Dentro:** Multina y salas de multiplicar por una cifra. El giro: una sala donde solo se gana con el doble y el triple.
 - **Sala de la Balanza:** «4 cajas iguales pesan 28. ¿Cuánto pesa una?».
-- **Te llevas:** el Sello de las Tablas (botas de saltos) y la **Espada de las Tablas**.
+- **Te llevas:** el Sello de las Tablas (botas de saltos), la **Cadena en tabla**, el **Tambor de las Tablas** y, de 8 a 12 años, el segundo engarce.
 
 Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los castillos 5 a 9 se pueden hacer en el orden que el niño quiera o que abra el docente. Solo el Molino de los Trozos pide antes el Palacio del Reparto.
 
@@ -94,42 +96,42 @@ Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los c
 - **Llegas ayudando a** Remo, el barquero: los mimbres, como ya está.
 - **Dentro:** Mitad, la Guardiana. División exacta y con resto: «sobran 2 peces, ¿qué hacemos con ellos?».
 - **Sala de la Balanza:** «Repartes algo entre 3 y a cada uno le tocan 6. ¿Cuánto había?».
-- **Te llevas:** el Sello del Reparto (cesta del reparto) y el **Escudo de Gotas**.
+- **Te llevas:** el Sello del Reparto (cesta del reparto), el **Escudo dorado** y el **Paraguas de Gotas**.
 
 ### 6 · Molino de los Trozos (Lago del Reparto)
 
 - **Llegas ayudando a** Nácar: el molino de la orilla parte el pan del pueblo, y el Borrón lo ha estropeado para que corte trozos desiguales.
 - **Dentro:** fracciones con dibujos. Tartas, cuerdas y barras de chocolate. El giro: «¿qué es más, un tercio o un cuarto?».
 - **Sala de la Balanza:** «La mitad de algo es 8. ¿Qué era?».
-- **Te llevas:** el Sello de los Trozos (partir: abre en dos las rocas grandes) y el **Anillo de la Mitad**.
+- **Te llevas:** el Sello de los Trozos (partir: abre en dos las rocas grandes), las **medias casillas** y el **Anillo de la Mitad**.
 
 ### 7 · Castillo de la Balanza (Valle del Mercado, nueva)
 
 - **Llegas ayudando a** la tendera del mercado: el Borrón le ha borrado las pesas y las etiquetas. Pesas fruta, mides telas y das el cambio (hasta 100 €).
 - **Dentro:** un Guardián comerciante que solo acepta medidas justas. El giro: elegir la unidad (¿una piscina se mide en litros o en mililitros?).
 - **Sala de la Balanza:** una balanza de verdad con pesas de kilos y gramos. Es la sala más importante del juego.
-- **Te llevas:** el Sello de la Medida (metro mágico: mide los saltos y salta los que caben) y los **Brazaletes del Equilibrio**.
+- **Te llevas:** el Sello de la Medida (metro mágico: mide los saltos y salta los que caben), **las dos cartas a la vez** y los **Brazaletes del Equilibrio**.
 
 ### 8 · Castillo de los Espejos (Costa de los Espejos, nueva)
 
 - **Llegas ayudando a** un farero que ha perdido el mapa de la costa: lo rehaces moviéndote por una cuadrícula («3 a la derecha, 2 arriba»).
 - **Dentro:** salas con espejos. Completar la mitad que falta de una figura (simetría), reconocer cuerpos por su sombra, ángulos rectos.
 - **Sala de la Balanza:** patrones de figuras. «Círculo, cuadrado, cuadrado, círculo… ¿qué viene?».
-- **Te llevas:** el Sello de las Formas (construye una figura para cruzar: un puente en triángulo, una rampa) y la **Capa de los Espejos**.
+- **Te llevas:** el Sello de las Formas (construye una figura para cruzar: un puente en triángulo, una rampa), la **luz de faro** del escudo y la **Capa de los Espejos**.
 
 ### 9 · Observatorio de las Nubes (Cumbres del Viento, nueva)
 
 - **Llegas ayudando a** una astrónoma que cuenta las criaturas del cielo: haces su tabla y su gráfico de barras.
 - **Dentro:** leer gráficos para abrir puertas («la puerta del animal más visto»). Y la sala de la suerte: «¿Saldrá seguro, puede salir o es imposible?». Sin apuestas: solo se razona.
 - **Sala de la Balanza:** una tabla con un dato que falta y el total abajo.
-- **Te llevas:** el Sello de los Datos (el viento: te deja ver desde arriba dónde están las criaturas raras) y el **Catalejo de las Nubes**.
+- **Te llevas:** el Sello de los Datos (el viento: te deja ver desde arriba dónde están las criaturas raras), la **previsión** de las cartas y el **Catalejo de las Nubes**.
 
 ### Final · La Torre del Reloj (el pueblo, unas 3 horas)
 
 - **Llegas ayudando a** todo el pueblo: con nueve campanas el reloj se mueve, pero va mal. Hay que ponerlo en hora. Aquí se aprende la hora, cuánto dura algo y el calendario.
 - **Dentro:** la torre tiene un piso por castillo, cada uno con una sala que mezcla lo de ese castillo con lo anterior.
 - **Arriba:** la revancha contra el Gran Borrón, con todo mezclado. Es la prueba final del curso, con nota para el docente y la familia.
-- **Te llevas:** la décima campana, el pueblo entero en color, el **Reloj de Bolsillo** y el título de **Trotamundos de Kalku**.
+- **Te llevas:** la décima campana, el pueblo entero en color, la **Campanada** de la Cadena, el **Reloj de Bolsillo** y el título de **Trotamundos de Kalku**.
 
 ## Los matemáticos de los castillos (7 dic)
 
@@ -137,44 +139,90 @@ En cada castillo vive un matemático de la historia como «investigador del cast
 
 Reparto provisional: Fibonacci (sumas y restas), Gerberto de Aurillac (cifras; aprendió las cifras en Ripoll), Pitágoras (tablas), Brahmagupta (reparto), Ahmes (fracciones), Arquímedes (balanza y medida), Hipatia (geometría), Florence Nightingale (datos), Ada Lovelace (Sala de los Autómatas), Huygens (Torre del Reloj). Para equilibrar, entran también Sophie Germain y Maria Gaetana Agnesi.
 
-## Artilugios y poderes
+## El combate y los artilugios (9 dic)
 
-Cada castillo da un artilugio grande, y por el camino salen muchos pequeños. Se llevan en cuatro huecos, se ven puestos en el personaje y cambian cómo va el combate o cómo te mueves por el mapa.
+### El duelo: tres gestos por turno
 
-**Los cuatro huecos:** mano (varita, espada), defensa (escudo, capa, brazaletes), joya (anillos y amuletos) y viaje (bici, reloj, catalejo).
+El combate es lo que más rato juega un niño, así que se rehace (debate del duelo, 9 dic). En cada turno la criatura anuncia qué va a hacer y el niño elige **uno de tres gestos**:
 
-**Lo que pueden cambiar:**
+- **🛡️ Escudo:** acertar una cuenta para parar el golpe anunciado. Solo se pierde un corazón si la criatura ataca y no la has parado.
+- **Cartas:** salen dos, una siempre de lo que aprendes y otra de repaso o de reto. Eliges una y aciertas su cuenta para pegar. El reto pega más, la debilidad hace ×1,5 y pedir pista no quita daño.
+- **⚡ Cadena:** el **Chispómetro** sube con cada gesto acertado a la primera y nunca baja. Lleno, sueltas una Cadena de 3 cuentas seguidas que aturde a la criatura.
 
-- **Fuerza:** cuánto quita cada acierto. Combates más cortos.
-- **Corazones:** cuántos tienes, o que un fallo no quite uno.
-- **Racha:** algo especial al acertar varias seguidas (golpe doble, curarte).
-- **Ayuda:** pistas mejores o ver la debilidad de la criatura.
-- **Viaje:** andar más rápido, ver el mapa desde arriba, ir de una torre a otra.
+No hay recarga ni hay que teclear siempre un número: muchas cuentas se eligen entre tres. Cada familia de criaturas tiene una manía con su propio formato (la recta, «cuál sobra», una tabla, una historia).
 
-| Artilugio | Sale de | Hueco | Qué hace |
+### Cada castillo mejora un botón
+
+Idea de Luis: el Escudo evoluciona con el progreso. Se aplica a los tres botones. **Los artilugios no añaden botones nunca**: cambian la cara de uno de los tres.
+
+| Momento | Botón | Mejora | Qué hace |
 | --- | --- | --- | --- |
-| Varita de Tiza | 1. Sumas | Mano | Cada acierto quita un poco más. Tu primer golpe especial. |
-| Bici de Bruno | 2. Restas | Viaje | Andas el doble de rápido por los caminos. |
-| Lupa de las Cifras | 3. Cifras | Joya | Ves la debilidad de cada criatura antes de empezar. |
-| Espada de las Tablas | 4. Tablas | Mano | Tres aciertos seguidos son un golpe doble. |
-| Escudo de Gotas | 5. Reparto | Defensa | Un corazón más. |
-| Anillo de la Mitad | 6. Trozos | Joya | Cada cuatro aciertos seguidos recuperas un corazón. |
-| Brazaletes del Equilibrio | 7. Balanza | Defensa | El primer fallo de cada combate no quita corazón. |
-| Capa de los Espejos | 8. Espejos | Defensa | Si aciertas justo después de que te ataquen, devuelves el golpe. |
-| Catalejo de las Nubes | 9. Nubes | Viaje | Ves qué va a hacer la criatura en su turno. |
-| Reloj de Bolsillo | Final | Viaje | Viajas al momento entre las torres de las regiones. |
+| Prólogo | Los tres | El kit de partida | **Escudo azul** (la tapa de olla de la abuela Tecla): para el golpe. Dos cartas. Chispómetro y Cadena de 3 eslabones (6, 8 y 16) |
+| 1 · Sumas | Cartas | Carta estrella | Acertar el reto a la primera llena 2 casillas del Chispómetro |
+| 2 · Restas | Escudo | **Escudo rojo** | Al parar, devuelve 4 de daño (10 si era un golpe fuerte) |
+| 3 · Cifras | Cadena | La reserva | Con el Chispómetro lleno, los aciertos se guardan en un ábaco para la siguiente Cadena |
+| 4 · Tablas | Cadena | Cadena en tabla | Los eslabones pegan 6, 12 y 18 |
+| 5 · Reparto | Escudo | **Escudo dorado** | Además de devolver, parar a la primera un golpe fuerte cura 1 ♥ |
+| 6 · Trozos | Cadena | Medias casillas | Acertar con pista llena media casilla |
+| 7 · Balanza | Cartas | Las dos a la vez | Una vez por combate juegas las dos cartas en el mismo turno |
+| 8 · Espejos | Escudo | Luz de faro | Si paras mientras la criatura carga, la deslumbras y pierde el golpe fuerte |
+| 9 · Nubes | Cartas | Previsión | Ves qué hará la criatura en el turno siguiente («seguro» o «puede») |
+| Final | Cadena | Campanada | Un cuarto eslabón de repaso que aturde un turno más |
 
-**Que siempre haya algo nuevo.** Además de los diez grandes, hay entre 30 y 40 pequeños: anillos, amuletos, guantes, sombreros con poder. Salen de los secretos de los sellos, de las revanchas con los Guardianes, de las guaridas de los Tachones y de completar páginas del álbum. Algunos hacen pareja: la Varita con la Capa lanza un rayo de espejo.
+Las cinco mejoras del Acto 2 no dependen unas de otras, así que el orden libre de los castillos 5 a 9 sigue funcionando.
 
-**Los artilugios suben de nivel aprendiendo.** Cada artilugio grande tiene tres niveles (normal, brillante y dorado). Sube cuando dominas las habilidades de su castillo. Por ejemplo, la Espada de las Tablas se vuelve brillante al dominar las tablas del 6 y del 7. Así ser más fuerte es lo mismo que saber más.
+### Artilugios grandes: uno por castillo
 
-**Reglas que no se rompen:**
+Cada artilugio grande **se engarza en uno de los tres botones** (Mano, que son las cartas; Escudo; o Cadena) y le cambia la cara. Los de la Mano son una carta especial que sale en el sitio de la carta de repaso, una vez por combate.
 
-- Ningún artilugio se compra, ni con dinero ni con Cifras. Las Cifras siguen siendo solo para ropa y casa.
-- Los artilugios cambian el combate, nunca la nota. En la prueba de un Guardián se cuenta igual el primer intento sin pista, lleves lo que lleves.
-- Ninguno premia ir rápido. Pensar despacio da lo mismo.
-- Nada al azar: cada artilugio sale siempre del mismo sitio. Sin cofres de rareza ni nada que parezca una apuesta.
-- Los Guardianes se ajustan a los artilugios que el niño puede tener en ese punto, para que el combate siga ganando por poco.
+**Cuántos se llevan a la vez:**
+
+- **De 5 a 8 años:** 1 grande y 1 pequeño (2 pequeños después del final).
+- **De 8 a 12 años:** 1 y 1 hasta el castillo 3; desde el castillo 4, **2 grandes** en engarces distintos y 2 pequeños de colores distintos; un tercer grande después del final.
+- Los objetos de viaje (bici, mapa, el Reloj para viajar) no ocupan hueco.
+
+| Artilugio | Sale de | Engarce | Qué hace |
+| --- | --- | --- | --- |
+| Varita de Tiza | 1 · Sumas | Mano | Carta de tiza. Si la aciertas, cada golpe tuyo pega 2 más que el anterior (hasta +10) |
+| Goma de Quito | 2 · Restas | Escudo | La primera vez que te quitan un corazón, si paras en el turno siguiente lo recuperas |
+| Lupa de las Cifras | 3 · Cifras | Mano | Carta de cifras hasta 9.999. No es de ninguna operación, así que pega aunque la criatura se proteja |
+| Tambor de las Tablas (en lugar de la espada) | 4 · Tablas | Mano | Dices tres múltiplos seguidos: tres golpes que mandas a donde quieras |
+| Paraguas de Gotas | 5 · Reparto | Cadena | Parar a la primera llena 2 casillas |
+| Anillo de la Mitad | 6 · Trozos | Cadena | Con medio Chispómetro sueltas una Media Cadena: lo que aprendes y la mitad de su resultado |
+| Brazaletes del Equilibrio | 7 · Balanza | Escudo | Al parar, devuelves lo mismo que pegó tu último golpe |
+| Capa de los Espejos | 8 · Espejos | Escudo | Si te pegan, en tu turno siguiente completas una figura simétrica y la capa devuelve el golpe |
+| Catalejo de las Nubes | 9 · Nubes | Mano | Lees un pictograma de lo que ha hecho la criatura y ves sus tres próximos anuncios |
+| Reloj de Bolsillo | Final | Cadena y viaje | Con 2 casillas lees la hora y la criatura se salta su turno. Fuera del combate, viajas entre torres |
+
+La **Bici de Bruno** deja de ser artilugio: es el regalo de viaje de la Torre de las Restas y la primera bici del juego. La tienda solo vende sus mejoras.
+
+**Suben de nivel aprendiendo:** normal al ganarlo, **brillante** al dominar las habilidades de su castillo y **dorado** al ganar la revancha dorada del Guardián, después del final. Cada nivel cambia una sola cosa, como mucho un 25 %.
+
+### Artilugios pequeños
+
+Hay 34: 31 de combate en cinco colores (escudo, cartas, Cadena, rescate y manías de cada familia) y 3 de viaje. Se lleva uno de cada color. Salen de revanchas, secretos de los sellos, guaridas de Tachones, encargos y páginas del álbum completas, siempre del mismo sitio. Por ejemplo, el Remache de Quito hace que el escudo devuelva 1 más, y la Regla saltarina deja a los Sumus aturdidos un turno más. La lista entera está en el acta de la reunión de artilugios. Se empieza con 12.
+
+### Combos
+
+Hay 9 parejas que juntas hacen algo nuevo. Por ejemplo:
+
+- **Tiza en el Espejo** (Varita + Capa): lo que devuelve la capa sube la tiza y rebota otra vez.
+- **Ida y Vuelta** (Tambor + Anillo): el doble y luego la mitad; vuelves al número de partida y la criatura queda aturdida dos turnos.
+- **Aguacero** (Paraguas + Cubo de Remo): las paradas guardan gotas que son eslabones extra de la Cadena.
+- **Borrón y Cuenta Nueva** (Goma + Sacapuntas de Bruno): además de recuperar el corazón, le borras el plan a la criatura.
+- **Pizarra Llena** (Varita + Esponja de Aina): la tiza no se borra y pasa al combate siguiente.
+
+Los demás son Cifra a Cifra, La Otra Mitad, Balanza de Tiza y Las Doce en Punto. **Se descubren sin internet:** el álbum tiene un **cuaderno de trucos** con nueve huecos y una pista de una línea en cada uno. La pista la da el matemático del castillo o un personaje, y Uni da otra más clara si llevas las dos piezas y en tres combates no ha salido. Un combo sale siempre igual, nunca por suerte. De 5 a 8 años va uno activo a la vez y de 8 a 12, dos.
+
+### Reglas que no se rompen
+
+- Ningún artilugio se compra, ni con dinero ni con Cifras. Nada sale al azar: cada uno sale siempre del mismo sitio.
+- Los artilugios cambian el combate, nunca la nota. En la prueba del Guardián cuenta el primer intento sin pista, lleves lo que lleves.
+- Ninguno premia ir rápido, y fallar no quita ni baja de nivel ningún artilugio.
+- **Topes:** como mucho se recupera 1 ♥ por combate (el rescate incluido), hay un solo multiplicador por golpe y la criatura nunca pasa más de 2 turnos seguidos sin actuar. Un combate normal tiene de 4 a 6 cuentas y ningún equipo lo baja de 3 ni lo sube de 8.
+- **Se sigue aprendiendo lo que toca:** con cualquier equipo, al menos el 55 % de las cuentas son de lo que aprende el niño y la mitad se escriben. Cuando se puede, el artilugio usa lo que aprende (el tambor dice múltiplos de 23 si está con multiplicar por una cifra).
+- Los Guardianes se ajustan al equipo que se espera por los castillos ganados, no al que lleva puesto. En cada Guardián del Acto 2 brilla un artilugio del Acto 1, pero ninguno es obligatorio.
+- Todo esto se comprueba con un jugador simulado que prueba los grandes solos, las 33 parejas y los 9 combos, y luego con un prototipo en papel con niños de 3.º.
 
 ## Ritmo: horas, aprender y el docente
 
@@ -209,6 +257,7 @@ Al ganar al Borrón, el reloj da las campanadas y el pueblo vuelve a tener tiemp
 - **Encargos de Trotamundos.** Los personajes de todas las regiones te piden ayuda con mates de todo el curso mezcladas. Es repaso espaciado, que es justo lo que un docente quiere hasta junio.
 - **Criaturas legendarias.** Una por castillo, solo después del final. Piden lo más difícil de su bloque mezclado con los demás.
 - **Revanchas doradas.** Los Guardianes vuelven más fuertes, y ganarles es como los artilugios llegan a dorados.
+- **Más equipo:** de 8 a 12 años se abre el tercer engarce (un grande en cada botón) y un tercer combo activo. Faltan por descubrir los combos de después del final, como Las Doce en Punto.
 - **Nora** (solo en Aventura) te reta a una carrera por los castillos.
 - El álbum, la casa, las misiones del día y los secretos que falten.
 
@@ -295,7 +344,7 @@ Más o menos un tercio está hecho: la forma de los castillos, cuatro regiones, 
 **Lo que falta, en el orden en que lo haría:**
 
 1. **Números y ecuaciones de 3.º:** hasta 9.999, redondear, el número que falta, series, multiplicar por una cifra. Subir el Castillo de las Cifras y añadir la Sala de la Balanza a todos los castillos.
-2. **Artilugios:** los cuatro huecos, los diez grandes con sus tres niveles y los primeros 15 pequeños.
+2. **El duelo nuevo y los artilugios:** primero el duelo de tres gestos (Escudo, cartas y Cadena) con las mejoras de botón, probado en papel y en las regiones que ya existen; luego la mochila, los cuatro grandes del Acto 1, 12 pequeños y 3 combos; el resto llega con cada castillo.
 3. **Fracciones:** ejercicios con dibujo y el Molino de los Trozos.
 4. **Medida:** longitud, peso, capacidad, euros hasta 100 € y la región del Valle del Mercado.
 5. **Geometría:** figuras, cuerpos, simetría y cuadrícula, y la Costa de los Espejos.
@@ -309,5 +358,7 @@ Cada punto es más o menos del tamaño del hito 11. El currículo de medida, geo
 **Para decidir con Luis:**
 
 - ¿Nueve castillos y la torre, o menos castillos más largos?
-- ¿Te gustan los artilugios de la tabla, o quieres otros (un arco, un tambor, una mascota que pelea)?
+- ¿Espada o Tambor de las Tablas? (propuesta: tambor, que pide mates; se enseñan los dos dibujos a Paula y a unos niños)
+- ¿Fallar una pregunta con nota del Guardián quita un corazón? (propuesta: no, para que la nota no se mezcle con el combate)
+- ¿El dorado llega solo con la revancha dorada, después del final? (propuesta: sí, que sea un acontecimiento)
 - ¿Empezamos a construir por el punto 1, o prefieres ver antes una página con dibujos de las regiones nuevas y los artilugios?
