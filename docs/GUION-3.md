@@ -186,7 +186,7 @@ Cada artilugio grande **se engarza en uno de los tres botones** (Mano, que son l
 | Varita de Tiza | 1 · Sumas | Mano | Carta de tiza. Si la aciertas, cada golpe tuyo pega 2 más que el anterior (hasta +10) |
 | Goma de Quito | 2 · Restas | Escudo | La primera vez que te quitan un corazón, si paras en el turno siguiente lo recuperas |
 | Lupa de las Cifras | 3 · Cifras | Mano | Carta de cifras hasta 9.999. No es de ninguna operación, así que pega aunque la criatura se proteja |
-| Tambor de las Tablas (en lugar de la espada) | 4 · Tablas | Mano | Dices tres múltiplos seguidos: tres golpes que mandas a donde quieras |
+| Tambor de las Tablas | 4 · Tablas | Mano | Dices tres múltiplos seguidos: tres golpes que mandas a donde quieras |
 | Paraguas de Gotas | 5 · Reparto | Cadena | Parar a la primera llena 2 casillas |
 | Anillo de la Mitad | 6 · Trozos | Cadena | Con medio Chispómetro sueltas una Media Cadena: lo que aprendes y la mitad de su resultado |
 | Brazaletes del Equilibrio | 7 · Balanza | Escudo | Al parar, devuelves lo mismo que pegó tu último golpe |
@@ -358,7 +358,5 @@ Cada punto es más o menos del tamaño del hito 11. El currículo de medida, geo
 **Para decidir con Luis:**
 
 - ¿Nueve castillos y la torre, o menos castillos más largos?
-- ¿Espada o Tambor de las Tablas? (propuesta: tambor, que pide mates; se enseñan los dos dibujos a Paula y a unos niños)
-- ¿Fallar una pregunta con nota del Guardián quita un corazón? (propuesta: no, para que la nota no se mezcle con el combate)
-- ¿El dorado llega solo con la revancha dorada, después del final? (propuesta: sí, que sea un acontecimiento)
+- Decidido por Luis (9 dic): **Tambor de las Tablas** en vez de espada; fallar una pregunta con nota del Guardián **no quita corazón**; el dorado llega **solo con la revancha dorada**, después del final.
 - ¿Empezamos a construir por el punto 1, o prefieres ver antes una página con dibujos de las regiones nuevas y los artilugios?
