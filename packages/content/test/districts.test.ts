@@ -1,6 +1,6 @@
 import { generateRegion, REGIONS } from '@kalku/world';
 import { describe, expect, it } from 'vitest';
-import { districtLabelSpot, districtName, exitRegionName, UPCOMING_REGION_NAMES } from '../src/index.js';
+import { districtLabelSpot, districtName, exitRegionName, lightPost, postId, UPCOMING_REGION_NAMES } from '../src/index.js';
 
 describe('nombres de los barrios (#232) y de los caminos del borde (#229)', () => {
   it('cada barrio de cada región tiene nombre en castellano y en catalán', () => {
@@ -55,5 +55,23 @@ describe('sitio del nombre de cada barrio en la pantalla de mapa (#232)', () => 
         expect(districtLabelSpot(map, k)).toEqual(spot);
       });
     }
+  });
+});
+
+describe('postas de Uni (#235)', () => {
+  it('cada posta tiene id de región y barrio, y su barrio tiene nombre para el botón de viajar', () => {
+    for (const region of REGIONS) {
+      const map = generateRegion(region, region.seed);
+      const ids = (map.posts ?? []).map((p) => postId(region.id, p.district));
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const p of map.posts ?? []) expect(districtName(region.id, p.district), `${region.id}/${p.district}`).toBeDefined();
+    }
+  });
+
+  it('encender una posta solo suma, no repite y no cambia la lista de antes', () => {
+    const before = ['pradera-uno:prado'];
+    expect(lightPost(before, 'pradera-uno:colina')).toEqual(['pradera-uno:prado', 'pradera-uno:colina']);
+    expect(lightPost(before, 'pradera-uno:prado')).toEqual(['pradera-uno:prado']);
+    expect(before).toEqual(['pradera-uno:prado']);
   });
 });
