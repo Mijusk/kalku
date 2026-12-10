@@ -28,7 +28,7 @@ En los datos, cada misión de ayudar a alguien (puzles, objetos, luces y saltos)
 - **Aventura (8–12 años, el tono de 3.º):** la Liga de Calculistas. Frases secas, humor y misterio. Como mucho una pista del Cero por región, y nunca hace falta para seguir.
 - **El catalán no es una traducción:** se escribe como lo diría un niño de aquí («anem a buscar», no «a per»).
 - **Cada personaje suena a sí mismo**, también cuando da el truco del escudo: Pedrolo gruñe, Cuco ulula, Cima habla de montaña, Remo de barcas.
-- **Personas reales, solo por su nombre.** Los matemáticos no tienen frases en la historia.
+- **Personas reales, solo por su nombre.** Los matemáticos no tienen frases en la historia. Lo suyo (quién es, su anécdota, sus frases) vive en `scholars.ts` con sus reglas ([SABIOS.md](SABIOS.md)). Ids de los castillos que faltan, para que cada uno tenga su sabio: `molino-trozos`, `castillo-balanza`, `castillo-espejos`, `observatorio-nubes`, `sala-automatas` y `torre-reloj`.
 
 ## El hilo de todo el curso
 
