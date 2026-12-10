@@ -5,10 +5,13 @@ import type { ChapterInfo, StoryStep } from './story.js';
  * pasos. Se abre al terminar Pradera Uno, por el cartel del camino. Desde el
  * hito 11: los sacos de Olma (puzle de varias soluciones) y el Castillo de las
  * Decenas, con Cuco de portero, en lugar de los acertijos.
+ * Desde el 10 dic (docs/MISIONES-3.md), los farolillos son para las crías del
+ * bosque, que no encuentran su madriguera, y ya no hay que volver a contárselo
+ * a Olma: los farolillos enseñan el camino al Árbol Hueco.
  */
 export const CHAPTERS: readonly ChapterInfo[] = [
   { chapter: 1, title: { es: 'Las bellotas', ca: 'Els glans' } },
-  { chapter: 2, title: { es: 'Los farolillos', ca: 'Els fanalets' } },
+  { chapter: 2, title: { es: 'Las crías del bosque', ca: 'Les cries del bosc' } },
   { chapter: 3, title: { es: 'El Castillo de las Decenas', ca: 'El Castell de les Desenes' } },
   { chapter: 4, title: { es: 'El Gran Enredo', ca: 'El Gran Embolic' } },
 ];
@@ -33,23 +36,25 @@ export const STORY: readonly StoryStep[] = [
     item: 'acorn',
     outro: 'olma-path',
     opensZone: 'claro-farolillos',
+    helps: 'olma',
+    why: 'olma-hello',
     objective: { es: 'Ayuda a Olma a llenar los sacos de bellotas', ca: "Ajuda l'Olma a omplir els sacs de glans" },
   },
   {
+    // Cada farolillo encendido, una cría vuelve a su madriguera; con luz se ve el camino al Árbol Hueco.
     id: 'lanterns',
     chapter: 2,
     kind: 'crystals',
     count: 3,
     item: 'lantern',
-    objective: { es: 'Enciende los farolillos del claro', ca: 'Encén els fanalets de la clariana' },
-  },
-  {
-    id: 'olma-light',
-    chapter: 2,
-    kind: 'talk',
-    npc: 'olma',
+    beats: [
+      { at: 1, scene: 'lantern-one' },
+      { at: 2, scene: 'lantern-two' },
+    ],
     outro: 'olma-lanterns',
-    objective: { es: 'Cuéntaselo a Olma', ca: "Explica-ho a l'Olma" },
+    helps: 'olma',
+    why: 'olma-path',
+    objective: { es: 'Enciende los farolillos para que las crías vuelvan a casa', ca: 'Encén els fanalets perquè les cries tornin a casa' },
   },
   {
     id: 'meet-cuco',

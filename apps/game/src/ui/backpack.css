@@ -1,0 +1,334 @@
+/* ---------- 🎒 Mochila y cuaderno de trucos (debate de la mochila, 10 dic) ----------
+   Pantalla completa, como «Mis poderes». Estrecho: todo en una columna (lo que
+   lleva, el detalle y lo que tiene). Ancho: lo que lleva y el detalle a la
+   izquierda, lo que tiene a la derecha. Letra redonda y clara; el pixel art
+   solo en los dibujos. Botones de 48 px como mínimo. */
+
+.backpack {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.05) 0 2px, transparent 3px) 0 0 / 28px 28px,
+    #3a2a1c;
+  color: #f6ecd2;
+}
+
+.backpack-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.backpack-title {
+  margin: 0;
+  font: 800 1.5rem/1.15 system-ui, sans-serif;
+  color: #fff;
+}
+
+.backpack-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+}
+
+.backpack-tab {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #5b4330;
+  color: #f6ecd2;
+  font: 700 1rem/1.1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.backpack-tab[aria-selected='true'] {
+  background: #ffd166;
+  color: var(--ink);
+}
+
+.backpack-close {
+  margin-left: auto;
+}
+
+/* Estrecho: el título y «Volver» arriba, las pestañas debajo a lo ancho. */
+@media (max-width: 560px) {
+  .backpack-tabs {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+.backpack-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+
+@media (min-width: 760px) {
+  .backpack-body {
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+  }
+
+  /* El cuaderno ocupa todo el ancho. */
+  .backpack-body > .backpack-note:first-child,
+  .backpack-body > .tricks {
+    grid-column: 1 / -1;
+  }
+}
+
+.backpack-side,
+.backpack-all {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.backpack-h {
+  margin: 4px 0 0;
+  font: 800 1.125rem/1.2 system-ui, sans-serif;
+  color: #ffd166;
+}
+
+.backpack-slots,
+.backpack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.backpack-slot,
+.backpack-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px 6px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fbf5e4;
+  color: var(--ink);
+  font: 700 0.9rem/1.15 system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.backpack-slot-empty {
+  border-style: dashed;
+  border-color: #c9b48d;
+  background: transparent;
+  color: #d9c9a6;
+  cursor: default;
+}
+
+.backpack-item.is-missing {
+  background: #5b4330;
+  color: #d9c9a6;
+}
+
+.backpack-item.is-on {
+  box-shadow: 0 0 0 3px #7ed957;
+}
+
+.backpack-slot.is-selected,
+.backpack-item.is-selected {
+  outline: 4px solid #ffd166;
+  outline-offset: 1px;
+}
+
+.backpack-art {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.backpack-art-big {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.backpack-slot-place {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.backpack-on,
+.backpack-shiny {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #2f8a3e;
+}
+
+.backpack-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fbf5e4;
+  color: var(--ink);
+}
+
+/* El artilugio tocado: una hoja pegada abajo, a lo ancho, que no se pierde al bajar. */
+.backpack-sheet {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  grid-column: 1 / -1;
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.35);
+}
+
+.backpack-unpick {
+  margin-left: auto;
+  min-width: 48px;
+}
+
+.backpack-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.backpack-detail-name {
+  margin: 0;
+  font: 800 1.25rem/1.2 system-ui, sans-serif;
+}
+
+.backpack-level {
+  font-size: 1rem;
+  color: #a06a00;
+}
+
+.backpack-detail-place {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.backpack-line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.backpack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.backpack-block {
+  margin: 0;
+  font-weight: 700;
+  color: var(--bad);
+}
+
+.backpack-hint {
+  margin: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.backpack-note,
+.backpack-foot {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: #f6ecd2;
+}
+
+.backpack-foot {
+  color: #d9c9a6;
+}
+
+/* El cuaderno de trucos: una página por combo. */
+.tricks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.trick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 23px, #e6dcc0 23px 24px),
+    #fbf5e4;
+  color: var(--ink);
+}
+
+.trick.is-ready {
+  box-shadow: 0 0 0 4px #ffd166;
+}
+
+.trick.is-found {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 23px, #d8ecc8 23px 24px),
+    #f2fbe8;
+}
+
+.trick-pieces {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trick-plus {
+  font: 900 1.25rem/1 system-ui, sans-serif;
+}
+
+.trick-name {
+  margin: 0;
+  font: 800 1.125rem/1.2 system-ui, sans-serif;
+}
+
+.trick-blank {
+  color: var(--muted);
+}
+
+.trick-ready {
+  margin: 0;
+  font-weight: 800;
+  color: #a06a00;
+}
+
+.trick-tag {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.trick .backpack-speak {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+

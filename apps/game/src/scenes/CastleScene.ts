@@ -11,12 +11,14 @@ import {
   heartPieces,
   keyPicks,
   nextRoom,
+  scholarOfCastle,
   throneHearts,
   throneOpen,
   winKey,
   type CastleDefinition,
   type CastleRoom,
   type KeyKind,
+  type ScholarDefinition,
 } from '@kalku/content';
 import { createRng, randomSeed, type Rng } from '@kalku/exercises';
 import type { MapSpriteId } from '@kalku/art';
@@ -25,14 +27,19 @@ import { playMusic, sfx } from '../audio/sound';
 import { castleTexture, createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { scholarLabel, visitScholar } from '../scholarVisit';
 import { playScenes } from '../storyFlow';
 import { banner, clearFx, confetti } from '../ui/fx';
+import { scholarPortraitCanvas } from '../ui/scholarCanvas';
 import { portraitCanvas, spriteCanvas } from '../ui/spriteCanvas';
 import { CASTLE_RESULT_KEY, type CastleResult, type EncounterData } from '../worldState';
 import type { RestSceneData } from './RestScene';
 import { drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 import '../ui/castle.css';
+import '../ui/scholars.css';
+import { announceGadgets } from '../gadgetNews';
+import { openBackpackPanel } from '../ui/BackpackPanel';
 
 export interface CastleSceneData {
   castle: string;
@@ -59,6 +66,9 @@ const KEY_LABEL: Readonly<Record<KeyKind, StringKey>> = {
  * - Antes de cada duelo con el Guardián, el portero cura todos los corazones con
  *   una cuenta, como Olivia (acta del Guardián, 10 dic): para las llaves no.
  * - Con el castillo ganado: revancha sin nota o repetir la prueba (nunca baja).
+ * - El retrato de su sabia o sabio (docs/SABIOS.md): la primera vez que se
+ *   entra se presenta sola y da su cromo; luego se vuelve a escuchar desde el
+ *   plano, y en el trono recuerda su truco para el Guardián. No da ventaja.
  */
 export class CastleScene extends Phaser.Scene {
   private progress!: PlayerProgress;
@@ -102,7 +112,21 @@ export class CastleScene extends Phaser.Scene {
     ui.append(this.panel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel?.remove());
 
+    // Primera entrada (sin una llave o un duelo que celebrar): el retrato se presenta solo.
+    const fresh = this.registry.get(CASTLE_RESULT_KEY) === undefined;
     if (!this.applyResult()) this.showPlan();
+    const scholar = scholarOfCastle(castle.id);
+    if (fresh && scholar && !this.progress.scholars.includes(scholar.id)) void this.listenScholar(scholar, false);
+    // El artilugio del castillo o de la revancha, si no salió ya en el combate (sin pisar al retrato que se presenta).
+    else this.time.delayedCall(600, () => void announceGadgets(this.progress, { bike: false }));
+  }
+
+  /** Escucha al retrato (con su truco si `tip`) y vuelve a pintar el plano con su cromo ya ganado. */
+  private async listenScholar(scholar: ScholarDefinition, tip: boolean): Promise<void> {
+    await visitScholar(scholar, { tip });
+    if (!this.scene.isActive()) return;
+    this.progress = loadProgress();
+    if (this.panel?.querySelector('.castle-plan')) this.showPlan();
   }
 
   /**
@@ -149,6 +173,8 @@ export class CastleScene extends Phaser.Scene {
     keyRow.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < castle.keysForThrone; i++) keyRow.append(el('span', i < state.keys.length ? 'castle-key castle-key-on' : 'castle-key', '🔑'));
     const plan = el('div', 'castle-plan');
+    const scholar = scholarOfCastle(castle.id);
+    if (scholar) plan.append(this.scholarCard(scholar));
     for (const room of castle.rooms) plan.append(this.roomCard(room, state.keys.includes(room.id), next !== 'throne' && next?.id === room.id));
     plan.append(this.throneCard(next === 'throne'));
     const children: HTMLElement[] = [title, keys, keyRow, plan];
@@ -169,6 +195,34 @@ export class CastleScene extends Phaser.Scene {
       el('span', 'castle-room-state', have ? `🔑 ${tr('castleKeyHave', locale)}` : isNext ? `✨ ${tr('castleKeyNext', locale)}` : ' '),
     );
     return card;
+  }
+
+  /** El retrato de su sabia o sabio: no da llave; se escucha cuando se quiera (y la primera vez, sola). */
+  private scholarCard(scholar: ScholarDefinition): HTMLElement {
+    const locale = this.progress.locale;
+    const met = this.progress.scholars.includes(scholar.id);
+    const card = button('', `castle-room castle-scholar${met ? '' : ' castle-scholar-new'}`, () => {
+      sfx('tap');
+      void this.listenScholar(scholar, true);
+    });
+    card.setAttribute('aria-label', scholarLabel(scholar, locale));
+    card.append(
+      scholarPortraitCanvas(scholar.id, 'castle-room-art castle-scholar-art'),
+      el('span', 'castle-room-name', scholar.short[locale]),
+      el('span', 'castle-room-kind', scholar.job[locale]),
+      el('span', 'castle-room-state', met ? `🔊 ${tr('scholarListen', locale)}` : `✨ ${tr('scholarNew', locale)}`),
+    );
+    return card;
+  }
+
+  /** En el trono, el retrato pequeño de su sabia o sabio con el truco para el Guardián. */
+  private scholarTip(): HTMLElement[] {
+    const scholar = scholarOfCastle(this.castle.id);
+    if (!scholar) return [];
+    const locale = this.progress.locale;
+    const box = el('div', 'castle-who castle-scholar-tip');
+    box.append(scholarPortraitCanvas(scholar.id, 'castle-who-art castle-scholar-art'), el('p', 'castle-line', `${tr('scholarTip', locale)} (${scholar.short[locale]}): ${scholar.tip[locale]}`));
+    return [box];
   }
 
   private throneCard(isNext: boolean): HTMLElement {
@@ -234,14 +288,25 @@ export class CastleScene extends Phaser.Scene {
     panel.replaceChildren(
       el('p', 'panel-title', tr('castleThrone', locale)),
       who,
-      ...(tip && !won ? [uni] : []),
+      // Tras perder sin parar el golpe fuerte, el consejo de Uni ocupa el sitio del truco (una sola ayuda en pantalla).
+      ...(tip && !won ? [uni] : this.scholarTip()),
       ...(best ? [el('p', 'castle-best', `${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}`)] : []),
       ...(won
         ? [row(button(tr('castleRematch', locale), 'btn btn-primary', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true })))]
         : [button(trf('castleFight', locale, { guardian }), 'btn btn-primary', () => void this.startGuardian({}))]),
-      button(tr('back', locale), 'btn btn-quiet', () => this.showPlan()),
+      row(button(`🎒 ${tr('backpackOpen', locale)}`, 'btn', () => void this.openBackpack()), button(tr('back', locale), 'btn btn-quiet', () => this.showPlan())),
     );
     panel.querySelector<HTMLElement>('.btn-primary')?.focus();
+  }
+
+  /** 🎒 Antes del Guardián se prepara la mochila; al cerrar se vuelve al trono. */
+  private async openBackpack(): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    sfx('tap');
+    await openBackpackPanel(ui);
+    this.progress = loadProgress();
+    this.showThrone();
   }
 
   private startKey(room: CastleRoom): void {

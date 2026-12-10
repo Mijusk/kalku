@@ -18,6 +18,9 @@ import {
   regionOpen,
   regionStory,
   sealsWon,
+  scholarLines,
+  scholarPlace,
+  scholarsInGame,
   shinySprite,
   studyCard,
   studyPoints,
@@ -25,6 +28,7 @@ import {
   TREASURE_SOURCES,
   type CastleDefinition,
   type CreatureDefinition,
+  type ScholarDefinition,
 } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { drawCastle, drawChest, drawMapSprite, gridToRgba, OBJECT_PX, type Grid } from '@kalku/art';
@@ -33,10 +37,14 @@ import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
 import { sfx } from '../audio/sound';
 import { gemCanvas } from '../ui/gemCanvas';
+import { scholarCardCanvas } from '../ui/scholarCanvas';
+import { speak } from '../speech';
 import { openPowersPanel } from '../ui/PowersPanel';
+import { openBackpackPanel, readyTricks } from '../ui/BackpackPanel';
 import { albumSections, firstPick, openingSection, turnPage, type AlbumSection } from '../album';
 import '../ui/medals.css';
 import '../ui/album.css';
+import '../ui/scholars.css';
 
 /** Color de la silueta de las criaturas que faltan. */
 const SILHOUETTE = '#1b2a1f';
@@ -174,12 +182,21 @@ export class CollectionScene extends Phaser.Scene {
       sfx('tap');
       void this.openPowers(powersButton);
     });
+    // 🎒 La mochila: los artilugios y el cuaderno de trucos (mochila, 10 dic). La chispita: un truco listo para probar.
+    const backpackButton = document.createElement('button');
+    backpackButton.type = 'button';
+    backpackButton.className = 'btn btn-small album-backpack';
+    backpackButton.textContent = `🎒 ${tr('backpackOpen', locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
+    backpackButton.addEventListener('click', () => {
+      sfx('tap');
+      void this.openBackpack(backpackButton);
+    });
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn btn-primary btn-small album-back';
     back.textContent = tr('back', locale);
     back.addEventListener('click', () => this.scene.start('world'));
-    actions.append(powersButton, outfit, back);
+    actions.append(powersButton, backpackButton, outfit, back);
 
     bar.append(text, actions);
     return bar;
@@ -192,6 +209,17 @@ export class CollectionScene extends Phaser.Scene {
     this.powersOpen = true;
     await openPowersPanel(ui, loadProgress());
     this.powersOpen = false;
+    if (from.isConnected) from.focus();
+  }
+
+  /** Abre la mochila encima del álbum; al cerrar, el foco vuelve al botón. */
+  private async openBackpack(from: HTMLButtonElement): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    this.powersOpen = true;
+    await openBackpackPanel(ui);
+    this.powersOpen = false;
+    from.textContent = `🎒 ${tr('backpackOpen', this.locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
     if (from.isConnected) from.focus();
   }
 
@@ -238,6 +266,8 @@ export class CollectionScene extends Phaser.Scene {
         return section.id === EVENTS_ALBUM ? tr('albumEvents', locale) : regionStory(section.id).name[locale];
       case 'seals':
         return tr('sealsTitle', locale);
+      case 'scholars':
+        return tr('scholarsTitle', locale);
       case 'gems':
         return tr('myGems', locale);
       case 'treasures':
@@ -259,6 +289,10 @@ export class CollectionScene extends Phaser.Scene {
     } else if (section.kind === 'seals') {
       const castle = CASTLES[0];
       icon = castle ? this.castleCanvas(castle, section.have > 0) : document.createElement('canvas');
+    } else if (section.kind === 'scholars') {
+      const met = new Set(loadProgress().scholars);
+      const first = scholarsInGame().find((s) => met.has(s.id)) ?? scholarsInGame()[0];
+      icon = first ? scholarCardCanvas(first.id, met.has(first.id), '') : document.createElement('canvas');
     } else if (section.kind === 'treasures') {
       icon = this.chestCanvas(section.have > 0);
     } else {
@@ -414,6 +448,8 @@ export class CollectionScene extends Phaser.Scene {
         return section.page.entries.map(({ creature, rescued, shiny }) => this.creatureSticker(creature, rescued, shiny));
       case 'seals':
         return this.sealStickers();
+      case 'scholars':
+        return this.scholarStickers();
       case 'gems':
         return this.gemStickers();
       case 'treasures':
@@ -581,6 +617,96 @@ export class CollectionScene extends Phaser.Scene {
         },
       };
     });
+  }
+
+  /**
+   * Sabias y sabios (docs/SABIOS.md): un cromo por persona de los castillos
+   * que ya existen. La que ya conoce, con su ficha: oficio, de dónde era y
+   * cuándo vivió, lo que le contó (marcado «Es verdad», con la fuente escrita,
+   * sin enlaces) y el truco del castillo. La que no, en silueta con dónde
+   * espera, o sin nombrar el castillo si aún no se ve en el mapa.
+   */
+  private scholarStickers(): Sticker[] {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const met = new Set(progress.scholars);
+    return scholarsInGame().map((scholar) => {
+      const has = met.has(scholar.id);
+      return {
+        owned: has,
+        label: has ? scholar.short[locale] : '?',
+        badges: '',
+        picture: () => scholarCardCanvas(scholar.id, has, 'scholar-card'),
+        detail: () => (has ? this.scholarDetail(scholar) : this.scholarMissing(scholar)),
+      };
+    });
+  }
+
+  private scholarDetail(scholar: ScholarDefinition): HTMLElement[] {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const picture = scholarCardCanvas(scholar.id, true, 'scholar-card album-detail-picture');
+    const name = document.createElement('h2');
+    name.className = 'album-detail-name';
+    name.textContent = scholar.name[locale];
+    const facts = document.createElement('p');
+    facts.className = 'scholar-facts';
+    facts.textContent = `${scholar.job[locale]} · ${scholar.from[locale]} · ${scholar.years[locale]}`;
+    const fact = document.createElement('p');
+    fact.className = 'album-detail-about';
+    fact.textContent = scholar.fact[locale];
+
+    const told = document.createElement('section');
+    told.className = 'scholar-told';
+    const toldTitle = document.createElement('h3');
+    toldTitle.textContent = tr('scholarTold', locale);
+    const isTrue = document.createElement('span');
+    isTrue.className = 'scholar-true';
+    isTrue.textContent = `✔ ${tr('scholarTrue', locale)}`;
+    const lines = scholarLines(scholar, progress.band).map((line) => {
+      const p = document.createElement('p');
+      p.textContent = line.who === 'uni' ? `${characterName('uni')[locale]}: ${line.text[locale]}` : line.text[locale];
+      return p;
+    });
+    const source = document.createElement('p');
+    source.className = 'scholar-source';
+    source.textContent = `${tr(scholar.sources.length > 1 ? 'scholarSources' : 'scholarSource', locale)}: ${scholar.sources.map((s) => s.name[locale]).join(' · ')}`;
+    told.append(toldTitle, isTrue, ...lines, source);
+
+    const tip = document.createElement('section');
+    tip.className = 'scholar-tip';
+    const tipTitle = document.createElement('h3');
+    tipTitle.textContent = `💡 ${tr('scholarTip', locale)}`;
+    const tipText = document.createElement('p');
+    tipText.textContent = scholar.tip[locale];
+    tip.append(tipTitle, tipText);
+
+    // Para quien aún lee poco: lo lee en voz alta.
+    const listen = document.createElement('button');
+    listen.type = 'button';
+    listen.className = 'btn btn-small';
+    listen.textContent = `🔊 ${tr('scholarListen', locale)}`;
+    listen.addEventListener('click', () => {
+      sfx('tap');
+      speak([scholar.name[locale], scholar.fact[locale], ...scholarLines(scholar, progress.band).map((l) => l.text[locale])].join('. '), locale);
+    });
+    return [picture, name, facts, fact, listen, told, tip];
+  }
+
+  private scholarMissing(scholar: ScholarDefinition): HTMLElement[] {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const picture = scholarCardCanvas(scholar.id, false, 'scholar-card album-detail-picture');
+    const name = document.createElement('h2');
+    name.className = 'album-detail-name';
+    name.textContent = '?';
+    const castle = CASTLES.find((c) => c.id === scholar.place);
+    // Si su castillo ya se ve (región abierta o alguna llave), se dice dónde espera; si no, sorpresa.
+    const known = castle !== undefined && (regionOpen(progress.story, castle.region) || castleProgress(progress.castles, castle.id).keys.length > 0);
+    const hint = document.createElement('p');
+    hint.className = 'album-detail-hint';
+    hint.textContent = known ? trf('scholarWaits', locale, { place: scholarPlace(scholar)[locale] }) : tr('scholarHidden', locale);
+    return [picture, name, hint];
   }
 
   /** La fachada del castillo (con su campana si ya se ganó); en silueta si aún no hay sello. */

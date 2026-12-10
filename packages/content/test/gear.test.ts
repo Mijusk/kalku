@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '@kalku/exercises';
 import { validatePiece } from '@kalku/art';
-import { bestGear, buyGear, GEAR, gearLock, gearTrack, getGear, isRiding, MAX_SPEED, moveSpeed, parseGear, previousGear, RUN_BOOST, speedBars, stepDuration, type GearState } from '../src/index.js';
+import { bestGear, buyGear, GEAR, gearLock, gearTrack, getGear, isRiding, MAX_SPEED, moveSpeed, parseGear, previousGear, RUN_BOOST, speedBars, stepDuration, withGiftedGear, type GearState } from '../src/index.js';
 
 const xpForLevel = (level: number): number => LEVELS[level - 1] ?? 0;
 const item = (id: string) => {
@@ -82,10 +82,25 @@ describe('comprar equipo', () => {
     expect(buyGear(rich, 9999, 'cohete')).toEqual({ ok: false, reason: 'unknown' });
   });
 
-  it('se pueden comprar todas en orden, camino a camino', () => {
+  it('la Bici de Bruno no se compra: es el regalo de la Torre de las Restas (guion de 3.º)', () => {
+    const bike = item('bici-justita');
+    expect(bike.giftFrom).toBe('torre-restas');
+    expect(gearLock(bike, rich)).toEqual({ kind: 'gift', castle: 'torre-restas' });
+    expect(buyGear(rich, 1_000_000, 'bici-justita')).toEqual({ ok: false, reason: 'locked' });
+    expect(withGiftedGear([], () => false)).toEqual([]);
+    expect(withGiftedGear(['bambas-ligeras'], (c) => c === 'torre-restas')).toEqual(['bambas-ligeras', 'bici-justita']);
+    // La que ya tenía (de antes, comprada) no se duplica.
+    expect(withGiftedGear(['bici-justita'], () => true)).toEqual(['bici-justita']);
+  });
+
+  it('se pueden comprar todas en orden, camino a camino (los regalos llegan solos)', () => {
     let state: GearState = rich;
     let coins = 1_000_000;
     for (const g of GEAR) {
+      if (g.giftFrom) {
+        state = { ...state, owned: withGiftedGear(state.owned, (c) => c === g.giftFrom) };
+        continue;
+      }
       const result = buyGear(state, coins, g.id);
       expect(result.ok, g.id).toBe(true);
       if (!result.ok) return;

@@ -77,6 +77,7 @@ import { regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
+import { announceGadgets } from '../gadgetNews';
 import { openWardrobe } from '../ui/WardrobePanel';
 
 /**
@@ -258,6 +259,10 @@ export class WorldScene extends Phaser.Scene {
       this.questThings.refresh();
       this.favors.refresh();
     };
+    this.story.onAskWhy = (scene) => {
+      if (this.encounterStarted || this.storyBusy || dialogOpen()) return;
+      void this.tell(() => playScenes([scene]));
+    };
     this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());
@@ -277,6 +282,10 @@ export class WorldScene extends Phaser.Scene {
     applyQuestEvent(undefined);
     this.story.refresh();
     this.greetEvent();
+    // Artilugios nuevos que no salieron en el combate (medallas, o quien vuelve de otra versión). Si hay historia, al final de ella.
+    this.time.delayedCall(1400, () => {
+      if (!this.storyBusy) void this.tell(() => announceGadgets(loadProgress()));
+    });
     if (this.registry.get(ARRIVAL_KEY) === this.spec.id) {
       this.registry.remove(ARRIVAL_KEY);
       void this.arrive();
@@ -417,6 +426,7 @@ export class WorldScene extends Phaser.Scene {
         await playScenes(outcome.scenes);
       }
       if (outcome.chapterDone !== undefined) await this.chapterDone();
+      await announceGadgets(loadProgress());
       if (outcome.finished) {
         await this.ending();
         // Y ahora, el primer encargo de los personajes.
@@ -1018,6 +1028,8 @@ export class WorldScene extends Phaser.Scene {
     this.medals.refresh();
     const tile = this.medals.rewardTile(medal.id);
     if (tile) await this.tell(() => new Promise<void>((resolve) => this.story.focusOn(tile, resolve)));
+    // Las medallas también traen artilugios (Cubo de Remo, Esponja de Aina).
+    await this.tell(() => announceGadgets(loadProgress()));
   }
 
   /**
