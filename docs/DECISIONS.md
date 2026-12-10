@@ -2,6 +2,19 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-10 · Una sabia o un sabio de verdad en cada castillo
+
+- **Contexto:** idea de Luis del 7 dic, aprobada por Paula (la profesora del piloto): un matemático de la historia por castillo, la mitad o más mujeres, como pide el Decret 175/2022. Cómo sale en el juego se decidió en un debate de una maestra de 3.º y un historiador divulgador (acta en la carpeta del proyecto, `debate-matematicos/debate.md`), como pidió Luis. La lista, sus fuentes y lo que se dejó fuera están en `docs/SABIOS.md`.
+- **Once personas, siete mujeres:** Casamayor (Sumas), al-Juarismi (Restas), Gerberto (Decenas, las Cifras del guion), Wang Zhenyi (Tablas), Agnesi (Reparto), y ya escritas para los sitios que aún no existen: Ahmes, Hipatia, Germain, Nightingale, Lovelace (Sala de los Autómatas) y Huygens (Torre del Reloj). Datos en `packages/content/src/scholars.ts`, dibujos en `packages/art/src/scholars.ts`.
+- **Un retrato mágico, no un personaje que pasea:** vive en un cuadro del castillo. La primera vez que entras se presenta (2 globos de 5 a 8 años, 3 o 4 de 8 a 12, con voz y «Saltar») y te da su **cromo**; en el plano hay una tarjeta para volver a escucharla, y esa vez dice el truco; en el salón del trono, su truco sale junto al punto débil del Guardián.
+- **Nada inventado sobre personas reales:** en primera persona solo dicen hechos de su vida que están en una fuente seria; lo que pasó después (que su libro fue el primero, que de su nombre viene «algoritmo») lo dice Uni. Nada de gustos, sentimientos ni frases que no dijeron. Sin muertes ni leyendas (Hipatia, Germain, Nightingale, Gerberto papa: ver `docs/SABIOS.md`). La fuente sale escrita en el álbum, sin enlace.
+- **El truco es del castillo, no suyo:** «un truco para el Guardián», al nivel de lo que pregunta hoy cada Guardián (castillos del hito 11, números más pequeños que el guion de 3.º). Solo se une a su historia cuando es verdad (el ábaco de columnas de Gerberto). Algunas dan la pista de un combo del hilo de artilugios (`comboHints`).
+- **Misma cara que el resto de personajes**, porque de casi ninguna se conoce la cara: se reconocen por el pelo, la ropa de su época, el tono de piel y un objeto suyo de verdad. Se nombra a todas por el apellido (Lovelace, no «Ada») o por el nombre por el que se las conoce.
+- **Álbum:** página «Sabias y sabios» con un cromo por cada castillo que ya existe (silueta si aún no la conoces) y su ficha: oficio, de dónde, cuándo, por qué importa, lo que te contó marcado «Es verdad», su fuente y el truco.
+- **No da ventaja:** conocerla no suma dominio, Cifras ni daño. Se guarda solo la lista de ids conocidos (`scholars` en el progreso); ningún dato personal nuevo.
+- **Regla para los castillos nuevos:** `validateScholars` falla si un castillo no tiene sabia o sabio o si dejan de ser la mitad mujeres. Los seis que aún no tienen castillo llevan un sitio provisional (`PLANNED_PLACES`).
+- **Pendiente:** el visto bueno de Paula (dudas juntadas en la carpeta del proyecto, `matematicos-3/dudas-paula.md`) y que una maestra nativa revise el catalán.
+
 ## 2026-12-10 · Comodines de Uni por combate en vez de «doble ayuda» (#220, #221, #222)
 
 - **Contexto:** Luis pidió quitar la «doble ayuda» (tres intentos y tres pistas gratis en cada cuenta) y poner X comodines por combate. Diseño del debate del 10 dic (tema 1 del acta `debate-comodines-stats/debate.md`, en la carpeta del proyecto). Cambia la regla de los intentos: **de 3 a 2**, y la pista 3 deja de ser una pista suelta en el combate.

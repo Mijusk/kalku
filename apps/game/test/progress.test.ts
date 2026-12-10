@@ -136,7 +136,15 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'scholars'].sort());
+  });
+
+  it('las sabias y sabios conocidos se guardan y se leen sin fiarse (ids que no existen, fuera)', () => {
+    expect(defaultProgress().scholars).toEqual([]);
+    expect(parseProgress({ version: 1, scholars: ['casamayor', 'casamayor', 'nadie', 7, 'ahmes'] }).scholars).toEqual(['casamayor', 'ahmes']);
+    expect(parseProgress({ version: 1, scholars: 'x' }).scholars).toEqual([]);
+    const back = fromServerRows(toServerRows({ ...defaultProgress(), scholars: ['gerberto'] }).extra, []);
+    expect(back.scholars).toEqual(['gerberto']);
   });
 
   it('el Chispómetro se guarda y se lee sin fiarse (pasa al combate siguiente)', () => {

@@ -74,6 +74,25 @@ const screens = [
     ready: '.uni-done',
   },
   {
+    name: 'Álbum: sabias y sabios',
+    go: async () => {
+      await page.goto(`${base}/?prueba`);
+      await page.waitForFunction(() => 'kalkuGame' in window);
+      await page.evaluate(() => {
+        // Casamayor ya conocida: se ve su ficha entera (cromo, lo que contó, fuente y truco).
+        const raw = localStorage.getItem('kalku:progress');
+        const saved = raw ? JSON.parse(raw) : {};
+        localStorage.setItem('kalku:progress', JSON.stringify({ ...saved, scholars: ['casamayor'] }));
+        const game = /** @type {any} */ (window).kalkuGame;
+        for (const s of game.scene.getScenes(true)) s.scene.stop();
+        game.scene.start('collection');
+      });
+      await page.getByRole('tab', { name: /Sabias y sabios/ }).click({ force: true });
+      await page.locator('.album-slot[data-owned="true"]').first().click({ force: true });
+    },
+    ready: '.scholar-facts',
+  },
+  {
     name: 'Ajustes',
     go: async () => {
       await startBattle();

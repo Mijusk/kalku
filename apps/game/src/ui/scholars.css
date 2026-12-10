@@ -1,0 +1,118 @@
+/* ---------- Sabias y sabios de los castillos (docs/SABIOS.md) ---------- */
+
+/* En el plano del castillo: el retrato, con marco dorado; no es una sala con llave. */
+.castle-scholar {
+  border-style: double;
+  border-width: 6px;
+  background: #fff6dc;
+}
+
+.castle-scholar-art {
+  border: 3px solid #e0b84a;
+  border-radius: 6px;
+  background: #fff6dc;
+  image-rendering: pixelated;
+}
+
+/* Aún no la conoce: el marco brilla un poco. */
+.castle-scholar-new {
+  animation: scholar-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes scholar-glow {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 var(--ink), 0 0 0 0 rgb(224 184 74 / 0);
+  }
+  50% {
+    box-shadow: 0 4px 0 var(--ink), 0 0 0 6px rgb(224 184 74 / 0.6);
+  }
+}
+
+/* En el trono, el truco para el Guardián junto a su retrato. */
+.castle-scholar-tip {
+  padding: 6px 10px;
+  border: 3px solid #e0b84a;
+  border-radius: 10px;
+  background: #fff6dc;
+}
+
+.castle-scholar-tip .castle-who-art {
+  width: 56px;
+  height: 56px;
+}
+
+/* Álbum: los cromos son más altos que anchos (24×40). */
+.album-slot .scholar-card.album-slot-picture {
+  width: 48px;
+  height: 80px;
+}
+
+.album-detail .scholar-card.album-detail-picture {
+  width: 96px;
+  height: 160px;
+}
+
+.scholar-facts {
+  margin: 0;
+  color: #3c4652;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.scholar-told {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 40ch;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: #fff6dc;
+  text-align: left;
+}
+
+.scholar-told h3,
+.scholar-tip h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.scholar-told p,
+.scholar-tip p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.scholar-true {
+  align-self: flex-start;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #c8f0c0;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.scholar-source {
+  color: #5a6470;
+  font-size: 0.9rem !important;
+}
+
+.scholar-tip {
+  width: 100%;
+  max-width: 40ch;
+  padding: 8px 12px;
+  border: 3px dashed #e0b84a;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .castle-scholar-new {
+    animation: none;
+    box-shadow: 0 4px 0 var(--ink), 0 0 0 4px rgb(224 184 74 / 0.6);
+  }
+}

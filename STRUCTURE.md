@@ -30,6 +30,7 @@ kalku/
 │   ├── DESIGN.md             Resumen del documento de diseño del juego
 │   ├── HISTORIA.md           Guion de la historia de Pradera Uno: personajes, tono y capítulos
 │   ├── CURRICULO.md          Qué parte del currículo oficial trabaja Kalku (Decret 175/2022), la prueba del jefe y cómo añadir habilidades o currículos
+│   ├── SABIOS.md            Las sabias y sabios de los castillos para docentes: quiénes son, cómo salen, sus trucos, fuentes y lo que se dejó fuera
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
 │   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
@@ -82,6 +83,7 @@ kalku/
 │   │   │   ├── castles.ts      drawCastle: fachada de cada castillo (muralla, torres, campanario con su campana) por estilo, del tamaño de sus casillas
 │   │   │   ├── castleSprites.ts Personajes y obstáculos de los castillos en el mapa: Guardianes, Trufa, Nora, Tachones, cuadros, zarzas, bloques y cuerda
 │   │   │   ├── castlePortraits.ts Retratos de los Guardianes, Trufa, Nora y los Tachones para los diálogos
+│   │   │   ├── scholars.ts     Las sabias y sabios de los castillos: retrato de 16 px, su objeto de verdad y el cromo del álbum (en silueta si aún no se conoce)
 │   │   │   ├── reward.ts       Herramientas de la historia en grande para «¡Has conseguido…!» (tablón, Trufa, bloque, cuerda, botas, cesta)
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
@@ -126,6 +128,7 @@ kalku/
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
 │       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más por derrota), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
+│       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest (también de llevar, contar y buscar)
@@ -179,6 +182,7 @@ kalku/
             ├── nickname.ts     Apodos propuestos (es/ca) y validación (1–30 caracteres; avisa si parece nombre y apellido)
             ├── worldState.ts   Estado del mapa que sobrevive al combate (posición y criaturas) y resultado de la historia al volver
             ├── storyFlow.ts    Avanzar la historia y guardarla, reproducir diálogos, ir a la escena que toca
+            ├── scholarVisit.ts La sabia o el sabio del castillo habla (globos con voz y «Saltar») y, la primera vez, da su cromo
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
@@ -204,7 +208,7 @@ kalku/
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
-            │   ├── CastleScene.ts  Un castillo por dentro: plano con salas, llaves, salón del trono, Guardián, revancha y nota de Nora
+            │   ├── CastleScene.ts  Un castillo por dentro: su sabia o sabio (presentación y tarjeta), plano con salas, llaves, salón del trono con el truco, Guardián, revancha y nota de Nora
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
@@ -222,7 +226,7 @@ kalku/
             │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
-            │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, gemas, tesoros y medallas; se abre desde el mapa
+            │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, sabias y sabios, gemas, tesoros y medallas; se abre desde el mapa
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
@@ -234,11 +238,13 @@ kalku/
                 ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (sin o con aparatos, clase, habilidad, minutos, equipos o niños, jefe), las tres cuentas en grande, soluciones, total en directo, final y diplomas
                 ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
                 ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana)
+                ├── scholarCanvas.ts  Retrato y cromo de una sabia o sabio en un canvas HTML (castillo y álbum)
+                ├── scholars.css      Estilos de la tarjeta del plano, el truco del trono y los cromos del álbum
                 ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio
                 ├── fx.ts             Efectos en HTML sobre el canvas: números que saltan, carteles y confeti
-                ├── DialogBox.ts      Diálogos con retrato, texto que se escribe solo, voz y «Saltar»
+                ├── DialogBox.ts      Diálogos con retrato, texto que se escribe solo, voz y «Saltar» (playDialog para la historia, playLines para cualquiera que hable)
                 ├── SettingsPanel.ts  Ajustes: idioma, tiempo, texto, voz, historia, «Familias y docentes» y volver al inicio
                 ├── MissionsPanel.ts  Misiones del día y de la semana, con lo que lleva cada una, y el reto de la clase si el docente lo ha encendido
                 ├── WardrobePanel.ts  Armario y tienda del pueblo: tarjetas con el personaje puesto, candados y comprar

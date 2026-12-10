@@ -41,3 +41,4 @@ export * from './gear.js';
 export * from './duel.js';
 export * from './duelUpgrades.js';
 export * from './castles.js';
+export * from './scholars.js';
