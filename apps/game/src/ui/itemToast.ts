@@ -50,10 +50,17 @@ export function gotGear(item: GearItem): GotItem {
   return { name: item.name, art: drawShoe(c.b ?? 0x2f5fd0, c.l ?? 0xffffff, c.w), hint: 'itemGotFaster' };
 }
 
-const TOOL_NAMES: Readonly<Record<ToolArt, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket' };
-const TOOL_HINTS: Readonly<Record<ToolArt, StringKey>> = { boots: 'itemGotBootsHint', basket: 'itemGotBasketHint' };
+const TOOL_NAMES: Readonly<Record<ToolArt, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope' };
+const TOOL_HINTS: Readonly<Record<ToolArt, StringKey>> = {
+  boots: 'itemGotBootsHint',
+  basket: 'itemGotBasketHint',
+  plank: 'itemGotPlankHint',
+  trufa: 'itemGotTrufaHint',
+  block: 'itemGotBlockHint',
+  rope: 'itemGotRopeHint',
+};
 
-/** Una herramienta de la historia (las botas de saltos, la cesta del reparto). */
+/** Una herramienta de la historia (los poderes de los sellos de los castillos y Trufa). */
 export function gotTool(tool: ToolArt): GotItem {
   const key = TOOL_NAMES[tool];
   return { name: { es: tr(key, 'es'), ca: tr(key, 'ca') }, art: drawTool(tool), hint: TOOL_HINTS[tool] };

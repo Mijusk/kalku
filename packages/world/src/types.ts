@@ -81,6 +81,12 @@ export interface PlaceSpec {
    * lejos y no se pisa. Sale en ramal, como las zonas y las salas.
    */
   readonly landmark?: string;
+  /**
+   * Id del castillo (ver `CASTLES` en `@kalku/content`, hito 11) si el lugar
+   * lleva uno: su fachada son las casillas `M` y su puerta, la `R`. Puede ser
+   * también una zona (el castillo de la isla, detrás del puente). Sale en ramal.
+   */
+  readonly castle?: string;
   readonly x: number;
   readonly y: number;
 }
@@ -135,6 +141,8 @@ export interface PlacedPiece {
   readonly door?: Point;
   /** Id del gran hito, si el lugar lo es. */
   readonly landmark?: string;
+  /** Id del castillo, si el lugar lleva uno (su puerta es `door`). */
+  readonly castle?: string;
 }
 
 /** Mapa de una región con su entrada y sus lugares. */

@@ -1,25 +1,27 @@
-import { albumPages, gemStatus, MEDALS, TREASURE_SOURCES, type AlbumPage, type Collection, type MedalsState } from '@kalku/content';
+import { albumPages, castleProgress, CASTLES, gemStatus, MEDALS, TREASURE_SOURCES, type AlbumPage, type CastlesState, type Collection, type MedalsState } from '@kalku/content';
 
 /**
  * El álbum como libro: una página por región (y la de invitados), y al final
- * las gemas, los tesoros y las medallas. Aquí solo está qué páginas hay, cuánto
+ * los sellos de los castillos (#201), las gemas, los tesoros y las medallas. Aquí solo está qué páginas hay, cuánto
  * lleva el niño en cada una y cómo se pasa de una a otra; el dibujo está en
  * `CollectionScene`.
  */
 
+export const SEALS_SECTION = 'sellos';
 export const GEMS_SECTION = 'gemas';
 export const TREASURES_SECTION = 'tesoros';
 export const MEDALS_SECTION = 'medallas';
 
 export type AlbumSection =
   | { kind: 'creatures'; id: string; have: number; total: number; complete: boolean; page: AlbumPage }
-  | { kind: 'gems' | 'treasures' | 'medals'; id: string; have: number; total: number; complete: boolean };
+  | { kind: 'seals' | 'gems' | 'treasures' | 'medals'; id: string; have: number; total: number; complete: boolean };
 
 export interface AlbumState {
   collection: Collection;
   gems: readonly string[];
   treasures: readonly string[];
   medals: MedalsState;
+  castles: CastlesState;
 }
 
 function counted(have: number, total: number): { have: number; total: number; complete: boolean } {
@@ -39,6 +41,7 @@ export function albumSections(state: AlbumState): AlbumSection[] {
   const medals = new Set(state.medals.done);
   return [
     ...creatures,
+    { kind: 'seals', id: SEALS_SECTION, ...counted(CASTLES.filter((c) => castleProgress(state.castles, c.id).won).length, CASTLES.length) },
     { kind: 'gems', id: GEMS_SECTION, ...counted(gems.filter((g) => g.earned).length, gems.length) },
     { kind: 'treasures', id: TREASURES_SECTION, ...counted(TREASURE_SOURCES.filter((t) => treasures.has(t.treasure.id)).length, TREASURE_SOURCES.length) },
     { kind: 'medals', id: MEDALS_SECTION, ...counted(MEDALS.filter((m) => medals.has(m.id)).length, MEDALS.length) },

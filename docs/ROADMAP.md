@@ -19,6 +19,17 @@ Bloques de desarrollo: 1 Publicar · 2 Mapa · 3 Encuentros · 4 Gráficos y tie
 - [ ] Límite diario de Cifras por ejercicios demasiado fáciles
 - [x] Accesibilidad: lectura en voz alta del ejercicio
 
+### Hito 11 · Castillos con campanas (diciembre 2026)
+
+- [ ] Guion nuevo de Pradera Uno con castillos y campanas (#195)
+- [ ] Pasos de la historia por nombre, sin romper partidas guardadas (#196)
+- [ ] Puzle de varias soluciones (#197)
+- [ ] Castillo por dentro, llaves, Guardián, prueba, sello y campana (#198–#201)
+- [ ] Los Tachones (#202)
+- [ ] Pradera Uno en seis capítulos (#203, #204)
+- [ ] Dificultad en pensar, no en leer ni en perderse (#205)
+- [ ] Un castillo en el Bosque, los Montes y el Lago (#206–#208)
+
 ## Fase 2 · Versión de piloto · enero–marzo 2027
 
 - [ ] Supabase en la UE: cuentas de familia (hecho en #47), cuenta anónima del niño y fusión

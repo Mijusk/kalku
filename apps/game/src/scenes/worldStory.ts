@@ -34,6 +34,11 @@ import {
   type CharacterId,
   type SceneId,
   type StoryState,
+  castleProgress,
+  getCastle,
+  npcAnchor,
+  npcVisible,
+  TOOLS,
 } from '@kalku/content';
 import { pickSkill, type Rng } from '@kalku/exercises';
 import type { Point, RegionMap } from '@kalku/world';
@@ -46,6 +51,7 @@ import { reducedMotion } from '../ui/fx';
 import type { EncounterData } from '../worldState';
 import { FX_TEXTURES } from './battleFx';
 import type { PuzzleClimb } from './PuzzleScene';
+import type { PickSceneData } from './PickScene';
 
 /** Personajes que viven en el mapa (Uni va siempre contigo y el narrador no sale). Cada región dice cuáles (`RegionStory.npcs`). */
 export type MapNpc = CharacterId;
@@ -69,12 +75,22 @@ export type StoryAction =
    */
   | { type: 'climb'; climb: PuzzleClimb; intro?: SceneId }
   /** Unas piedras altas sin botas o una compuerta sin cesta todavía. */
-  | { type: 'needTool'; tool: ToolId };
+  | { type: 'needTool'; tool: ToolId }
+  /** El puzle de elegir piezas (#197): el paso `pick` de la historia o un secreto de una herramienta de elegir. */
+  | { type: 'pick'; pick: PickSceneData }
+  /** La puerta de un castillo abierta (hito 11): se entra al plano. */
+  | { type: 'castle'; castle: string }
+  /** La puerta de un castillo al que aún no ha llegado la historia. */
+  | { type: 'castleClosed'; castle: string };
 
 /** Dibujo de un sitio de la herramienta: piedras de saltos (botas) o compuerta (cesta), sin hacer y hecho. */
 const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: MapSpriteId }>> = {
   boots: { todo: 'stone-steps', done: 'stone-steps-done' },
   basket: { todo: 'sluice', done: 'sluice-open' },
+  plank: { todo: 'bridge-broken', done: 'bridge-fixed' },
+  trufa: { todo: 'bush-small', done: 'bush-done' },
+  block: { todo: 'blocks', done: 'blocks-done' },
+  rope: { todo: 'rope-post', done: 'rope-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;
@@ -121,6 +137,12 @@ export class WorldStory {
   private readonly secrets: { def: SecretDefinition; tile: Point; sprite: Phaser.GameObjects.Image }[] = [];
   /** Última casilla en la que se ha avisado de que faltan las botas (no repite hasta salir). */
   private lastBootsTile: string | undefined;
+  /** Tachones que vigilan algo de la historia (hito 11): se van al pasar su paso. */
+  private readonly tachones: { step: number; sprite: Phaser.GameObjects.Image }[] = [];
+  /** Puertas de los castillos de la región (casilla `R` de un lugar con castillo). */
+  readonly castleDoors: { castle: string; tile: Point }[] = [];
+  /** Última puerta de castillo cerrada en la que se ha avisado (no repite hasta salir). */
+  private lastCastleTile: string | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -133,9 +155,14 @@ export class WorldStory {
     const data = regionStory(this.at);
     this.data = data;
     // Dónde vive cada cosa sale de los datos de la región (docs/JUEGO-SIN-FIN.md).
-    for (const [npc, anchor] of Object.entries(data.npcs) as [MapNpc, Anchor][]) {
-      const tile = this.anchorTile(anchor);
+    // Cada personaje, en su sitio de ahora: algunos se mudan cuando avanza la historia (Lina a la muralla).
+    for (const npc of Object.keys(data.npcs) as MapNpc[]) {
+      const anchor = npcAnchor(data, npc, this.story);
+      const tile = anchor ? this.anchorTile(anchor) : undefined;
       if (tile) this.npcTiles.set(npc, tile);
+    }
+    for (const place of region.places) {
+      if (place.castle && place.door) this.castleDoors.push({ castle: place.castle, tile: place.door });
     }
     for (const light of data.lights) {
       const tile = this.anchorTile(light);
@@ -179,7 +206,18 @@ export class WorldStory {
       if (!tile) continue;
       this.secrets.push({ def, tile, sprite: scene.add.image(this.cx(tile), this.cy(tile), mapSpriteKey(SPOT_SPRITES[def.tool ?? 'boots'].todo)).setDepth(1.6) });
     }
+    for (const t of data.tachones ?? []) {
+      const tile = this.anchorTile(t);
+      const index = data.steps.findIndex((st) => st.id === t.step);
+      if (!tile || index < 0) continue;
+      const sprite = scene.add.image(this.cx(tile), this.cy(tile) - 2, mapSpriteKey(t.sprite)).setDepth(2);
+      if (!reducedMotion()) scene.tweens.add({ targets: sprite, angle: { from: -6, to: 6 }, duration: 420 + tile.y * 9, yoyo: true, repeat: -1 });
+      this.tachones.push({ step: index, sprite });
+    }
 
+    // Si el personaje vuelve al mapa encima de la puerta de un castillo, no se vuelve a entrar hasta que se mueva.
+    const heroTile = key({ x: Math.floor(hero.x / TILE_SIZE), y: Math.floor(hero.y / TILE_SIZE) });
+    if (this.castleDoors.some((d) => key(d.tile) === heroTile)) this.lastCastleTile = heroTile;
     this.uni = scene.add.image(hero.x - 10, hero.y - 12, mapSpriteKey('uni')).setDepth(3);
     if (!reducedMotion()) scene.tweens.add({ targets: this.uni, alpha: 0.75, duration: 500, yoyo: true, repeat: -1 });
     this.alert = scene.add.image(0, 0, FX_TEXTURES.alert).setDepth(4).setVisible(false);
@@ -232,7 +270,7 @@ export class WorldStory {
   /** Si este personaje tiene ahora algo de la historia o del encargo (va antes que su media medalla). */
   wantsToTalk(npc: CharacterId): boolean {
     const step = currentStep(this.story);
-    if (step?.kind === 'talk' && step.npc === npc) return true;
+    if ((step?.kind === 'talk' || step?.kind === 'pick') && step.npc === npc) return true;
     if (step?.kind === 'riddles' && npc === this.riddler) return true;
     const q = isStoryDone(this.story) ? this.quest : null;
     if (!q) return false;
@@ -288,9 +326,20 @@ export class WorldStory {
     // Paso nuevo: el personaje de al lado puede tener algo nuevo que decir.
     if (before !== this.story.step) this.lastTalk = undefined;
     const step = currentStep(this.story);
-    const done = isStoryDone(this.story);
-    // Hay quien solo vive en el mapa después del final (Borroncito).
-    for (const [npc, sprite] of this.npcSprites) if (this.data.npcs[npc]?.afterEnd) sprite.setVisible(done);
+    // Hay quien solo vive en el mapa después del final (Borroncito) o desde un paso (Trufa); y quien se muda (Lina).
+    for (const [npc, sprite] of this.npcSprites) {
+      sprite.setVisible(npcVisible(this.data, npc, this.story));
+      const anchor = npcAnchor(this.data, npc, this.story);
+      const tile = anchor ? this.anchorTile(anchor) : undefined;
+      const was = this.npcTiles.get(npc);
+      if (tile && (!was || key(was) !== key(tile))) {
+        this.npcTiles.set(npc, tile);
+        this.scene.tweens.killTweensOf(sprite);
+        sprite.setPosition(this.cx(tile), this.cy(tile) - 2);
+      }
+    }
+    // Los Tachones se van en cuanto se pasa lo que vigilaban.
+    for (const t of this.tachones) t.sprite.setVisible(this.story.step <= t.step);
     // Cristales encendidos (todos, una vez pasado ese paso).
     const crystalStep = currentStep(this.story)?.kind === 'crystals';
     const crystalsIndex = this.data.steps.findIndex((st) => st.kind === 'crystals');
@@ -352,7 +401,10 @@ export class WorldStory {
       case 'firstRescue':
         return this.firstTile;
       case 'talk':
+      case 'pick':
         return step.npc ? this.npcTiles.get(step.npc as MapNpc) : undefined;
+      case 'castle':
+        return this.castleDoors.find((d) => d.castle === step.castle)?.tile;
       case 'riddles':
         return this.riddler ? this.npcTiles.get(this.riddler) : undefined;
       case 'crystals':
@@ -447,11 +499,20 @@ export class WorldStory {
         this.lastBootsTile = here;
         return { type: 'needTool', tool };
       }
+      if (secret && TOOLS[tool].puzzle === 'pick') return { type: 'pick', pick: { kind: 'secret', id: secret.def.id } };
       if (secret) return { type: 'climb', climb: { kind: 'secret', id: secret.def.id } };
       if (step?.kind === 'stones') return { type: 'climb', climb: { kind: 'story', spot: stone } };
       return undefined;
     }
     this.lastBootsTile = undefined;
+    // La puerta de un castillo: abierta desde su paso de la historia (o si ya se ganó); si no, Uni avisa una vez.
+    const door = this.castleDoors.find((d) => key(d.tile) === here);
+    if (door) {
+      if (this.lastCastleTile === here) return undefined;
+      this.lastCastleTile = here;
+      return this.castleOpen(door.castle) ? { type: 'castle', castle: door.castle } : { type: 'castleClosed', castle: door.castle };
+    }
+    this.lastCastleTile = undefined;
     if (step?.kind === 'boss' && this.bossTile && dist(tile, this.bossTile) <= 1) {
       // El escudo del jefe (#141, #168): antes del combate, el puzle de la herramienta. Lo roto se queda roto.
       const shield = this.data.boss.shield;
@@ -469,7 +530,13 @@ export class WorldStory {
     const q = isStoryDone(this.story) ? this.quest : null;
     // Personajes: el del objetivo habla al acercarse; los demás, si te pones encima.
     for (const [npc, t] of this.npcTiles) {
-      if (this.data.npcs[npc]?.afterEnd && !isStoryDone(this.story)) continue;
+      if (!npcVisible(this.data, npc, this.story)) continue;
+      // El puzle de elegir piezas del paso `pick`: al llegar junto a quien lo pide.
+      if (step?.kind === 'pick' && step.npc === npc && dist(t, tile) <= 1) {
+        if (this.lastTalk === npc) return undefined;
+        this.lastTalk = npc;
+        return { type: 'pick', pick: { kind: 'story' } };
+      }
       const questGiver = q !== null && !q.accepted && q.npc === npc;
       const questRiddles = q !== null && q.accepted && q.kind === 'riddles' && npc === q.npc;
       const questDeliver = q !== null && q.accepted && q.kind === 'deliver' && npc === questTemplate(q.template)?.to;
@@ -593,6 +660,15 @@ export class WorldStory {
 
   npcSprite(npc: CharacterId): Phaser.GameObjects.Image | undefined {
     return this.npcSprites.get(npc);
+  }
+
+  /** ¿Se puede entrar ya en el castillo? Desde su paso de la historia, o si ya se ganó. */
+  castleOpen(id: string): boolean {
+    const castle = getCastle(id);
+    if (!castle) return false;
+    if (castleProgress(loadProgress().castles, id).won) return true;
+    const index = this.data.steps.findIndex((st) => st.id === castle.step);
+    return index >= 0 && this.story.step >= index;
   }
 
   /** Quien pone los acertijos en esta región. */

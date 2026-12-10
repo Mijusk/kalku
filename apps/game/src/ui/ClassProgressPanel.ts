@@ -1,5 +1,5 @@
 import { SKILLS, type Locale, type SkillId } from '@kalku/exercises';
-import { BOSS_EXAM_SKILLS, CURRICULA, REGION_STORIES, type CurriculumId, blockCriteriaCodes, blockResultLabel, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
+import { BOSS_EXAM_SKILLS, CURRICULA, REGION_STORIES, type CurriculumId, blockCriteriaCodes, blockResultLabel, blockSealLabels, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
 import { tr, trf } from '../i18n';
 import type { ClassProgressBackend } from '../classProgress';
 import { toTeacherError } from '../teacher';
@@ -131,6 +131,13 @@ export class ClassProgressPanel {
         const cell = row.insertCell();
         cell.className = `progress-cell exam-${result?.kind === 'done' ? result.level : 'notPractised'}`;
         cell.textContent = blockResultLabel(result, locale);
+        // Los sellos de los castillos de ese bloque, con su nota (#201): «Sello de la Suma: Notable».
+        for (const seal of blockSealLabels(s, b.id, locale)) {
+          const line = document.createElement('span');
+          line.className = 'progress-seal';
+          line.textContent = `🏰 ${seal}`;
+          cell.append(line);
+        }
       }
     }
     const wrap = document.createElement('div');

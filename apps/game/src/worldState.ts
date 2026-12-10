@@ -26,9 +26,19 @@ export interface WorldState {
 
 /** De dónde sale un combate de la historia (docs/HISTORIA.md). */
 export interface StoryBattle {
-  /** first = primer rescate guiado (con las explicaciones de Uni). */
-  where: 'wild' | 'first' | 'crystal' | 'boss';
+  /**
+   * first = primer rescate guiado (con las explicaciones de Uni). castle = el
+   * combate de una llave de un castillo (hito 11); guardian = el Guardián del trono.
+   */
+  where: 'wild' | 'first' | 'crystal' | 'boss' | 'castle' | 'guardian';
   crystal?: number;
+  /** Castillo y sala de la llave (castle) o castillo del Guardián (guardian). */
+  castle?: string;
+  room?: string;
+  /** Revancha con el Guardián ya ganado: sin nota. */
+  rematch?: boolean;
+  /** Repetir la prueba con el Guardián ya ganado: con nota (nunca baja). */
+  retest?: boolean;
 }
 
 /** Datos con los que el mapa lanza un combate. `wandererId` −1 = no es una criatura del mapa. */
@@ -57,3 +67,12 @@ export const PENDING_QUEST_KEY = 'pendingQuest';
 
 /** Región a la que se acaba de llegar por primera vez: el mapa nuevo cuenta su llegada. */
 export const ARRIVAL_KEY = 'arrival';
+
+/** Cómo acabó lo último que se hizo dentro de un castillo (una llave), para que el plano lo cuente al volver. */
+export interface CastleResult {
+  castle: string;
+  room?: string;
+  won: boolean;
+}
+
+export const CASTLE_RESULT_KEY = 'castleResult';

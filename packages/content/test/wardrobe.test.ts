@@ -74,7 +74,7 @@ describe('lockReason', () => {
     expect(lockReason(piece('gorra-azul'), fresh)).toEqual({ kind: 'price', price: 120 });
     expect(lockReason(piece('gorro-lana'), fresh)).toEqual({ kind: 'level', level: 3 });
     expect(lockReason(piece('sombrero-cifras'), { ...fresh, xp: xpForLevel(8) })).toEqual({ kind: 'gem', gem: 'tens-units' });
-    expect(lockReason(piece('corona-piedra'), fresh)).toEqual({ kind: 'treasure', zone: 'puerta-de-piedra' });
+    expect(lockReason(piece('corona-piedra'), fresh)).toEqual({ kind: 'treasure', zone: 'muralla-zarzas' });
     expect(lockReason(piece('corona-hojas'), fresh)).toEqual({ kind: 'treasure', zone: 'secreto-bosque' });
     expect(lockReason(piece('gafas-sol'), fresh)).toEqual({ kind: 'gift' });
     expect(lockReason(piece('piel-1'), fresh)).toBeUndefined();

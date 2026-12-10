@@ -1,0 +1,157 @@
+import { hex, newGrid, setPx, shape, tone, type Grid, type Ramp } from './grid.js';
+import { CREATURE_RAMPS, GOLD, MATERIAL, OUTLINE } from './palette.js';
+import { TILE_PX } from './tiles.js';
+
+/**
+ * Fachadas de los castillos (hito 11), del tamaño exacto de sus casillas `M`
+ * en el mapa: torres con tejado, muralla almenada, la puerta abajo en el
+ * centro (encima de la casilla `R`) y la ventana del campanario, vacía hasta
+ * que se gana el castillo y vuelve su campana. Luz desde arriba a la
+ * izquierda, contorno oscuro y hiladas de piedra de 4 px.
+ */
+export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto';
+export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto'];
+
+interface CastleLook {
+  wall: Ramp;
+  roof: Ramp;
+  flag: Ramp;
+  /** Cúpulas redondas en vez de tejados en punta (el palacio del Lago). */
+  domes?: boolean;
+}
+
+const ramp = (...colors: string[]): Ramp => colors.map(hex);
+
+const LOOKS: Readonly<Record<CastleStyle, CastleLook>> = {
+  sumas: { wall: MATERIAL.piedra, roof: MATERIAL.tejadoRojo, flag: CREATURE_RAMPS.amarillo },
+  restas: { wall: ramp('#b2b8c0', '#848c96', '#5b636d', '#3e444c'), roof: MATERIAL.tejadoAzul, flag: CREATURE_RAMPS.azul },
+  decenas: { wall: MATERIAL.pared, roof: MATERIAL.hoja, flag: CREATURE_RAMPS.verde },
+  tablas: { wall: MATERIAL.piedra, roof: ramp('#ffffff', '#e6f0fa', '#b8cce8', '#8aa3c8'), flag: CREATURE_RAMPS.morado },
+  reparto: { wall: MATERIAL.pared, roof: MATERIAL.agua, flag: CREATURE_RAMPS.azul, domes: true },
+};
+
+const DARK = hex('#24212a');
+
+export function isCastleStyle(id: string | undefined): id is CastleStyle {
+  return id !== undefined && (CASTLE_STYLES as readonly string[]).includes(id);
+}
+
+/** Piedra en hiladas de 4 px con juntas alternas; más clara a la izquierda. */
+function masonry(wall: Ramp, x0: number, x1: number, top: number) {
+  return (x: number, y: number): number => {
+    const row = Math.floor((y - top) / 4);
+    const joint = Math.floor(y - top) % 4 === 3 || (Math.floor(x) + (row % 2) * 4) % 8 === 0;
+    const span = x1 - x0;
+    const base = x < x0 + span * 0.3 ? 0 : x > x1 - span * 0.25 ? 2 : 1;
+    return tone(wall, joint ? base + 1 : base);
+  };
+}
+
+/** Un muro (o torre) con almenas arriba: de `x0` a `x1`, desde `top` hasta abajo del todo. */
+function wall(g: Grid, look: CastleLook, x0: number, x1: number, top: number): void {
+  shape(g, 0, 0, g.width, g.height,
+    (x, y) => x >= x0 && x <= x1 && y <= g.height - 0.5 && (y >= top + 4 || (y >= top && Math.floor((x - x0) / 4) % 2 === 0)),
+    masonry(look.wall, x0, x1, top), OUTLINE);
+}
+
+/** Tejado en punta (o cúpula) sobre una torre de `x0` a `x1`, con la base en `base`. Devuelve la punta. */
+function roof(g: Grid, look: CastleLook, x0: number, x1: number, base: number, height: number): { x: number; y: number } {
+  const cx = (x0 + x1 + 1) / 2;
+  const half = (x1 - x0) / 2 + 2;
+  const top = base - height;
+  shape(g, 0, 0, g.width, g.height,
+    (x, y) => {
+      if (y < top || y > base) return false;
+      const t = (y - top) / height;
+      const w = look.domes ? half * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) : 1 + t * (half - 1);
+      return Math.abs(x - cx) <= w;
+    },
+    (x, y) => {
+      const seam = !look.domes && Math.floor(y - top) % 3 === 2;
+      const side = x < cx - half * 0.35 ? 0 : x > cx + half * 0.3 ? 2 : 1;
+      return tone(look.roof, seam ? side + 1 : side);
+    }, OUTLINE);
+  return { x: Math.floor(cx), y: top };
+}
+
+/** Banderita en lo alto de un tejado. */
+function flag(g: Grid, look: CastleLook, tip: { x: number; y: number }): void {
+  for (let y = tip.y - 6; y <= tip.y; y++) setPx(g, tip.x, y, OUTLINE);
+  for (let y = 0; y < 3; y++) for (let x = 1; x <= 4 - y; x++) setPx(g, tip.x + x, tip.y - 6 + y, tone(look.flag, x === 1 ? 1 : 2));
+}
+
+/** Ventana estrecha (aspillera). */
+function slit(g: Grid, x: number, y: number): void {
+  for (let dy = 0; dy < 4; dy++) setPx(g, x, y + dy, DARK);
+}
+
+/** Ventana en arco del campanario, con la campana dorada si ha vuelto. */
+function belfry(g: Grid, cx: number, top: number, bell: boolean): void {
+  shape(g, cx - 6, top, 12, 12,
+    (x, y) => (y >= 4 ? x >= 1 && x <= 11 : Math.hypot(x - 6, y - 5) <= 5.2) && y <= 11.5,
+    () => DARK, OUTLINE);
+  if (!bell) return;
+  const gold = CREATURE_RAMPS.amarillo;
+  shape(g, cx - 4, top + 2, 8, 9,
+    (x, y) => {
+      if (y < 1) return Math.abs(x - 4) <= 1;
+      const w = 1.5 + (y / 8) * 2.6;
+      return Math.abs(x - 4) <= w && y <= 7.5;
+    },
+    (x) => tone(gold, x < 3 ? 0 : x > 5 ? 2 : 1), OUTLINE);
+  setPx(g, cx, top + 10, GOLD);
+}
+
+/** Puerta abierta en arco, abajo en el centro: ocupa la casilla del medio (la `R` del mapa). */
+function door(g: Grid, look: CastleLook, cx: number): void {
+  const H = g.height;
+  shape(g, cx - 7, H - 15, 14, 15,
+    (x, y) => (y >= 6 ? x >= 1 && x <= 13 : Math.hypot(x - 7, y - 7) <= 6.5),
+    () => DARK, OUTLINE);
+  // Marco de piedra clara y escalón.
+  for (let x = cx - 6; x <= cx + 5; x++) setPx(g, x, H - 1, tone(look.wall, 1));
+  // Las hojas de madera abiertas a los lados.
+  const wood = MATERIAL.corteza;
+  for (let y = H - 10; y < H - 1; y++) {
+    setPx(g, cx - 6, y, tone(wood, 0));
+    setPx(g, cx + 5, y, tone(wood, 1));
+  }
+}
+
+/** Dibuja la fachada de un castillo del tamaño de sus casillas (`width` × `height`). `bell`: ya ha vuelto su campana. */
+export function drawCastle(style: CastleStyle, width: number, height: number, bell: boolean): Grid {
+  const look = LOOKS[style];
+  const W = width * TILE_PX;
+  const H = height * TILE_PX;
+  const g = newGrid(W, H);
+  const cx = Math.floor(W / 2);
+  if (width <= 3) {
+    // Una torre alta (la de las Restas): cuerpo, tejado, campanario y puerta.
+    const x0 = 6;
+    const x1 = W - 7;
+    wall(g, look, x0, x1, 22);
+    const tip = roof(g, look, x0, x1, 24, 20);
+    flag(g, look, tip);
+    belfry(g, cx, 32, bell);
+    slit(g, x0 + 5, 50);
+    slit(g, x1 - 5, 50);
+    door(g, look, cx);
+    return g;
+  }
+  // Un castillo ancho: muralla, dos torres a los lados y el torreón del centro.
+  const towerW = Math.max(14, Math.floor(W * 0.22));
+  wall(g, look, towerW - 2, W - towerW + 1, Math.floor(H * 0.45));
+  for (const [x0, x1] of [[1, towerW], [W - towerW - 1, W - 2]] as const) {
+    const top = Math.floor(H * 0.32);
+    wall(g, look, x0, x1, top);
+    const tip = roof(g, look, x0, x1, top + 1, Math.floor(H * 0.25));
+    flag(g, look, tip);
+    slit(g, Math.floor((x0 + x1) / 2), top + 12);
+  }
+  const keepHalf = Math.floor(W * 0.16);
+  const keepTop = Math.floor(H * 0.12);
+  wall(g, look, cx - keepHalf, cx + keepHalf - 1, keepTop);
+  belfry(g, cx, keepTop + 6, bell);
+  door(g, look, cx);
+  return g;
+}

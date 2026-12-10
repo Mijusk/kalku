@@ -143,7 +143,7 @@ describe('generateRegion: Pradera Uno', () => {
       'arena-pradera',
       'zona-puente',
       'zona-cueva',
-      'zona-puerta',
+      'zona-zarzas',
       'sala-tablones',
       'sala-balanza',
       'sala-rana',
@@ -193,8 +193,10 @@ describe('generateRegion: Pradera Uno', () => {
       expect(reachesAll, `semilla ${seed}: el puente se podía evitar`).toBe(false);
     }
     // Con las 4 salas (#118) hay más ramales que pueden quedar rodeados de agua en un terreno al azar:
-    // antes salía en un 2,4 % de las semillas y ahora en un 4,2 %. El mapa de verdad (semilla fija) no tiene puente.
-    expect(seedsWithBridge).toBeLessThanOrEqual(SEEDS.length * 0.05);
+    // antes salía en un 2,4 % de las semillas y luego en un 4,2 %. Con el Castillo de las Sumas y la
+    // Torre de las Restas (hito 11) las zonas son más grandes y sale en un 5,9 %. El mapa de verdad
+    // (semilla fija) no tiene puente: lo comprueba «el mapa de verdad (semilla fija) no necesita ningún puente».
+    expect(seedsWithBridge).toBeLessThanOrEqual(SEEDS.length * 0.065);
   });
 
   it('fuera de las piezas no quedan árboles ni agua sueltos', () => {

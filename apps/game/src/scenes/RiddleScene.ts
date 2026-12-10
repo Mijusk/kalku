@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { currentStep, regionStory, storyIn, type StoryOutcome } from '@kalku/content';
+import { currentStep, getCastle, keyPicks, regionStory, storyIn, type CastleDefinition, type CastleRoom, type StoryOutcome } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import {
   applyAnswer,
   checkAnswer,
   createRng,
+  generateExercise,
   getHint,
   levelForXp,
   randomSeed,
@@ -26,12 +27,23 @@ import { banner, clearFx, reducedMotion } from '../ui/fx';
 import { showLevelUp } from '../ui/LevelUp';
 import { showNewItems } from '../ui/itemToast';
 import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
-import { PENDING_OUTCOME_KEY, PENDING_QUEST_KEY } from '../worldState';
+import { CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, PENDING_QUEST_KEY, type CastleResult } from '../worldState';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
 /** Cuántos intentos antes de enseñar la respuesta y pasar a otro acertijo (no cuenta, pero no quita nada). */
 const MAX_TRIES = 3;
+
+/**
+ * Dentro de un castillo (hito 11): la llave del cuadro (un problema con texto)
+ * o la de la puerta que pregunta (tres cuentas seguidas, `plain`).
+ */
+export interface RiddleSceneData {
+  castle?: string;
+  room?: string;
+  need?: number;
+  plain?: boolean;
+}
 
 /**
  * Los acertijos de Pedrolo (capítulo 4): problemas con texto, sin vida que
@@ -50,14 +62,25 @@ export class RiddleScene extends Phaser.Scene {
   private solved = 0;
   private need = 3;
   private forQuest = false;
+  /** La llave de un castillo que se está ganando, o nada (los acertijos de la historia). */
+  private castle: { def: CastleDefinition; room: CastleRoom; plain: boolean } | undefined;
+  private castleNeed = 1;
 
   constructor() {
     super('riddle');
   }
 
+  init(data: RiddleSceneData = {}): void {
+    const def = getCastle(data.castle);
+    const room = def?.rooms.find((r) => r.id === data.room);
+    this.castle = def && room ? { def, room, plain: data.plain === true } : undefined;
+    this.castleNeed = Math.max(1, data.need ?? 1);
+  }
+
   create(): void {
     this.progress = loadProgress();
     applySettings(this.progress.settings);
+    if (this.castle) return this.createCastle(this.castle);
     const region = regionStory(this.progress.at);
     const story = storyIn(this.progress.story, this.progress.at);
     const step = currentStep(story);
@@ -102,6 +125,35 @@ export class RiddleScene extends Phaser.Scene {
     else this.ask();
   }
 
+  /** La llave del cuadro o de la puerta que pregunta: quien la da, sus runas y la primera pregunta. */
+  private createCastle(castle: { def: CastleDefinition; room: CastleRoom; plain: boolean }): void {
+    this.forQuest = false;
+    this.need = this.castleNeed;
+    this.solved = 0;
+    this.busy = false;
+    ensureFxTextures(this);
+    playMusic('story');
+    clearFx();
+    drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT, 'cave');
+    this.runes = Array.from({ length: Math.min(this.need, 4) }, (_, i) => i).map((i) => this.add.circle(325 - ((Math.min(this.need, 4) - 1) * 45) / 2 + i * 45, 70, 11, 0x4b4658).setStrokeStyle(3, 0x1b2a1f));
+    this.add.image(190, 165, mapSpriteKey(castle.room.who.sprite)).setScale(5);
+    this.add.image(440, 190, 'hero', 0).setScale(3).setFlipX(true);
+    const ui = document.getElementById('ui');
+    if (!ui) throw new Error('Falta el contenedor #ui');
+    ui.replaceChildren();
+    this.panel = new ExercisePanel(ui, {
+      onAction: () => undefined,
+      onSubmit: (answer) => this.submit(answer),
+      onHint: () => this.showHint(),
+      onNext: () => this.leave(),
+      onOpenSettings: () => undefined,
+    });
+    this.panel.setLocale(this.progress.locale);
+    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.destroy());
+    this.ask();
+  }
+
   private lightRune(rune: Phaser.GameObjects.Arc | undefined, animate: boolean): void {
     if (!rune) return;
     rune.setFillStyle(0x8fe8ff);
@@ -112,16 +164,20 @@ export class RiddleScene extends Phaser.Scene {
 
   private ask(): void {
     this.seed = randomSeed();
-    this.exercise = riddleExercise(createRng(this.seed), this.solved);
+    // La puerta que pregunta: cuentas del motor (con repaso si ya sabe algo de antes). El cuadro: un problema con texto.
+    const plain = this.castle?.plain === true;
+    this.exercise = plain
+      ? generateExercise(keyPicks(this.progress.profile, createRng(this.seed), 1)[0]?.skill ?? 'add-within-10', createRng(this.seed))
+      : riddleExercise(createRng(this.seed), this.solved);
     this.tries = 0;
     this.hintLevel = 0;
     this.busy = false;
     const locale = this.progress.locale;
     this.panel.showExercise(this.exercise, undefined, {
-      title: tr('riddleTitle', locale),
+      title: this.castle ? tr(plain ? 'castleQuestionsTitle' : 'castlePaintingTitle', locale) : tr('riddleTitle', locale),
       progressLabel: `${tr('riddleProgress', locale)} ${this.solved + 1} / ${this.need}`,
       progress: this.solved / this.need,
-      skipLabel: tr('backToMap', locale),
+      skipLabel: tr(this.castle ? 'castleBackToCastle' : 'backToMap', locale),
       onSkip: () => this.leave(),
     });
   }
@@ -211,6 +267,17 @@ export class RiddleScene extends Phaser.Scene {
     this.panel.showCasting(`${tr('correct', locale)} +${earnedCoins} ${tr('coins', locale)}`);
     this.lightRune(this.runes[this.solved], true);
     this.solved += 1;
+    if (this.castle) {
+      if (this.solved >= this.need) {
+        const result: CastleResult = { castle: this.castle.def.id, room: this.castle.room.id, won: true };
+        this.registry.set(CASTLE_RESULT_KEY, result);
+        this.time.delayedCall(1000, () => this.leave());
+        return;
+      }
+      banner(`${tr('riddleProgress', locale)} ${this.solved}/${this.need}`, 'streak', 1100);
+      this.time.delayedCall(1400, () => this.ask());
+      return;
+    }
     if (this.forQuest) {
       const quest = applyQuestEvent({ type: 'riddleSolved' }, this.progress);
       this.progress = loadProgress();
@@ -246,6 +313,7 @@ export class RiddleScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    if (this.castle) return void this.scene.start('castle', { castle: this.castle.def.id });
     this.scene.start('world');
   }
 }

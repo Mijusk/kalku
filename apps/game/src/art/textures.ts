@@ -3,6 +3,8 @@ import {
   CHARACTER_FRAMES,
   drawBuilding,
   drawLandmark,
+  drawCastle,
+  type CastleStyle,
   type LandmarkKind,
   drawFurniture,
   drawRoom,
@@ -131,10 +133,17 @@ export function buildingTexture(scene: Phaser.Scene, b: Pick<Building, 'kind' | 
   return key;
 }
 
-/** Textura de un gran hito del mapa (la crea la primera vez que se pide) y su clave. */
-export function landmarkTexture(scene: Phaser.Scene, kind: LandmarkKind): string {
-  const key = `landmark-${kind}`;
-  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawLandmark(kind)]));
+/** Textura de un gran hito del mapa (la crea la primera vez que se pide) y su clave. `bells`: campanas en la torre del reloj. */
+export function landmarkTexture(scene: Phaser.Scene, kind: LandmarkKind, bells = 0): string {
+  const key = `landmark-${kind}-${bells}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawLandmark(kind, bells)]));
+  return key;
+}
+
+/** Textura de la fachada de un castillo (hito 11) del tamaño de sus casillas; con campana si ya se ganó. */
+export function castleTexture(scene: Phaser.Scene, style: CastleStyle, width: number, height: number, bell: boolean): string {
+  const key = `castle-${style}-${width}x${height}-${bell ? 'bell' : 'empty'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawCastle(style, width, height, bell)]));
   return key;
 }
 

@@ -18,11 +18,14 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
   return id !== undefined && (LANDMARK_KINDS as readonly string[]).includes(id);
 }
 
-/** Dibuja un gran hito, del tamaño exacto de sus casillas. Luz desde arriba a la izquierda y contorno oscuro. */
-export function drawLandmark(kind: LandmarkKind): Grid {
+/** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
+export const BELL_SLOTS = 5;
+
+/** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
+export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
   const size = LANDMARK_TILES[kind];
   const g = newGrid(size.width * TILE_PX, size.height * TILE_PX);
-  if (kind === 'torre-reloj') drawClockTower(g);
+  if (kind === 'torre-reloj') drawClockTower(g, Math.max(0, Math.min(BELL_SLOTS, bells)));
   else if (kind === 'arbol-gigante') drawGiantTree(g);
   else if (kind === 'faro-lago') drawLighthouse(g);
   else drawTableStone(g);
@@ -44,7 +47,7 @@ function groundShadow(g: Grid, cx: number, rx: number): void {
  * Torre del reloj de Pradera Uno (48 × 80): piedra en hiladas, tejado azul
  * en punta con veleta dorada, esfera blanca con las agujas y puerta de madera.
  */
-function drawClockTower(g: Grid): void {
+function drawClockTower(g: Grid, bells: number): void {
   const W = g.width;
   const H = g.height;
   const cx = W / 2;
@@ -97,10 +100,17 @@ function drawClockTower(g: Grid): void {
   for (let i = 0; i <= 6; i++) setPx(g, ccx + Math.round(i * 0.5), clockY - Math.round(i * 0.87), OUTLINE);
   setPx(g, ccx, clockY, GOLD);
 
-  // Ventana alargada con arco.
-  shape(g, Math.floor(cx) - 3, 52, 7, 9,
-    (x, y) => y >= 3 || (x - 3.5) ** 2 + (y - 3) ** 2 <= 10,
-    (x, y) => (x + y < 5 ? tone(MATERIAL.agua, 0) : tone(MATERIAL.agua, 2)), OUTLINE);
+  // Galería de las campanas (hito 11): cinco arcos, uno por castillo. Las campanas que han vuelto, doradas.
+  const slotW = 5;
+  const gap = 1;
+  const slotsX = Math.floor(cx) - Math.floor((BELL_SLOTS * slotW + (BELL_SLOTS - 1) * gap) / 2);
+  for (let i = 0; i < BELL_SLOTS; i++) {
+    const sx = slotsX + i * (slotW + gap);
+    shape(g, sx, 50, slotW, 9, (x, y) => y >= 2.5 || (x - 2.5) ** 2 + (y - 2.5) ** 2 <= 6.5, () => tone(MATERIAL.runa, 3), OUTLINE);
+    if (i >= bells) continue;
+    const bell = [[2, 52], [1, 53], [2, 53], [3, 53], [1, 54], [2, 54], [3, 54], [1, 55], [2, 55], [3, 55], [2, 56]] as const;
+    for (const [bx, by] of bell) setPx(g, sx + bx, by, bx === 1 && by < 55 ? WHITE : GOLD);
+  }
 
   // Puerta de madera con arco y escalón.
   const doorW = 10;

@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import {
+  BELLS_TOTAL,
+  bellsBack,
+  castleProgress,
+  CASTLES,
   characterName,
   chooseCompanion,
   EVENTS_ALBUM,
@@ -11,16 +15,19 @@ import {
   MEDALS,
   pointsToNextRank,
   regionDone,
+  regionOpen,
   regionStory,
+  sealsWon,
   shinySprite,
   studyCard,
   studyPoints,
   studyTaskText,
   TREASURE_SOURCES,
+  type CastleDefinition,
   type CreatureDefinition,
 } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
-import { drawChest, drawMapSprite, gridToRgba, OBJECT_PX } from '@kalku/art';
+import { drawCastle, drawChest, drawMapSprite, gridToRgba, OBJECT_PX, type Grid } from '@kalku/art';
 import type { Locale } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
@@ -206,6 +213,8 @@ export class CollectionScene extends Phaser.Scene {
     switch (section.kind) {
       case 'creatures':
         return section.id === EVENTS_ALBUM ? tr('albumEvents', locale) : regionStory(section.id).name[locale];
+      case 'seals':
+        return tr('sealsTitle', locale);
       case 'gems':
         return tr('myGems', locale);
       case 'treasures':
@@ -224,6 +233,9 @@ export class CollectionScene extends Phaser.Scene {
     } else if (section.kind === 'gems') {
       const first = gemStatus(loadProgress().gems).find((g) => g.earned) ?? gemStatus([])[0];
       icon = first ? gemCanvas(first.skill, first.earned, '') : document.createElement('canvas');
+    } else if (section.kind === 'seals') {
+      const castle = CASTLES[0];
+      icon = castle ? this.castleCanvas(castle, section.have > 0) : document.createElement('canvas');
     } else if (section.kind === 'treasures') {
       icon = this.chestCanvas(section.have > 0);
     } else {
@@ -377,6 +389,8 @@ export class CollectionScene extends Phaser.Scene {
     switch (section.kind) {
       case 'creatures':
         return section.page.entries.map(({ creature, rescued, shiny }) => this.creatureSticker(creature, rescued, shiny));
+      case 'seals':
+        return this.sealStickers();
       case 'gems':
         return this.gemStickers();
       case 'treasures':
@@ -491,6 +505,89 @@ export class CollectionScene extends Phaser.Scene {
       out.push(study);
     }
     return out;
+  }
+
+  /**
+   * Libro de sellos (#201): un sello por castillo, con la fachada del castillo,
+   * las estrellas de su prueba y el poder que da en el mapa. Se entiende sin
+   * leer mucho: dibujo, estrellas y poder.
+   */
+  private sealStickers(): Sticker[] {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const won = new Map(sealsWon(progress.castles, progress.exams).map((s) => [s.castle.id, s]));
+    const bells = trf('bellsCount', locale, { n: bellsBack(progress.castles).length, total: BELLS_TOTAL });
+    return CASTLES.map((castle) => {
+      const seal = won.get(castle.id);
+      const has = seal !== undefined;
+      const stars = seal ? '★'.repeat(seal.stars) + '☆'.repeat(3 - seal.stars) : '';
+      // Un castillo de una región aún cerrada no se nombra: sorpresa.
+      const known = has || castleProgress(progress.castles, castle.id).keys.length > 0 || regionOpen(progress.story, castle.region);
+      return {
+        owned: has,
+        label: has ? castle.seal.name[locale] : known ? castle.name[locale] : '?',
+        badges: seal ? '★'.repeat(seal.stars) : '',
+        picture: () => this.castleCanvas(castle, has),
+        detail: () => {
+          const picture = this.castleCanvas(castle, has);
+          picture.classList.add('album-detail-picture');
+          const name = document.createElement('h2');
+          name.className = 'album-detail-name';
+          name.textContent = has ? castle.seal.name[locale] : known ? castle.name[locale] : '?';
+          const out: HTMLElement[] = [picture, name];
+          if (seal) {
+            const starLine = document.createElement('p');
+            starLine.className = 'album-detail-stars';
+            starLine.textContent = stars;
+            starLine.setAttribute('aria-label', `${seal.stars}/3`);
+            const power = document.createElement('p');
+            power.className = 'album-detail-about';
+            power.textContent = `${trf('sealPower', locale, { power: castle.seal.powerName[locale] })}. ${castle.seal.powerLine[locale]}`;
+            out.push(starLine, power);
+          } else {
+            const hint = document.createElement('p');
+            hint.className = 'album-detail-hint';
+            hint.textContent = known ? `${tr('sealsLocked', locale)}. ${tr('sealsEmpty', locale)}` : tr('sealsEmpty', locale);
+            out.push(hint);
+          }
+          const bellLine = document.createElement('p');
+          bellLine.className = 'album-detail-hint';
+          bellLine.textContent = `🔔 ${bells}`;
+          out.push(bellLine);
+          return out;
+        },
+      };
+    });
+  }
+
+  /** La fachada del castillo (con su campana si ya se ganó); en silueta si aún no hay sello. */
+  private castleCanvas(castle: CastleDefinition, won: boolean): HTMLCanvasElement {
+    return this.gridCanvas(drawCastle(castle.style, 5, 4, won), !won, 'castle-seal-sprite');
+  }
+
+  /** Un dibujo por código en un canvas HTML; en silueta si `silhouette`. */
+  private gridCanvas(grid: Grid, silhouette: boolean, className: string): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.className = className;
+    canvas.width = grid.width;
+    canvas.height = grid.height;
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const image = ctx.createImageData(grid.width, grid.height);
+      const data = gridToRgba(grid);
+      if (silhouette) {
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          data[i] = 0x1b;
+          data[i + 1] = 0x2a;
+          data[i + 2] = 0x1f;
+        }
+      }
+      image.data.set(data);
+      ctx.putImageData(image, 0, 0);
+    }
+    return canvas;
   }
 
   private gemStickers(): Sticker[] {

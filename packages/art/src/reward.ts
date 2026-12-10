@@ -1,4 +1,5 @@
-import { EMPTY, getPx, newGrid, setPx, tone, type Grid } from './grid.js';
+import { CASTLE_SPRITES } from './castleSprites.js';
+import { EMPTY, getPx, hex, newGrid, setPx, tone, type Grid } from './grid.js';
 import { GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 
 /**
@@ -60,15 +61,71 @@ export function drawShoe(main: number, lace: number, wing?: number): Grid {
   return gridFromRows(rows, colors);
 }
 
-/** Herramientas de la historia que se pueden dibujar sueltas. */
-export type ToolArt = 'boots' | 'basket';
+/** Herramientas de la historia que se pueden dibujar sueltas (las mismas que `ToolId` de `@kalku/content`). */
+export type ToolArt = 'boots' | 'basket' | 'plank' | 'trufa' | 'block' | 'rope';
+
+/** Herramientas nuevas del hito 11 (poderes de los sellos y Trufa), dibujadas como texto. */
+const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope', { rows: readonly string[]; colors: Record<string, number> }>> = {
+  plank: {
+    rows: [
+      'kkkkkkkkkkkkkkkk',
+      'kllllllllllllllk',
+      'kltlllltllllltlk',
+      'klllnlllllnllllk',
+      'kttttttttttttttk',
+      'kddddddddddddddk',
+      'kkkkkkkkkkkkkkkk',
+    ],
+    colors: { k: OUTLINE, l: tone(MATERIAL.tierra, 0), t: tone(MATERIAL.tierra, 1), d: tone(MATERIAL.tierra, 3), n: tone(MATERIAL.piedra, 2) },
+  },
+  block: {
+    rows: [
+      '....kkkkkkk.....',
+      '...kssssssdk....',
+      '...ksmmmmmdk....',
+      '...kkkkkkkkk....',
+      '.......kbk......',
+      '.......kbk......',
+      '.......kbk......',
+      '.......kbk......',
+      '.......kbk......',
+      '.......kkk......',
+    ],
+    colors: { k: OUTLINE, s: tone(MATERIAL.piedra, 0), m: tone(MATERIAL.piedra, 1), d: tone(MATERIAL.piedra, 3), b: tone(MATERIAL.corteza, 0) },
+  },
+  rope: {
+    rows: [
+      '....kkkkkkk.....',
+      '..kkrrrrrrrkk...',
+      '.krrkkkkkkkrrk..',
+      '.krk.......krk..',
+      '.krk.......krk..',
+      '.krrkkkkkkkrrk..',
+      '..kkrrrnrrrkk...',
+      '....kkkkkkkrk...',
+      '..........krk...',
+      '..........knk...',
+      '..........krk...',
+      '..........kkk...',
+    ],
+    colors: { k: OUTLINE, r: tone(MATERIAL.arena, 1), n: tone(MATERIAL.tierra, 2) },
+  },
+};
 
 /**
- * Las botas de saltos (sobre sus muelles) y la cesta del reparto, de 16 px,
- * con la luz desde arriba a la izquierda y contorno oscuro.
+ * Las herramientas de la historia, de 16 px de ancho: botas de saltos, cesta
+ * del reparto, tablón, mazo, cuerda de nudos y Trufa. Luz desde arriba a la
+ * izquierda y contorno oscuro.
  */
 export function drawTool(tool: ToolArt): Grid {
   const wood = MATERIAL.tierra;
+  if (tool === 'plank' || tool === 'block' || tool === 'rope') return gridFromRows(TOOL_ROWS[tool].rows, TOOL_ROWS[tool].colors);
+  if (tool === 'trufa') {
+    const spec = CASTLE_SPRITES.trufa;
+    const colors: Record<string, number> = {};
+    for (const [c, v] of Object.entries(spec.palette)) colors[c] = c === 'k' ? OUTLINE : hex(v);
+    return gridFromRows(spec.rows.slice(3, 15), colors);
+  }
   if (tool === 'boots') {
     return gridFromRows(
       [

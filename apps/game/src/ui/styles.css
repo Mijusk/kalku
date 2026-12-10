@@ -1763,6 +1763,23 @@ a.btn {
   font-variant-numeric: tabular-nums;
 }
 
+.puzzle-pieces .btn-piece[aria-pressed='true'] {
+  background: var(--accent, #ffd84d);
+  box-shadow: inset 0 0 0 3px var(--ink);
+  transform: translateY(2px);
+}
+
+.puzzle-pieces .btn-piece[aria-pressed='true']::after {
+  content: '✓';
+  font-size: 0.875rem;
+}
+
+/* Uni señala una pieza que sirve (pista del puzle de elegir, #197). */
+.puzzle-pieces .btn-piece.btn-piece-hint {
+  outline: 4px dashed #4aa8ff;
+  outline-offset: 2px;
+}
+
 .piece-swatch {
   display: block;
   height: 8px;

@@ -39,3 +39,4 @@ export * from './study.js';
 export * from './medals.js';
 export * from './gear.js';
 export * from './duel.js';
+export * from './castles.js';

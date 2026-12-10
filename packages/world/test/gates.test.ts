@@ -24,7 +24,7 @@ const zones = (map: ReturnType<typeof generateRegion>): PlacedPiece[] => map.pla
 describe('zonas cerradas', () => {
   it('Pradera Uno tiene tres zonas, cada una con puerta y cofre', () => {
     const map = generateRegion(PRADERA_UNO, 42);
-    expect(zones(map).map((z) => z.zone)).toEqual(['puente-roto', 'cueva', 'puerta-de-piedra']);
+    expect(zones(map).map((z) => z.zone)).toEqual(['puente-roto', 'cueva', 'muralla-zarzas']);
     for (const z of zones(map)) {
       expect(z.gate).toBeDefined();
       expect(z.chest).toBeDefined();

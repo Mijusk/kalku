@@ -78,7 +78,11 @@ kalku/
 │   │   │   ├── tiles.ts        Casillas de 16 px: hierba, flores, hierba alta, piedra, árbol, jefe, agua animada y camino
 │   │   │   ├── tileset.ts      Orden del tileset y fotograma de cada casilla del mapa (con autotile de 47 variantes)
 │   │   │   ├── buildings.ts    findBuildings (agrupa casillas) y drawBuilding: casa y tienda de cualquier tamaño
-│   │   │   ├── landmarks.ts    drawLandmark: los grandes hitos (torre del reloj, árbol gigante), del tamaño de sus casillas
+│   │   │   ├── landmarks.ts    drawLandmark: los grandes hitos (torre del reloj con sus 5 campanas, árbol gigante), del tamaño de sus casillas
+│   │   │   ├── castles.ts      drawCastle: fachada de cada castillo (muralla, torres, campanario con su campana) por estilo, del tamaño de sus casillas
+│   │   │   ├── castleSprites.ts Personajes y obstáculos de los castillos en el mapa: Guardianes, Trufa, Nora, Tachones, cuadros, zarzas, bloques y cuerda
+│   │   │   ├── castlePortraits.ts Retratos de los Guardianes, Trufa, Nora y los Tachones para los diálogos
+│   │   │   ├── reward.ts       Herramientas de la historia en grande para «¡Has conseguido…!» (tablón, Trufa, bloque, cuerda, botas, cesta)
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
 │   │   │   ├── objects.ts      drawGate (puerta de piedra de una zona) y drawChest (cofre cerrado y abierto)
@@ -117,7 +121,9 @@ kalku/
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (criterios de los tres ciclos, sentido numérico de inicial y medio) y bloques de Kalku (habilidades → saberes → criterios)
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
-│       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay)
+│       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
+│       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha, sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
+│       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest (también de llevar, contar y buscar)
 │       │   ├── questSpots.ts   Dónde salen las cosas de contar y lo perdido de buscar (por semilla) y el texto de la pista de pasos
@@ -128,7 +134,8 @@ kalku/
 │       │   ├── events.ts       Eventos de temporada como datos: fechas, criatura invitada y misión propia
 │       │   ├── shiny.ts        Criaturas brillantes: misma criatura con otra escala de color
 │       │   └── story/          La historia (docs/HISTORIA.md) como datos, por regiones (docs/JUEGO-SIN-FIN.md)
-│       │       ├── story.ts    Motor: advanceStory (nunca retrocede), objetivo de la tarjeta, zonas que abre, viajar entre regiones (travel, storyIn), herramientas de cada región (TOOLS: botas, cesta), validateStory
+│       │       ├── story.ts    Motor: advanceStory (nunca retrocede), objetivo de la tarjeta, zonas que abre, viajar entre regiones (travel, storyIn), herramientas (TOOLS: tablón, Trufa, bloque, cuerda, botas, cesta), guardar con el id del paso (serializeStory), validateStory
+│       │       ├── stepIds.ts  Pasos por nombre (#196): cómo se traducen los guardados de antes del hito 11 (LEGACY_STEPS) y los renombrados después
 │       │       ├── regions.ts  RegionStory: capítulos, pasos, personajes, luces, jefe, guardián y caminos de cada región; REGION_STORIES
 │       │       ├── praderaUno.ts Capítulos y pasos de Pradera Uno
 │       │       ├── bosqueDecenas.ts Capítulos y pasos del Bosque de las Decenas
@@ -192,11 +199,13 @@ kalku/
             │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón
             │   ├── CreateScene.ts  Crea tu personaje (también desde la Colección: «Cambiar mi personaje»)
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
-            │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda
+            │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
+            │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
+            │   ├── CastleScene.ts  Un castillo por dentro: plano con salas, llaves, salón del trono, Guardián, revancha y nota de Nora
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
-            │   ├── RiddleScene.ts  Acertijos de Pedrolo (capítulo 4): problemas sin vida ni tiempo; salen del temario del centro si lo hay
+            │   ├── RiddleScene.ts  Acertijos y cuadros de los castillos: problemas sin vida ni tiempo; salen del temario del centro si lo hay
             │   ├── ClassLoginScene.ts Entrada a la clase del QR: apodo, animal o código de la tarjeta
             │   ├── NicknameScene.ts Pantalla de apodo (paso 2 de 3; lista o escrito), solo si no hay cuenta
             │   ├── PlacementScene.ts Prueba de nivel de la primera vez («¡Vamos a ver qué sabes!»), con «Ahora no»
@@ -210,7 +219,7 @@ kalku/
             │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
-            │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), se abre desde el mapa
+            │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, gemas, tesoros y medallas; se abre desde el mapa
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista

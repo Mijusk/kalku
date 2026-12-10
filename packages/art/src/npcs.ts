@@ -1,3 +1,4 @@
+import { CASTLE_SPRITES, type CastleSpriteId } from './castleSprites.js';
 import { hex, newGrid, setPx, type Grid } from './grid.js';
 
 /**
@@ -49,7 +50,8 @@ export type MapSpriteId =
   | 'mushroom'
   | 'snowball'
   | 'shell'
-  | 'gift';
+  | 'gift'
+  | CastleSpriteId;
 
 interface SpriteSpec {
   rows: readonly string[];
@@ -159,6 +161,7 @@ const PORTAL_ROWS: readonly string[] = [
 const PORTAL_STONE = { k: K, s: '#c9c4b8', m: '#9d978a', d: '#6b665b' };
 
 export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
+  ...CASTLE_SPRITES,
   tecla: {
     rows: [
       '.....kkkk.......',

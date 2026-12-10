@@ -254,6 +254,11 @@ const PIECES: readonly OutfitPiece[] = [
   // Secretos de la cesta del reparto (#167): compuertas escondidas en el Bosque y en los Montes.
   accessory('pez-suerte', 'Pez de la suerte', 'Peix de la sort', { o: '#ff9a3c', y: '#ffd84d' }, [...Array<string>(8).fill(BLANK), '..........k.k...', '.........kooyk..', '..........k.k...'], { kind: 'treasure', treasure: 'tesoro-arroyo' }),
   hat('gorro-pescador', 'Gorro de pescador', 'Barret de pescador', { g: '#6b8f5a', d: '#46603a' }, ['................', '....kggggggk....', '...kgggggggdk...', '..kkddddddddkk..'], { kind: 'treasure', treasure: 'tesoro-ibon' }),
+  // Secretos de los poderes de los sellos de los castillos (#201): tablones, zarzas de Trufa, bloques y cuerda.
+  hat('gorra-marinero', 'Gorra de marinero', 'Gorra de mariner', { w: '#f6f1e3', b: '#2f6fb0' }, ['................', '....kwwwwwwk....', '...kwwwwwwwwk...', '..kbbbbbbbbbbk..'], { kind: 'treasure', treasure: 'tesoro-embarcadero' }),
+  hat('corona-moras', 'Corona de moras', 'Corona de mores', { g: '#4f9a5c', m: '#5b2a6e' }, ['....m...m...m...', '...mgm.mgm.mgm..', '...kgggggggggk..', '...kgmgggggmgk..'], { kind: 'treasure', treasure: 'tesoro-zarzal' }),
+  hat('casco-minero', 'Casco de minero', 'Casc de miner', { y: '#f2c94c', l: '#fff6c8' }, ['.......ll.......', '....kyyllyyk....', '...kyyyyyyyyk...', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-derrumbe' }),
+  hat('sombrero-explorador', 'Sombrero de explorador', "Barret d'explorador", { b: '#b08a5a', d: '#7a5a34' }, ['................', '.....kbbbbk.....', '....kddddddk....', '.kkbbbbbbbbbbkk.'], { kind: 'treasure', treasure: 'tesoro-cuerdas' }),
 
   // Premios por aprender: subir de nivel y ganar gemas.
   cape('capa-bosque', 'Capa del bosque', 'Capa del bosc', '#2f6b2a', { kind: 'level', level: 3 }),

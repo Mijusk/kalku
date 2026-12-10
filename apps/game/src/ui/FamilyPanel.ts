@@ -1,5 +1,5 @@
 import type { Locale } from '@kalku/exercises';
-import { CURRICULA, blockCriteriaCodes, blockResultLabel, buildExamReport, reportBlocks, uncoveredSabers, type CurriculumId } from '@kalku/content';
+import { CURRICULA, blockCriteriaCodes, blockResultLabel, blockSealLabels, buildExamReport, reportBlocks, uncoveredSabers, type CurriculumId } from '@kalku/content';
 import { enterAsChildHere, guardianConsent, joinThisDevice, LINK_CODE_LENGTH, MAX_CHILDREN, normalizeLinkCode, toFamilyError, type FamilyBackend, type FamilyChild, type FamilyErrorCode, type SummaryPrefs } from '../family';
 import { tr, trf, type StringKey } from '../i18n';
 import { NICKNAME_KEY } from '../sync';
@@ -316,7 +316,8 @@ export class FamilyPanel {
     } catch (e) {
       say(feedback, this.errorText(e), 'bad');
     }
-    const results = report[0]?.blocks;
+    const student = report[0];
+    const results = student?.blocks;
     const list = document.createElement('ul');
     list.className = 'curriculum-list';
     for (const b of reportBlocks()) {
@@ -327,6 +328,9 @@ export class FamilyPanel {
       const name = document.createElement('strong');
       name.textContent = codes ? `${b.name[locale]} · ${codes}` : b.name[locale];
       item.append(name, document.createTextNode(` ${blockResultLabel(result, locale)}`));
+      // Los sellos de los castillos de ese bloque, con su nota (#201).
+      const seals = student ? blockSealLabels(student, b.id, locale) : [];
+      if (seals.length > 0) item.append(document.createTextNode(` · 🏰 ${seals.join(' · ')}`));
       list.append(item);
     }
     const missing = uncoveredSabers('inicial', curriculum).map((s) => s.text[locale]);

@@ -1,6 +1,8 @@
-import type { Localized } from '@kalku/exercises';
-import { FIRST_REGION, REGION_STORIES, regionIndex, regionStory, type RegionStory } from './regions.js';
+import type { Localized, PickLook } from '@kalku/exercises';
+import { getCastle } from '../castles.js';
+import { FIRST_REGION, REGION_STORIES, regionIndex, regionStory, type Anchor, type RegionStory } from './regions.js';
 import type { CharacterId, SceneId } from './scenes.js';
+import { END_STEP, LEGACY_STEPS, STEP_RENAMES, type LegacyStep } from './stepIds.js';
 
 /**
  * La historia de Pradera Uno como una lista de pasos (guion en docs/HISTORIA.md).
@@ -36,6 +38,13 @@ export type StepKind =
    * la cesta en las compuertas del Lago (`RegionStory.tool`).
    */
   | 'stones'
+  /**
+   * Puzle de varias soluciones (#197) con quien lo pide (`npc`): los huecos del
+   * puente de Bruno, el hambre de Trufa… Cada uno resuelto cuenta uno; el último, con giro.
+   */
+  | 'pick'
+  /** Ganar al Guardián del castillo (`castle`, ver `castles.ts`): llaves, trono y prueba. */
+  | 'castle'
   /** El jefe final. */
   | 'boss';
 
@@ -47,7 +56,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice' | 'bramble';
 
 export interface StoryStep {
   id: StepId;
@@ -65,6 +74,15 @@ export interface StoryStep {
   item?: ItemId;
   /** Zona del mapa que se abre al cumplir el paso (`ZONES`). */
   opensZone?: string;
+  /** Solo en pasos `pick`: cómo se ve el puzle (tablones, zarzas, sacos…). */
+  look?: PickLook;
+  /** Solo en pasos `castle`: el castillo (`CASTLES`). */
+  castle?: string;
+  /**
+   * Diálogos a mitad del paso: al llegar el contador a `at` (por ejemplo, el
+   * Tachón que se cae al agua en el tercer hueco del puente).
+   */
+  beats?: readonly { at: number; scene: SceneId }[];
   /** Lo que pone la tarjeta de misión. */
   objective: Localized;
 }
@@ -80,6 +98,7 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   ledge: { one: { es: 'Salto de piedra', ca: 'Salt de pedra' }, found: { es: '¡Has subido un salto de piedra!', ca: 'Has pujat un salt de pedra!' } },
   reed: { one: { es: 'Mimbre', ca: 'Vim' }, found: { es: '¡Has encontrado un mimbre!', ca: 'Has trobat un vim!' } },
   sluice: { one: { es: 'Compuerta', ca: 'Comporta' }, found: { es: '¡Compuerta abierta!', ca: 'Comporta oberta!' } },
+  bramble: { one: { es: 'Capa de zarzas', ca: "Capa d'esbarzers" }, found: { es: '¡Trufa se ha comido una capa de zarzas!', ca: "La Trufa s'ha menjat una capa d'esbarzers!" } },
 };
 
 /** Pasos en los que importa cuál de los sitios del mapa se ha hecho (luces o saltos de piedra), no solo cuántos. */
@@ -119,7 +138,11 @@ export type StoryEvent =
   /** Subido con las botas el salto de piedra `spot` del mapa. */
   | { type: 'stonesClimbed'; spot: number }
   /** Rota la parte `part` del escudo del jefe (#141): no termina el paso, solo se apunta. */
-  | { type: 'shieldBroken'; part: number };
+  | { type: 'shieldBroken'; part: number }
+  /** Resuelto un puzle de varias soluciones del paso `pick` (un hueco del puente, una capa de zarzas). */
+  | { type: 'picked' }
+  /** Ganado el Guardián del castillo `castle`. */
+  | { type: 'castleWon'; castle: string };
 
 /** Lo que pasa al aplicar un evento, para que el juego lo enseñe. */
 export interface StoryOutcome {
@@ -161,6 +184,17 @@ export function zonesOpenedByStory(state: StoryState): string[] {
     .filter((z): z is string => z !== undefined);
 }
 
+/**
+ * Todas las zonas que la historia ya ha abierto, también las de las regiones
+ * terminadas. Al leer un guardado se suman a las apuntadas: si un paso cambia
+ * de sitio (#196), nunca se queda cerrada una zona que ya tocaba tener abierta.
+ */
+export function zonesOpenedSoFar(state: StoryState): string[] {
+  const here = regionIndex(regionStory(state.region).id);
+  const before = REGION_STORIES.slice(0, Math.max(0, here)).flatMap((r) => r.steps.map((s) => s.opensZone));
+  return [...new Set([...before.filter((z): z is string => z !== undefined), ...zonesOpenedByStory(state)])];
+}
+
 function matches(step: StoryStep, event: StoryEvent, state: StoryState): boolean {
   switch (step.kind) {
     case 'prologue':
@@ -195,6 +229,10 @@ function matches(step: StoryStep, event: StoryEvent, state: StoryState): boolean
         event.spot < (step.count ?? 0) &&
         !state.crystals.includes(event.spot)
       );
+    case 'pick':
+      return event.type === 'picked';
+    case 'castle':
+      return event.type === 'castleWon' && event.castle === step.castle;
     case 'boss':
       // Con escudo, primero hay que romperlo (#141).
       return event.type === 'battleWon' && event.where === 'boss' && shieldLeft(state) === 0;
@@ -233,14 +271,15 @@ export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome
   const crystals = spot !== undefined && MARKED_STEPS.has(step.kind) ? [...state.crystals, spot] : state.crystals;
   const item = step.item ? { id: step.item, have, need } : undefined;
 
+  const beats = (step.beats ?? []).filter((b) => b.at === have).map((b) => b.scene);
   if (have < need) {
-    return { state: { ...withRegion(state), step: state.step, count: have, crystals }, changed: true, scenes: [], ...(item ? { item } : {}) };
+    return { state: { ...withRegion(state), step: state.step, count: have, crystals }, changed: true, scenes: beats, ...(item ? { item } : {}) };
   }
 
   // Paso cumplido: se pasa al siguiente.
   const nextIndex = state.step + 1;
   const next = stepsOf(state)[nextIndex];
-  const scenes: SceneId[] = [];
+  const scenes: SceneId[] = [...beats];
   if (step.outro) scenes.push(step.outro);
   const outcome: StoryOutcome = {
     state: { ...withRegion(state), step: nextIndex, count: 0, crystals: marksSpots(next, state.region) ? [] : crystals },
@@ -267,6 +306,56 @@ function withRegion(state: StoryState): { region: string } {
   return { region: regionStory(state.region).id };
 }
 
+/** Lo que se guarda de la historia: el estado y, además, el id del paso (#196). */
+export type SavedStory = StoryState & { stepId: StepId };
+
+/**
+ * El estado tal como se guarda: con el id del paso (o `end` si la región está
+ * terminada). Así, si una región cambia de pasos, el guardado sigue sabiendo
+ * dónde iba el niño. Se llama en cada guardado (local y en el servidor).
+ */
+export function serializeStory(state: StoryState): SavedStory {
+  const region = regionStory(state.region);
+  const step = region.steps[state.step];
+  return { region: region.id, step: state.step, count: state.count, crystals: [...state.crystals], stepId: step ? step.id : END_STEP };
+}
+
+/** Dónde cae ahora un paso guardado por su id: su posición, si ha cambiado de sitio y cuánto se lleva hecho. */
+interface ResolvedStep {
+  index: number;
+  /** El paso guardado ya no existe tal cual: se reinicia lo hecho dentro de él (salvo `count`). */
+  moved: boolean;
+  count?: number | 'keep';
+}
+
+function resolveId(region: RegionStory, id: StepId, renames: Readonly<Record<StepId, LegacyStep>> | undefined): ResolvedStep | undefined {
+  if (id === END_STEP) return { index: region.steps.length, moved: false };
+  const here = region.steps.findIndex((s) => s.id === id);
+  if (here >= 0) return { index: here, moved: false };
+  const renamed = renames?.[id];
+  if (!renamed?.to) return undefined;
+  const index = region.steps.findIndex((s) => s.id === renamed.to);
+  return index >= 0 ? { index, moved: true, ...(renamed.count !== undefined ? { count: renamed.count } : {}) } : undefined;
+}
+
+/**
+ * Paso de un guardado: por su id si lo lleva; si no (guardados de antes del
+ * hito 11), por su número en la lista de pasos de entonces (`LEGACY_STEPS`).
+ */
+function resolveSaved(region: RegionStory, r: Record<string, unknown>): ResolvedStep | undefined {
+  if (typeof r.stepId === 'string') return resolveId(region, r.stepId, STEP_RENAMES[region.id]);
+  if (typeof r.step !== 'number' || !Number.isInteger(r.step)) return undefined;
+  const legacy = LEGACY_STEPS[region.id];
+  if (!legacy) return { index: Math.min(Math.max(0, r.step), region.steps.length), moved: false };
+  if (r.step >= legacy.length) return { index: region.steps.length, moved: false };
+  const old = legacy[Math.max(0, r.step)];
+  if (!old) return undefined;
+  const target = old.to ?? old.id;
+  const index = region.steps.findIndex((s) => s.id === target);
+  if (index < 0) return undefined;
+  return { index, moved: old.to !== undefined, ...(old.count !== undefined ? { count: old.count } : {}) };
+}
+
 /** Lee el estado guardado. Lo que no sea válido vuelve al principio o se corrige. */
 export function parseStory(raw: unknown, fallback: StoryState = NEW_STORY): StoryState {
   if (typeof raw !== 'object' || raw === null) return { ...withRegion(fallback), step: fallback.step, count: fallback.count, crystals: [...fallback.crystals] };
@@ -274,16 +363,21 @@ export function parseStory(raw: unknown, fallback: StoryState = NEW_STORY): Stor
   // Guardados del hito 3: sin región, son de Pradera Uno.
   const region = regionStory(typeof r.region === 'string' ? r.region : undefined);
   const steps = region.steps;
-  const step = typeof r.step === 'number' && Number.isInteger(r.step) ? Math.min(Math.max(0, r.step), steps.length) : fallback.step;
+  const resolved = resolveSaved(region, r);
+  // Un id desconocido (guardado tocado a mano): lo más parecido es su número, dentro de los límites.
+  const numeric = typeof r.step === 'number' && Number.isInteger(r.step) ? Math.min(Math.max(0, r.step), steps.length) : fallback.step;
+  const step = resolved ? resolved.index : numeric;
   const current = steps[step];
   const max = current?.count ?? 1;
-  const count = typeof r.count === 'number' && Number.isInteger(r.count) ? Math.min(Math.max(0, r.count), Math.max(0, max - 1)) : 0;
+  const savedCount = typeof r.count === 'number' && Number.isInteger(r.count) ? r.count : 0;
+  const wanted = !resolved?.moved ? savedCount : resolved.count === 'keep' ? savedCount : (resolved.count ?? 0);
+  const count = Math.min(Math.max(0, wanted), Math.max(0, max - 1));
   // En el escudo del jefe se pueden tener todas las partes rotas (falta el combate); en lo demás, una menos que el total.
   const shield = current?.kind === 'boss' ? region.boss.shield : undefined;
   const spots = shield ? shield.parts : max;
   const keep = shield ? spots : max - 1;
   const crystals =
-    marksSpots(current, region.id) && Array.isArray(r.crystals)
+    !resolved?.moved && marksSpots(current, region.id) && Array.isArray(r.crystals)
       ? [...new Set(r.crystals.filter((c): c is number => typeof c === 'number' && Number.isInteger(c) && c >= 0 && c < spots))].slice(0, keep)
       : [];
   return { region: region.id, step, count, crystals };
@@ -325,15 +419,30 @@ export function regionOpen(state: StoryState, id: string): boolean {
 /**
  * Herramientas de la historia: se ganan jugando (nunca se compran) y valen en
  * todas las regiones, también en las de antes. Cada una abre un puzle en los
- * sitios del mapa: las botas suben por las piedras de saltos (#140) y la cesta
- * reparte los peces de las compuertas (#167).
+ * sitios del mapa. Desde el hito 11, casi todas son el poder del sello de un
+ * castillo (`castles.ts`): el tablón tiende tablones sobre los huecos del río,
+ * quitar bloques aparta piedras, la cuerda de nudos cruza entre los árboles,
+ * las botas suben por las piedras de saltos (#140) y la cesta reparte los peces
+ * de las compuertas (#167). Trufa, la compañera de la abuela, come zarzas.
+ * Se tienen al pasar el paso donde se ganan (`step`): quien ya tenía las botas
+ * o la cesta las conserva.
  */
-export type ToolId = 'boots' | 'basket';
+export type ToolId = 'boots' | 'basket' | 'plank' | 'block' | 'trufa' | 'rope';
 
-export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzzle: 'stones' | 'share' }>> = {
-  boots: { region: 'montes-tablas', step: 'cima-boots', puzzle: 'stones' },
-  basket: { region: 'lago-reparto', step: 'remo-basket', puzzle: 'share' },
+/** Cómo es el puzle de una herramienta: saltos de piedra, repartir peces o elegir piezas (#197, con su dibujo). */
+export type ToolPuzzle = 'stones' | 'share' | 'pick';
+
+export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzzle: ToolPuzzle; look?: PickLook }>> = {
+  plank: { region: 'pradera-uno', step: 'castle-sumas', puzzle: 'pick', look: 'planks' },
+  trufa: { region: 'pradera-uno', step: 'brambles', puzzle: 'pick', look: 'brambles' },
+  block: { region: 'pradera-uno', step: 'castle-restas', puzzle: 'pick', look: 'blocks' },
+  rope: { region: 'bosque-decenas', step: 'castle-decenas', puzzle: 'pick', look: 'rope' },
+  boots: { region: 'montes-tablas', step: 'castle-tablas', puzzle: 'stones' },
+  basket: { region: 'lago-reparto', step: 'castle-reparto', puzzle: 'share' },
 };
+
+/** Todas las herramientas, en el orden en que se ganan. */
+export const TOOL_IDS: readonly ToolId[] = ['plank', 'trufa', 'block', 'rope', 'boots', 'basket'];
 
 /** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
 export const BOOTS_FROM = TOOLS.boots;
@@ -345,6 +454,41 @@ export function hasTool(state: StoryState, tool: ToolId): boolean {
   const here = regionIndex(regionStory(state.region).id);
   if (here !== at) return here > at;
   return state.step > stepIndex(from.step, from.region);
+}
+
+/**
+ * La herramienta que se da con este diálogo: el del final del paso donde se
+ * gana (el sello de un castillo, Trufa al comerse las zarzas). Así el juego
+ * enseña «¡Has conseguido…!» justo después.
+ */
+export function toolOfScene(scene: SceneId): ToolId | undefined {
+  return TOOL_IDS.find((tool) => {
+    const from = TOOLS[tool];
+    return regionStory(from.region).steps.find((s) => s.id === from.step)?.outro === scene;
+  });
+}
+
+/** Dónde está un personaje del mapa ahora: en su sitio de después (`later`) si la historia ya ha llegado allí. */
+export function npcAnchor(region: RegionStory, npc: CharacterId, state: StoryState): Anchor | undefined {
+  const def = region.npcs[npc];
+  if (!def) return undefined;
+  const later = def.later;
+  if (later && reached(region, state, later.from)) return later;
+  return def;
+}
+
+/** Si un personaje se ve ya en el mapa: los de `afterEnd`, al terminar; los de `from`, desde ese paso. */
+export function npcVisible(region: RegionStory, npc: CharacterId, state: StoryState): boolean {
+  const def = region.npcs[npc];
+  if (!def) return false;
+  if (def.afterEnd) return state.step >= region.steps.length;
+  return def.from === undefined || reached(region, state, def.from);
+}
+
+/** ¿Ha llegado ya la historia (de esa región) al paso `id`? */
+function reached(region: RegionStory, state: StoryState, id: StepId): boolean {
+  const index = region.steps.findIndex((s) => s.id === id);
+  return index >= 0 && state.step >= index;
 }
 
 /** ¿Tiene ya las botas de saltos? */
@@ -405,6 +549,19 @@ export function validateStory(regions: readonly RegionStory[] = REGION_STORIES):
       if (step.kind === 'riddles' && (!region.riddler || !region.npcs[region.riddler.npc])) errors.push(where(`${step.id}: no hay guardián de acertijos en el mapa`));
       if (step.kind === 'riddles' && step.npc && region.riddler && step.npc !== region.riddler.npc) errors.push(where(`${step.id}: los acertijos son de ${region.riddler.npc}`));
       if (step.kind === 'firstRescue' && !region.firstCreature) errors.push(where(`${step.id}: falta la criatura del primer rescate`));
+      if (step.kind === 'pick' && !(step.count && step.count > 0)) errors.push(where(`${step.id}: falta el contador`));
+      if (step.kind === 'pick' && (!step.npc || !region.npcs[step.npc])) errors.push(where(`${step.id}: ¿quién pide el puzle?`));
+      if (step.kind === 'pick' && !step.look) errors.push(where(`${step.id}: falta cómo se ve el puzle`));
+      if (step.kind === 'castle') {
+        const castle = getCastle(step.castle);
+        if (!castle) errors.push(where(`${step.id}: el castillo «${step.castle ?? ''}» no existe`));
+        else if (castle.region !== region.id || castle.step !== step.id) errors.push(where(`${step.id}: el castillo ${castle.id} es de otro paso`));
+      }
+      for (const beat of step.beats ?? []) if (beat.at < 1 || beat.at > (step.count ?? 1)) errors.push(where(`${step.id}: diálogo a mitad fuera del contador`));
+    }
+    for (const [npc, def] of Object.entries(region.npcs)) {
+      if (!def) continue;
+      for (const from of [def.from, def.later?.from]) if (from !== undefined && !ids.has(from)) errors.push(where(`${npc}: el paso «${from}» no existe`));
     }
     const shield = region.boss.shield;
     if (shield && (!Number.isInteger(shield.parts) || shield.parts < 1)) errors.push(where('el escudo del jefe necesita al menos una parte'));

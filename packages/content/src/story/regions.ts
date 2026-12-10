@@ -6,7 +6,7 @@ import * as lago from './lagoReparto.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
 import type { CharacterId, SceneId } from './scenes.js';
-import type { ChapterInfo, StoryStep, ToolId } from './story.js';
+import type { ChapterInfo, StepId, StoryStep, ToolId } from './story.js';
 
 /**
  * Dónde se pone algo de la historia en el mapa de la región, en casillas:
@@ -57,8 +57,17 @@ export interface RegionStory {
   name: Localized;
   chapters: readonly ChapterInfo[];
   steps: readonly StoryStep[];
-  /** Personajes del mapa. `afterEnd`: solo aparece al terminar la historia (Borroncito). */
-  npcs: Partial<Record<CharacterId, Anchor & { afterEnd?: boolean }>>;
+  /**
+   * Personajes del mapa. `afterEnd`: solo aparece al terminar la historia
+   * (Borroncito); `from`: aparece desde ese paso (Trufa, al liberarla);
+   * `later`: se cambia de sitio desde ese paso (Lina va a la puerta de la torre).
+   */
+  npcs: Partial<Record<CharacterId, Anchor & { afterEnd?: boolean; from?: StepId; later?: Anchor & { from: StepId } }>>;
+  /**
+   * Los Tachones de la banda del Borrón (#202): se ven junto al obstáculo
+   * mientras la historia está en ese paso y huyen al resolverlo.
+   */
+  tachones?: readonly (Anchor & { step: StepId; sprite: MapSpriteId })[];
   /** Lo que hay que encender en los pasos `crystals` (en orden). */
   lights: readonly Anchor[];
   /** Dibujo de las luces apagadas y encendidas (cristales, farolillos). */
@@ -92,10 +101,20 @@ export const PRADERA_UNO_STORY: RegionStory = {
   npcs: {
     tecla: { place: 'pueblo-pradera', dx: 6, dy: 4 },
     bruno: { gate: 'puente-roto', dx: 1, dy: 1 },
-    lina: { gate: 'cueva', dx: 1, dy: 1 },
-    pedrolo: { gate: 'puerta-de-piedra', dx: 1, dy: 1 },
+    // Lina espera en su cueva y, tras las zarzas, en la puerta de la Torre de las Restas.
+    lina: { gate: 'cueva', dx: 1, dy: 1, later: { zone: 'muralla-zarzas', dx: 5, dy: 6, from: 'lina-tower' } },
+    // Pedrolo, portero del Castillo de las Sumas, en la isla junto a la puerta.
+    pedrolo: { zone: 'puente-roto', dx: 6, dy: 6 },
+    // Trufa aparece al liberarla, junto a la muralla de zarzas.
+    trufa: { gate: 'muralla-zarzas', dx: 1, dy: 1, from: 'brambles' },
     borroncito: { place: 'pueblo-pradera', dx: 4, dy: 4, afterEnd: true },
   },
+  // Los Tachones, junto a cada obstáculo mientras toca (#202): huyen al resolverlo.
+  tachones: [
+    { gate: 'puente-roto', dx: 0, dy: -1, step: 'bridge', sprite: 'tachon' },
+    { zone: 'cueva', dx: 3, dy: 2, step: 'crystals', sprite: 'capitan-tachon' },
+    { gate: 'muralla-zarzas', dx: -1, dy: -1, step: 'brambles', sprite: 'tachon' },
+  ],
   lights: [
     { zone: 'cueva', dx: 1, dy: 1 },
     { zone: 'cueva', dx: 3, dy: 1 },

@@ -30,7 +30,7 @@ import {
   type Slot,
   type StonesPuzzle,
 } from '@kalku/exercises';
-import { extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, regionTool, ROOM_STEPS, SECRETS, TOOLS, type RoomDefinition, type ToolId } from '@kalku/content';
+import { getCastle, extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, regionTool, ROOM_STEPS, SECRETS, TOOLS, type RoomDefinition, type ToolId } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
@@ -40,7 +40,7 @@ import { applyServerSkills, applySettings, loadProgress, saveProgress, type Play
 import { applyStoryEvent } from '../storyFlow';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
-import { PENDING_OUTCOME_KEY } from '../worldState';
+import { CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, type CastleResult } from '../worldState';
 import { exerciseView, sendAnswer } from '../sync';
 import { CanvasTags, type CanvasTag } from '../ui/canvasTags';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -60,6 +60,8 @@ export interface PuzzleSceneData {
   room?: string;
   /** Un sitio del mapa (#140, #167): un salto o una compuerta de la historia, un secreto o el escudo del jefe. Al terminar, se vuelve al mapa. */
   climb?: PuzzleClimb;
+  /** La sala de una idea de un castillo (hito 11): tres puzles y su llave. Al terminar, se vuelve al plano del castillo. */
+  castleRoom?: { castle: string; room: string };
 }
 
 /** Para qué es el puzle de un sitio del mapa: un salto o una compuerta de la historia, un secreto o una parte del escudo del jefe (#141, #168). */
@@ -148,6 +150,8 @@ export class PuzzleScene extends Phaser.Scene {
   private skill: SkillId | undefined;
   private room: RoomDefinition | undefined;
   private climb: PuzzleClimb | undefined;
+  /** Sala de un castillo que se está jugando (su llave), o nada. */
+  private castleRoom: { castle: string; room: string } | undefined;
   /** En una sala: qué puzle va (0, 1 o 2). */
   private step = 0;
   /** Piezas puestas, en orden (tablones, pesas, barras y cubos). */
@@ -181,9 +185,21 @@ export class PuzzleScene extends Phaser.Scene {
     this.twist = data.twist ?? false;
     this.skill = data.skill;
     this.room = data.room === undefined ? undefined : getRoom(data.room);
+    this.castleRoom = undefined;
+    const castle = getCastle(data.castleRoom?.castle);
+    const castleRoom = castle?.rooms.find((r) => r.id === data.castleRoom?.room);
+    if (castle && castleRoom?.puzzle) {
+      // Una sala de castillo se juega como una sala de una idea, pero da su llave y no un trocito de corazón.
+      this.castleRoom = { castle: castle.id, room: castleRoom.id };
+      this.room = { id: `${castle.id}:${castleRoom.id}`, region: castle.region, name: castleRoom.name, idea: castleRoom.puzzle.idea, steps: castleRoom.puzzle.steps };
+    }
     this.climb = data.climb;
     // Con las botas, piedras de saltos; con la cesta, el reparto de las compuertas.
-    if (this.climb) this.family = TOOLS[this.climbTool(this.climb)].puzzle;
+    if (this.climb) {
+      const puzzle = TOOLS[this.climbTool(this.climb)].puzzle;
+      // Los sitios de elegir piezas van por su propia pantalla (`PickScene`); aquí solo piedras y compuertas.
+      this.family = puzzle === 'pick' ? 'stones' : puzzle;
+    }
     this.step = 0;
   }
 
@@ -320,7 +336,7 @@ export class PuzzleScene extends Phaser.Scene {
       ...(this.confirmLabel() ? { confirm: this.confirmLabel() } : {}),
       ...(p.family === 'stones' ? { keypad: tr(p.mode === 'climb' ? 'puzzleStonesNext' : 'puzzleStonesHowMany', locale) } : {}),
       ...(p.family === 'share' ? { keypad: tr(SHARE_ASK[p.mode], locale) } : {}),
-      exitLabel: tr('backToMap', this.progress.locale),
+      exitLabel: tr(this.castleRoom ? 'castleBackToCastle' : 'backToMap', this.progress.locale),
     });
     expectAnswer(p.family === 'share' ? p.answer : undefined);
     if (p.family === 'stones') this.moveHero();
@@ -869,7 +885,7 @@ export class PuzzleScene extends Phaser.Scene {
         ? { label: tr('roomNext', locale), primary: true, onClick: () => this.nextStep() }
         : { label: tr('puzzleAnother', locale), onClick: () => this.newPuzzle() };
       this.panel.showSolved(tr('puzzleSolved', locale), filled, `+${earned.coins} ${tr('coins', locale)}`, [
-        ...(room ? [{ label: tr('backToMap', locale), onClick: () => this.leave() }] : []),
+        ...(room ? [{ label: tr(this.castleRoom ? 'castleBackToCastle' : 'backToMap', locale), onClick: () => this.leave() }] : []),
         next,
         ...(room ? [] : [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]),
       ]);
@@ -910,6 +926,15 @@ export class PuzzleScene extends Phaser.Scene {
   /** Sala terminada: un trocito de corazón (solo la primera vez) y, cada 4, un corazón más. */
   private finishRoom(room: RoomDefinition): void {
     const locale = this.progress.locale;
+    if (this.castleRoom) {
+      // La llave de la sala del castillo: el plano la apunta al volver.
+      const result: CastleResult = { ...this.castleRoom, won: true };
+      this.registry.set(CASTLE_RESULT_KEY, result);
+      sfx('levelUp');
+      confetti(90);
+      this.panel.showSolved(tr('castleKeyGot', locale), room.name[locale], room.idea[locale], [{ label: tr('castleBackToCastle', locale), primary: true, onClick: () => this.leave() }]);
+      return;
+    }
     const already = this.progress.roomsDone.includes(room.id);
     const before = heartPieces(this.progress.roomsDone);
     if (!already) {
@@ -974,6 +999,7 @@ export class PuzzleScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    if (this.castleRoom) return void this.scene.start('castle', { castle: this.castleRoom.castle });
     this.scene.start('world');
   }
 
