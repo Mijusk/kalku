@@ -19,10 +19,10 @@ export interface CollectionEntry {
 export type Collection = readonly CollectionEntry[];
 
 /** ¿Sale el botón «Rescatar»? Nunca con un jefe ni con la criatura ya derrotada. */
-export function canRescue(creature: CreatureDefinition, hp: number, maxHp: number): boolean {
+export function canRescue(creature: CreatureDefinition, hp: number, maxHp: number, ratio: number = RESCUE_HP_RATIO): boolean {
   if (creature.boss === true) return false;
   if (!(maxHp > 0) || !(hp > 0)) return false;
-  return hp / maxHp <= RESCUE_HP_RATIO;
+  return hp / maxHp <= ratio;
 }
 
 /**

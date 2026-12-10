@@ -38,6 +38,8 @@ import { drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 import '../ui/castle.css';
 import '../ui/scholars.css';
+import { announceGadgets } from '../gadgetNews';
+import { openBackpackPanel } from '../ui/BackpackPanel';
 
 export interface CastleSceneData {
   castle: string;
@@ -115,6 +117,8 @@ export class CastleScene extends Phaser.Scene {
     if (!this.applyResult()) this.showPlan();
     const scholar = scholarOfCastle(castle.id);
     if (fresh && scholar && !this.progress.scholars.includes(scholar.id)) void this.listenScholar(scholar, false);
+    // El artilugio del castillo o de la revancha, si no salió ya en el combate (sin pisar al retrato que se presenta).
+    else this.time.delayedCall(600, () => void announceGadgets(this.progress, { bike: false }));
   }
 
   /** Escucha al retrato (con su truco si `tip`) y vuelve a pintar el plano con su cromo ya ganado. */
@@ -290,9 +294,19 @@ export class CastleScene extends Phaser.Scene {
       ...(won
         ? [row(button(tr('castleRematch', locale), 'btn btn-primary', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true })))]
         : [button(trf('castleFight', locale, { guardian }), 'btn btn-primary', () => void this.startGuardian({}))]),
-      button(tr('back', locale), 'btn btn-quiet', () => this.showPlan()),
+      row(button(`🎒 ${tr('backpackOpen', locale)}`, 'btn', () => void this.openBackpack()), button(tr('back', locale), 'btn btn-quiet', () => this.showPlan())),
     );
     panel.querySelector<HTMLElement>('.btn-primary')?.focus();
+  }
+
+  /** 🎒 Antes del Guardián se prepara la mochila; al cerrar se vuelve al trono. */
+  private async openBackpack(): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    sfx('tap');
+    await openBackpackPanel(ui);
+    this.progress = loadProgress();
+    this.showThrone();
   }
 
   private startKey(room: CastleRoom): void {

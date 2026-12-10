@@ -412,6 +412,11 @@ export interface CastleProgress {
    * se guarda si hay alguna.
    */
   losses?: number;
+  /**
+   * Ya se ganó la revancha del Guardián (sin nota) una vez: da su artilugio
+   * pequeño (`gadgets.ts`). Nunca vuelve a false. Solo se guarda si es true.
+   */
+  rematchWon?: boolean;
 }
 
 export type CastlesState = Record<string, CastleProgress>;
@@ -422,7 +427,7 @@ export const NEW_CASTLES: CastlesState = {};
 export function castleProgress(state: CastlesState, id: string): CastleProgress {
   const saved = state[id];
   if (!saved) return { keys: [], won: false };
-  return { keys: [...saved.keys], won: saved.won, ...(saved.losses ? { losses: saved.losses } : {}) };
+  return { keys: [...saved.keys], won: saved.won, ...(saved.losses ? { losses: saved.losses } : {}), ...(saved.rematchWon ? { rematchWon: true } : {}) };
 }
 
 /** Derrotas que se guardan como mucho: más no cambian los comodines (tope de +3) y así el número no crece sin fin. */
@@ -439,7 +444,9 @@ export function parseCastles(raw: unknown): CastlesState {
     const rooms = new Set(castle.rooms.map((r) => r.id));
     const keys = Array.isArray(v.keys) ? [...new Set(v.keys.filter((k): k is string => typeof k === 'string' && rooms.has(k)))] : [];
     const losses = typeof v.losses === 'number' && Number.isInteger(v.losses) && v.losses > 0 ? Math.min(v.losses, MAX_LOSSES) : 0;
-    out[id] = { keys, won: v.won === true, ...(losses > 0 ? { losses } : {}) };
+    // La revancha solo se puede ganar con el castillo ganado.
+    const rematchWon = v.won === true && v.rematchWon === true;
+    out[id] = { keys, won: v.won === true, ...(losses > 0 ? { losses } : {}), ...(rematchWon ? { rematchWon: true } : {}) };
   }
   return out;
 }
@@ -488,6 +495,14 @@ export function winCastle(state: CastlesState, castleId: string): CastlesState {
   const now = castleProgress(state, castleId);
   if (now.won) return state;
   return { ...state, [castleId]: { ...now, won: true } };
+}
+
+/** Apunta que se ha ganado la revancha (sin mutar). Solo con el castillo ya ganado; se queda así para siempre. */
+export function winRematch(state: CastlesState, castleId: string): CastlesState {
+  if (!getCastle(castleId)) return state;
+  const now = castleProgress(state, castleId);
+  if (!now.won || now.rematchWon) return state;
+  return { ...state, [castleId]: { ...now, rematchWon: true } };
 }
 
 /**

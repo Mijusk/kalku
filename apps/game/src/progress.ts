@@ -1,3 +1,4 @@
+import { backpackSlots, castleProgress, gadgetsOwned, NEW_TRICK_BOOK, parseBackpack, parseTrickBook, withGiftedGear, type Backpack, type TrickBook } from '@kalku/content';
 import { parseScholarsMet, extraHearts, heartPieces, levelUpHeal, startHearts, knowledgeLevel, parseKnowledge, parseMeter, type MeterState, parseCastles, withCastlesSoFar, type CastlesState, parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
@@ -112,6 +113,16 @@ export interface PlayerProgress {
   knowledge: number;
   /** Sabias y sabios de los castillos que ya ha conocido (ids, docs/SABIOS.md): sus cromos del álbum. Solo se suma. */
   scholars: string[];
+  /** 🎒 Mochila: artilugios que lleva puestos (`gadgets.ts`). Lo que tiene sale de lo que ha hecho, no se guarda. */
+  backpack: Backpack;
+  /** Cuaderno de trucos: combos descubiertos y combates con las dos piezas sin que salga. */
+  tricks: TrickBook;
+  /** Artilugios (y regalos) que ya se le han enseñado con «¡Has conseguido…!». */
+  gadgetsSeen: string[];
+  /** Grandes que ya han sido relucientes: el nivel nunca baja aunque baje el dominio. */
+  gadgetsShiny: string[];
+  /** Pizarra Llena: la tiza del último combate sigue escrita para el siguiente. */
+  chalk: boolean;
 }
 
 const STORAGE_KEY = 'kalku:progress';
@@ -156,7 +167,17 @@ export function defaultProgress(): PlayerProgress {
     meter: { sparks: 0, reserve: 0 },
     knowledge: 0,
     scholars: [],
+    backpack: { big: [], small: [] },
+    tricks: NEW_TRICK_BOOK,
+    gadgetsSeen: [],
+    gadgetsShiny: [],
+    chalk: false,
   };
+}
+
+/** Lista de textos guardada, sin repetir (lo que no sea texto se descarta). */
+function parseIds(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === 'string'))] : [];
 }
 
 /** Valida datos de fuera (localStorage o servidor): completa lo que falte e ignora lo inválido. */
@@ -184,7 +205,18 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const xp = sanitizeXp(parsed.xp);
   // Solo se lleva puesto lo que se tiene (un guardado tocado a mano no se pone lo que no ha ganado).
   const outfit = ownedOutfit(parseOutfit(parsed.outfit), { owned, treasures, gems, xp }, DEFAULT_OUTFIT);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band: parsed.band === 'older' ? 'older' : 'young', quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study: parseStudy(parsed.study), medals: parseMedals(parsed.medals), favors, castles: withCastlesSoFar(parseCastles(parsed.castles), story), gear: parseGear(parsed.gear), riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, meter: parseMeter(parsed.meter, parsed.band === 'older' ? 'older' : 'young'), knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), scholars: parseScholarsMet(parsed.scholars) };
+  const band: Band = parsed.band === 'older' ? 'older' : 'young';
+  const castles = withCastlesSoFar(parseCastles(parsed.castles), story);
+  const study = parseStudy(parsed.study);
+  const medals = parseMedals(parsed.medals);
+  // Los artilugios salen de lo que ya ha hecho (castillos, revanchas, secretos, álbum, medallas, fichas): solo se lleva lo que se tiene.
+  const gadgets = gadgetsOwned({ castles, treasures, collection, study, medals });
+  // La Bici de Bruno es el regalo de la Torre de las Restas (guion de 3.º): quien ya la ganó la tiene.
+  const gear = withGiftedGear(parseGear(parsed.gear), (id) => castleProgress(castles, id).won);
+  const backpack = parseBackpack(parsed.backpack, gadgets, backpackSlots(band, castles));
+  // Con la Bola de ábaco puesta cabe una bola más en la reserva.
+  const meter = parseMeter(parsed.meter, band, backpack.small.includes('bola-abaco') ? 1 : 0);
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -257,6 +289,11 @@ export interface ExtraData {
   meter: MeterState;
   knowledge: number;
   scholars: string[];
+  backpack: Backpack;
+  tricks: TrickBook;
+  gadgetsSeen: string[];
+  gadgetsShiny: string[];
+  chalk: boolean;
 }
 
 export interface ProgressRow {

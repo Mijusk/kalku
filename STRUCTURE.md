@@ -87,6 +87,7 @@ kalku/
 │   │   │   ├── castlePortraits.ts Retratos de los Guardianes, Trufa, Nora y los Tachones para los diálogos
 │   │   │   ├── scholars.ts     Las sabias y sabios de los castillos: retrato de 16 px, su objeto de verdad y el cromo del álbum (en silueta si aún no se conoce)
 │   │   │   ├── reward.ts       Herramientas de la historia en grande para «¡Has conseguido…!» (tablón, Trufa, bloque, cuerda, botas, cesta)
+│   │   │   ├── gadgets.ts      Dibujos de los artilugios como filas de texto (12 × 12 los grandes, 9 × 9 los pequeños) y su silueta para lo que aún no se tiene
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
 │   │   │   ├── objects.ts      drawGate (puerta de piedra de una zona) y drawChest (cofre cerrado y abierto)
@@ -118,6 +119,8 @@ kalku/
 │       │   ├── weakness.ts     Debilidad por operación inversa (damageMultiplier ×1,5; los problemus no tienen) y contador de encuentros para el cartel
 │       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura, los botones que caben (3 o 5), dos intentos gratis, los comodines de Uni por combate y el corazón que se pierde si no sale ni con Uni (`unsolvedHearts`: nunca en el jefe, el Guardián ni una prueba)
 │       │   ├── duelUpgrades.ts Mejoras de botón de cada castillo ganado (carta estrella, Escudo rojo y dorado, reserva del ábaco, Cadena en tabla) y duelKit (con el reto de Saber)
+│       │   ├── gadgets.ts      Artilugios del guion de 3.º como datos: 10 grandes (engarce Mano, Escudo o Cadena), 34 pequeños (bolsillos de color), 9 combos, de dónde sale cada uno (castillo, revancha, secreto, álbum, medallas, fichas; nada se compra), mochila (huecos 1+1 o 2+2, uno por botón y por color), nivel reluciente y cuaderno de trucos
+│       │   ├── duelGear.ts     Lo que hacen los artilugios en el duelo (funciones puras, las usan la escena y el jugador simulado): carta de tiza, lupa y tambor, Trazo, goma, Paraguas, pequeños, Borrón y Cuenta Nueva, Pizarra Llena, Aguacero y los topes (1 ♥ por combate, 2 turnos sin actuar, Trazo +10)
 │       │   ├── hearts.ts       Corazones que se guardan entre combates, el escudo de un turno, curar 1 como mucho por combate y el corazón al subir de nivel (fuera del combate, al momento; en el jefe, el Guardián o una prueba, al acabar)
 │       │   ├── knowledge.ts    💎 Saber: habilidades dominadas con la mejor marca (nunca baja) y el golpe del reto (14, 16, 18, 20)
 │       │   ├── stats.ts        «Mis poderes»: las cinco filas (corazones, Escudo, Cartas, Cadena y Saber) con su barra y lo siguiente, y los comodines por combate
@@ -190,6 +193,7 @@ kalku/
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
+            ├── gadgetNews.ts   Lo nuevo de la mochila: «¡Has conseguido…!» con cada artilugio (y la Bici de Bruno), entra solo si cabe, y el cartel de reluciente
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
             ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage y si hay prueba de clase por hacer
@@ -252,6 +256,7 @@ kalku/
                 ├── SettingsPanel.ts  Ajustes: idioma, tiempo, texto, voz, historia, «Familias y docentes» y volver al inicio
                 ├── MissionsPanel.ts  Misiones del día y de la semana, con lo que lleva cada una, y el reto de la clase si el docente lo ha encendido
                 ├── PowersPanel.ts    «Mis poderes»: personaje y nivel, cinco barras, comodines y «Esto no se compra» (estilos en powers.css); de 5 a 8 años sin números y con voz
+                ├── BackpackPanel.ts  🎒 Mochila: lo que lleva, lo que tiene y lo que no (en silueta, con dónde se gana), llevar o cambiar de un toque, y el cuaderno de trucos (estilos en backpack.css); desde el álbum y el trono
                 ├── WardrobePanel.ts  Armario y tienda del pueblo: tarjetas con el personaje puesto, candados y comprar
                 ├── itemToast.ts  Aviso de objeto nuevo (nivel, gema, tesoro)
                 ├── items.css     Estilos del armario, la tienda y el aviso

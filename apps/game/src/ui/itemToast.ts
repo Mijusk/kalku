@@ -31,6 +31,8 @@ export interface GotItem {
   readonly art: Grid;
   /** Qué hacer con él, en una frase corta («Póntelo en el Armario»). */
   readonly hint?: StringKey;
+  /** O lo que hace, con sus palabras (los artilugios): va en vez de `hint`. */
+  readonly line?: { readonly es: string; readonly ca: string };
 }
 
 /** Una pieza de ropa: se dibuja suelta, sin el personaje. */
@@ -169,10 +171,11 @@ function present(item: GotItem): Promise<void> {
   name.className = 'item-get-name';
   name.textContent = trf('itemGotName', locale, { item: item.name[locale] });
   card.append(title, name);
-  if (item.hint) {
+  const hintText = item.line ? item.line[locale] : item.hint ? tr(item.hint, locale) : undefined;
+  if (hintText) {
     const hint = document.createElement('p');
     hint.className = 'item-get-hint';
-    hint.textContent = tr(item.hint, locale);
+    hint.textContent = hintText;
     card.append(hint);
   }
   const skip = document.createElement('p');

@@ -3,7 +3,7 @@ import { type GearLock, dateKey, newlyEarned, newlyEarnedFurniture, type Furnitu
 import { capCoins, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
 import { tr, trf } from './i18n';
 import type { PlayerProgress } from './progress';
-import { FAVORS_SOURCE, TREASURE_SOURCES } from '@kalku/content';
+import { FAVORS_SOURCE, getCastle, TREASURE_SOURCES } from '@kalku/content';
 
 /** Lo que el armario necesita saber del progreso. */
 export function wardrobeOf(progress: PlayerProgress): WardrobeState {
@@ -80,6 +80,8 @@ export function gearLockText(lock: GearLock, locale: Locale): string {
       return trf('lockLevel', locale, { n: lock.level });
     case 'price':
       return trf('lockPrice', locale, { n: lock.price });
+    case 'gift':
+      return trf('gearGift', locale, { castle: getCastle(lock.castle)?.name[locale] ?? '' });
   }
 }
 

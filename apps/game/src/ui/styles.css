@@ -2640,3 +2640,41 @@ textarea:focus-visible,
     min-height: 52px;
   }
 }
+
+/* Cartas de los artilugios de la Mano (mochila, 10 dic): tiza, lupa y tambor. */
+.btn-face-chalk {
+  background: #f4f1e8;
+  color: var(--ink);
+}
+
+.btn-face-lens {
+  background: #2c5f73;
+  color: #fff;
+}
+
+.btn-face-drum {
+  background: #9c3d2e;
+  color: #fff;
+}
+
+.btn-face-gadget {
+  box-shadow: 0 0 0 3px #7ed957, 0 4px 0 var(--ink);
+}
+
+/* El Escudo de goma (recupera el corazón) o de reparto (Paraguas). */
+.btn-face-goma {
+  background: linear-gradient(180deg, #ff9eb5, #e0667f);
+  color: var(--ink);
+}
+
+.btn-face-share {
+  box-shadow: 0 0 0 3px #8fd3ff, 0 4px 0 var(--ink);
+}
+
+/* Lo que llevan los artilugios, junto al Chispómetro: el Trazo de la tiza y las gotas del cubo. */
+.meter-gadget {
+  margin-left: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}

@@ -44,3 +44,5 @@ export * from './knowledge.js';
 export * from './castles.js';
 export * from './stats.js';
 export * from './scholars.js';
+export * from './gadgets.js';
+export * from './duelGear.js';
