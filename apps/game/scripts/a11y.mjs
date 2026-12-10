@@ -135,11 +135,22 @@ const screens = [
     go: () => startCastle(undefined, false),
     ready: '.dialog',
   },
+  { name: 'Castillo por dentro: se anda, con «Ir» y las cerraduras que cuentan', go: () => startCastle(), ready: '.castle-go-button' },
+  {
+    name: 'Castillo: el plano con las salas y el trono',
+    go: async () => {
+      await startCastle();
+      await page.locator('.castle-map-button').click({ force: true });
+    },
+    ready: '.castle-plan',
+  },
   {
     name: 'Castillo: el portero cura antes del Guardián',
     go: async () => {
       await startCastle();
+      await page.locator('.castle-map-button').click({ force: true });
       await page.locator('.castle-throne').click({ force: true });
+      await page.waitForSelector('.castle-panel:not([hidden]) .castle-smash');
       await page.locator('.castle-panel .btn-primary').first().click({ force: true });
     },
     ready: '.keypad',
@@ -164,7 +175,9 @@ async function startCastle(result, met = true) {
     if (r) game.registry.set('castleResult', r);
     game.scene.start('castle', { castle: 'castillo-sumas' });
   }, result);
-  await page.waitForSelector('.castle-panel .panel-title');
+  await page.waitForSelector('.castle-hud-name');
+  // Se anda por dentro: al volver con llaves, «Lo que llevas despertado» dura 2 s como mucho.
+  if (!result) await page.waitForTimeout(2200);
 }
 
 let failures = 0;

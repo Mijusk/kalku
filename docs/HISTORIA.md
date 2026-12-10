@@ -69,7 +69,7 @@ La historia entera del curso, misión a misión y en los dos tonos, está en [MI
 
 ### Un castillo por dentro
 
-- Se entra por la puerta de la fachada y se ve un **plano pequeño**: el patio, cuatro salas y el salón del trono. Las llaves que faltan se ven en gris.
+- Se entra por la puerta de la fachada y **se anda por dentro**. Lo que aún no se ha abierto duerme bajo la manta gris del Borrón; **cada llave abre la sección siguiente** (puertas en las Sumas, rastrillos en la torre de las Restas, puentes en las Decenas, escalas en las Tablas, compuertas en el Reparto) y lo de dentro recupera el color y sus números. Cada sección tiene una cosa que contar (ramos, escalones, cajas de diez, bancales, canales) que luego sale dibujada en la pista. «Plano» enseña el patio, las cuatro salas y el salón del trono, con candados en lo cerrado. Cómo se hace y qué reglas tiene: [CASTILLOS.md](CASTILLOS.md).
 - **Cada sala da una llave de una forma distinta**, con un dibujo y una frase de alguien (nada de «aprendices» que son solo un ejercicio):
   - **Rescate:** una criatura lleva la llave colgada; se le devuelve la chispa.
   - **Cuadro que pregunta:** un retrato pone un problema con texto (si el centro tiene temario, sale de ahí).

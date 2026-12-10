@@ -70,7 +70,7 @@ kalku/
 │   │   │   ├── regions.ts      Regiones como datos (con su semilla): Pradera Uno y Bosque de las Decenas; regionSpec(id)
 │   │   │   ├── autotile.ts     Bordes de agua y camino: máscara de vecinas → variante, con tabla (16 o 47 variantes)
 │   │   │   ├── gates.ts        Zonas cerradas: isGateClosed, openGate (sin mutar) y zoneInterior (el claro de detrás de la puerta)
-│   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step y pathTo (ir hasta donde se toca)
+│   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step, pathTo (ir hasta donde se toca) y pathOn (lo mismo en cualquier rejilla, como el castillo por dentro)
 │   │   │   └── wildlife.ts     Criaturas visibles en la hierba alta: aparecer, andar, combate al coincidir, reaparecer
 │   │   └── test/             Tests con vitest
 │   ├── art/                  @kalku/art: dibujos generados por código con reglas de estilo fijas, TypeScript puro
@@ -83,6 +83,7 @@ kalku/
 │   │   │   ├── buildings.ts    findBuildings (agrupa casillas) y drawBuilding: casa y tienda de cualquier tamaño
 │   │   │   ├── landmarks.ts    drawLandmark: los grandes hitos (torre del reloj con sus 5 campanas, árbol gigante), del tamaño de sus casillas
 │   │   │   ├── castles.ts      drawCastle: fachada de cada castillo (muralla, torres, campanario con su campana) por estilo, del tamaño de sus casillas
+│   │   │   ├── castleInside.ts El castillo por dentro: casillas de suelo y muro por estilo, sus puertas (puerta, rastrillo, puente, escala, compuerta), la puerta del trono con las cerraduras en dado, la cosa contable de cada castillo (dormida o despierta) y el «Zz»
 │   │   │   ├── castleSprites.ts Personajes y obstáculos de los castillos en el mapa: Guardianes, Trufa, Nora, Tachones, cuadros, zarzas, bloques y cuerda
 │   │   │   ├── castlePortraits.ts Retratos de los Guardianes, Trufa, Nora y los Tachones para los diálogos
 │   │   │   ├── scholars.ts     Las sabias y sabios de los castillos: retrato de 16 px, su objeto de verdad y el cromo del álbum (en silueta si aún no se conoce)
@@ -135,6 +136,9 @@ kalku/
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
 │       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
+│       │   ├── castlePlans.ts  Planos de los castillos por dentro como texto (una letra por casilla), con su lectura, su verbo de abrir, su cosa contable, cuántas hay por sección y lo que cuentan las cerraduras (ver docs/CASTILLOS.md)
+│       │   ├── castleInside.ts El castillo por dentro a partir de su plano: secciones (lo que abre cada llave), caminos, quién está dónde, lo siguiente que toca, dónde se aparece al volver, el público del trono y validateCastleInside (las reglas del debate)
+│       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales) y desde qué pista sale según la edad
 │       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
@@ -216,7 +220,7 @@ kalku/
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
-            │   ├── CastleScene.ts  Un castillo por dentro: su sabia o sabio (presentación y tarjeta), plano con salas, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
+            │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
@@ -245,7 +249,8 @@ kalku/
                 ├── FavorPanel.ts     Un eslabón de la cadena de favores: lo que dice el vecino, su problema y el teclado
                 ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (sin o con aparatos, clase, habilidad, minutos, equipos o niños, jefe), las tres cuentas en grande, soluciones, total en directo, final y diplomas
                 ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
-                ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana)
+                ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana) y gridCanvas para cualquier dibujo
+                ├── motifHint.ts      El dibujo de la pista en un castillo (castleHintPicture), en HTML con letra clara
                 ├── scholarCanvas.ts  Retrato y cromo de una sabia o sabio en un canvas HTML (castillo y álbum)
                 ├── scholars.css      Estilos de la tarjeta del plano, el truco del trono y los cromos del álbum
                 ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas

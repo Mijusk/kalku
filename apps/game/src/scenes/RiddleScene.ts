@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { castleHintPicture } from '../ui/motifHint';
 import { currentStep, getCastle, keyPicks, regionStory, storyIn, type CastleDefinition, type CastleRoom, type StoryOutcome } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import {
@@ -216,7 +217,9 @@ export class RiddleScene extends Phaser.Scene {
     if (!ex || this.busy) return;
     this.hintLevel = Math.min(3, this.hintLevel + 1) as Hint['level'];
     const hint = ex.hint ? ex.hint[this.progress.locale] : getHint(ex, this.hintLevel, this.progress.locale).text;
-    this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+    // En un castillo, la pista dibuja su cosa contable (acta del 10 dic, punto 6).
+    const picture = castleHintPicture(this.castle?.def.id, ex, this.hintLevel, this.progress.band, this.progress.locale);
+    this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info', picture);
   }
 
   /** Guarda el intento en el dominio (solo las habilidades del currículo) y lo manda al servidor. */

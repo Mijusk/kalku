@@ -5,6 +5,8 @@ import {
   drawLandmark,
   drawCastle,
   drawCastleInside,
+  drawInsideMotif,
+  drawSleepZ,
   drawFlyingKey,
   drawFramedPortrait,
   drawInsideDoor,
@@ -15,7 +17,9 @@ import {
   greyedTiles,
   type CastleStyle,
   type InsideTile,
+  type InsideOpener,
   type LockSymbol,
+  type MotifKind,
   type ScholarId,
   type LandmarkKind,
   drawFurniture,
@@ -189,17 +193,31 @@ export function castleInsideTexture(scene: Phaser.Scene, castle: string, style: 
   return key;
 }
 
-/** Una puerta de sección: cerrada (con la cerradura de su llave) o abierta, de frente o de lado. */
-export function insideDoorTexture(scene: Phaser.Scene, style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean): string {
-  const key = `inside-door-${style}-${symbol}-${side ? 'side' : 'front'}-${open ? 'open' : 'closed'}`;
-  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideDoor(style, symbol, side, open)]));
+/** Lo que cierra una sección (puerta, rastrillo, puente, escala o compuerta): cerrado (con la cerradura de su llave) o abierto. */
+export function insideDoorTexture(scene: Phaser.Scene, style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean, opener: InsideOpener = 'door'): string {
+  const key = `inside-door-${style}-${opener}-${symbol}-${side ? 'side' : 'front'}-${open ? 'open' : 'closed'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideDoor(style, symbol, side, open, opener)]));
   return key;
 }
 
-/** La puerta del trono con `lit` cerraduras encendidas de `total` (o abierta). */
-export function throneDoorTexture(scene: Phaser.Scene, style: CastleStyle, lit: number, total: number, open: boolean): string {
-  const key = `throne-door-${style}-${open ? 'open' : `${lit}-${total}`}`;
-  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThroneDoor(style, lit, total, open)]));
+/** La puerta del trono con `lit` cerraduras encendidas de `total` (o abierta), con el dibujo de la cosa contable del castillo. */
+export function throneDoorTexture(scene: Phaser.Scene, style: CastleStyle, lit: number, total: number, open: boolean, lock: MotifKind = 'bunch'): string {
+  const key = `throne-door-${style}-${lock}-${open ? 'open' : `${lit}-${total}`}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThroneDoor(style, lit, total, open, lock)]));
+  return key;
+}
+
+/** La cosa contable de una sección, dormida o despierta. */
+export function motifTexture(scene: Phaser.Scene, kind: MotifKind, n: number, per: number, asleep: boolean): string {
+  const key = `inside-motif-${kind}-${n}-${per}-${asleep ? 'asleep' : 'awake'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideMotif(kind, n, per, asleep)]));
+  return key;
+}
+
+/** El «Zz» de lo que duerme bajo la manta del Borrón. */
+export function sleepTexture(scene: Phaser.Scene): string {
+  const key = 'inside-zz';
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawSleepZ()]));
   return key;
 }
 
