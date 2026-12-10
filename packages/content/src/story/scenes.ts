@@ -220,8 +220,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'first-battle-tip': [
     l('uni', '¡Está gris: ha perdido su chispa! Toca «Suma» y resuelve la cuenta.', 'Està gris: ha perdut la seva espurna! Toca «Suma» i resol el compte.'),
-    l('uni', 'Mira el bocadillo: te dice lo que hará. Si va a atacar, perderás un corazón. ¡Con el Escudo lo paras!', 'Mira la bafarada: et diu què farà. Si atacarà, perdràs un cor. Amb l’Escut l’atures!'),
+    l('uni', 'Mira el bocadillo: te dice lo que hará. Si va a atacar y no paras, perderás un corazón. ¡Con el Escudo lo paras!', 'Mira la bafarada: et diu què farà. Si atacarà i no atures, perdràs un cor. Amb l’Escut l’atures!'),
     l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
+    l('uni', 'Cada acierto a la primera enciende una casilla del ⚡. Llénalo y suelta la Cadena.', 'Cada encert a la primera encén una casella del ⚡. Omple’l i deixa anar la Cadena.'),
   ],
   'first-battle-hit': [
     l('uni', '¡Mira, ya recupera el color! Sigue así.', 'Mira, ja recupera el color! Continua així.'),
@@ -442,7 +443,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('pedrolo', 'Grrr… Soy Pedrolo, el portero del Castillo de las Sumas.', 'Grrr… Soc en Pedrolo, el porter del Castell de les Sumes.'),
     l('pedrolo', 'El Borrón escondió una campana del reloj aquí dentro. La guarda la Guardiana Aina.', 'El Borrón va amagar una campana del rellotge aquí dins. La guarda la Guardiana Aina.'),
     l('pedrolo', 'Dentro hay cuatro salas, y cada una te da una llave. Con las cuatro, Aina te recibe en el salón del trono.', 'A dins hi ha quatre sales, i cadascuna et dona una clau. Amb les quatre, l’Aina et rep al saló del tron.'),
-    l('pedrolo', 'Un secreto: cuando Aina coge carrerilla, ponte el escudo. ¡Su golpe fuerte le rebota!', 'Un secret: quan l’Aina agafa embranzida, posa’t l’escut. El seu cop fort li rebota!'),
+    l('pedrolo', 'Un secreto: cuando Aina coge carrerilla, ponte el escudo. ¡Así paras su golpe fuerte!', 'Un secret: quan l’Aina agafa embranzida, posa’t l’escut. Així atures el seu cop fort!'),
   ],
   'aina-throne': [
     l('aina', 'Soy Aina, Guardiana del Castillo de las Sumas. Has ganado las cuatro llaves.', 'Soc l’Aina, Guardiana del Castell de les Sumes. Has guanyat les quatre claus.'),
@@ -479,7 +480,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'lina-tower': [
     l('lina', 'Esta es la Torre de las Restas. Su guardián es Quito, un caballero que siempre quiere quitar algo.', 'Aquesta és la Torre de les Restes. El seu guardià és en Quito, un cavaller que sempre vol treure alguna cosa.'),
     l('lina', 'Guarda la segunda campana. Para llegar a él hacen falta cuatro llaves.', 'Guarda la segona campana. Per arribar-hi calen quatre claus.'),
-    l('lina', 'Un truco: cuando Quito cargue, ponte el escudo. ¡El golpe le rebota!', 'Un truc: quan en Quito carregui, posa’t l’escut. El cop li rebota!'),
+    l('lina', 'Un truco: cuando Quito cargue, ponte el escudo. ¡Así paras el golpe fuerte!', 'Un truc: quan en Quito carregui, posa’t l’escut. Així atures el cop fort!'),
   ],
   'quito-throne': [
     l('quito', '¡Alto! Soy Quito, Guardián de la Torre de las Restas. A todo le quito algo.', 'Alto! Soc en Quito, Guardià de la Torre de les Restes. A tot li trec alguna cosa.'),
@@ -499,7 +500,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'cuco-castle': [
     l('cuco', '¡Uh-uh! Soy Cuco, el portero del Castillo de las Decenas. Te abro mi árbol: ¡tiene un cofre!', 'Uh-uh! Soc en Cuco, el porter del Castell de les Desenes. T’obro el meu arbre: té un cofre!'),
     l('cuco', 'En el castillo está Decimón, que guarda la tercera campana. Con cuatro llaves llegarás a él.', 'Al castell hi ha en Decimó, que guarda la tercera campana. Amb quatre claus hi arribaràs.'),
-    l('cuco', 'Un secreto: cuando Decimón cargue, ponte el escudo. ¡El golpe le rebota!', 'Un secret: quan en Decimó carregui, posa’t l’escut. El cop li rebota!'),
+    l('cuco', 'Un secreto: cuando Decimón cargue, ponte el escudo. ¡Así paras el golpe fuerte!', 'Un secret: quan en Decimó carregui, posa’t l’escut. Així atures el cop fort!'),
   ],
   'decimon-throne': [
     l('decimon', '¡Diez, veinte, treinta! Soy Decimón, Guardián del Castillo de las Decenas.', 'Deu, vint, trenta! Soc en Decimó, Guardià del Castell de les Desenes.'),
@@ -516,7 +517,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'cima-fortress': [
     l('cima', '¡Tres muelles! Con ellos abro la puerta de la Fortaleza de las Tablas.', 'Tres molles! Amb elles obro la porta de la Fortalesa de les Taules.'),
     l('cima', 'Dentro está Multina, que guarda la cuarta campana… y las botas de saltos.', 'A dins hi ha la Multina, que guarda la quarta campana… i les botes de salts.'),
-    l('cima', 'Un secreto: cuando Multina cargue, ponte el escudo. ¡El golpe le rebota!', 'Un secret: quan la Multina carregui, posa’t l’escut. El cop li rebota!'),
+    l('cima', 'Un secreto: cuando Multina cargue, ponte el escudo. ¡Así paras el golpe fuerte!', 'Un secret: quan la Multina carregui, posa’t l’escut. Així atures el cop fort!'),
   ],
   'multina-throne': [
     l('multina', '¡Dos por dos, cuatro! Soy Multina, Guardiana de la Fortaleza de las Tablas.', 'Dos per dos, quatre! Soc la Multina, Guardiana de la Fortalesa de les Taules.'),
@@ -533,7 +534,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'remo-palace': [
     l('remo', '¡Tres mimbres! Con ellos abro la puerta del Palacio del Reparto.', 'Tres vims! Amb ells obro la porta del Palau del Repartiment.'),
     l('remo', 'Dentro está Mitad, que guarda la quinta campana… y la cesta del reparto.', 'A dins hi ha la Meitat, que guarda la cinquena campana… i la cistella del repartiment.'),
-    l('remo', 'Un secreto: cuando Mitad cargue, ponte el escudo. ¡El golpe le rebota!', 'Un secret: quan la Meitat carregui, posa’t l’escut. El cop li rebota!'),
+    l('remo', 'Un secreto: cuando Mitad cargue, ponte el escudo. ¡Así paras el golpe fuerte!', 'Un secret: quan la Meitat carregui, posa’t l’escut. Així atures el cop fort!'),
   ],
   'mitad-throne': [
     l('mitad', '¡A cada uno, lo mismo! Soy Mitad, Guardiana del Palacio del Reparto.', 'A cadascú, el mateix! Soc la Meitat, Guardiana del Palau del Repartiment.'),

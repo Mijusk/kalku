@@ -46,9 +46,10 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Devuélvele la chispa y quizá hable. Yo te cubro.', 'Torna-li l’espurna i potser parlarà. Jo et cobreixo.'),
   ],
   'first-battle-tip': [
-    l('uni', 'Sin chispa ni te reconoce. Tus hechizos son las operaciones que sabes: lanza una «Suma» y resuelve la cuenta.', 'Sense espurna ni et reconeix. Els teus encanteris són les operacions que saps: llança una «Suma» i resol el compte.'),
-    l('uni', 'El bocadillo dice lo que hará en su turno. Si ataca, pierdes un corazón; el Escudo lo para. Sin corazones, se escapa.', 'La bafarada diu què farà al seu torn. Si ataca, perds un cor; l’Escut l’atura. Sense cors, s’escapa.'),
+    l('uni', 'Sin chispa ni te reconoce. Cada turno te salen dos cartas de cuentas: lanza la «Suma» y resuélvela.', 'Sense espurna ni et reconeix. Cada torn et surten dues cartes de comptes: llança la «Suma» i resol-la.'),
+    l('uni', 'El bocadillo dice lo que hará en su turno. Si ataca y no paras, pierdes un corazón; el Escudo lo para. Sin corazones, se escapa.', 'La bafarada diu què farà al seu torn. Si ataca i no atures, perds un cor; l’Escut l’atura. Sense cors, s’escapa.'),
     l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
+    l('uni', 'Cada acierto a la primera carga el ⚡. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega el ⚡. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
   ],
   'first-battle-hit': [l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.')],
   'first-battle-rescue': [
@@ -262,7 +263,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'pedrolo-castle': [
     l('pedrolo', 'Alto. Pedrolo, portero del Castillo de las Sumas. Trescientos años de servicio y ni un día libre.', 'Alto. En Pedrolo, porter del Castell de les Sumes. Tres-cents anys de servei i ni un dia de festa.'),
     l('pedrolo', 'El Borrón dejó aquí una campana del reloj. Aina, la Guardiana, solo la devuelve a quien demuestra que sabe sumar.', 'El Borrón va deixar aquí una campana del rellotge. L’Aina, la Guardiana, només la torna a qui demostra que sap sumar.'),
-    l('pedrolo', 'Cuatro salas, cuatro llaves. Luego, el trono. Y un consejo gratis: cuando Aina carga, escudo. El golpe le rebota.', 'Quatre sales, quatre claus. Després, el tron. I un consell de franc: quan l’Aina carrega, escut. El cop li rebota.'),
+    l('pedrolo', 'Cuatro salas, cuatro llaves. Luego, el trono. Y un consejo gratis: cuando Aina carga, escudo. Así paras el golpe fuerte.', 'Quatre sales, quatre claus. Després, el tron. I un consell de franc: quan l’Aina carrega, escut. Així atures el cop fort.'),
     l('pedrolo', 'Ah, y otra aprendiz, Nora, pasó por aquí esta mañana. Iba con prisa.', 'Ah, i una altra aprenent, la Nora, ha passat per aquí aquest matí. Anava amb pressa.'),
   ],
   'aina-throne': [
@@ -300,7 +301,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'lina-tower': [
     l('nora', 'Vaya, vaya. Tú debes de ser {apodo}. Soy Nora. Yo ya he estado arriba.', 'Vaja, vaja. Tu deus ser {apodo}. Soc la Nora. Jo ja he estat a dalt.'),
     l('nora', 'Quito no me ha dado la campana: dice que me falta paciencia. Te dejo la revancha a ti.', 'En Quito no m’ha donat la campana: diu que em falta paciència. Et deixo la revenja a tu.'),
-    l('lina', 'Ya la has oído. Cuatro llaves y Quito. Cuando cargue, escudo: el golpe le rebota.', 'Ja l’has sentida. Quatre claus i en Quito. Quan carregui, escut: el cop li rebota.'),
+    l('lina', 'Ya la has oído. Cuatro llaves y Quito. Cuando cargue, escudo: paras el golpe fuerte.', 'Ja l’has sentida. Quatre claus i en Quito. Quan carregui, escut: atures el cop fort.'),
   ],
   'quito-throne': [
     l('quito', 'Cuatro llaves. Quito, Guardián de la Torre. Quito, de quitar: quito nubes, quito prisas, quito excusas.', 'Quatre claus. En Quito, Guardià de la Torre. Quito, de treure: trec núvols, trec presses, trec excuses.'),

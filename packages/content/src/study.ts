@@ -22,7 +22,7 @@ export type StudyTaskKind =
   | 'rescue'
   /** Devolverle la chispa `n` veces. */
   | 'wins'
-  /** Acertar un Rayo contra ella. */
+  /** Acertar un reto (una carta de reto o el último eslabón de la Cadena) contra ella. */
   | 'strong'
   /** Acertar una cuenta de su debilidad (las familias de una sola operación). */
   | 'weak'
@@ -127,7 +127,7 @@ export const NEW_STUDY: StudyState = { marks: {}, best: 0 };
 export interface StudyEvent {
   creature: CreatureId;
   rescued: boolean;
-  /** Acertó al menos un Rayo. */
+  /** Acertó al menos un reto. */
   strong: boolean;
   /** Acertó al menos una cuenta de la debilidad de la criatura. */
   weak: boolean;
@@ -278,7 +278,7 @@ export function studyTaskText(task: StudyTask, creature: CreatureDefinition): Lo
     case 'wins':
       return t(`Devuélvele la chispa ${n} veces`, `Torna-li l'espurna ${n} vegades`);
     case 'strong':
-      return t('Acierta un Rayo contra ella', 'Encerta un Llamp contra ella');
+      return t('Acierta un reto contra ella', 'Encerta un repte contra ella');
     case 'weak':
       switch (weakOperator(creature)) {
         case '+':
