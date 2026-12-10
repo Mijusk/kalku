@@ -222,6 +222,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Está gris: ha perdido su chispa! Toca «Suma» y resuelve la cuenta.', 'Està gris: ha perdut la seva espurna! Toca «Suma» i resol el compte.'),
     l('uni', 'Mira el bocadillo: te dice lo que hará. Si va a atacar y no paras, perderás un corazón. ¡Con el Escudo lo paras!', 'Mira la bafarada: et diu què farà. Si atacarà i no atures, perdràs un cor. Amb l’Escut l’atures!'),
     l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
+    l('uni', 'Y si te atascas, toca mi cara 🤝: la hacemos juntos, paso a paso. Me puedes llamar 3 veces en cada combate.', 'I si t’encalles, toca la meva cara 🤝: el fem junts, pas a pas. Em pots cridar 3 vegades a cada combat.'),
     l('uni', 'Cada acierto a la primera enciende una casilla del ⚡. Llénalo y suelta la Cadena.', 'Cada encert a la primera encén una casella del ⚡. Omple’l i deixa anar la Cadena.'),
   ],
   'first-battle-hit': [

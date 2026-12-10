@@ -641,6 +641,10 @@ while (Date.now() < deadline) {
       else await page.keyboard.press('Space');
     } else if (st.keypad) {
       await answerExercise(st);
+    } else if (st.panelState === 'stuck' || st.panelState === 'how') {
+      // Atascado tras dos fallos: llama a Uni si le quedan comodines; si no, mira cómo se hace y sigue.
+      const b = st.buttons.find((x) => x.cls.includes('btn-uni')) ?? st.buttons.find((x) => /Ver cómo|Veure com|Entendido|Entesos/.test(x.text));
+      if (b) await tapBox(b);
     } else if (st.spells) {
       if (!report.views.__battle || report.views.__battle !== st.text.slice(0, 20)) report.views.__battle = st.text.slice(0, 20);
       await chooseSpell(st);

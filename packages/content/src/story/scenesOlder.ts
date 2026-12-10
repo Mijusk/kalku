@@ -50,6 +50,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'El bocadillo dice lo que hará en su turno. Si ataca y no paras, pierdes un corazón; el Escudo lo para. Sin corazones, se escapa.', 'La bafarada diu què farà al seu torn. Si ataca i no atures, perds un cor; l’Escut l’atura. Sense cors, s’escapa.'),
     l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
     l('uni', 'Cada acierto a la primera carga el ⚡. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega el ⚡. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
+    l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame 🤝 y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m 🤝 i el fem junts: 2 vegades per combat.'),
   ],
   'first-battle-hit': [l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.')],
   'first-battle-rescue': [

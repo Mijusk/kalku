@@ -808,8 +808,9 @@ a.btn {
   transform: translate(-50%, -50%);
   box-sizing: border-box;
   width: max-content;
-  /* En el móvil, un aviso largo pasa a dos líneas en vez de salirse por los lados. */
-  max-width: calc(100vw - 24px);
+  /* En el móvil, un aviso largo pasa a dos líneas en vez de salirse por los lados
+     (también en horizontal, donde el combate es más estrecho que la pantalla). */
+  max-width: min(calc(100vw - 24px), calc(100% - 24px));
   padding: 10px 22px;
   border-radius: 28px;
   background: #1b2a1f;
@@ -2393,4 +2394,219 @@ textarea:focus-visible,
   color: #1f2430;
   border: 2px solid #5a6170;
   min-height: 48px;
+}
+
+/* ---------- Comodines de Uni (#222): botón con su cara, «Uni la hace contigo» y «Ver cómo se hace» ---------- */
+
+/* Los puntos de Uni junto al Chispómetro (solo en el jefe y el Guardián). */
+.meter-uni {
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 2px solid #8a6a3a;
+  color: #fff3b0;
+  font: 800 0.95rem/1 system-ui, sans-serif;
+  letter-spacing: 1px;
+}
+
+.btn-uni {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff3b0;
+  color: var(--ink);
+}
+
+.btn-uni-big {
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+
+.uni-face {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.uni-dots {
+  font-size: 0.875rem;
+  letter-spacing: 1px;
+  color: #8a6a00;
+}
+
+.uni-box {
+  width: min(360px, 100%);
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fffbe0;
+}
+
+.uni-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.uni-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+/* El último paso, grande: el niño escribe el número en el hueco. */
+.uni-ask {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.uni-ask .answer {
+  display: inline-block;
+  min-width: 2.2ch;
+  font-size: inherit;
+  vertical-align: baseline;
+}
+
+.uni-done {
+  color: var(--good);
+}
+
+.uni-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px 4px;
+  margin-top: 6px;
+}
+
+/* Recta: paradas y saltos (el salto lleva su número encima de un arco). */
+.uni-stop {
+  min-width: 1.8em;
+  padding: 1px 3px;
+  border-bottom: 3px solid var(--ink);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.uni-stop-ask {
+  color: var(--info);
+}
+
+.uni-jump {
+  align-self: flex-start;
+  min-width: 1.6em;
+  padding: 0 2px 3px;
+  border-top: 2px solid var(--info);
+  border-radius: 50% 50% 0 0;
+  color: var(--info);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Bloques de base 10: centenas, barras de diez y cubitos. */
+.uni-number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0 6px;
+}
+
+.uni-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 150px;
+}
+
+.uni-hundred,
+.uni-ten,
+.uni-unit {
+  display: inline-block;
+  background: #ffd23f;
+  border: 1px solid var(--ink);
+}
+
+.uni-hundred {
+  width: 30px;
+  height: 30px;
+}
+
+.uni-ten {
+  width: 6px;
+  height: 30px;
+}
+
+.uni-unit {
+  width: 6px;
+  height: 6px;
+}
+
+.uni-caption {
+  font-weight: 800;
+  font-size: 0.875rem;
+}
+
+/* Grupos iguales: montones de puntos. */
+.uni-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 44px;
+  padding: 3px;
+  border: 2px dashed var(--muted);
+  border-radius: 8px;
+}
+
+.uni-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+/* Móvil en horizontal: la caja de Uni más apretada para que el teclado quepa sin desplazar. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .uni-box {
+    padding: 4px 8px;
+  }
+
+  .uni-title {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .uni-face {
+    width: 24px;
+    height: 24px;
+  }
+
+  .uni-steps {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .uni-picture {
+    margin-top: 2px;
+  }
+
+  .uni-ask {
+    font-size: 1.5rem;
+  }
+
+  .btn-uni-big {
+    min-height: 52px;
+  }
 }

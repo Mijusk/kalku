@@ -31,6 +31,18 @@ async function startBattle() {
   });
 }
 
+/** En el combate de prueba: una carta, dos fallos (999 nunca es la respuesta) y queda Uni o «Ver cómo se hace». */
+async function stuckInBattle() {
+  await startBattle();
+  await page.locator('.btn-spell:not([class*="btn-face-shield"]):not(.btn-face-chain):not(.btn-rescue)').first().click({ force: true });
+  await page.waitForSelector('.keypad');
+  for (let i = 0; i < 2; i++) {
+    for (let k = 0; k < 3; k++) await page.locator('.keypad .key', { hasText: /^9$/ }).click({ force: true });
+    await page.locator('.panel-help .btn-primary').click({ force: true });
+  }
+  await page.waitForSelector('.btn-uni');
+}
+
 /** Las pantallas que se auditan y cómo llegar a cada una. */
 const screens = [
   { name: 'Título', go: () => page.goto(`${base}/?prueba`), ready: '.btn-play' },
@@ -43,6 +55,23 @@ const screens = [
       await page.locator('.btn-spell:not([class*="btn-face-shield"]):not(.btn-face-chain):not(.btn-rescue)').first().click({ force: true });
     },
     ready: '.keypad',
+  },
+  { name: 'Combate: atascado (Uni o ver cómo se hace)', go: stuckInBattle, ready: '.btn-uni' },
+  {
+    name: 'Combate: Uni la hace contigo',
+    go: async () => {
+      await stuckInBattle();
+      await page.locator('.btn-uni').click({ force: true });
+    },
+    ready: '.uni-box',
+  },
+  {
+    name: 'Combate: ver cómo se hace',
+    go: async () => {
+      await stuckInBattle();
+      await page.getByRole('button', { name: 'Ver cómo se hace' }).click({ force: true });
+    },
+    ready: '.uni-done',
   },
   {
     name: 'Ajustes',

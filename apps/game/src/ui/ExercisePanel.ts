@@ -1,6 +1,7 @@
-import { formatExercise, speakExercise, type Exercise, type Locale } from '@kalku/exercises';
+import { formatExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
 import type { DuelButton } from '@kalku/content';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
+import { portraitCanvas } from './spriteCanvas';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
 import { expectAnswer } from '../testHook';
 
@@ -17,6 +18,28 @@ export interface PanelCallbacks {
   onOpenSettings(): void;
   /** Tocar mientras sale el golpe o contesta la criatura: se salta la espera. */
   onSkip?(): void;
+  /** 🤝 Gastar un comodín: Uni la hace contigo. */
+  onUni?(): void;
+  /** Sin resolver: Uni enseña cómo se hace y el turno acaba sin efecto. */
+  onShowHow?(): void;
+  /** Visto cómo se hace: sigue el combate. */
+  onHowDone?(): void;
+}
+
+/** Comodines de Uni que quedan, para los puntos del botón (●●○ = quedan 2 de 3). */
+export interface UniView {
+  left: number;
+  max: number;
+}
+
+/**
+ * Las ayudas del panel de la cuenta (nunca más de 3 botones además del
+ * teclado): «Pista» si queda alguna, «🤝 Uni» desde el primer fallo si quedan
+ * comodines, y «Comprobar».
+ */
+export interface HelpView {
+  hint: boolean;
+  uni?: UniView;
 }
 
 /**
@@ -162,12 +185,7 @@ export class ExercisePanel {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'exercise';
-    const keypad = el('div', 'keypad');
-    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
-      const action =
-        key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
-      keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
-    }
+    const keypad = this.keypad();
     const exerciseLine = this.exerciseLine(exercise);
 
     this.root.replaceChildren(
@@ -177,13 +195,121 @@ export class ExercisePanel {
       el('p', 'answer', ''),
       el('p', 'panel-feedback', ''),
       keypad,
-      row(
-        button(tr('hint', this.locale), 'btn btn-small', () => this.callbacks.onHint()),
-        button(tr('check', this.locale), 'btn btn-primary', () => this.submit()),
-      ),
+      this.helpRow({ hint: true }),
       ...(chrome ? [button(chrome.skipLabel, 'btn btn-quiet', () => chrome.onSkip())] : []),
     );
     this.renderAnswer();
+  }
+
+  /** Teclado numérico en pantalla (teclas de 48 px como poco). */
+  private keypad(): HTMLElement {
+    const keypad = el('div', 'keypad');
+    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
+      const action = key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
+      keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
+    }
+    return keypad;
+  }
+
+  /** Los botones de debajo del teclado: pista, Uni y comprobar (como mucho 3). */
+  private helpRow(help: HelpView): HTMLElement {
+    const node = row(
+      ...(help.hint ? [button(tr('hint', this.locale), 'btn btn-small', () => this.callbacks.onHint())] : []),
+      ...(help.uni ? [this.uniButton(help.uni, tr('uniButton', this.locale), 'btn btn-small btn-uni')] : []),
+      button(tr('check', this.locale), 'btn btn-primary', () => this.submit()),
+    );
+    node.classList.add('panel-help');
+    return node;
+  }
+
+  /** Cambia las ayudas sin tocar la cuenta, lo escrito ni la pista que se ve. */
+  setHelp(help: HelpView): void {
+    this.root.querySelector('.panel-help')?.replaceWith(this.helpRow(help));
+  }
+
+  /** El botón de Uni: su cara, el nombre y un punto por comodín (los gastados, vacíos). */
+  private uniButton(uni: UniView, label: string, className: string): HTMLButtonElement {
+    const node = button('', className, () => this.callbacks.onUni?.(), trf('uniAria', this.locale, { n: uni.left, max: uni.max }));
+    const dots = el('span', 'uni-dots', '●'.repeat(uni.left) + '○'.repeat(Math.max(0, uni.max - uni.left)));
+    dots.setAttribute('aria-hidden', 'true');
+    const name = el('span', 'uni-name', label);
+    name.setAttribute('aria-hidden', 'true');
+    node.append(portraitCanvas('uni', 'uni-face'), name, dots);
+    return node;
+  }
+
+  /**
+   * Tras el segundo fallo con comodines: «🤝 Con Uni» o «Ver cómo se hace».
+   * Sin teclado: o se llama a Uni o se mira cómo se hace.
+   */
+  showStuck(exercise: Exercise, uni: UniView, tag?: string): void {
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = 'stuck';
+    const feedback = el('p', 'panel-feedback', tr('uniStuck', this.locale));
+    feedback.dataset.kind = 'info';
+    this.root.replaceChildren(
+      tag ? el('p', 'panel-tag', tag) : el('span'),
+      this.exerciseLine(exercise),
+      feedback,
+      row(this.uniButton(uni, tr('uniWith', this.locale), 'btn btn-uni btn-uni-big'), button(tr('showHow', this.locale), 'btn btn-small', () => this.callbacks.onShowHow?.())),
+    );
+  }
+
+  /**
+   * «Uni la hace contigo»: los pasos de Uni (con dibujo si lo hay) y el último
+   * paso con el hueco, donde se escribe con el teclado. Solo «Comprobar».
+   */
+  showUni(exercise: Exercise, guide: UniGuide, tag?: string): void {
+    this.answer = '';
+    expectAnswer(exercise.answer);
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = 'exercise';
+    const keypad = this.keypad();
+    // El último paso, grande, con el número del niño en el hueco.
+    const ask = el('p', 'uni-ask');
+    ask.append(document.createTextNode(guide.ask.slice(0, -1)), el('span', 'answer', ''));
+    const feedback = el('p', 'panel-feedback', tr('uniYourTurn', this.locale));
+    feedback.dataset.kind = 'info';
+    this.root.replaceChildren(tag ? el('p', 'panel-tag', tag) : el('span'), this.uniBox(guide, tr('uniTitle', this.locale)), ask, feedback, keypad, this.helpRow({ hint: false }));
+    this.renderAnswer();
+    if (this.autoVoice && hasVoice(this.locale)) speak([...guide.steps, guide.ask.slice(0, -1)].join(' '), this.locale);
+  }
+
+  /**
+   * «Ver cómo se hace»: Uni enseña los pasos y el número. El turno acaba sin
+   * efecto, pero no se pierde nada.
+   */
+  showHow(exercise: Exercise, guide: UniGuide, tag?: string): void {
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = 'how';
+    expectAnswer(undefined);
+    const done = el('p', 'uni-ask uni-done', guide.done);
+    const note = el('p', 'panel-feedback', tr('howNote', this.locale));
+    note.dataset.kind = 'info';
+    this.root.replaceChildren(
+      tag ? el('p', 'panel-tag', tag) : el('span'),
+      this.exerciseLine(exercise),
+      this.uniBox(guide, tr('howTitle', this.locale)),
+      done,
+      note,
+      button(tr('howNext', this.locale), 'btn btn-primary', () => this.callbacks.onHowDone?.()),
+    );
+    if (this.autoVoice && hasVoice(this.locale)) speak([...guide.steps, guide.done].join(' '), this.locale);
+  }
+
+  /** La caja de Uni: su cara y un título, los pasos en orden y el dibujo. */
+  private uniBox(guide: UniGuide, title: string): HTMLElement {
+    const box = el('div', 'uni-box');
+    const head = el('p', 'uni-title');
+    head.append(portraitCanvas('uni', 'uni-face'), el('span', '', title));
+    const steps = el('ol', 'uni-steps');
+    for (const step of guide.steps) steps.append(el('li', '', step));
+    box.append(head, steps);
+    if (guide.picture) box.append(uniPicture(guide.picture));
+    return box;
   }
 
   /**
@@ -290,6 +416,44 @@ function headerOf(chrome: ExerciseChrome): HTMLElement[] {
 function intentLine(intent: { title: string; note: string }): HTMLElement {
   const node = el('p', 'panel-intent');
   node.append(el('strong', '', intent.title), el('span', '', intent.note));
+  return node;
+}
+
+/**
+ * El dibujo de Uni en HTML (lo que se lee va en los pasos; el dibujo es de
+ * adorno para el lector de pantalla). Recta: paradas y saltos, con «?» en la
+ * del niño. Bloques: centenas, barras de diez y cubitos. Grupos: puntos.
+ */
+function uniPicture(p: UniPicture): HTMLElement {
+  const node = el('div', `uni-picture uni-${p.kind}`);
+  node.setAttribute('aria-hidden', 'true');
+  if (p.kind === 'line') {
+    p.stops.forEach((stop, i) => {
+      if (i > 0) node.append(el('span', 'uni-jump', p.jumps[i - 1] ?? ''));
+      node.append(el('span', stop === null ? 'uni-stop uni-stop-ask' : 'uni-stop', stop === null ? '?' : String(stop)));
+    });
+    return node;
+  }
+  if (p.kind === 'blocks') {
+    for (const n of p.numbers) {
+      const number = el('div', 'uni-number');
+      const pieces = el('div', 'uni-pieces');
+      const add = (count: number, className: string): void => {
+        for (let i = 0; i < count; i += 1) pieces.append(el('span', className));
+      };
+      add(Math.floor(n / 100), 'uni-hundred');
+      add(Math.floor(n / 10) % 10, 'uni-ten');
+      add(n % 10, 'uni-unit');
+      number.append(pieces, el('span', 'uni-caption', String(n)));
+      node.append(number);
+    }
+    return node;
+  }
+  for (let g = 0; g < p.groups; g += 1) {
+    const group = el('div', 'uni-group');
+    for (let i = 0; i < p.each; i += 1) group.append(el('span', 'uni-dot'));
+    node.append(group);
+  }
   return node;
 }
 

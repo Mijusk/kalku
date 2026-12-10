@@ -14,6 +14,7 @@ import {
   operatorSign,
   randomSeed,
   scoreAnswer,
+  uniGuide,
   xpForAnswer,
   type Exercise,
   type Hint,
@@ -55,17 +56,22 @@ import {
   gestureGain,
   guardableOperators,
   healHeart,
+  helpState,
   idleAfter,
   linkDamage,
   meterFull,
   meterSize,
   nextIntent,
+  nextPhaseWildcards,
   raiseShield,
   rescuableDamage,
   shieldChoices,
   spendMeter,
+  spendWildcard,
+  startWildcards,
   upgradeOfCastle,
   useShield,
+  wildcardsLeft,
   type Card,
   type CardIcon,
   type ChainLink,
@@ -75,6 +81,8 @@ import {
   type IntentId,
   type MeterState,
   type Parry,
+  type WildcardBattle,
+  type Wildcards,
 } from '@kalku/content';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
@@ -84,7 +92,7 @@ import { applyServerSkills, applySettings, loadProgress, saveProgress, type Play
 import { exerciseView, sendAnswer } from '../sync';
 import { playMusic, sfx } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
-import { ExercisePanel, type DuelChoice } from '../ui/ExercisePanel';
+import { ExercisePanel, type DuelChoice, type UniView } from '../ui/ExercisePanel';
 import { hasVoice, speak } from '../speech';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
@@ -99,7 +107,7 @@ import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
-import { castleExamQueue, castleProgress, getCastle, GUARDIAN, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { castleExamQueue, castleProgress, getCastle, GUARDIAN, guardianLosses, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 
@@ -126,8 +134,6 @@ const BATTLE = {
   enemyHp: 40,
   /** Daño de la chispa del amigo que ayuda contra el jefe. El de las cartas y la Cadena está en `DUEL` (@kalku/content). */
   sparkDamage: 8,
-  /** Intentos antes de enseñar la respuesta y pasar turno. */
-  maxTries: 3,
 } as const;
 
 /** Icono y nombre de cada carta (la operación de su cuenta). */
@@ -189,10 +195,17 @@ interface Turn {
   /** Lo último que respondió el niño. */
   given: number | undefined;
   tries: number;
+  /** Pistas gratis dadas (en el combate, la 1 y la 2; la 3 es parte de Uni). */
   hintLevel: 0 | Hint['level'];
+  /** Se ha llamado a Uni (se ha gastado un comodín): la hace con él. */
+  uni: boolean;
+  /** Fallos con Uni: a los `DUEL.uniMisses`, Uni enseña cómo se hace. */
+  uniMisses: number;
   startedAt: number;
   /** Número de pregunta de la prueba del jefe, si lo es. */
   examIndex: number | undefined;
+  /** Etiqueta de la cuenta (reto, repaso, eslabón de la Cadena) para volver a pintarla igual. */
+  tag: string | undefined;
 }
 
 /**
@@ -202,7 +215,9 @@ interface Turn {
  * está lleno), resuelve la cuenta y el gesto hace su efecto. Luego la criatura
  * hace lo que anunció: solo quita corazones si ataca y no se ha parado.
  * Fallar nunca quita nada: da una pista y otra oportunidad, y la pista no
- * quita daño. Sin corazones, la criatura se escapa (ver `hearts.ts`).
+ * quita daño. Tras dos fallos, 🤝 Uni la hace contigo (si quedan comodines)
+ * o enseña cómo se hace y el turno acaba sin efecto. Sin corazones, la
+ * criatura se escapa (ver `hearts.ts`).
  */
 export class BattleScene extends Phaser.Scene {
   private progress!: PlayerProgress;
@@ -259,6 +274,10 @@ export class BattleScene extends Phaser.Scene {
   private lostHeart = false;
   /** Turnos de la criatura en esta fase (el jefe sigue un patrón). */
   private intentTurn = 0;
+  /** Comodines de Uni que quedan (se rellenan en cada combate y en cada fase del jefe). */
+  private wildcards: Wildcards = { left: 0, extra: 0 };
+  /** Los puntos del botón de Uni: cuántos había al empezar la fase. */
+  private wildcardsMax = 0;
   private intentLabel: HTMLElement | undefined;
 
   constructor() {
@@ -298,7 +317,6 @@ export class BattleScene extends Phaser.Scene {
     this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
-    this.revealed = undefined;
     this.settingsOpen = false;
     this.progress = loadProgress();
     this.rng = createRng(randomSeed());
@@ -347,6 +365,9 @@ export class BattleScene extends Phaser.Scene {
       onNext: () => (this.encounter ? this.returnToWorld() : this.startBattle()),
       onOpenSettings: () => this.openSettings(),
       onSkip: () => this.skipWait(),
+      onUni: () => this.callUni(),
+      onShowHow: () => this.showHow(),
+      onHowDone: () => this.howDone(),
     });
     // Tocar el combate mientras sale el golpe o contesta la criatura se salta la espera.
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.skipWait());
@@ -427,11 +448,15 @@ export class BattleScene extends Phaser.Scene {
     const m = this.meter;
     const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i < m.sparks ? ' meter-on' : ''}"></span>`).join('');
     const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: DUEL.reserve[band] }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
-    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}`;
+    // En el jefe y el Guardián, los puntos de Uni también salen aquí: ahí sí se planea («uno para cada mitad»).
+    const uni = this.boss ? this.uniView() : undefined;
+    const dots = uni ? `<span class="meter-uni">🤝 ${'●'.repeat(uni.left)}${'○'.repeat(uni.max - uni.left)}</span>` : '';
+    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}${dots}`;
     el.classList.toggle('meter-full', meterFull(m, band));
     el.setAttribute('role', 'img');
     const locale = this.progress.locale;
-    el.setAttribute('aria-label', `${trf('meterLabel', locale, { n: m.sparks, max: size })}${this.kit.reserve ? `, ${trf('meterReserve', locale, { n: m.reserve })}` : ''}`);
+    const parts = [trf('meterLabel', locale, { n: m.sparks, max: size }), ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []), ...(uni ? [trf('wildcardsLabel', locale, { n: uni.left })] : [])];
+    el.setAttribute('aria-label', parts.join(', '));
   }
 
   /** Suma casillas al Chispómetro (nunca baja) y lo guarda: pasa al combate siguiente. */
@@ -550,7 +575,6 @@ export class BattleScene extends Phaser.Scene {
     this.turn = undefined;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
-    this.revealed = undefined;
     this.busy = false;
     this.lostHeart = false;
     this.intentTurn = 0;
@@ -561,6 +585,7 @@ export class BattleScene extends Phaser.Scene {
     this.idle = 0;
     this.healed = 0;
     this.pending = undefined;
+    this.startWildcards();
     this.refreshMeter();
     this.chooseIntent(undefined, false);
     this.cards = this.dealCards();
@@ -592,11 +617,9 @@ export class BattleScene extends Phaser.Scene {
     }
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
-    const reveal = this.revealed === undefined ? undefined : `${tr('reveal', locale)} ${this.revealed}.`;
     this.refreshIntent();
     this.panel.showActions({
       choices: this.buttons.map((b) => this.choiceOf(b)),
-      ...(reveal ? { tag: reveal } : {}),
       intent: { title: this.intentTitle(), note: tr(INTENT_NOTE[this.intent.id], locale) },
     });
     this.speakIntent();
@@ -765,7 +788,6 @@ export class BattleScene extends Phaser.Scene {
     if (this.busy || this.turn) return;
     // Por si el botón llega tarde: tiene que estar en pantalla ahora.
     if (!this.buttons.includes(action)) return;
-    this.revealed = undefined;
     this.parry = undefined;
     this.cut = false;
     if (action === 'chain') return this.startChain();
@@ -778,7 +800,7 @@ export class BattleScene extends Phaser.Scene {
       const skill = this.creature.guest !== undefined && fromCreature ? fromCreature.skill : this.creature.skill;
       const seed = randomSeed();
       const exercise = generateExercise(skill, createRng(seed));
-      this.beginTurn({ gesture: 'rescue', exercise, slot: fromCreature?.slot ?? 'current', card: undefined, strong: false, rescue: true, choices: undefined, seed, examIndex: undefined });
+      this.beginTurn({ gesture: 'rescue', exercise, slot: fromCreature?.slot ?? 'current', card: undefined, strong: false, rescue: true, choices: undefined, seed, examIndex: undefined, tag: undefined });
       this.panel.showExercise(exercise);
       return;
     }
@@ -792,7 +814,7 @@ export class BattleScene extends Phaser.Scene {
       const exercise = generateExercise(skill, createRng(seed));
       // En una prueba con nota se escribe, para que elegir entre 3 no cambie la nota.
       const choices = forced ? undefined : shieldChoices(exercise.answer, this.rng);
-      this.beginTurn({ gesture: 'shield', exercise, slot: 'current', card: undefined, strong: false, rescue: false, choices, seed, examIndex });
+      this.beginTurn({ gesture: 'shield', exercise, slot: 'current', card: undefined, strong: false, rescue: false, choices, seed, examIndex, tag: undefined });
       if (choices) this.panel.showChoices(exercise, choices);
       else this.panel.showExercise(exercise);
       return;
@@ -800,13 +822,13 @@ export class BattleScene extends Phaser.Scene {
     const card = this.cards[action === 'card0' ? 0 : 1];
     if (!card) return;
     const exercise = cardExercise(card);
-    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', rescue: false, choices: undefined, seed: card.seed, examIndex });
     const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
+    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', rescue: false, choices: undefined, seed: card.seed, examIndex, tag });
     this.panel.showExercise(exercise, tag);
   }
 
-  private beginTurn(t: Omit<Turn, 'given' | 'tries' | 'hintLevel' | 'startedAt' | 'chose'>): void {
-    this.turn = { ...t, chose: t.choices !== undefined, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now() };
+  private beginTurn(t: Omit<Turn, 'given' | 'tries' | 'hintLevel' | 'startedAt' | 'chose' | 'uni' | 'uniMisses'>): void {
+    this.turn = { ...t, chose: t.choices !== undefined, given: undefined, tries: 0, hintLevel: 0, uni: false, uniMisses: 0, startedAt: performance.now() };
   }
 
   /** ⚡ Cadena: tres cuentas seguidas. El Chispómetro se gasta entero (el ábaco rellena hasta la mitad). */
@@ -825,8 +847,9 @@ export class BattleScene extends Phaser.Scene {
     if (!chain || !link) return;
     const exercise = cardExercise(link);
     this.busy = false;
-    this.beginTurn({ gesture: 'chain', exercise, slot: link.slot, card: undefined, strong: link.slot === 'challenge', rescue: false, choices: undefined, seed: link.seed, examIndex: undefined });
-    this.panel.showExercise(exercise, `⚡ ${trf('chainLink', this.progress.locale, { n: chain.index + 1 })}`);
+    const tag = `⚡ ${trf('chainLink', this.progress.locale, { n: chain.index + 1 })}`;
+    this.beginTurn({ gesture: 'chain', exercise, slot: link.slot, card: undefined, strong: link.slot === 'challenge', rescue: false, choices: undefined, seed: link.seed, examIndex: undefined, tag });
+    this.panel.showExercise(exercise, tag);
   }
 
   private submit(answer: string): void {
@@ -850,30 +873,112 @@ export class BattleScene extends Phaser.Scene {
     this.panel.clearAnswer();
     // Fallar no quita corazones: la criatura se ríe, llega la pista y otra oportunidad.
     this.taunt();
-    if (turn.tries >= BATTLE.maxTries) {
-      const reveal = `${tr('reveal', locale)} ${turn.exercise.answer}.`;
-      this.panel.showFeedback(reveal, 'info');
-      // Se queda en el panel de acciones hasta que el niño elija otra cosa, también tras los ajustes.
-      this.revealed = turn.exercise.answer;
-      this.finishTurn(false);
+    // Con Uni: otra vez el último paso; si tampoco sale, Uni enseña cómo se hace (nadie se queda atascado).
+    if (turn.uni) {
+      turn.uniMisses += 1;
+      if (turn.uniMisses >= DUEL.uniMisses) return this.showHow();
+      this.panel.showFeedback(tr('uniMiss', locale), 'bad');
       return;
+    }
+    const help = this.help(turn);
+    // Gastados los intentos gratis: Uni (si quedan comodines) o ver cómo se hace, que sin comodines se abre solo.
+    if (help.stuck) {
+      if (help.uni) return this.panel.showStuck(turn.exercise, this.uniView(), turn.tag);
+      return this.showHow();
     }
     // El Escudo: si falla eligiendo, desaparecen las opciones y la escribe (no se adivina probando las tres).
     if (turn.choices) {
       turn.choices = undefined;
-      this.panel.showExercise(turn.exercise);
+      this.panel.showExercise(turn.exercise, turn.tag);
     }
     // Cada fallo trae la siguiente pista automáticamente.
     this.showNextHint(tr('wrong', locale));
   }
 
+  /** Lo que se puede pedir ahora en la cuenta (ver `helpState` en `duel.ts`). */
+  private help(turn: Turn): ReturnType<typeof helpState> {
+    return helpState({ tries: turn.tries, hintLevel: turn.hintLevel, wildcards: wildcardsLeft(this.wildcards), uni: turn.uni });
+  }
+
+  /** Los puntos del botón de Uni. */
+  private uniView(): UniView {
+    const left = wildcardsLeft(this.wildcards);
+    return { left, max: Math.max(left, this.wildcardsMax) };
+  }
+
+  /** Pinta las ayudas de la cuenta: pista (1 y 2), Uni desde el primer fallo y comprobar. */
+  private refreshHelp(): void {
+    const turn = this.turn;
+    if (!turn || turn.uni || turn.choices) return;
+    const help = this.help(turn);
+    this.panel.setHelp({ hint: help.hint !== undefined, ...(help.uni ? { uni: this.uniView() } : {}) });
+  }
+
+  /** Pistas gratis: la 1 y la 2 (cada fallo trae la siguiente). La 3 es parte de Uni. */
   private showNextHint(prefix?: string): void {
     const turn = this.turn;
+    if (!turn || this.busy || turn.uni) return;
+    const next = this.help(turn).hint;
+    if (next !== undefined) {
+      turn.hintLevel = next;
+      const hint = getHint(turn.exercise, next, this.progress.locale).text;
+      this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+    } else if (prefix) {
+      this.panel.showFeedback(prefix, 'bad');
+    }
+    this.refreshHelp();
+  }
+
+  /** Comodines del combate: según la edad y el tipo de combate, más los de la revancha del Guardián. */
+  private startWildcards(): void {
+    // Las derrotas solo cuentan con un Guardián aún sin ganar (`guardianLosses` da 0 si ya se ganó).
+    const losses = this.guardian ? guardianLosses(this.progress.castles, this.guardian.id) : 0;
+    this.wildcards = startWildcards({ band: this.progress.band, battle: this.wildcardBattle, losses });
+    this.wildcardsMax = wildcardsLeft(this.wildcards);
+    this.refreshMeter();
+    // Uni lo dice una vez al empezar (y lo lee con la voz automática). En el primer combate lo explica él en el diálogo.
+    if (this.tutorial) return;
+    const n = this.wildcardsMax;
+    this.time.delayedCall(this.exam ? 2700 : 1600, () => this.sayWildcards(n === 1 ? tr('wildcardsStartOne', this.progress.locale) : trf('wildcardsStart', this.progress.locale, { n })));
+  }
+
+  /** Qué combate es para los comodines: jefe o Guardián (por fases), de clase o normal. */
+  private get wildcardBattle(): WildcardBattle {
+    if (this.boss) return 'boss';
+    return this.exam?.kind === 'class' || activeSessionSkill() !== undefined ? 'classroom' : 'normal';
+  }
+
+  private sayWildcards(text: string): void {
+    if (!this.scene.isActive()) return;
+    banner(`🤝 ${text}`, 'info', 2200);
+    if (this.progress.settings.autoVoice && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
+  }
+
+  /** 🤝 Gasta un comodín (solo al pulsarlo): Uni hace la cuenta paso a paso y el niño escribe el último número. */
+  private callUni(): void {
+    const turn = this.turn;
+    if (!turn || this.busy || !this.help(turn).uni) return;
+    this.wildcards = spendWildcard(this.wildcards);
+    turn.uni = true;
+    turn.choices = undefined;
+    sfx('quest');
+    this.refreshMeter();
+    this.panel.showUni(turn.exercise, uniGuide(turn.exercise, this.progress.locale), turn.tag);
+  }
+
+  /**
+   * Sin resolver: Uni enseña cómo se hace (los pasos y el número) y, al
+   * tocar «Entendido», el turno acaba sin efecto. No se pierde nada ganado.
+   */
+  private showHow(): void {
+    const turn = this.turn;
     if (!turn || this.busy) return;
-    const level = Math.min(3, turn.hintLevel + 1) as Hint['level'];
-    turn.hintLevel = level;
-    const hint = getHint(turn.exercise, level, this.progress.locale).text;
-    this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+    this.panel.showHow(turn.exercise, uniGuide(turn.exercise, this.progress.locale), turn.tag);
+  }
+
+  private howDone(): void {
+    if (!this.turn || this.busy) return;
+    this.finishTurn(false);
   }
 
   /**
@@ -882,7 +987,8 @@ export class BattleScene extends Phaser.Scene {
    * cuenta para el dominio como acertar con ayuda (nunca igual que escribir).
    */
   private recordAnswer(turn: Turn, correct: boolean): void {
-    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.chose;
+    // Con Uni (también tras «Ver cómo se hace») siempre es con ayuda: dominio +5, y nunca cuenta para la nota.
+    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.chose || turn.uni;
     const skill = turn.exercise.skill;
     // Para la nota solo cuenta acertar a la primera sin pista. El tiempo no se mira.
     if (turn.examIndex !== undefined) this.exam?.answers.push({ skill, firstTry: correct && !helped });
@@ -1014,7 +1120,7 @@ export class BattleScene extends Phaser.Scene {
     const chain = this.chain;
     const link = chain?.links[chain.index];
     if (!chain || !link) return;
-    const helped = turn.tries > 0 || turn.hintLevel > 0;
+    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.uni;
     const dealt = this.damageEnemy(linkDamage(link, { solved: correct, helped }));
     if (turn.strong && correct && this.creature) this.studyHits.strong = true;
     this.time.delayedCall(100, () => {
@@ -1148,7 +1254,8 @@ export class BattleScene extends Phaser.Scene {
       exercise: exerciseView(turn.exercise),
       helped,
       slot: turn.slot,
-      hintsUsed: turn.hintLevel,
+      // Uni hace lo que antes era la pista 3.
+      hintsUsed: turn.uni ? 3 : turn.hintLevel,
       ...(turn.examIndex !== undefined && this.exam && this.exam.kind !== 'rematch' ? { exam: { id: this.exam.id, region: this.exam.region, index: turn.examIndex } } : {}),
     }).then((skills) => {
       if (!skills) return;
@@ -1426,6 +1533,11 @@ export class BattleScene extends Phaser.Scene {
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
     else this.creatureEscapes();
+    // Perder con un Guardián aún sin ganar: la revancha trae un comodín más (hasta 3). Ya ganado, no se apunta nada.
+    if (!won && this.guardian) {
+      this.progress.castles = loseGuardian(this.progress.castles, this.guardian.id);
+      saveProgress(this.progress);
+    }
     // Perder no quita nada: ni monedas ni dominio. La criatura solo se escapa.
     const rescued = this.rescuedNow;
     const coins = `${this.progress.coins} ${tr('coins', locale)}`;
@@ -1533,7 +1645,11 @@ export class BattleScene extends Phaser.Scene {
     this.refreshGrey();
     // Contra el Guardián no sale ningún amigo: el duelo es solo tuyo (y está ajustado para eso).
     if (!this.guardian) await this.friendHelps();
-    // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan.
+    // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan; el comodín de la fase, sí.
+    this.wildcards = nextPhaseWildcards(this.wildcards, this.progress.band, this.wildcardBattle);
+    this.wildcardsMax = wildcardsLeft(this.wildcards);
+    this.refreshMeter();
+    this.sayWildcards(tr('wildcardsPhase', this.progress.locale));
     this.intentTurn = 0;
     this.idle = 0;
     this.parry = undefined;
@@ -1636,8 +1752,6 @@ export class BattleScene extends Phaser.Scene {
   private settingsOpen = false;
   /** Si en este combate se ha rescatado a la criatura: nueva en la colección o ya la tenía. */
   private rescuedNow: 'new' | 'again' | undefined;
-  /** Respuesta revelada tras agotar los intentos; se muestra en las acciones hasta el siguiente turno. */
-  private revealed: number | undefined;
 
   private openSettings(): void {
     const ui = document.getElementById('ui');
