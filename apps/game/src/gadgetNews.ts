@@ -14,6 +14,7 @@ import {
 } from '@kalku/content';
 import { tr, trf } from './i18n';
 import { saveProgress, type PlayerProgress } from './progress';
+import { playScenes } from './storyFlow';
 import { banner } from './ui/fx';
 import { gotGear, showItemGet, type GotItem } from './ui/itemToast';
 
@@ -59,10 +60,14 @@ export function gadgetNews(p: PlayerProgress): { fresh: GadgetId[]; shiny: Gadge
 /**
  * Enseña lo nuevo y lo guarda. La promesa se cumple cuando ya no queda nada
  * en pantalla. Si no hay nada nuevo, no hace nada.
+ *
+ * La bici de Bruno solo se da en el mapa (`bike: true`, lo de siempre): Bruno
+ * te la trae con su escena; en el combate o dentro del castillo espera.
  */
-export function announceGadgets(p: PlayerProgress): Promise<void> {
-  const news = gadgetNews(p);
-  if (news.fresh.length === 0 && news.shiny.length === 0 && !news.bike) return Promise.resolve();
+export async function announceGadgets(p: PlayerProgress, options: { bike?: boolean } = {}): Promise<void> {
+  const all = gadgetNews(p);
+  const news = { ...all, bike: all.bike && options.bike !== false };
+  if (news.fresh.length === 0 && news.shiny.length === 0 && !news.bike) return;
   const locale = p.locale;
   // Entra solo en la mochila si hay sitio (y no choca con lo que ya lleva).
   p.backpack = autoEquip(p.backpack, news.fresh, news.owned, backpackSlots(p.band, p.castles));
@@ -70,7 +75,9 @@ export function announceGadgets(p: PlayerProgress): Promise<void> {
   p.gadgetsShiny = [...p.gadgetsShiny, ...news.shiny];
   saveProgress(p);
   // Sin pantalla (tests, servidor) solo se apunta.
-  if (typeof document === 'undefined') return Promise.resolve();
+  if (typeof document === 'undefined') return;
+  // Bruno la trae él, con su escena, antes de levantarla.
+  if (news.bike) await playScenes(['bruno-bike']);
 
   const items: GotItem[] = [];
   let hints = 0;
@@ -91,10 +98,9 @@ export function announceGadgets(p: PlayerProgress): Promise<void> {
     if (g) after.push(trf('gadgetShinyNow', locale, { name: g.name[locale] }));
   }
   if (hints > 0) after.push(tr('trickHintNew', locale));
-  return showItemGet(shown).then(async () => {
-    for (const text of after) {
-      banner(text, 'streak', 2200);
-      await new Promise((resolve) => setTimeout(resolve, 2400));
-    }
-  });
+  await showItemGet(shown);
+  for (const text of after) {
+    banner(text, 'streak', 2200);
+    await new Promise((resolve) => setTimeout(resolve, 2400));
+  }
 }

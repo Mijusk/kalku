@@ -344,6 +344,7 @@ Más o menos un tercio está hecho: la forma de los castillos, cuatro regiones, 
 - Corazones, álbum, ropa, casa y misiones del día.
 - El duelo de tres gestos (Escudo, dos cartas y Chispómetro con Cadena) y las mejoras de botón de los cinco castillos que ya existen (10 dic, #210–#212, #214). Faltan las manías y el rescate exacto.
 - La mochila y los artilugios (10 dic, debate en `debate-mochila/debate.md`): los 10 grandes, 34 pequeños y 9 combos están como datos con su dibujo; se pueden ganar ya los 5 grandes de los castillos que existen (Varita, Goma, Lupa, Tambor y Paraguas), 13 pequeños y 3 combos (Borrón y Cuenta Nueva, Pizarra Llena y Aguacero). Mochila con huecos (1 + 1; 2 + 2 de 8 a 12 tras la Fortaleza de las Tablas), cuaderno de trucos con pistas de los personajes y de Uni, nivel reluciente, «¡Has conseguido…!» y la Bici de Bruno como regalo de la Torre de las Restas. El resto llega con cada castillo y con las manías y el rescate exacto.
+- Las misiones con historia de Pradera, Bosque, Montes y Lago (10 dic): cada misión dice para quién es («🙋 Olma · ¿por qué?»), el reloj parado en las doce y las pistas del Cero en Aventura. La historia del resto del curso, misión a misión, está en [MISIONES-3.md](MISIONES-3.md).
 
 **Lo que falta, en el orden en que lo haría:**
 

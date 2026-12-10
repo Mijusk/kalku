@@ -118,7 +118,7 @@ export class CastleScene extends Phaser.Scene {
     const scholar = scholarOfCastle(castle.id);
     if (fresh && scholar && !this.progress.scholars.includes(scholar.id)) void this.listenScholar(scholar, false);
     // El artilugio del castillo o de la revancha, si no salió ya en el combate (sin pisar al retrato que se presenta).
-    else this.time.delayedCall(600, () => void announceGadgets(this.progress));
+    else this.time.delayedCall(600, () => void announceGadgets(this.progress, { bike: false }));
   }
 
   /** Escucha al retrato (con su truco si `tip`) y vuelve a pintar el plano con su cromo ya ganado. */

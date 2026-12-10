@@ -169,6 +169,7 @@ const STRINGS = {
   missionsWeek: { es: 'Misión de la semana', ca: 'Missió de la setmana' },
   missionsNote: { es: 'Mañana habrá otras. Si un día no juegas, no pierdes nada.', ca: 'Demà n’hi haurà d’altres. Si un dia no jugues, no perds res.' },
   questFrom: { es: 'Encargo de', ca: 'Encàrrec de' },
+  missionWhy: { es: '¿por qué?', ca: 'per què?' },
   travelTo: { es: 'Camino a', ca: 'Camí cap a' },
   talkTo: { es: 'Habla con', ca: 'Parla amb' },
   questComplete: { es: '¡Encargo cumplido!', ca: 'Encàrrec complert!' },

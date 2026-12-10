@@ -880,7 +880,7 @@ export class BattleScene extends Phaser.Scene {
   /** «¡Has conseguido…!» con los artilugios nuevos (el castillo, la revancha, el álbum…), después de los carteles. */
   private announceLater(ms: number): void {
     this.time.delayedCall(ms, () => {
-      if (this.scene.isActive()) void announceGadgets(this.progress);
+      if (this.scene.isActive()) void announceGadgets(this.progress, { bike: false });
     });
   }
 

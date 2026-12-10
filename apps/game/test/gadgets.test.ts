@@ -44,8 +44,13 @@ describe('«¡Has conseguido…!» con lo nuevo de la mochila', () => {
     const news = gadgetNews(p);
     expect(news.fresh.sort()).toEqual(['goma', 'pluma-aina', 'varita']);
     expect(news.bike).toBe(true);
+    // En el combate o en el castillo la bici espera: Bruno la trae en el mapa.
+    await announceGadgets(p, { bike: false });
+    expect(p.gadgetsSeen).toEqual(expect.arrayContaining(['varita', 'goma', 'pluma-aina']));
+    expect(p.gadgetsSeen).not.toContain(BIKE_GIFT_SEEN);
+    expect(gadgetNews(p).bike).toBe(true);
     await announceGadgets(p);
-    expect(p.gadgetsSeen).toEqual(expect.arrayContaining(['varita', 'goma', 'pluma-aina', BIKE_GIFT_SEEN]));
+    expect(p.gadgetsSeen).toContain(BIKE_GIFT_SEEN);
     // Un grande y un pequeño: lo primero que cabe.
     expect(p.backpack.big).toHaveLength(1);
     expect(p.backpack.small).toEqual(['pluma-aina']);

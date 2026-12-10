@@ -254,6 +254,10 @@ export class WorldScene extends Phaser.Scene {
       this.questThings.refresh();
       this.favors.refresh();
     };
+    this.story.onAskWhy = (scene) => {
+      if (this.encounterStarted || this.storyBusy || dialogOpen()) return;
+      void this.tell(() => playScenes([scene]));
+    };
     this.refreshTeclaMark();
     this.grey = camera.postFX?.addColorMatrix();
     this.setGrey(this.greyTarget());

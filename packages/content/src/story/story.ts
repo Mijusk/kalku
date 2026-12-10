@@ -1,7 +1,7 @@
 import type { Localized, PickLook } from '@kalku/exercises';
 import { getCastle } from '../castles.js';
 import { FIRST_REGION, REGION_STORIES, regionIndex, regionStory, type Anchor, type RegionStory } from './regions.js';
-import type { CharacterId, SceneId } from './scenes.js';
+import { CHARACTERS, SCENES, type CharacterId, type SceneId } from './scenes.js';
 import { END_STEP, LEGACY_STEPS, STEP_RENAMES, type LegacyStep } from './stepIds.js';
 
 /**
@@ -83,9 +83,24 @@ export interface StoryStep {
    * Tachón que se cae al agua en el tercer hueco del puente).
    */
   beats?: readonly { at: number; scene: SceneId }[];
+  /**
+   * Para quién es la misión (la primera de las cuatro preguntas, docs/MISIONES-3.md).
+   * Obligatorio en las misiones de ayudar a alguien (`HELP_KINDS`): la tarjeta
+   * de misión lo enseña («🙋 Olma») y, al tocarla, repite `why`.
+   */
+  helps?: CharacterId;
+  /**
+   * La escena que cuenta quién lo necesita y por qué. Sale al empezar la
+   * misión (si no acaba de salir como final del paso anterior) y se puede
+   * volver a oír desde la tarjeta.
+   */
+  why?: SceneId;
   /** Lo que pone la tarjeta de misión. */
   objective: Localized;
 }
+
+/** Misiones de ayudar a alguien: tienen que decir para quién son y por qué (`helps` y `why`). */
+export const HELP_KINDS: ReadonlySet<StepKind> = new Set<StepKind>(['pick', 'collect', 'crystals', 'stones']);
 
 /** Nombre de los objetos de las misiones (para «¡Has encontrado un tablón!»). */
 export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }>> = {
@@ -281,6 +296,8 @@ export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome
   const next = stepsOf(state)[nextIndex];
   const scenes: SceneId[] = [...beats];
   if (step.outro) scenes.push(step.outro);
+  // La misión que empieza cuenta para quién es, si no lo acaba de contar el final de este paso.
+  if (next?.why && !scenes.includes(next.why)) scenes.push(next.why);
   const outcome: StoryOutcome = {
     state: { ...withRegion(state), step: nextIndex, count: 0, crystals: marksSpots(next, state.region) ? [] : crystals },
     changed: true,
@@ -291,6 +308,13 @@ export function advanceStory(state: StoryState, event: StoryEvent): StoryOutcome
   if (step.opensZone) outcome.zoneOpened = step.opensZone;
   if (!next) outcome.finished = true;
   return outcome;
+}
+
+/** Para quién es la misión actual y la escena que lo cuenta (para la tarjeta de misión). */
+export function missionHelper(state: StoryState): { who: CharacterId; why: SceneId } | undefined {
+  const step = currentStep(state);
+  if (!step?.helps || !step.why) return undefined;
+  return { who: step.helps, why: step.why };
 }
 
 /** Texto de la tarjeta de misión: objetivo y, si hay contador, «1/3». */
@@ -558,6 +582,10 @@ export function validateStory(regions: readonly RegionStory[] = REGION_STORIES):
         else if (castle.region !== region.id || castle.step !== step.id) errors.push(where(`${step.id}: el castillo ${castle.id} es de otro paso`));
       }
       for (const beat of step.beats ?? []) if (beat.at < 1 || beat.at > (step.count ?? 1)) errors.push(where(`${step.id}: diálogo a mitad fuera del contador`));
+      // Las cuatro preguntas (docs/MISIONES-3.md): toda misión de ayudar dice para quién es y por qué.
+      if (HELP_KINDS.has(step.kind) && (!step.helps || !step.why)) errors.push(where(`${step.id}: ¿para quién es la misión y qué escena lo cuenta?`));
+      if (step.helps && !CHARACTERS.some((c) => c.id === step.helps)) errors.push(where(`${step.id}: ${step.helps} no es un personaje`));
+      if (step.why && !(step.why in SCENES)) errors.push(where(`${step.id}: la escena «${step.why}» no existe`));
     }
     for (const [npc, def] of Object.entries(region.npcs)) {
       if (!def) continue;
