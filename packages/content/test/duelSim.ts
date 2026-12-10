@@ -1,4 +1,4 @@
-import { createRng, type MasteryProfile, type Rng, type SkillId, type Slot } from '@kalku/exercises';
+import { createRng, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
 import {
   BASE_KIT,
   canIdle,
@@ -19,11 +19,15 @@ import {
   linkDamage,
   meterFull,
   nextIntent,
+  nextPhaseWildcards,
   rescuableDamage,
   spendMeter,
+  spendWildcard,
   startHearts,
+  startWildcards,
   takeHit,
   weakOperator,
+  wildcardsLeft,
   type Card,
   type CreatureDefinition,
   type DuelButton,
@@ -33,6 +37,7 @@ import {
   type IntentId,
   type MeterState,
   type Parry,
+  type WildcardBattle,
 } from '../src/index.js';
 
 /**
@@ -42,6 +47,12 @@ import {
  * - `weakChaser`: persigue la debilidad (la carta que más pega, débil antes que
  *   nada) y solo para el golpe fuerte.
  * Todos sueltan la Cadena en cuanto pueden y rescatan cuando se puede.
+ *
+ * Ayudas (10 dic 2026, #220): dos intentos gratis (el segundo con pista) y,
+ * si no sale, llama a Uni mientras le queden comodines (con Uni sale con
+ * probabilidad `uniSuccess`, 1 si no se dice). Sin comodines, el turno acaba
+ * sin efecto. El modelo no sabe que la pista ayuda al segundo intento: los
+ * números de los niños flojos son prudentes.
  */
 export type Policy = 'careless' | 'careful' | 'weakChaser';
 
@@ -61,6 +72,12 @@ export interface SimOptions {
   kit?: DuelKit;
   /** Preguntas de la prueba (habilidad obligada, una por turno). */
   queue?: readonly SkillId[];
+  /** Qué combate es, para los comodines (sin dato: jefe si hay `boss`, normal si no). */
+  battle?: WildcardBattle;
+  /** Derrotas con este Guardián (comodines de más en la revancha). */
+  losses?: number;
+  /** Probabilidad de sacarla con Uni (1 si no se dice). */
+  uniSuccess?: number;
 }
 
 export interface SimResult {
@@ -76,12 +93,10 @@ export interface SimResult {
   chains: number;
   /** Lo que hizo la criatura cada turno (para comprobar los topes). */
   intents: IntentId[];
-}
-
-function tries(rng: Rng, accuracy: number): { firstTry: boolean; solved: boolean; helped: boolean } {
-  const t = [rng.chance(accuracy), rng.chance(accuracy), rng.chance(accuracy)];
-  const firstTry = t[0] === true;
-  return { firstTry, solved: t.some(Boolean), helped: !firstTry };
+  /** Comodines gastados en el combate. */
+  wildcardsUsed: number;
+  /** Cuentas que se quedaron sin resolver (Uni enseñó cómo se hacía). */
+  unsolved: number;
 }
 
 export function simulate(o: SimOptions): SimResult {
@@ -98,11 +113,32 @@ export function simulate(o: SimOptions): SimResult {
   const intents: IntentId[] = [];
   let asked = 0;
   let turns = 0;
-  const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents });
+  const battle: WildcardBattle = o.battle ?? (o.boss ? 'boss' : 'normal');
+  let wildcards = startWildcards({ band: o.band, battle, losses: o.losses ?? 0 });
+  let wildcardsUsed = 0;
+  let unsolved = 0;
+  const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved });
+
+  /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
+  function tries(): { firstTry: boolean; solved: boolean; helped: boolean } {
+    for (let i = 0; i < DUEL.freeTries; i += 1) {
+      if (rng.chance(o.accuracy)) return { firstTry: i === 0, solved: true, helped: i > 0 };
+    }
+    if (wildcardsLeft(wildcards) > 0) {
+      wildcards = spendWildcard(wildcards);
+      wildcardsUsed += 1;
+      const solved = rng.chance(o.uniSuccess ?? 1);
+      if (!solved) unsolved += 1;
+      return { firstTry: false, solved, helped: true };
+    }
+    unsolved += 1;
+    return { firstTry: false, solved: false, helped: true };
+  }
 
   for (let phase = 0; phase < phases; phase += 1) {
     const maxHp = o.boss ? o.boss.phaseHp : (o.creature?.hp ?? 40);
     let hp = maxHp - (o.boss && phase > 0 ? (o.boss.friend ?? 0) : 0);
+    if (phase > 0) wildcards = nextPhaseWildcards(wildcards, o.band, battle);
     let previous: IntentId | undefined;
     let idle = 0;
     let stunned = false;
@@ -131,7 +167,7 @@ export function simulate(o: SimOptions): SimResult {
       let cut = false;
       let usedChain = false;
       if (buttons.includes('rescue')) {
-        if (tries(rng, o.accuracy).solved) {
+        if (tries().solved) {
           // Rescatar da un corazón (como mucho uno recuperado por combate).
           const h = healHeart(hearts, healed);
           hearts = h.state;
@@ -142,7 +178,7 @@ export function simulate(o: SimOptions): SimResult {
         usedChain = true;
         chains += 1;
         for (const link of chainLinks(o.profile, rng, kit)) {
-          const r = tries(rng, o.accuracy);
+          const r = tries();
           slots.push(link.slot);
           hp -= o.boss ? linkDamage(link, r) : rescuableDamage(hp, maxHp, linkDamage(link, r));
         }
@@ -151,7 +187,7 @@ export function simulate(o: SimOptions): SimResult {
       } else {
         const wantsShield = o.policy === 'careful' ? DUEL.hits[intent.id] > 0 : o.policy === 'weakChaser' ? intent.id === 'smash' : false;
         if (wantsShield) {
-          const r = tries(rng, o.accuracy);
+          const r = tries();
           slots.push('current');
           if (forced) {
             answers.push({ skill: forced, firstTry: r.firstTry });
@@ -161,7 +197,7 @@ export function simulate(o: SimOptions): SimResult {
           if (r.solved) parry = { kind: kit.shield, firstTry: r.firstTry };
           meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'shield', slot: 'current', firstTry: r.firstTry }, kit), kit);
         } else {
-          const r = tries(rng, o.accuracy);
+          const r = tries();
           slots.push(best.slot);
           if (forced) {
             answers.push({ skill: forced, firstTry: r.firstTry });

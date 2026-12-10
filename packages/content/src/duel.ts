@@ -79,6 +79,30 @@ export const DUEL = {
   maxButtons: { young: 3, older: 5 } as Readonly<Record<Band, number>>,
   /** Semillas que se prueban para encontrar un eslabón que use el resultado del anterior. */
   linkTries: 40,
+  /**
+   * Intentos gratis de cada cuenta (10 dic 2026, comodines): el primero y, tras
+   * la pista, el segundo. Las pistas 1 y 2 también son gratis siempre.
+   */
+  freeTries: 2,
+  /**
+   * Comodines 🤝 «Uni la hace contigo» (#220). Se rellenan en cada combate (y
+   * en cada fase del jefe o del Guardián); nunca se compran ni se acumulan, ni
+   * suben con el nivel o el dominio.
+   * - `battle`: combate normal (también el primero), por edad.
+   * - `perPhase`: jefe de región y Guardián, en cada fase.
+   * - `classroom`: prueba de clase y rato de clase, para todos.
+   * - Revancha de un Guardián que aún no se ha ganado: `rematchPerLoss` más por
+   *   cada derrota en ese castillo, hasta `rematchMax`, para todo el combate.
+   */
+  wildcards: {
+    battle: { young: 3, older: 2 } as Readonly<Record<Band, number>>,
+    perPhase: 1,
+    classroom: 3,
+    rematchPerLoss: 1,
+    rematchMax: 3,
+  },
+  /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
+  uniMisses: 2,
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
@@ -371,6 +395,91 @@ export function canIdle(idle: number): boolean {
 export function idleAfter(idle: number, intent: IntentId): number {
   return intent === 'rest' || intent === 'stun' ? idle + 1 : 0;
 }
+
+// ---------------------------------------------------------------- ayudas y comodines
+
+/**
+ * Qué combate es, para contar los comodines: normal (criaturas, llaves,
+ * cristales y el primero), jefe (de región o Guardián, por fases) o de clase
+ * (prueba o rato de clase).
+ */
+export type WildcardBattle = 'normal' | 'boss' | 'classroom';
+
+/** Comodines que quedan: los de esta fase (o del combate) y los de más de la revancha, para todo el combate. */
+export interface Wildcards {
+  left: number;
+  extra: number;
+}
+
+/** Comodines de más en la revancha de un Guardián: 1 por derrota en ese castillo, hasta 3. */
+export function rematchExtra(losses: number): number {
+  const n = Number.isFinite(losses) ? Math.max(0, Math.floor(losses)) : 0;
+  return Math.min(DUEL.wildcards.rematchMax, n * DUEL.wildcards.rematchPerLoss);
+}
+
+/** Cuántos comodines tocan en cada fase (o en todo el combate, si no tiene fases). */
+export function wildcardsPerPhase(band: Band, battle: WildcardBattle): number {
+  if (battle === 'boss') return DUEL.wildcards.perPhase;
+  if (battle === 'classroom') return DUEL.wildcards.classroom;
+  return DUEL.wildcards.battle[band];
+}
+
+/**
+ * Los comodines al empezar un combate. `losses`: derrotas con un Guardián que
+ * aún no se ha ganado (lo dice `guardianLosses`); en cualquier otro combate, 0.
+ */
+export function startWildcards(o: { band: Band; battle: WildcardBattle; losses?: number }): Wildcards {
+  return { left: wildcardsPerPhase(o.band, o.battle), extra: o.battle === 'boss' ? rematchExtra(o.losses ?? 0) : 0 };
+}
+
+/** Fase nueva del jefe o del Guardián: se rellenan los de la fase; los de la revancha siguen como estaban. */
+export function nextPhaseWildcards(w: Wildcards, band: Band, battle: WildcardBattle): Wildcards {
+  return { left: wildcardsPerPhase(band, battle), extra: w.extra };
+}
+
+/** Los que quedan ahora, contando los de la revancha. */
+export function wildcardsLeft(w: Wildcards): number {
+  return w.left + w.extra;
+}
+
+/**
+ * Gasta uno (solo al pulsar el botón de Uni: fallar nunca gasta nada). Primero
+ * los de la fase y luego los de la revancha. Sin comodines no cambia nada.
+ */
+export function spendWildcard(w: Wildcards): Wildcards {
+  if (w.left > 0) return { ...w, left: w.left - 1 };
+  if (w.extra > 0) return { ...w, extra: w.extra - 1 };
+  return w;
+}
+
+/** Qué ayuda hay en una cuenta según los fallos y los comodines. */
+export interface HelpState {
+  /** Pista que se puede pedir (1 o 2), o undefined si ya se han dado las dos. */
+  hint: 1 | 2 | undefined;
+  /** Se puede llamar a Uni: desde el primer fallo, con comodines y si no está ya. */
+  uni: boolean;
+  /** Se han gastado los intentos gratis: Uni o «Ver cómo se hace» (sin comodines, se abre solo). */
+  stuck: boolean;
+}
+
+/**
+ * Lo que hay en el panel de la cuenta. Antes de fallar, pista y comprobar.
+ * Tras el primer fallo, también Uni. Tras el segundo (`DUEL.freeTries`), solo
+ * Uni o «Ver cómo se hace». Con Uni en marcha ya no hay más pistas.
+ */
+export function helpState(o: { tries: number; hintLevel: number; wildcards: number; uni: boolean }): HelpState {
+  const stuck = !o.uni && o.tries >= DUEL.freeTries;
+  const hint = o.uni || stuck || o.hintLevel >= 2 ? undefined : ((o.hintLevel + 1) as 1 | 2);
+  return { hint, uni: !o.uni && o.tries >= 1 && o.wildcards > 0, stuck };
+}
+
+/**
+ * Cómo cuenta una cuenta resuelta con Uni (debate del 10 dic): con ayuda
+ * (dominio +5, XP y Cifras de «con ayuda»), nunca a la primera (no carga el
+ * Chispómetro, el Escudo para sin rebote ni cura y no cuenta para la nota),
+ * la carta pega entero (`cardEffect` no mira la ayuda) y el eslabón, la mitad.
+ */
+export const UNI_ANSWER = { solved: true, helped: true, firstTry: false } as const;
 
 // ---------------------------------------------------------------- botones
 

@@ -350,6 +350,12 @@ export interface CastleProgress {
   keys: string[];
   /** Ya se ganó al Guardián una vez: hay sello, poder y campana. Nunca vuelve a false. */
   won: boolean;
+  /**
+   * Veces que el Guardián ha ganado antes de ganarle (#220): cada una da un
+   * comodín más en la revancha, hasta 3 (`rematchExtra` en `duel.ts`). Solo
+   * se guarda si hay alguna.
+   */
+  losses?: number;
 }
 
 export type CastlesState = Record<string, CastleProgress>;
@@ -359,8 +365,12 @@ export const NEW_CASTLES: CastlesState = {};
 /** Lo hecho en un castillo (vacío si no ha entrado). */
 export function castleProgress(state: CastlesState, id: string): CastleProgress {
   const saved = state[id];
-  return saved ? { keys: [...saved.keys], won: saved.won } : { keys: [], won: false };
+  if (!saved) return { keys: [], won: false };
+  return { keys: [...saved.keys], won: saved.won, ...(saved.losses ? { losses: saved.losses } : {}) };
 }
+
+/** Derrotas que se guardan como mucho: más no cambian los comodines (tope de +3) y así el número no crece sin fin. */
+const MAX_LOSSES = 99;
 
 /** Lee lo guardado sin fiarse: castillos y salas que no existen se descartan. */
 export function parseCastles(raw: unknown): CastlesState {
@@ -372,7 +382,8 @@ export function parseCastles(raw: unknown): CastlesState {
     const v = value as Record<string, unknown>;
     const rooms = new Set(castle.rooms.map((r) => r.id));
     const keys = Array.isArray(v.keys) ? [...new Set(v.keys.filter((k): k is string => typeof k === 'string' && rooms.has(k)))] : [];
-    out[id] = { keys, won: v.won === true };
+    const losses = typeof v.losses === 'number' && Number.isInteger(v.losses) && v.losses > 0 ? Math.min(v.losses, MAX_LOSSES) : 0;
+    out[id] = { keys, won: v.won === true, ...(losses > 0 ? { losses } : {}) };
   }
   return out;
 }
@@ -421,6 +432,24 @@ export function winCastle(state: CastlesState, castleId: string): CastlesState {
   const now = castleProgress(state, castleId);
   if (now.won) return state;
   return { ...state, [castleId]: { ...now, won: true } };
+}
+
+/**
+ * Apunta que el Guardián ha ganado (sin mutar): la revancha tendrá un comodín
+ * más. Perder nunca quita llaves ni nada ganado; con el castillo ya ganado no
+ * se apunta nada.
+ */
+export function loseGuardian(state: CastlesState, castleId: string): CastlesState {
+  if (!getCastle(castleId)) return state;
+  const now = castleProgress(state, castleId);
+  if (now.won) return state;
+  return { ...state, [castleId]: { ...now, losses: Math.min(MAX_LOSSES, (now.losses ?? 0) + 1) } };
+}
+
+/** Derrotas que cuentan para los comodines de la revancha: las de un Guardián aún sin ganar (ganado, ninguna). */
+export function guardianLosses(state: CastlesState, castleId: string): number {
+  const now = castleProgress(state, castleId);
+  return now.won ? 0 : (now.losses ?? 0);
 }
 
 /** ¿Está abierto el salón del trono? Con las llaves que pide (o si ya se ganó). */

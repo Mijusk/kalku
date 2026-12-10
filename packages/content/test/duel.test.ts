@@ -17,6 +17,7 @@ import {
   FAMILIES,
   gestureGain,
   guardableOperators,
+  helpState,
   HEARTS,
   healHeart,
   idleAfter,
@@ -24,12 +25,18 @@ import {
   meterFull,
   meterSize,
   nextIntent,
+  nextPhaseWildcards,
   parseMeter,
+  rematchExtra,
   rescuableDamage,
   shieldChoices,
   spendMeter,
+  spendWildcard,
   startHearts,
+  startWildcards,
+  UNI_ANSWER,
   WEAKNESS_MULTIPLIER,
+  wildcardsLeft,
   type Intent,
   type IntentContext,
   type IntentId,
@@ -264,6 +271,73 @@ describe('duelo de tres gestos: Chispómetro y Cadena', () => {
   });
 });
 
+describe('ayudas y comodines (#220)', () => {
+  it('dos intentos gratis; las pistas 1 y 2 siempre gratis y Uni desde el primer fallo', () => {
+    expect(DUEL.freeTries).toBe(2);
+    // Antes de fallar: pista, pero Uni todavía no (primero se piensa).
+    expect(helpState({ tries: 0, hintLevel: 0, wildcards: 3, uni: false })).toEqual({ hint: 1, uni: false, stuck: false });
+    // Tras el primer fallo (con la pista 1 dada sola): la pista 2 y Uni.
+    expect(helpState({ tries: 1, hintLevel: 1, wildcards: 3, uni: false })).toEqual({ hint: 2, uni: true, stuck: false });
+    expect(helpState({ tries: 1, hintLevel: 2, wildcards: 3, uni: false })).toEqual({ hint: undefined, uni: true, stuck: false });
+    // Tras el segundo fallo: Uni o «Ver cómo se hace»; sin comodines, solo lo segundo.
+    expect(helpState({ tries: 2, hintLevel: 2, wildcards: 1, uni: false })).toEqual({ hint: undefined, uni: true, stuck: true });
+    expect(helpState({ tries: 2, hintLevel: 2, wildcards: 0, uni: false })).toEqual({ hint: undefined, uni: false, stuck: true });
+    // Con Uni en marcha no hay más pistas ni otro Uni, y no se atasca por los fallos de antes.
+    expect(helpState({ tries: 2, hintLevel: 2, wildcards: 2, uni: true })).toEqual({ hint: undefined, uni: false, stuck: false });
+    // La pista 3 ya no es gratis en el combate: nunca se ofrece.
+    for (let tries = 0; tries < 4; tries++) for (let hintLevel = 0; hintLevel <= 2; hintLevel++) expect(helpState({ tries, hintLevel, wildcards: 0, uni: false }).hint ?? 0).toBeLessThanOrEqual(2);
+  });
+
+  it('cuántos: 3 de 5 a 8 años y 2 de 8 a 12; 1 por fase en el jefe y el Guardián; 3 en clase', () => {
+    expect(startWildcards({ band: 'young', battle: 'normal' })).toEqual({ left: 3, extra: 0 });
+    expect(startWildcards({ band: 'older', battle: 'normal' })).toEqual({ left: 2, extra: 0 });
+    expect(startWildcards({ band: 'young', battle: 'boss' })).toEqual({ left: 1, extra: 0 });
+    expect(startWildcards({ band: 'older', battle: 'boss' })).toEqual({ left: 1, extra: 0 });
+    expect(startWildcards({ band: 'young', battle: 'classroom' })).toEqual({ left: 3, extra: 0 });
+    expect(startWildcards({ band: 'older', battle: 'classroom' })).toEqual({ left: 3, extra: 0 });
+    // Las derrotas solo dan comodines en el Guardián.
+    expect(startWildcards({ band: 'older', battle: 'normal', losses: 5 })).toEqual({ left: 2, extra: 0 });
+  });
+
+  it('la revancha da 1 más por derrota, nunca más de 3, y se gastan después de los de la fase', () => {
+    expect([0, 1, 2, 3, 4, 50].map(rematchExtra)).toEqual([0, 1, 2, 3, 3, 3]);
+    for (const raw of [-2, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) expect(rematchExtra(raw)).toBeLessThanOrEqual(3);
+    const start = startWildcards({ band: 'young', battle: 'boss', losses: 2 });
+    expect(start).toEqual({ left: 1, extra: 2 });
+    const once = spendWildcard(start);
+    expect(once).toEqual({ left: 0, extra: 2 });
+    // En la fase siguiente se rellena el de la fase; los de la revancha siguen como estaban.
+    expect(nextPhaseWildcards(spendWildcard(once), 'young', 'boss')).toEqual({ left: 1, extra: 1 });
+  });
+
+  it('se gastan solo al pulsar (de uno en uno), nunca bajan de 0 y no se acumulan', () => {
+    let w = startWildcards({ band: 'young', battle: 'normal' });
+    const seen: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      w = spendWildcard(w);
+      seen.push(wildcardsLeft(w));
+    }
+    expect(seen).toEqual([2, 1, 0, 0, 0]);
+    // Sin comodines, gastar no cambia nada.
+    expect(spendWildcard(w)).toBe(w);
+    // Un combate nuevo empieza con los suyos, no con los que sobraron.
+    expect(startWildcards({ band: 'young', battle: 'normal' })).toEqual({ left: 3, extra: 0 });
+    expect(nextPhaseWildcards({ left: 1, extra: 0 }, 'older', 'boss')).toEqual({ left: 1, extra: 0 });
+  });
+
+  it('una cuenta con Uni: la carta pega entero, el Escudo para sin rebote, el eslabón pega la mitad y no carga el Chispómetro', () => {
+    expect(UNI_ANSWER).toEqual({ solved: true, helped: true, firstTry: false });
+    const ctx = { weakTo: '+' as const, intent: 'attack' as const, guard: undefined };
+    // `cardEffect` no recibe la ayuda: pega lo mismo.
+    expect(cardEffect({ slot: 'current', operator: '+' }, ctx).damage).toBe(15);
+    expect(creatureAction('smash', { kind: 'gold', firstTry: UNI_ANSWER.firstTry })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
+    expect(linkDamage({ skill: 'add-within-10', slot: 'challenge', seed: 1, damage: 16 }, UNI_ANSWER)).toBe(8);
+    for (const gesture of ['card', 'shield', 'chain'] as const) {
+      expect(gestureGain({ gesture, slot: 'challenge', firstTry: UNI_ANSWER.firstTry }, { ...BASE_KIT, starCard: true })).toBe(0);
+    }
+  });
+});
+
 describe('duelo de tres gestos: botones', () => {
   it('de 5 a 8 años como mucho 3 y de 8 a 12 como mucho 5; siempre el Escudo y lo que aprende', () => {
     for (const band of ['young', 'older'] as const) {
@@ -376,7 +450,7 @@ describe('duelo de tres gestos: combates simulados', () => {
     }
   });
 
-  it('el jugador cuidadoso va a curarse como mucho 1 vez cada 10 minutos; el descuidado, cada 3 o 4 combates', () => {
+  it('contado en minutos: el cuidadoso casi nunca va a curarse y el descuidado va unas 3 veces cada 10 minutos', () => {
     for (const { band, profile } of cases) {
       let careful = 0;
       let careless = { trips: 0, battles: 0 };
@@ -386,12 +460,58 @@ describe('duelo de tres gestos: combates simulados', () => {
         const c = session('careless', band, profile, seed, 0.75);
         careless = { trips: careless.trips + c.trips, battles: careless.battles + c.battles };
       }
-      expect(careful / runs, `${band} cuidadoso`).toBeLessThanOrEqual(1);
-      // Combates por viaje, contando el que se pierde al quedarse sin corazones
-      // (hoy, de 4,3 a 4,8 de 8 a 12 años y de 5 a 6 con los más pequeños, que luchan contra criaturas de menos vida).
-      const perTrip = careless.battles / Math.max(1, careless.trips);
-      expect(perTrip, `${band} descuidado`).toBeGreaterThanOrEqual(3);
-      expect(perTrip, `${band} descuidado`).toBeLessThanOrEqual(6);
+      // Hoy (con comodines), el cuidadoso no va nunca y el descuidado, de 2,5 a 3,2 veces cada 10 minutos.
+      expect(careful / runs, `${band} cuidadoso`).toBeLessThanOrEqual(0.5);
+      expect(careless.trips / runs, `${band} descuidado`).toBeGreaterThanOrEqual(2);
+      expect(careless.trips / runs, `${band} descuidado`).toBeLessThanOrEqual(4);
+      // Y no cada combate: como poco, cada 3 combates (contando el que se pierde).
+      expect(careless.battles / Math.max(1, careless.trips), `${band} descuidado`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('los comodines sirven de verdad: al 75 % se gasta como mucho 1 por combate; al 40 %, al menos 1,5', () => {
+    for (const { band, profile } of cases) {
+      const used = (accuracy: number): number => {
+        let wild = 0;
+        let battles = 0;
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const s = session('careful', band, profile, seed, accuracy);
+          wild += s.wildcards;
+          battles += s.battles;
+        }
+        return wild / battles;
+      };
+      expect(used(0.75), `${band} 75 %`).toBeLessThanOrEqual(1);
+      expect(used(0.4), `${band} 40 %`).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
+  it('sin hundir al niño que acierta el 40 %: si lee a la criatura, gana al menos 8 de cada 10 combates normales', () => {
+    for (const { band, profile } of cases) {
+      let won = 0;
+      let battles = 0;
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const s = session('careful', band, profile, seed, 0.4);
+        won += s.won;
+        battles += s.battles;
+      }
+      // Hoy, del 84 al 95 % (con tres intentos y sin comodines, del 82 al 85 %).
+      expect(won / battles, band).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+
+  it('nadie se queda atascado: sin acertar nunca, todo combate termina en menos de 40 turnos', () => {
+    for (const { band, profile } of cases) {
+      for (const creature of WILD) {
+        for (const policy of ['careless', 'careful'] as const) {
+          for (const uniSuccess of [0, 1]) {
+            const r = simulate({ band, creature, profile, seed: 3, accuracy: 0, policy, uniSuccess });
+            expect(r.turns, `${band} ${creature.id} ${policy}`).toBeLessThan(40);
+            expect(r.wildcardsUsed).toBeLessThanOrEqual(DUEL.wildcards.battle[band]);
+            expect(r.hearts).toBeGreaterThanOrEqual(0);
+          }
+        }
+      }
     }
   });
 
@@ -415,12 +535,14 @@ function session(policy: Policy, band: 'young' | 'older', profile: MasteryProfil
   let hearts: number | undefined;
   let meter = EMPTY_METER;
   let seconds = 0;
-  const out = { trips: 0, battles: 0, chains: 0, maxIdle: 0, slots: [] as Slot[] };
+  const out = { trips: 0, battles: 0, won: 0, wildcards: 0, chains: 0, maxIdle: 0, slots: [] as Slot[] };
   while (seconds < 600) {
     const creature = rng.pick(WILD);
     const r = simulate({ band, creature, profile, seed: rng.int(1, 1e9), accuracy, policy, ...(hearts !== undefined ? { hearts } : {}), meter });
     seconds += 15 + r.turns * 7.5;
     out.battles += 1;
+    if (r.won) out.won += 1;
+    out.wildcards += r.wildcardsUsed;
     out.chains += r.chains;
     out.slots.push(...r.slots);
     let idle = 0;

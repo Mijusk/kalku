@@ -18,7 +18,9 @@ import {
   getCastle,
   GUARDIAN,
   gradeExam,
+  guardianLosses,
   keyPicks,
+  loseGuardian,
   nextRoom,
   parseCastles,
   regionStory,
@@ -35,7 +37,7 @@ import {
   type CastlesState,
   type ExamAnswer,
 } from '../src/index.js';
-import { simulate } from './duelSim.js';
+import { simulate, type Policy } from './duelSim.js';
 
 const sumas = getCastle('castillo-sumas');
 if (!sumas) throw new Error('falta el Castillo de las Sumas');
@@ -130,6 +132,20 @@ describe('llaves y trono', () => {
     expect(throneOpen(won, sumas)).toBe(true);
   });
 
+  it('perder con el Guardián se apunta (para la revancha) y nunca quita nada', () => {
+    const keys = winKey({}, sumas.id, 'patio');
+    const lost = loseGuardian(keys, sumas.id);
+    expect(keys).toEqual({ 'castillo-sumas': { keys: ['patio'], won: false } });
+    expect(castleProgress(lost, sumas.id)).toEqual({ keys: ['patio'], won: false, losses: 1 });
+    expect(guardianLosses(loseGuardian(lost, sumas.id), sumas.id)).toBe(2);
+    expect(guardianLosses({}, sumas.id)).toBe(0);
+    // Ganado, las derrotas ya no cuentan y no se apuntan más.
+    const won = winCastle(lost, sumas.id);
+    expect(guardianLosses(won, sumas.id)).toBe(0);
+    expect(loseGuardian(won, sumas.id)).toBe(won);
+    expect(loseGuardian(lost, 'no-existe')).toBe(lost);
+  });
+
   it('lo guardado se lee sin fiarse', () => {
     expect(parseCastles(undefined)).toEqual({});
     expect(parseCastles([1, 2])).toEqual({});
@@ -139,6 +155,8 @@ describe('llaves y trono', () => {
         'castillo-falso': { keys: [], won: true },
       }),
     ).toEqual({ 'castillo-sumas': { keys: ['patio'], won: false } });
+    expect(parseCastles({ 'castillo-sumas': { keys: [], won: false, losses: 2 } })['castillo-sumas']?.losses).toBe(2);
+    for (const losses of [-1, 1.5, '3', null]) expect(parseCastles({ 'castillo-sumas': { keys: [], won: false, losses } })['castillo-sumas']).toEqual({ keys: [], won: false });
   });
 });
 
@@ -223,21 +241,47 @@ describe('prueba y revancha del castillo', () => {
  * El duelo con el Guardián, simulado como lo juega la escena: dos fases de
  * `GUARDIAN.phaseHp`, sin amigo que ayuda, una sola carta (la pregunta de la
  * prueba que toca) y el Escudo, que se escribe (en una prueba con nota no se
- * elige entre 3). El niño lee el patrón y para el golpe fuerte. Cada turno es
- * una pregunta de la prueba.
+ * elige entre 3). Dos intentos gratis y un comodín de Uni por fase (más los de
+ * la revancha). Por defecto el niño lee el patrón y para el golpe fuerte. Cada
+ * turno es una pregunta de la prueba.
  */
-function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number }): { won: boolean; answers: ExamAnswer[] } {
+function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number; policy?: Policy; losses?: number }): { won: boolean; answers: ExamAnswer[]; wildcardsUsed: number } {
   const queue = castleExamQueue(o.castle, o.seed);
   const r = simulate({
     band: o.band,
     profile: createProfile(),
     seed: o.seed,
     accuracy: o.accuracy,
-    policy: 'weakChaser',
+    policy: o.policy ?? 'weakChaser',
     boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
     queue,
+    losses: o.losses ?? 0,
   });
-  return { won: r.won, answers: r.answers };
+  return { won: r.won, answers: r.answers, wildcardsUsed: r.wildcardsUsed };
+}
+
+/** Partidas ganadas contra los cinco Guardianes (80 por castillo), de 0 a 1. */
+function guardianWins(band: 'young' | 'older', accuracy: number, policy: Policy = 'weakChaser'): number {
+  let won = 0;
+  let total = 0;
+  for (const castle of CASTLES) {
+    for (let seed = 1; seed <= 80; seed++) {
+      total += 1;
+      if (guardianDuel({ band, castle: castle.id, seed, accuracy, policy }).won) won += 1;
+    }
+  }
+  return won / total;
+}
+
+/** Cuántas veces hace falta entrar al trono hasta ganar, con un comodín más por derrota (hasta +3). */
+function triesToWin(band: 'young' | 'older', castle: string, seed: number, accuracy: number): number {
+  let losses = 0;
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    const s = seed * 1000 + attempt;
+    if (guardianDuel({ band, castle, seed: s, accuracy, losses }).won) return attempt;
+    losses += 1;
+  }
+  return Infinity;
 }
 
 describe('duelo con el Guardián (simulado)', () => {
@@ -249,23 +293,59 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('con un 75 % de aciertos se gana casi siempre, pero no de calle', () => {
+  it('acertando el 75 % se gana casi siempre; acertando el 40 %, por poco (en torno a 6 de cada 10)', () => {
     for (const band of ['young', 'older'] as const) {
-      let won = 0;
-      let total = 0;
-      let weakWon = 0;
+      // 10 dic (comodines): 98 % de 5 a 8 años y 100 % de 8 a 12.
+      expect(guardianWins(band, 0.75), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
+      expect(guardianWins(band, 0.85), `${band} 85 %`).toBeGreaterThanOrEqual(0.99);
+      expect(guardianWins(band, 0.7), `${band} 70 %`).toBeGreaterThanOrEqual(0.9);
+      // 59 % en los dos tramos (antes del comodín, 89 % y 68 %): el sello significa algo, pero nadie se queda atascado.
+      const weak = guardianWins(band, 0.4);
+      expect(weak, `${band} 40 %`).toBeGreaterThanOrEqual(0.45);
+      expect(weak, `${band} 40 %`).toBeLessThanOrEqual(0.7);
+    }
+  });
+
+  it('acertando el 40 %, leer a la criatura sirve: el cuidadoso gana más que quien persigue la debilidad, y este más que el descuidado', () => {
+    for (const band of ['young', 'older'] as const) {
+      const careful = guardianWins(band, 0.4, 'careful');
+      const chaser = guardianWins(band, 0.4, 'weakChaser');
+      const careless = guardianWins(band, 0.4, 'careless');
+      expect(careful, band).toBeGreaterThan(chaser);
+      expect(chaser, band).toBeGreaterThan(careless);
+    }
+  });
+
+  it('en la revancha hay un comodín más por derrota: al 40 % se gana en 3 intentos o menos; al 30 %, en 6 o menos', () => {
+    for (const band of ['young', 'older'] as const) {
+      const weak: number[] = [];
+      const weaker: number[] = [];
       for (const castle of CASTLES) {
-        for (let seed = 1; seed <= 80; seed++) {
-          total += 1;
-          if (guardianDuel({ band, castle: castle.id, seed, accuracy: 0.75 }).won) won += 1;
-          if (guardianDuel({ band, castle: castle.id, seed, accuracy: 0.4 }).won) weakWon += 1;
+        for (let seed = 1; seed <= 40; seed++) {
+          weak.push(triesToWin(band, castle.id, seed, 0.4));
+          weaker.push(triesToWin(band, castle.id, seed, 0.3));
         }
       }
-      expect(won / total, `${band} 75 %`).toBeGreaterThan(band === 'young' ? 0.9 : 0.8);
-      // 10 dic: de 5 a 8 años el Guardián ya no se gana acertando solo el 40 % (antes, el 89 %).
-      if (band === 'young') expect(weakWon / total, 'young 40 %').toBeLessThanOrEqual(0.7);
-      // Acertando poco, el Guardián gana más a menudo: el sello significa algo.
-      expect(weakWon / total, `${band} 40 %`).toBeLessThan(won / total);
+      expect(weak.filter((n) => n <= 3).length / weak.length, `${band} 40 %`).toBeGreaterThanOrEqual(0.95);
+      expect(Math.max(...weaker), `${band} 30 %`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('un comodín por fase: en el Guardián nunca se gastan más de 2, más los de la revancha', () => {
+    for (const band of ['young', 'older'] as const) {
+      for (let seed = 1; seed <= 40; seed++) {
+        expect(guardianDuel({ band, castle: 'castillo-sumas', seed, accuracy: 0.2 }).wildcardsUsed).toBeLessThanOrEqual(GUARDIAN.phases);
+        expect(guardianDuel({ band, castle: 'castillo-sumas', seed, accuracy: 0.2, losses: 9 }).wildcardsUsed).toBeLessThanOrEqual(GUARDIAN.phases + 3);
+      }
+    }
+  });
+
+  it('una cuenta con Uni no cuenta como primer intento para la nota', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      // Sin acertar nunca, todo lo que sale es con Uni: ninguna respuesta vale para la nota.
+      const duel = guardianDuel({ band: 'young', castle: 'castillo-sumas', seed, accuracy: 0 });
+      expect(duel.wildcardsUsed).toBeGreaterThan(0);
+      expect(duel.answers.every((a) => !a.firstTry)).toBe(true);
     }
   });
 
