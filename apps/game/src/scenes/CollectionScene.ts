@@ -40,6 +40,7 @@ import { gemCanvas } from '../ui/gemCanvas';
 import { scholarCardCanvas } from '../ui/scholarCanvas';
 import { speak } from '../speech';
 import { openPowersPanel } from '../ui/PowersPanel';
+import { openBackpackPanel, readyTricks } from '../ui/BackpackPanel';
 import { albumSections, firstPick, openingSection, turnPage, type AlbumSection } from '../album';
 import '../ui/medals.css';
 import '../ui/album.css';
@@ -181,12 +182,21 @@ export class CollectionScene extends Phaser.Scene {
       sfx('tap');
       void this.openPowers(powersButton);
     });
+    // 🎒 La mochila: los artilugios y el cuaderno de trucos (mochila, 10 dic). La chispita: un truco listo para probar.
+    const backpackButton = document.createElement('button');
+    backpackButton.type = 'button';
+    backpackButton.className = 'btn btn-small album-backpack';
+    backpackButton.textContent = `🎒 ${tr('backpackOpen', locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
+    backpackButton.addEventListener('click', () => {
+      sfx('tap');
+      void this.openBackpack(backpackButton);
+    });
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn btn-primary btn-small album-back';
     back.textContent = tr('back', locale);
     back.addEventListener('click', () => this.scene.start('world'));
-    actions.append(powersButton, outfit, back);
+    actions.append(powersButton, backpackButton, outfit, back);
 
     bar.append(text, actions);
     return bar;
@@ -199,6 +209,17 @@ export class CollectionScene extends Phaser.Scene {
     this.powersOpen = true;
     await openPowersPanel(ui, loadProgress());
     this.powersOpen = false;
+    if (from.isConnected) from.focus();
+  }
+
+  /** Abre la mochila encima del álbum; al cerrar, el foco vuelve al botón. */
+  private async openBackpack(from: HTMLButtonElement): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    this.powersOpen = true;
+    await openBackpackPanel(ui);
+    this.powersOpen = false;
+    from.textContent = `🎒 ${tr('backpackOpen', this.locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
     if (from.isConnected) from.focus();
   }
 

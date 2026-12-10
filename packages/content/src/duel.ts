@@ -47,7 +47,9 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
 
 export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard' | 'stun';
 /** Icono de una carta: la operación de su cuenta (💡 si es de pensar, sin operación). */
-export type CardIcon = 'add' | 'sub' | 'mult' | 'div' | 'think';
+export type CardIcon = 'add' | 'sub' | 'mult' | 'div' | 'think' | 'chalk' | 'lens' | 'drum';
+/** Carta especial de un artilugio de la Mano (`duelGear.ts`): sale en el sitio de la segunda carta. */
+export type SpecialCard = 'chalk' | 'lens' | 'drum';
 /** El Escudo según los castillos ganados: azul de partida, rojo (Restas) y dorado (Reparto). */
 export type ShieldKind = 'blue' | 'red' | 'gold';
 
@@ -122,6 +124,8 @@ export interface DuelKit {
   chain: readonly [number, number, number];
   /** Golpe de la carta de reto: 14, y más con 💎 Saber (habilidades dominadas, ver `knowledge.ts`). */
   challenge: number;
+  /** Bolas de más en el ábaco (la Bola de ábaco, `gadgets.ts`). */
+  reserveBonus?: number;
 }
 
 /** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
@@ -140,6 +144,10 @@ export interface Card {
   seed: number;
   /** Formato de su cuenta (resultado o número que falta). */
   format: ExerciseFormat;
+  /** Carta de un artilugio (tiza, lupa o tambor). */
+  special?: SpecialCard;
+  /** Lo que pega, si no es lo de su `slot` (las cartas de artilugio pegan como un repaso). */
+  power?: number;
 }
 
 const OPERATOR_ICON: Record<Operator, CardIcon> = { '+': 'add', '-': 'sub', '*': 'mult', '/': 'div' };
@@ -215,10 +223,10 @@ export function cardDamage(slot: Slot, kit: Pick<DuelKit, 'challenge'> = BASE_KI
 }
 
 /** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. `kit`: el reto con Saber. */
-export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): CardEffect {
+export function cardEffect(card: Pick<Card, 'slot' | 'operator' | 'power'>, ctx: EffectContext, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): CardEffect {
   const guarded = ctx.intent === 'guard' && card.operator !== undefined && card.operator === ctx.guard;
   const weak = !guarded && card.operator !== undefined && card.operator === ctx.weakTo;
-  const damage = guarded ? 0 : Math.round(cardDamage(card.slot, kit) * (weak ? WEAKNESS_MULTIPLIER : 1));
+  const damage = guarded ? 0 : Math.round((card.power ?? cardDamage(card.slot, kit)) * (weak ? WEAKNESS_MULTIPLIER : 1));
   return { damage, guarded, weak };
 }
 
@@ -264,6 +272,8 @@ export function shieldChoices(answer: number, rng: Rng, count: number = DUEL.shi
 export interface Parry {
   kind: ShieldKind;
   firstTry: boolean;
+  /** Devuelve como a la primera aunque no lo haya sido (la Hebilla de Cima). Solo el rebote, nunca la cura. */
+  bounce?: boolean;
 }
 
 /** Lo que pasa al final del turno, cuando la criatura hace lo que anunció. */
@@ -293,7 +303,7 @@ export function creatureAction(intent: IntentId, parry: Parry | undefined, cut =
   if (power === 0) return NOTHING;
   if (!parry) return { ...NOTHING, hearts: power };
   const smash = intent === 'smash';
-  const bounce = parry.kind !== 'blue' && parry.firstTry ? (smash ? DUEL.bounce.smash : DUEL.bounce.attack) : 0;
+  const bounce = parry.kind !== 'blue' && (parry.firstTry || parry.bounce === true) ? (smash ? DUEL.bounce.smash : DUEL.bounce.attack) : 0;
   const heal = parry.kind === 'gold' && parry.firstTry && smash ? 1 : 0;
   return { hearts: 0, blocked: true, bounce, heal };
 }
@@ -371,8 +381,13 @@ export function chargeMeter(meter: MeterState, band: Band, gain: number, kit: Du
   const add = Math.max(0, Math.floor(gain));
   const sparks = Math.min(size, meter.sparks + add);
   const extra = meter.sparks + add - sparks;
-  const reserve = kit.reserve ? Math.min(DUEL.reserve[band], meter.reserve + extra) : meter.reserve;
+  const reserve = kit.reserve ? Math.min(reserveSize(band, kit), meter.reserve + extra) : meter.reserve;
   return { sparks, reserve };
+}
+
+/** Bolas que caben en el ábaco: 1 de 5 a 8, 2 de 8 a 12, y una más con la Bola de ábaco. */
+export function reserveSize(band: Band, kit: Pick<DuelKit, 'reserveBonus'> = {}): number {
+  return DUEL.reserve[band] + Math.max(0, Math.floor(kit.reserveBonus ?? 0));
 }
 
 /** Al soltar la Cadena el Chispómetro se gasta entero; el ábaco rellena casillas, hasta la mitad como mucho. */
@@ -381,11 +396,11 @@ export function spendMeter(meter: MeterState, band: Band): MeterState {
   return { sparks: refill, reserve: meter.reserve - refill };
 }
 
-/** Lee el Chispómetro guardado sin fiarse (se guarda entre combates). */
-export function parseMeter(raw: unknown, band: Band): MeterState {
+/** Lee el Chispómetro guardado sin fiarse (se guarda entre combates). Con la Bola de ábaco cabe una bola más. */
+export function parseMeter(raw: unknown, band: Band, reserveBonus = 0): MeterState {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
-  return { sparks: int(r.sparks, meterSize(band)), reserve: int(r.reserve, DUEL.reserve[band]) };
+  return { sparks: int(r.sparks, meterSize(band)), reserve: int(r.reserve, reserveSize(band, { reserveBonus })) };
 }
 
 /** Un eslabón de la Cadena: su cuenta y cuánto pega. */
