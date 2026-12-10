@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateRegion, isReachable, isWalkable, REGIONS } from '@kalku/world';
+import { generateRegion, isReachable, isWalkable, openShortcut, REGIONS } from '@kalku/world';
 import {
   buyPiece,
   emptyHalfScreens,
@@ -71,6 +71,12 @@ describe('chispitas perdidas en el mapa (#119)', () => {
         expect(inside).toBe(false);
         expect(isReachable(map, map.entrance, s.tile)).toBe(true);
       }
+    });
+
+    it(`en ${spec.id}: abrir los atajos no mueve ninguna chispita (#237)`, () => {
+      const open = (map.shortcuts ?? []).reduce((m, s) => openShortcut(m, s), map);
+      expect(open.tiles).not.toEqual(map.tiles);
+      expect(sparkSpots(open, spec.id)).toEqual(spots);
     });
 
     it(`en ${spec.id}: cada plantilla sale al menos dos veces`, () => {

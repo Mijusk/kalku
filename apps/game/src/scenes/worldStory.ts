@@ -85,7 +85,7 @@ export type StoryAction =
   | { type: 'castleClosed'; castle: string };
 
 /** Dibujo de un sitio de la herramienta: piedras de saltos (botas) o compuerta (cesta), sin hacer y hecho. */
-const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: MapSpriteId }>> = {
+export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: MapSpriteId }>> = {
   boots: { todo: 'stone-steps', done: 'stone-steps-done' },
   basket: { todo: 'sluice', done: 'sluice-open' },
   plank: { todo: 'bridge-broken', done: 'bridge-fixed' },

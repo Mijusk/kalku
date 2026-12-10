@@ -98,6 +98,14 @@ export const SECRETS: readonly SecretDefinition[] = [
     treasure: { id: 'tesoro-cuerdas', name: { es: 'Sombrero de explorador', ca: "Barret d'explorador" } },
     tool: 'rope',
   },
+  {
+    id: 'secreto-faro',
+    region: 'lago-reparto',
+    name: { es: 'Rocas del faro', ca: 'Roques del far' },
+    // Unas rocas altas junto al faro (#241: el Lago grande tiene sus dos secretos a la vista): se suben con las botas de saltos.
+    anchor: { place: 'faro-lago', dx: -3, dy: 6 },
+    treasure: { id: 'tesoro-faro', name: { es: 'Gorra de farero', ca: 'Gorra de farer' } },
+  },
 ];
 
 /** Los secretos de una región. */

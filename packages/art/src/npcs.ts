@@ -54,6 +54,10 @@ export type MapSpriteId =
   | 'ford-stones'
   | 'post-off'
   | 'post-on'
+  | 'hollow-knot'
+  | 'waterfall'
+  | 'tunnel-crack'
+  | 'cave-mouth'
   | CastleSpriteId;
 
 interface SpriteSpec {
@@ -883,6 +887,92 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '....kkkkkkkk....',
     ],
     palette: { k: K, d: '#4a5560', y: '#ffd84d', w: '#fff6c2', o: '#fff1a6', b: '#9a6a3c', p: '#b2b8c0' },
+  },
+  // Secretos escondidos (#238): el agujero de un árbol hueco (encima del árbol), la cascada que tapa
+  // el paso, la grieta de la roca donde hay un túnel y, ya encontrado, la boca del túnel.
+  'hollow-knot': {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '.....kddddk.....',
+      '.....kddddk.....',
+      '.....kddddk.....',
+      '......kddk......',
+      '.......kk.......',
+      '................',
+      '................',
+    ],
+    palette: { k: K, d: '#2a1a10' },
+  },
+  waterfall: {
+    rows: [
+      'kkkkkkkkkkkkkkkk',
+      'kccwbcwbbwcbwcck',
+      'kwbbwcbwccwbcwbk',
+      'kwbcwbbwcbwccwbk',
+      'kbwcbwccwbcwbbwk',
+      'kcwbbwcbwccwbcwk',
+      'kcbwccwbcwbbwcbk',
+      'kbbwcbwccwbcwbbk',
+      'kwccwbcwbbwcbwck',
+      'kwcbwccwbcwbbwck',
+      'kcwbcwbbwcbwccwk',
+      'kbwccwbcwbbwcbwk',
+      'kbcwbbwcbwccwbck',
+      'kccwbcwbbwcbwcck',
+      'kwbbwcbwccwbcwbk',
+      'kmwwmwwmmwwmwwmk',
+    ],
+    palette: { k: K, w: '#f4fbff', b: '#4a9be0', c: '#7cc0f0', m: '#cfe9fb' },
+  },
+  'tunnel-crack': {
+    rows: [
+      '................',
+      '................',
+      '.......k........',
+      '.......k........',
+      '........k.......',
+      '.......k........',
+      '......kk........',
+      '......k.k.......',
+      '.....k...k......',
+      '.....k....k.....',
+      '....k.....k.....',
+      '...........k....',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { k: K },
+  },
+  'cave-mouth': {
+    rows: [
+      '................',
+      '................',
+      '.....pppppp.....',
+      '...ppddddddpp...',
+      '..pddddddddddp..',
+      '..pddddddddddp..',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.pddddddddddddp.',
+      '.ppddddddddddpp.',
+      '................',
+    ],
+    palette: { p: '#8a8f99', d: '#120c10' },
   },
   'bridge-fixed': {
     rows: [

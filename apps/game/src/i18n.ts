@@ -1047,6 +1047,15 @@ const STRINGS = {
   mapTravel: { es: 'Viaja con Uni:', ca: 'Viatja amb l’Uni:' },
   mapTravelAria: { es: 'Viajar a la posta de {name}', ca: 'Viatjar a la posta de {name}' },
   postTravel: { es: 'Uni te lleva a {name}', ca: 'L’Uni et porta a {name}' },
+  // Atajos con sello (#237) y secretos escondidos (#238).
+  shortcutNeed: { es: 'Un atajo. Se abre con: {tool}.', ca: 'Una drecera. S’obre amb: {tool}.' },
+  shortcutOpened: { es: '¡Atajo abierto!', ca: 'Drecera oberta!' },
+  hiddenFound: { es: '¡Un secreto escondido!', ca: 'Un secret amagat!' },
+  hiddenTunnel: { es: '¡Un túnel secreto!', ca: 'Un túnel secret!' },
+  mapHidden: { es: 'Escondidos: {n} de {total}', ca: 'Amagats: {n} de {total}' },
+  mapVeleta: { es: 'La veleta señala {cell}: ahí hay algo escondido.', ca: 'El penell assenyala {cell}: allà hi ha alguna cosa amagada.' },
+  mapVeletaDone: { es: 'Ya has encontrado todo lo escondido de aquí.', ca: 'Ja has trobat tot el que hi havia amagat aquí.' },
+  mapHiddenKey: { es: 'Secreto escondido encontrado', ca: 'Secret amagat trobat' },
   // Modo pizarra (#125): toda la clase en una pantalla.
   adultsPizarraCard: { es: 'Modo pizarra', ca: 'Mode pissarra' },
   adultsPizarraCardText: {

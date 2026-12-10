@@ -190,3 +190,19 @@ export function openShortcut<T extends WorldMap>(map: T, shortcut: Pick<PlacedSh
   for (const c of shortcut.cells) tiles[c.y * map.width + c.x] = shortcut.opensTo;
   return { ...map, tiles };
 }
+
+/** De qué está hecha cada cosa que cruza un atajo cerrado. */
+const BARRIER_TILE: Readonly<Record<ShortcutBarrier, TileKind>> = { water: 'water', cliff: 'cliff', trees: 'tree', rocks: 'rock' };
+
+/**
+ * El mapa con todos sus atajos cerrados, como sale del generador: lo que se
+ * reparte por el mapa (las chispitas, por ejemplo) se calcula siempre así, para
+ * que no cambie de sitio al abrir un atajo. No muta el mapa que recibe.
+ */
+export function closeShortcuts<T extends WorldMap & { readonly shortcuts?: readonly PlacedShortcut[] }>(map: T): T {
+  const list = map.shortcuts ?? [];
+  if (list.every((s) => s.cells.every((c) => map.tiles[c.y * map.width + c.x] === BARRIER_TILE[s.barrier]))) return map;
+  const tiles = map.tiles.slice();
+  for (const s of list) for (const c of s.cells) tiles[c.y * map.width + c.x] = BARRIER_TILE[s.barrier];
+  return { ...map, tiles };
+}

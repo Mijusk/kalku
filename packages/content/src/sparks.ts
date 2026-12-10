@@ -1,5 +1,5 @@
 import { createRng, type Rng } from '@kalku/exercises';
-import { isWalkable, type Point, type RegionMap } from '@kalku/world';
+import { closeShortcuts, isWalkable, type Point, type RegionMap } from '@kalku/world';
 import { distanceToPlace, halfScreenCells, inCell, isTransitable, placeInCell, reachableFromEntrance } from './mapSpots.js';
 import { textSeed } from './missions.js';
 import { getPiece, OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
@@ -43,7 +43,7 @@ export const SPARKS_BY_REGION: Readonly<Record<string, number>> = {
   'pradera-uno': 12,
   'bosque-decenas': 21,
   'montes-tablas': 15,
-  'lago-reparto': 24,
+  'lago-reparto': 23,
 };
 
 /** La regla: cuántas chispitas tocan a un mapa con `walkable` casillas que se pisan. */
@@ -80,7 +80,9 @@ const FREE: ReadonlySet<string> = new Set(['grass', 'flowers']);
  * las que se llega andando desde la entrada sin abrir zonas (en hierba alta
  * solo si una media pantalla no tiene otro sitio, y en el camino si tampoco).
  */
-export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
+export function sparkSpots(opened: RegionMap, regionId: string): SparkSpot[] {
+  // Con los atajos cerrados (#237): abrir uno no mueve ninguna chispita de sitio.
+  const map = closeShortcuts(opened);
   const { width, tiles } = map;
   const reach = reachableFromEntrance(map);
   const rng = createRng(textSeed(`chispitas:${regionId}`));

@@ -346,6 +346,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { entrance: true, dx: 3, dy: 4 },
     { zone: 'cala-compuertas', dx: 3, dy: 6 },
     { place: 'faro-lago', dx: -4, dy: 8 },
+    // Las rocas del faro (secreto a la vista, #241).
+    { place: 'faro-lago', dx: -3, dy: 6 },
     { place: 'arena-lago', dx: -6, dy: -4 },
     { place: 'arena-lago', dx: 13, dy: -6 },
     { place: 'arena-lago', dx: -2, dy: -4 },

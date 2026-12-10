@@ -17,14 +17,14 @@ import {
   type Rng,
   type Slot,
 } from '@kalku/exercises';
-import { currentStep, SECRETS, storyIn, TOOLS, type SecretDefinition } from '@kalku/content';
+import { currentStep, getShortcut, SECRETS, storyIn, TOOLS, type SecretDefinition, type ShortcutDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
 import { applyMissionEvent } from '../missions';
-import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, openShortcutSaved, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent, playScenes } from '../storyFlow';
 import { exerciseView, sendAnswer } from '../sync';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -38,10 +38,10 @@ import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 
 /**
  * Para qué es el puzle de elegir piezas (#197): el paso `pick` de la historia
- * (los huecos del puente de Bruno, las zarzas de Trufa…) o un secreto de una
- * herramienta de elegir (tablón, Trufa, mazo, cuerda).
+ * (los huecos del puente de Bruno, las zarzas de Trufa…), un secreto de una
+ * herramienta de elegir (tablón, Trufa, mazo, cuerda) o un atajo con sello (#237).
  */
-export type PickSceneData = { kind: 'story' } | { kind: 'secret'; id: string };
+export type PickSceneData = { kind: 'story' } | { kind: 'secret'; id: string } | { kind: 'shortcut'; id: string };
 
 /** Intentos con «¡Listo!» antes de que Uni enseñe una forma (no se pierde nada). */
 const MAX_TRIES = 3;
@@ -71,6 +71,7 @@ export class PickScene extends Phaser.Scene {
   private panel!: PuzzlePanel;
   private mode: PickSceneData = { kind: 'story' };
   private secret: SecretDefinition | undefined;
+  private shortcut: ShortcutDefinition | undefined;
   private look: PickLook = 'planks';
   private npc: MapSpriteId | undefined;
   private puzzle!: PickPuzzle;
@@ -88,7 +89,8 @@ export class PickScene extends Phaser.Scene {
   }
 
   init(data: Partial<PickSceneData> = {}): void {
-    this.mode = data.kind === 'secret' && 'id' in data && typeof data.id === 'string' ? { kind: 'secret', id: data.id } : { kind: 'story' };
+    const id = 'id' in data && typeof data.id === 'string' ? data.id : undefined;
+    this.mode = data.kind === 'secret' && id ? { kind: 'secret', id } : data.kind === 'shortcut' && id ? { kind: 'shortcut', id } : { kind: 'story' };
   }
 
   create(): void {
@@ -100,14 +102,17 @@ export class PickScene extends Phaser.Scene {
     clearFx();
     this.rng = createRng(randomSeed());
     this.secret = this.mode.kind === 'secret' ? SECRETS.find((s) => this.mode.kind === 'secret' && s.id === this.mode.id) : undefined;
+    this.shortcut = this.mode.kind === 'shortcut' ? getShortcut(this.mode.id) : undefined;
     const step = this.storyStep();
     if (this.mode.kind === 'story' && !step) return void this.scene.start('world');
-    this.look = (this.secret ? TOOLS[this.secret.tool ?? 'plank'].look : step?.look) ?? 'planks';
+    if (this.mode.kind === 'shortcut' && !this.shortcut) return void this.scene.start('world');
+    const tool = this.secret ? (this.secret.tool ?? 'plank') : this.shortcut?.tool;
+    this.look = (tool ? TOOLS[tool].look : step?.look) ?? 'planks';
     this.npc = step?.npc as MapSpriteId | undefined;
 
     drawBattleBackground(this, W, H, 'day');
     if (this.npc) this.add.image(80, 170, mapSpriteKey(this.npc)).setScale(4);
-    else if (this.secret) this.add.image(80, 170, mapSpriteKey('uni')).setScale(3);
+    else if (this.secret || this.shortcut) this.add.image(80, 170, mapSpriteKey('uni')).setScale(3);
     this.add.image(410, 175, HERO_KEY, 0).setScale(3).setFlipX(true);
     this.draw = this.add.graphics();
 
@@ -324,6 +329,13 @@ export class PickScene extends Phaser.Scene {
   private async afterSolved(equation: string, detail: string): Promise<void> {
     const locale = this.progress.locale;
     const back = { label: tr('backToMap', locale), primary: true, onClick: () => this.leave() };
+    if (this.shortcut) {
+      // El atajo queda abierto para siempre (#237): al volver al mapa ya se pisa.
+      openShortcutSaved(this.shortcut.id);
+      this.progress = loadProgress();
+      this.panel.showSolved(trf('pickDone', locale, { n: this.puzzle.target }), equation, `${detail} · ${tr('shortcutOpened', locale)} ${this.shortcut.name[locale]}`, [back]);
+      return;
+    }
     if (this.secret) {
       const secret = this.secret;
       const progress = loadProgress();

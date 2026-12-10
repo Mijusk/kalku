@@ -259,6 +259,7 @@ const PIECES: readonly OutfitPiece[] = [
   hat('corona-moras', 'Corona de moras', 'Corona de mores', { g: '#4f9a5c', m: '#5b2a6e' }, ['....m...m...m...', '...mgm.mgm.mgm..', '...kgggggggggk..', '...kgmgggggmgk..'], { kind: 'treasure', treasure: 'tesoro-zarzal' }),
   hat('casco-minero', 'Casco de minero', 'Casc de miner', { y: '#f2c94c', l: '#fff6c8' }, ['.......ll.......', '....kyyllyyk....', '...kyyyyyyyyk...', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-derrumbe' }),
   hat('sombrero-explorador', 'Sombrero de explorador', "Barret d'explorador", { b: '#b08a5a', d: '#7a5a34' }, ['................', '.....kbbbbk.....', '....kddddddk....', '.kkbbbbbbbbbbkk.'], { kind: 'treasure', treasure: 'tesoro-cuerdas' }),
+  hat('gorra-farero', 'Gorra de farero', 'Gorra de farer', { r: '#d9534f', w: '#f4f1ea' }, ['................', '....krrwwrrk....', '...krrwwwwrrk...', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-faro' }),
 
   // Premios por aprender: subir de nivel y ganar gemas.
   cape('capa-bosque', 'Capa del bosque', 'Capa del bosc', '#2f6b2a', { kind: 'level', level: 3 }),

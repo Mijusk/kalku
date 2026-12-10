@@ -136,7 +136,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden'].sort());
   });
 
   it('💎 Saber guarda la mejor marca: nunca baja y cuenta lo dominado al leer (#223)', () => {
@@ -156,6 +156,17 @@ describe('ida y vuelta con el servidor', () => {
     expect(parseProgress({ version: 1, posts: 'x' }).posts).toEqual([]);
     const back = fromServerRows(toServerRows({ ...defaultProgress(), posts: ['lago-reparto:islas'] }).extra, []);
     expect(back.posts).toEqual(['lago-reparto:islas']);
+  });
+
+  it('guarda los atajos abiertos y los secretos escondidos encontrados (#237, #238): solo ids que existen', () => {
+    const p = parseProgress({ version: 1, shortcuts: ['atajo-lago-compuerta', 'atajo-luna', 'atajo-lago-compuerta'], hidden: ['escondido-bosque-tunel', 4] });
+    expect(p.shortcuts).toEqual(['atajo-lago-compuerta']);
+    expect(p.hidden).toEqual(['escondido-bosque-tunel']);
+    expect(defaultProgress().shortcuts).toEqual([]);
+    expect(defaultProgress().hidden).toEqual([]);
+    const back = fromServerRows(toServerRows({ ...defaultProgress(), shortcuts: ['atajo-bosque-cuerda'], hidden: ['escondido-lago-arbol'] }).extra, []);
+    expect(back.shortcuts).toEqual(['atajo-bosque-cuerda']);
+    expect(back.hidden).toEqual(['escondido-lago-arbol']);
   });
 
   it('las sabias y sabios conocidos se guardan y se leen sin fiarse (ids que no existen, fuera)', () => {

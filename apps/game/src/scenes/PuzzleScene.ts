@@ -30,13 +30,13 @@ import {
   type Slot,
   type StonesPuzzle,
 } from '@kalku/exercises';
-import { getCastle, extraHearts, getRoom, HEART_PIECES, heartPieces, piecesTowardNext, regionTool, ROOM_STEPS, SECRETS, TOOLS, type RoomDefinition, type ToolId } from '@kalku/content';
+import { getCastle, extraHearts, getRoom, getShortcut, HEART_PIECES, heartPieces, piecesTowardNext, regionTool, ROOM_STEPS, SECRETS, TOOLS, type RoomDefinition, type ToolId } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { addAnswerCoins } from '../items';
 import { applyMissionEvent } from '../missions';
-import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, openShortcutSaved, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent } from '../storyFlow';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
@@ -65,7 +65,7 @@ export interface PuzzleSceneData {
 }
 
 /** Para qué es el puzle de un sitio del mapa: un salto o una compuerta de la historia, un secreto o una parte del escudo del jefe (#141, #168). */
-export type PuzzleClimb = { kind: 'story'; spot: number } | { kind: 'secret'; id: string } | { kind: 'shield'; part: number };
+export type PuzzleClimb = { kind: 'story'; spot: number } | { kind: 'secret'; id: string } | { kind: 'shield'; part: number } | { kind: 'shortcut'; id: string };
 
 /** Intentos con «¡Listo!» o «¡Aquí!» antes de enseñar cómo se hace (no se pierde nada). */
 const MAX_TRIES = 3;
@@ -206,6 +206,7 @@ export class PuzzleScene extends Phaser.Scene {
   /** La herramienta de un sitio del mapa: la del secreto o la de la región donde se está. */
   private climbTool(climb: PuzzleClimb): ToolId {
     if (climb.kind === 'secret') return SECRETS.find((s) => s.id === climb.id)?.tool ?? 'boots';
+    if (climb.kind === 'shortcut') return getShortcut(climb.id)?.tool ?? 'boots';
     return regionTool(loadProgress().at);
   }
 
@@ -906,6 +907,14 @@ export class PuzzleScene extends Phaser.Scene {
       if (outcome.changed) this.registry.set(PENDING_OUTCOME_KEY, outcome);
       this.progress = loadProgress();
       return climb.kind === 'shield' ? tr(this.puzzle.family === 'share' ? 'shieldSluiceOpened' : 'shieldCracked', locale) : '';
+    }
+    if (climb.kind === 'shortcut') {
+      // El atajo con sello queda abierto para siempre (#237): al volver al mapa ya se pisa.
+      const shortcut = getShortcut(climb.id);
+      if (!shortcut) return '';
+      openShortcutSaved(shortcut.id);
+      this.progress = loadProgress();
+      return `${tr('shortcutOpened', locale)} ${shortcut.name[locale]}`;
     }
     const secret = SECRETS.find((s) => s.id === climb.id);
     const progress = loadProgress();
