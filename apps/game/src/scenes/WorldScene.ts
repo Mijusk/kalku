@@ -37,6 +37,7 @@ import { openCountPanel } from '../ui/CountPanel';
 import { WorldQuestThings } from './worldQuests';
 import { WorldMedals } from './worldMedals';
 import { WorldFavors } from './worldFavors';
+import { WorldPosts } from './worldPosts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { currentDayTime, currentWeather } from '../sky';
@@ -193,6 +194,8 @@ export class WorldScene extends Phaser.Scene {
   private questThings!: WorldQuestThings;
   /** La cadena de favores entre vecinos (#148). */
   private favors!: WorldFavors;
+  /** Río, colina y postas de Uni (#233–#235). */
+  private posts!: WorldPosts;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
 
@@ -217,6 +220,7 @@ export class WorldScene extends Phaser.Scene {
     this.createSurprise();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
+    this.posts = new WorldPosts(this, this.region, this.spec.id);
     this.createWeather();
 
     this.encounterStarted = false;
@@ -1342,12 +1346,38 @@ export class WorldScene extends Phaser.Scene {
       sparks: { found: sparksFoundIn(progress.sparks, this.spec.id), total: SPARKS.perRegion },
       labels,
       heartPieces: heartPieces(progress.roomsDone),
+      posts: this.posts.marks(locale),
     };
     sfx('tap');
-    await this.tell(() => openMapPanel(ui, view, locale));
+    let to: Point | undefined;
+    await this.tell(async () => {
+      to = await openMapPanel(ui, view, locale);
+    });
     // Lo que se haya pulsado con el mapa abierto no mueve al personaje.
     this.queued = undefined;
     this.route = [];
+    const post = to ? view.posts?.find((p) => p.at.x === to?.x && p.at.y === to?.y) : undefined;
+    if (post) this.travelToPost(post.at, post.name, locale);
+  }
+
+  /**
+   * Viaje gratis con Uni a una posta encendida (#235): el personaje aparece
+   * encima de ella, con un destello. Las criaturas esperan un momento antes de
+   * poder empezar un combate (como al volver de uno).
+   */
+  private travelToPost(to: Point, name: string, locale: 'es' | 'ca'): void {
+    this.tweens.killTweensOf(this.hero);
+    this.moving = false;
+    this.tile = { ...to };
+    this.state.tile = { ...to };
+    const { x, y } = this.centerOf(to);
+    this.hero.setPosition(x, y);
+    this.companion?.setPosition(x - TILE_SIZE * 0.7, y + 2);
+    this.cameras.main.centerOn(x, y);
+    this.state.wildlife = { ...this.state.wildlife, grace: this.spec.wildlife.graceMs };
+    sfx('door');
+    burst(this, x, y, 'star');
+    banner(trf('postTravel', locale, { name }), 'info', 1800);
   }
 
   override update(_time: number, delta: number): void {
@@ -1430,6 +1460,11 @@ export class WorldScene extends Phaser.Scene {
         this.hero.setFrame(0);
         this.refreshZones();
         this.ringBells();
+        const postNote = this.posts.step(this.tile, loadProgress().locale);
+        if (postNote) {
+          sfx('quest');
+          this.showMessage(postNote);
+        }
         if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
     });
@@ -1512,6 +1547,7 @@ export class WorldScene extends Phaser.Scene {
       const gateSprite = opened ? undefined : this.add.image(place.gate.x * TILE_SIZE, place.gate.y * TILE_SIZE, gateTexture).setOrigin(0).setDepth(1);
       const chestSprite = this.add.image(place.chest.x * TILE_SIZE, place.chest.y * TILE_SIZE, chestTexture).setOrigin(0).setDepth(1);
       if (opened) this.region = openGate(this.region, place.gate);
+      if (opened) this.story?.setWalkMap(this.region);
       this.zones.push({ place, gate: place.gate, chest: place.chest, def, interior, opened, gateSprite, chestSprite });
     }
   }
@@ -1563,6 +1599,7 @@ export class WorldScene extends Phaser.Scene {
   private openZone(zone: ZoneState): void {
     zone.opened = true;
     this.region = openGate(this.region, zone.gate);
+    this.story.setWalkMap(this.region);
     const progress = loadProgress();
     if (!progress.zonesOpened.includes(zone.def.id)) {
       progress.zonesOpened = [...progress.zonesOpened, zone.def.id];
