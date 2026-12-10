@@ -1,6 +1,6 @@
 import { createRng, type Rng } from '@kalku/exercises';
 import { MASK } from '@kalku/world';
-import { light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
+import { light, newGrid, setPx, shape, tone, type Grid, type Ramp } from './grid.js';
 import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 
 /** Lado de una casilla, en píxeles. */
@@ -9,41 +9,46 @@ export const TILE_PX = 16;
 const G = MATERIAL.hierba;
 const LAST = TILE_PX - 1;
 
-/** Hierba con pequeñas variaciones: motas claras y oscuras y unas matas. */
-export function drawGrass(seed: number): Grid {
+/**
+ * Hierba con pequeñas variaciones: motas claras y oscuras y unas matas.
+ * `ground` es la escala del suelo del paisaje (#230): la hierba de siempre,
+ * la del bosque espeso, la seca de la colina o la nieve de la cima.
+ */
+export function drawGrass(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
-  paintGrass(g, createRng(seed));
+  paintGrass(g, createRng(seed), ground);
   return g;
 }
 
-function paintGrass(g: Grid, rng: Rng): void {
+/** Pinta el suelo de un paisaje (la hierba, por defecto) en toda la casilla. */
+export function paintGrass(g: Grid, rng: Rng, ground: Ramp = G): void {
   for (let y = 0; y < TILE_PX; y++) {
     for (let x = 0; x < TILE_PX; x++) {
       const v = rng.next();
-      setPx(g, x, y, v < 0.07 ? tone(G, 0) : v < 0.2 ? tone(G, 2) : tone(G, 1));
+      setPx(g, x, y, v < 0.07 ? tone(ground, 0) : v < 0.2 ? tone(ground, 2) : tone(ground, 1));
     }
   }
   for (let i = 0; i < 2; i++) {
     const tx = rng.int(2, 13);
     const ty = rng.int(3, 13);
-    setPx(g, tx, ty, tone(G, 3));
-    setPx(g, tx - 1, ty - 1, tone(G, 2));
-    setPx(g, tx + 1, ty - 1, tone(G, 2));
-    setPx(g, tx, ty - 1, tone(G, 0));
+    setPx(g, tx, ty, tone(ground, 3));
+    setPx(g, tx - 1, ty - 1, tone(ground, 2));
+    setPx(g, tx + 1, ty - 1, tone(ground, 2));
+    setPx(g, tx, ty - 1, tone(ground, 0));
   }
 }
 
 /** Hierba alta: dos filas de briznas inclinadas. */
-export function drawTallGrass(seed: number): Grid {
+export function drawTallGrass(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
   const rng = createRng(seed);
-  paintGrass(g, rng);
+  paintGrass(g, rng, ground);
   for (const base of [8, 15]) {
     for (let bx = base === 8 ? 1 : 0; bx < TILE_PX; bx += 2) {
       const h = rng.int(3, 5);
       const lean = rng.chance(0.5) ? 0 : 1;
       for (let i = 0; i < h; i++) {
-        const color = i === 0 ? tone(G, 3) : i === h - 1 ? tone(G, 0) : tone(G, 2);
+        const color = i === 0 ? tone(ground, 3) : i === h - 1 ? tone(ground, 0) : tone(ground, 2);
         setPx(g, bx + (i > h / 2 ? lean : 0), base - i, color);
       }
     }
@@ -52,16 +57,16 @@ export function drawTallGrass(seed: number): Grid {
 }
 
 /** Hierba con flores de colores. */
-export function drawFlowers(seed: number): Grid {
+export function drawFlowers(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
   const rng = createRng(seed);
-  paintGrass(g, rng);
+  paintGrass(g, rng, ground);
   const petals = [0xff9ed2, WHITE, GOLD];
   for (let i = 0; i < 3; i++) {
     const fx = rng.int(3, 12);
     const fy = rng.int(3, 12);
     const petal = rng.pick(petals);
-    setPx(g, fx, fy + 1, tone(G, 3));
+    setPx(g, fx, fy + 1, tone(ground, 3));
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) setPx(g, fx + dx, fy + dy, petal);
     setPx(g, fx, fy, petal === GOLD ? 0xf08f2e : GOLD);
   }
@@ -69,9 +74,9 @@ export function drawFlowers(seed: number): Grid {
 }
 
 /** Hierba con una piedrecita (no estorba: se puede pisar). */
-export function drawRock(seed: number): Grid {
+export function drawRock(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
-  paintGrass(g, createRng(seed));
+  paintGrass(g, createRng(seed), ground);
   shape(
     g, 0, 0, TILE_PX, TILE_PX,
     (x, y) => ((x - 8) / 3.4) ** 2 + ((y - 11) / 2.4) ** 2 <= 1,
@@ -82,14 +87,14 @@ export function drawRock(seed: number): Grid {
 }
 
 /** Árbol con sombra en el suelo, tronco y copa redondeada con luz. */
-export function drawTree(seed: number): Grid {
+export function drawTree(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
-  paintGrass(g, createRng(seed));
+  paintGrass(g, createRng(seed), ground);
   for (let py = 12; py < 16; py++) {
     for (let px = 1; px < 16; px++) {
       const u = (px + 0.5 - 8.5) / 6.5;
       const v = (py + 0.5 - 14) / 2;
-      if (u * u + v * v <= 1) setPx(g, px, py, tone(G, 3));
+      if (u * u + v * v <= 1) setPx(g, px, py, tone(ground, 3));
     }
   }
   const bark = MATERIAL.corteza;
@@ -109,14 +114,14 @@ export function drawTree(seed: number): Grid {
  * árbol. Ocupa casi toda la casilla, con sombra en el suelo, luz desde arriba
  * a la izquierda, una grieta y un poco de nieve encima.
  */
-export function drawBoulder(seed: number): Grid {
+export function drawBoulder(seed: number, ground: Ramp = G, top: 'snow' | 'bare' | 'moss' = 'snow'): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
-  paintGrass(g, createRng(seed));
+  paintGrass(g, createRng(seed), ground);
   for (let py = 11; py < 16; py++) {
     for (let px = 2; px < 16; px++) {
       const u = (px + 0.5 - 9.5) / 6.5;
       const v = (py + 0.5 - 13.6) / 2.2;
-      if (u * u + v * v <= 1) setPx(g, px, py, tone(G, 3));
+      if (u * u + v * v <= 1) setPx(g, px, py, tone(ground, 3));
     }
   }
   const stone = MATERIAL.piedra;
@@ -128,7 +133,9 @@ export function drawBoulder(seed: number): Grid {
     (x, y, px, py) => {
       const u = (x - 8) / rx;
       const v = (y - 8) / ry;
-      if (v < -0.55 && u < 0.45) return FOAM;
+      // Encima, nieve (los Montes), musgo (el bosque) o nada.
+      if (top === 'snow' && v < -0.55 && u < 0.45) return FOAM;
+      if (top === 'moss' && v < -0.45 && u < 0.55) return tone(MATERIAL.hoja, v < -0.75 ? 1 : 2);
       return tone(stone, light(u, v, px, py));
     },
     OUTLINE,
@@ -138,9 +145,9 @@ export function drawBoulder(seed: number): Grid {
 }
 
 /** La casilla del jefe: hierba con un círculo de runas en el suelo. */
-export function drawBossMark(seed: number): Grid {
+export function drawBossMark(seed: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
-  paintGrass(g, createRng(seed));
+  paintGrass(g, createRng(seed), ground);
   const runa = MATERIAL.runa;
   for (let y = 0; y < TILE_PX; y++) {
     for (let x = 0; x < TILE_PX; x++) {
@@ -223,7 +230,7 @@ export function drawWater(mask: number, frame: number): Grid {
 }
 
 /** Camino de tierra con borde irregular de hierba y alguna piedrecita. */
-export function drawPath(mask: number): Grid {
+export function drawPath(mask: number, ground: Ramp = G): Grid {
   const g = newGrid(TILE_PX, TILE_PX);
   const rng = createRng(9000 + mask);
   const tierra = MATERIAL.tierra;
@@ -233,7 +240,7 @@ export function drawPath(mask: number): Grid {
       const v = rng.next();
       const width = 1 + ((px * 7 + py * 3 + mask) % 5 < 2 ? 1 : 0);
       let color: number;
-      if (d < width) color = v < 0.5 ? tone(G, 1) : tone(G, 2);
+      if (d < width) color = v < 0.5 ? tone(ground, 1) : tone(ground, 2);
       else if (d < width + 1) color = tone(tierra, 2);
       else color = v < 0.1 ? tone(tierra, 0) : v < 0.22 ? tone(tierra, 2) : tone(tierra, 1);
       setPx(g, px, py, color);
