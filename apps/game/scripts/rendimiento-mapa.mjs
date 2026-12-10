@@ -71,8 +71,18 @@ for (const region of regions) {
     );
     await page.waitForTimeout(600);
   }
-  // Se cierran los avisos y diálogos que tapan el mapa.
-  await page.evaluate(() => document.querySelectorAll('.dialog, .banner').forEach((n) => n.remove()));
+  // Se cierran los diálogos y los «¡Has conseguido…!» que salen al entrar (a los 1,4 s), hasta que el mapa queda libre.
+  await page.waitForTimeout(2000);
+  for (let k = 0; k < 40; k++) {
+    const busy = await page.evaluate(() => /** @type {any} */ (window).kalkuGame.scene.getScene('world').storyBusy);
+    const next = page.locator('.dialog-next');
+    const item = page.locator('.item-get');
+    if ((await next.count()) > 0 && (await next.first().isVisible())) await next.first().click();
+    else if ((await item.count()) > 0) await item.first().dispatchEvent('pointerdown');
+    else if (!busy) break;
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(() => document.querySelectorAll('.banner').forEach((n) => n.remove()));
 
   // Anda: toca lejos a un lado y a otro (va andando hasta allí) y apunta las imágenes por segundo.
   const { got: samples, walked } = await page.evaluate(

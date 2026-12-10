@@ -67,7 +67,25 @@ async function openWorld(page, region) {
     const world = /** @type {any} */ (window).kalkuGame.scene.getScene('world');
     return world?.sys.isActive() && world.region !== undefined;
   });
-  await page.waitForTimeout(1200);
+  // Lo que se anuncia al entrar (artilugios nuevos) sale a los 1,4 s.
+  await page.waitForTimeout(2000);
+  await closeDialogs(page);
+}
+
+/**
+ * Cierra lo que sale al entrar (diálogos de la historia y «¡Has conseguido…!»
+ * de los objetos nuevos) hasta que el mapa deja de estar ocupado.
+ */
+async function closeDialogs(page) {
+  for (let k = 0; k < 40; k++) {
+    const busy = await page.evaluate(() => /** @type {any} */ (window).kalkuGame.scene.getScene('world').storyBusy);
+    const next = page.locator('.dialog-next');
+    const item = page.locator('.item-get');
+    if ((await next.count()) > 0 && (await next.first().isVisible())) await next.first().click();
+    else if ((await item.count()) > 0) await item.first().dispatchEvent('pointerdown');
+    else if (!busy) return;
+    await page.waitForTimeout(300);
+  }
 }
 
 /** Pone al personaje junto al primer lugar de la región (el pueblo, el campamento…). */
