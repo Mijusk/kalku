@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile, createRng, SKILLS, type MasteryProfile, type Rng, type SkillId } from '@kalku/exercises';
+import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId } from '@kalku/exercises';
 import { isCastleStyle, MAP_SPRITES } from '@kalku/art';
 import {
   bellsBack,
@@ -12,40 +12,30 @@ import {
   castleSkill,
   CASTLES,
   CHARACTERS,
-  creatureAction,
   CURRICULUM_BLOCKS,
   EXAM_MIN_ANSWERS,
   EXAM_QUESTIONS,
   getCastle,
   GUARDIAN,
   gradeExam,
-  guardableOperators,
   keyPicks,
-  nextIntent,
   nextRoom,
   parseCastles,
   regionStory,
   rematchQueue,
   SCENES,
   sealsWon,
-  spellBook,
-  spellEffect,
-  spellReady,
-  startHearts,
   stepIndex,
-  suggestSpell,
-  takeHit,
   throneOpen,
   TOOLS,
-  useShield,
   validateCastles,
   winCastle,
   winKey,
   withCastlesSoFar,
   type CastlesState,
   type ExamAnswer,
-  type Spell,
 } from '../src/index.js';
+import { simulate } from './duelSim.js';
 
 const sumas = getCastle('castillo-sumas');
 if (!sumas) throw new Error('falta el Castillo de las Sumas');
@@ -231,48 +221,23 @@ describe('prueba y revancha del castillo', () => {
 
 /**
  * El duelo con el Guardián, simulado como lo juega la escena: dos fases de
- * `GUARDIAN.phaseHp`, sin amigo que ayude, un solo hechizo (la pregunta de la
- * prueba que toca) y el Escudo; el niño lee el patrón y se pone el escudo
- * cuando carga. Cada turno es una pregunta de la prueba.
+ * `GUARDIAN.phaseHp`, sin amigo que ayuda, una sola carta (la pregunta de la
+ * prueba que toca) y el Escudo, que se escribe (en una prueba con nota no se
+ * elige entre 3). El niño lee el patrón y para el golpe fuerte. Cada turno es
+ * una pregunta de la prueba.
  */
 function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number }): { won: boolean; answers: ExamAnswer[] } {
-  const rng: Rng = createRng(o.seed);
   const queue = castleExamQueue(o.castle, o.seed);
-  let hearts = startHearts(o.band, undefined);
-  let last: Spell | undefined;
-  const answers: ExamAnswer[] = [];
-  let asked = 0;
-  for (let phase = 0; phase < GUARDIAN.phases; phase += 1) {
-    let hp = GUARDIAN.phaseHp;
-    let intent = nextIntent({ band: o.band, who: 'boss', previous: undefined, turn: 0, phase, tutorial: false, guardable: [], weakTo: undefined }, rng);
-    for (let turn = 1; hp > 0; turn += 1) {
-      const skill = queue[asked] ?? queue[queue.length - 1] ?? 'add-within-10';
-      asked += 1;
-      const spells = spellBook(createProfile(), { forced: skill });
-      expect(guardableOperators(spells)).toEqual([]);
-      const ctx = { weakTo: undefined, intent: intent.id, guard: intent.guard };
-      const ready = spells.filter((s) => spellReady(s, last));
-      const idea = suggestSpell(spells, ctx, hearts.shield, last);
-      const spell = ready.find((s) => s.id === idea) ?? (ready[0] as Spell);
-      last = spell;
-      const tries = [rng.chance(o.accuracy), rng.chance(o.accuracy), rng.chance(o.accuracy)];
-      const firstTry = tries[0] === true;
-      if (asked <= queue.length) answers.push({ skill, firstTry });
-      if (tries.some(Boolean)) {
-        const effect = spellEffect(spell, { ...ctx, helped: !firstTry });
-        if (effect.shield) hearts = { ...hearts, shield: true };
-        hp -= effect.damage;
-      }
-      if (hp <= 0) break;
-      const act = creatureAction(intent.id, hearts.shield);
-      if (act.blocked) hearts = useShield(hearts);
-      hp -= act.bounce;
-      if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
-      if (hearts.hearts <= 0) return { won: false, answers };
-      intent = nextIntent({ band: o.band, who: 'boss', previous: intent.id, turn, phase, tutorial: false, guardable: [], weakTo: undefined }, rng);
-    }
-  }
-  return { won: true, answers };
+  const r = simulate({
+    band: o.band,
+    profile: createProfile(),
+    seed: o.seed,
+    accuracy: o.accuracy,
+    policy: 'weakChaser',
+    boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
+    queue,
+  });
+  return { won: r.won, answers: r.answers };
 }
 
 describe('duelo con el Guardián (simulado)', () => {

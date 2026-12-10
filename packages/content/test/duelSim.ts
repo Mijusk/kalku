@@ -1,0 +1,194 @@
+import { createRng, type MasteryProfile, type Rng, type SkillId, type Slot } from '@kalku/exercises';
+import {
+  BASE_KIT,
+  canIdle,
+  canRescue,
+  cardEffect,
+  chainCuts,
+  chainLinks,
+  chargeMeter,
+  creatureAction,
+  dealCards,
+  DUEL,
+  duelButtons,
+  EMPTY_METER,
+  gestureGain,
+  guardableOperators,
+  healHeart,
+  idleAfter,
+  linkDamage,
+  meterFull,
+  nextIntent,
+  rescuableDamage,
+  spendMeter,
+  startHearts,
+  takeHit,
+  weakOperator,
+  type Card,
+  type CreatureDefinition,
+  type DuelButton,
+  type DuelKit,
+  type ExamAnswer,
+  type Intent,
+  type IntentId,
+  type MeterState,
+  type Parry,
+} from '../src/index.js';
+
+/**
+ * Jugador simulado del duelo de tres gestos, que juega como la escena:
+ * - `careless` (descuidado): va a lo loco, la carta que más pega y nunca para.
+ * - `careful` (cuidadoso): lee a la criatura y para cada golpe anunciado.
+ * - `weakChaser`: persigue la debilidad (la carta que más pega, débil antes que
+ *   nada) y solo para el golpe fuerte.
+ * Todos sueltan la Cadena en cuanto pueden y rescatan cuando se puede.
+ */
+export type Policy = 'careless' | 'careful' | 'weakChaser';
+
+export interface SimOptions {
+  band: 'young' | 'older';
+  profile: MasteryProfile;
+  seed: number;
+  /** Probabilidad de acertar cada intento. */
+  accuracy: number;
+  policy: Policy;
+  /** Una criatura (se puede rescatar) o un jefe: fases y vida de cada una. */
+  creature?: CreatureDefinition;
+  boss?: { phases: number; phaseHp: number; friend?: number };
+  /** Corazones al empezar (sin dato, llenos). */
+  hearts?: number;
+  meter?: MeterState;
+  kit?: DuelKit;
+  /** Preguntas de la prueba (habilidad obligada, una por turno). */
+  queue?: readonly SkillId[];
+}
+
+export interface SimResult {
+  won: boolean;
+  rescued: boolean;
+  turns: number;
+  /** Ejercicios hechos (sin el del rescate), por de qué eran. */
+  slots: Slot[];
+  hearts: number;
+  meter: MeterState;
+  healed: number;
+  answers: ExamAnswer[];
+  chains: number;
+  /** Lo que hizo la criatura cada turno (para comprobar los topes). */
+  intents: IntentId[];
+}
+
+function tries(rng: Rng, accuracy: number): { firstTry: boolean; solved: boolean; helped: boolean } {
+  const t = [rng.chance(accuracy), rng.chance(accuracy), rng.chance(accuracy)];
+  const firstTry = t[0] === true;
+  return { firstTry, solved: t.some(Boolean), helped: !firstTry };
+}
+
+export function simulate(o: SimOptions): SimResult {
+  const rng = createRng(o.seed);
+  const kit = o.kit ?? BASE_KIT;
+  const weakTo = o.creature && !o.boss ? weakOperator(o.creature) : undefined;
+  const phases = o.boss?.phases ?? 1;
+  let hearts = startHearts(o.band, o.hearts);
+  let meter = o.meter ?? EMPTY_METER;
+  let healed = 0;
+  let chains = 0;
+  const slots: Slot[] = [];
+  const answers: ExamAnswer[] = [];
+  const intents: IntentId[] = [];
+  let asked = 0;
+  let turns = 0;
+  const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents });
+
+  for (let phase = 0; phase < phases; phase += 1) {
+    const maxHp = o.boss ? o.boss.phaseHp : (o.creature?.hp ?? 40);
+    let hp = maxHp - (o.boss && phase > 0 ? (o.boss.friend ?? 0) : 0);
+    let previous: IntentId | undefined;
+    let idle = 0;
+    let stunned = false;
+    for (let turn = 0; hp > 0; turn += 1) {
+      turns += 1;
+      if (turns > 300) return end(false);
+      const forced = o.queue?.[asked];
+      const guardable = guardableOperators(o.profile, forced);
+      const intent: Intent = nextIntent(
+        { band: o.band, who: o.boss ? 'boss' : (o.creature?.family ?? 'sumus'), previous, turn, phase, tutorial: false, guardable, weakTo, idle, stunned },
+        rng,
+      );
+      intents.push(intent.id);
+      const cards = dealCards(o.profile, rng, forced ? { forced } : {});
+      const rescue = !o.boss && o.creature !== undefined && canRescue(o.creature, hp, maxHp);
+      const buttons = duelButtons({ band: o.band, cards: cards.length, chainReady: !forced && meterFull(meter, o.band), rescue });
+      const ctx = { weakTo, intent: intent.id, guard: intent.guard };
+      const visible = cards.filter((_, i) => buttons.includes(`card${i}` as DuelButton));
+      const best = [...visible].sort((a, b) => score(b) - score(a))[0] as Card;
+      function score(c: Card): number {
+        const e = cardEffect(c, ctx);
+        return e.damage + (o.policy === 'weakChaser' && e.weak ? 100 : 0);
+      }
+
+      let parry: Parry | undefined;
+      let cut = false;
+      let usedChain = false;
+      if (buttons.includes('rescue')) {
+        if (tries(rng, o.accuracy).solved) {
+          // Rescatar da un corazón (como mucho uno recuperado por combate).
+          const h = healHeart(hearts, healed);
+          hearts = h.state;
+          healed += h.healed;
+          return end(true, true);
+        }
+      } else if (buttons.includes('chain')) {
+        usedChain = true;
+        chains += 1;
+        for (const link of chainLinks(o.profile, rng, kit)) {
+          const r = tries(rng, o.accuracy);
+          slots.push(link.slot);
+          hp -= o.boss ? linkDamage(link, r) : rescuableDamage(hp, maxHp, linkDamage(link, r));
+        }
+        meter = spendMeter(meter, o.band);
+        cut = chainCuts(intent.id);
+      } else {
+        const wantsShield = o.policy === 'careful' ? DUEL.hits[intent.id] > 0 : o.policy === 'weakChaser' ? intent.id === 'smash' : false;
+        if (wantsShield) {
+          const r = tries(rng, o.accuracy);
+          slots.push('current');
+          if (forced) {
+            answers.push({ skill: forced, firstTry: r.firstTry });
+            asked += 1;
+          }
+          // Para si sale, aunque sea con pista o escribiendo (entonces sin rebote ni cura).
+          if (r.solved) parry = { kind: kit.shield, firstTry: r.firstTry };
+          meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'shield', slot: 'current', firstTry: r.firstTry }, kit), kit);
+        } else {
+          const r = tries(rng, o.accuracy);
+          slots.push(best.slot);
+          if (forced) {
+            answers.push({ skill: forced, firstTry: r.firstTry });
+            asked += 1;
+          }
+          if (r.solved) {
+            const dmg = cardEffect(best, ctx).damage;
+            hp -= o.boss ? dmg : rescuableDamage(hp, maxHp, dmg);
+          }
+          meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'card', slot: best.slot, firstTry: r.firstTry }, kit), kit);
+        }
+      }
+      if (hp <= 0) break;
+      const act = creatureAction(intent.id, parry, cut);
+      hp -= o.boss ? act.bounce : rescuableDamage(hp, maxHp, act.bounce);
+      if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
+      if (act.heal > 0) {
+        const h = healHeart(hearts, healed);
+        hearts = h.state;
+        healed += h.healed;
+      }
+      if (hp <= 0) break;
+      if (hearts.hearts <= 0) return end(false);
+      idle = idleAfter(idle, intent.id);
+      stunned = usedChain && canIdle(idle);
+      previous = cut && chainCuts(intent.id) ? 'stun' : intent.id;
+    }
+  }
+  return end(true);
+}

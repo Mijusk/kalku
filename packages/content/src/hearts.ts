@@ -3,10 +3,13 @@ import type { Band } from './story/scenes.js';
 /**
  * Corazones del niño (27 nov 2026: que fallar tenga consecuencias).
  *
- * - Duelo de operaciones (1 dic 2026, ver `duel.ts`): la criatura actúa cada
- *   turno y avisa antes; si ataca, pierdes un corazón (dos con el golpe
- *   fuerte) aunque aciertes. Fallar no quita corazones: da la pista y otra
- *   oportunidad, y el hechizo sale a medias.
+ * - Duelo de tres gestos (10 dic 2026, ver `duel.ts`): la criatura actúa cada
+ *   turno y avisa antes. Solo se pierde un corazón si ataca y no la has
+ *   parado con el Escudo (dos con el golpe fuerte). Fallar nunca quita
+ *   corazones: da la pista y otra oportunidad.
+ * - Rescatar da un corazón, y el Escudo dorado cura uno al parar a la
+ *   primera un golpe fuerte. Como mucho se recupera 1 por combate
+ *   (`HEARTS.healPerBattle`): los corazones siguen dependiendo de cómo se juega.
  * - **Los corazones se guardan entre combates** (1 dic 2026, petición de Luis:
  *   «si pierdes, pierdes»). No se rellenan al empezar cada combate ni en cada
  *   fase del jefe: solo al descansar en tu casa. Sin corazones no se puede
@@ -14,8 +17,7 @@ import type { Band } from './story/scenes.js';
  * - Sin corazones, la criatura se escapa: ese combate no da victoria ni
  *   rescate. **No se pierde nada de lo ganado** (Cifras, XP, dominio,
  *   colección): la regla 2 se mantiene.
- * - El único escudo es el hechizo Escudo (ya no hay escudo de regalo por
- *   aciertos seguidos): así se entiende para qué sirve.
+ * - El único escudo es el gesto Escudo, y solo para el golpe de ese turno.
  * - Combate perfecto (28 nov): ganar sin perder ningún corazón en ese combate
  *   da unas Cifras de más.
  * - Trocitos de corazón (1 dic, #118): cada sala terminada da uno; cada 4,
@@ -27,6 +29,8 @@ export const HEARTS = {
   base: { young: 6, older: 6 } as Readonly<Record<Band, number>>,
   /** Cifras extra por ganar sin perder ningún corazón (el escudo no cuenta como perder). */
   perfectBonus: { normal: 10, boss: 25 },
+  /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado). */
+  healPerBattle: 1,
 } as const;
 
 export interface HeartsState {
@@ -71,14 +75,24 @@ export function takeHit(state: HeartsState, power = 1): HitResult {
   return { state: { ...state, hearts: Math.max(0, state.hearts - Math.max(1, Math.floor(power))) }, blocked: false };
 }
 
-/** El Escudo del duelo: se levanta (si ya lo había, se queda igual; nunca hay dos). */
+/** El Escudo del duelo: se levanta para el golpe de este turno (nunca hay dos). */
 export function raiseShield(state: HeartsState): HeartsState {
   return { ...state, shield: true };
 }
 
-/** El escudo se gasta sin quitar nada (cuando el golpe fuerte rebota en él). */
+/** El escudo se baja sin quitar nada (al acabar el turno: solo para el golpe de ese turno). */
 export function useShield(state: HeartsState): HeartsState {
   return { ...state, shield: false };
+}
+
+/**
+ * Recupera un corazón dentro del combate (al rescatar o con el Escudo dorado),
+ * sin pasar del máximo ni del tope de `HEARTS.healPerBattle` por combate.
+ * `healedSoFar`: los que ya se han recuperado en este combate.
+ */
+export function healHeart(state: HeartsState, healedSoFar: number): { state: HeartsState; healed: number } {
+  if (healedSoFar >= HEARTS.healPerBattle || state.hearts >= state.max) return { state, healed: 0 };
+  return { state: { ...state, hearts: state.hearts + 1 }, healed: 1 };
 }
 
 /** ¿Se ha quedado sin corazones? Entonces la criatura se escapa. */
