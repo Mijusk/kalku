@@ -1,4 +1,4 @@
-import { characterName, exchangeSparks, REGION_STORIES, regionOpen, setPiece, sparkBalance, sparkPieces, SPARKS, sparksFoundIn, type Outfit } from '@kalku/content';
+import { characterName, exchangeSparks, REGION_STORIES, regionOpen, setPiece, sparkBalance, sparkPieces, sparksFoundIn, sparksIn, type Outfit } from '@kalku/content';
 import { sfx } from '../audio/sound';
 import { gotPiece, showItemGet } from './itemToast';
 import { tr, trf } from '../i18n';
@@ -36,7 +36,7 @@ export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit
       const found = el('ul', 'tecla-found');
       for (const region of REGION_STORIES) {
         if (!regionOpen(progress.story, region.id)) continue;
-        found.append(el('li', '', trf('teclaFound', locale, { region: region.name[locale], n: sparksFoundIn(progress.sparks, region.id), total: SPARKS.perRegion })));
+        found.append(el('li', '', trf('teclaFound', locale, { region: region.name[locale], n: sparksFoundIn(progress.sparks, region.id), total: sparksIn(region.id) })));
       }
 
       const items = el('div', 'tecla-items');

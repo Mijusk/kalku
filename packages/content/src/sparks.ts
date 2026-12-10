@@ -1,5 +1,5 @@
 import { createRng, type Rng } from '@kalku/exercises';
-import type { Point, RegionMap } from '@kalku/world';
+import { isWalkable, type Point, type RegionMap } from '@kalku/world';
 import { distanceToPlace, halfScreenCells, inCell, isTransitable, placeInCell, reachableFromEntrance } from './mapSpots.js';
 import { textSeed } from './missions.js';
 import { getPiece, OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
@@ -21,12 +21,40 @@ import { ownsPiece, type WardrobeState } from './wardrobe.js';
  * - Nada se compra con dinero ni con Cifras: solo con chispitas (regla 1).
  */
 export const SPARKS = {
-  perRegion: 12,
+  /** Una chispita por cada tantas casillas que se pisan (#242; acta del debate del mapa). */
+  tilesPerSpark: 200,
+  /** Por la regla de las 200 casillas, nunca menos que antes de crecer los mapas (12) ni más de 20 (las de las medias pantallas vacías van aparte). */
+  min: 12,
+  max: 20,
   /** Distancia mínima (en cruz) a la entrada del mapa. */
   minFromEntrance: 5,
   /** Casillas libres entre una chispita y un lugar hecho a mano (pueblo, salas, zonas…). */
   placeMargin: 2,
 } as const;
+
+/**
+ * Cuántas chispitas tiene cada región en su mapa de verdad (`sparkSpots`): una
+ * por cada `SPARKS.tilesPerSpark` casillas que se pisan (entre `SPARKS.min` y
+ * `SPARKS.max`) y una más en cada media pantalla que si no quedaría vacía. Se
+ * escriben como datos (el panel de la abuela Tecla y el guardado las cuentan
+ * sin hacer el mapa); una prueba comprueba que cuadran con el mapa.
+ */
+export const SPARKS_BY_REGION: Readonly<Record<string, number>> = {
+  'pradera-uno': 12,
+  'bosque-decenas': 21,
+  'montes-tablas': 15,
+  'lago-reparto': 24,
+};
+
+/** La regla: cuántas chispitas tocan a un mapa con `walkable` casillas que se pisan. */
+export function sparkCountFor(walkable: number): number {
+  return Math.min(SPARKS.max, Math.max(SPARKS.min, Math.round(walkable / SPARKS.tilesPerSpark)));
+}
+
+/** Cuántas chispitas tiene una región (las de `SPARKS_BY_REGION`; `SPARKS.min` si no está). */
+export function sparksIn(regionId: string): number {
+  return SPARKS_BY_REGION[regionId] ?? SPARKS.min;
+}
 
 export type SparkTemplate = 'count' | 'odd' | 'series' | 'order' | 'plates';
 export const SPARK_TEMPLATES: readonly SparkTemplate[] = ['count', 'odd', 'series', 'order', 'plates'];
@@ -43,30 +71,37 @@ export interface SparkSpot {
 const FREE: ReadonlySet<string> = new Set(['grass', 'flowers']);
 
 /**
- * Dónde están las chispitas de una región. Primero va una en cada media
- * pantalla transitable que no tiene nada (regla de «algo cada media
- * pantalla», #120); las demás se reparten lo más lejos posible unas de otras,
- * de la entrada y de los lugares hechos a mano. Siempre en hierba o flores a
+ * Dónde están las chispitas de una región: una por cada
+ * `SPARKS.tilesPerSpark` casillas que se pisan (`sparkCountFor`), o más si
+ * hacen falta para la regla de «algo cada media pantalla» (#120). Primero va
+ * una en cada media pantalla transitable que no tiene nada (ni un lugar, ni
+ * una posta, ni nada de `mapThings`); las demás se reparten lo más lejos
+ * posible unas de otras, de la entrada y de los lugares hechos a mano. Siempre en hierba o flores a
  * las que se llega andando desde la entrada sin abrir zonas (en hierba alta
- * solo si una media pantalla no tiene otro sitio).
+ * solo si una media pantalla no tiene otro sitio, y en el camino si tampoco).
  */
 export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
   const { width, tiles } = map;
   const reach = reachableFromEntrance(map);
   const rng = createRng(textSeed(`chispitas:${regionId}`));
   const story = storyTiles(map, regionId);
-  const candidates: { p: Point; d: number; jitter: number; tall?: true }[] = [];
+  const things = mapThings(map, regionId);
+  // Una por cada 200 casillas que se pisan (#242); y además, las que hagan falta para que ninguna media pantalla quede vacía.
+  const count = sparkCountFor(tiles.filter((t) => isWalkable(t)).length);
+  // Dónde puede ir: en hierba o flores (0); si en una media pantalla no hay, en hierba alta (1) y si tampoco, en el camino (2).
+  const candidates: { p: Point; d: number; jitter: number; tier: 0 | 1 | 2 }[] = [];
   for (let i = 0; i < tiles.length; i++) {
     const tall = tiles[i] === 'tallGrass';
-    if (!reach[i] || (!FREE.has(tiles[i] ?? '') && !tall) || story.has(i)) continue;
+    const road = tiles[i] === 'path';
+    if (!reach[i] || (!FREE.has(tiles[i] ?? '') && !tall && !road) || story.has(i)) continue;
     const p = { x: i % width, y: Math.floor(i / width) };
     const toPlace = distanceToPlace(map, p);
     const toEntrance = manhattan(p, map.entrance);
     if (toPlace < SPARKS.placeMargin || toEntrance < SPARKS.minFromEntrance) continue;
     // La hierba alta solo vale si en una media pantalla no hay otra cosa (mapas grandes, #236);
     // no gasta números de la semilla, así las demás chispitas siguen en su sitio.
-    if (tall) candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: 0, tall: true });
-    else candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: rng.next() });
+    if (tall || road) candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: 0, tier: tall ? 1 : 2 });
+    else candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: rng.next(), tier: 0 });
   }
   const picked: Point[] = [];
   const take = (i: number): void => {
@@ -76,25 +111,26 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
     for (const c of candidates) c.d = Math.min(c.d, manhattan(c.p, chosen.p));
   };
   /** La candidata más apartada de todo (de las que cumplen `ok`), o -1. */
-  const best = (ok: (p: Point) => boolean, tall = false): number => {
+  const best = (ok: (p: Point) => boolean, tier: 0 | 1 | 2 = 0): number => {
     let found = -1;
     candidates.forEach((c, i) => {
       const b = candidates[found];
-      if ((c.tall === true) === tall && ok(c.p) && (!b || c.d + c.jitter > b.d + b.jitter)) found = i;
+      if (c.tier === tier && ok(c.p) && (!b || c.d + c.jitter > b.d + b.jitter)) found = i;
     });
     return found;
   };
   // Regla del generador (#120): algo que hacer o descubrir cada media pantalla.
   // Primero, una chispita en cada media pantalla por la que se anda y que no tiene nada.
   for (const cell of halfScreenCells(map)) {
-    if (picked.length >= SPARKS.perRegion) break;
-    if (!isTransitable(map, reach, cell) || placeInCell(map, cell) || picked.some((p) => inCell(cell, p))) continue;
-    const i = best((p) => inCell(cell, p));
-    const j = i >= 0 ? i : best((p) => inCell(cell, p), true);
-    if (j >= 0) take(j);
+    if (!isTransitable(map, reach, cell) || placeInCell(map, cell) || things.some((p) => inCell(cell, p)) || picked.some((p) => inCell(cell, p))) continue;
+    const here = (p: Point): boolean => inCell(cell, p);
+    const i = best(here);
+    const j = i >= 0 ? i : best(here, 1);
+    const k = j >= 0 ? j : best(here, 2);
+    if (k >= 0) take(k);
   }
   // El resto, lo más repartidas posible (en hierba o flores).
-  for (let i = best(() => true); picked.length < SPARKS.perRegion && i >= 0; i = best(() => true)) take(i);
+  for (let i = best(() => true); picked.length < count && i >= 0; i = best(() => true)) take(i);
   // Las plantillas, repartidas: cada una sale al menos dos veces.
   const templates = shuffle(
     picked.map((_, i) => SPARK_TEMPLATES[i % SPARK_TEMPLATES.length] as SparkTemplate),
@@ -103,8 +139,13 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
   return picked.map((tile, index) => ({ id: `${regionId}:${index}`, region: regionId, index, tile, template: templates[index] as SparkTemplate }));
 }
 
-/** Casillas de las cosas de la historia de la región (personajes, carteles, piedras, secretos y medallas): ahí no va una chispita. */
-function storyTiles(map: RegionMap, regionId: string): Set<number> {
+/**
+ * Las cosas de la región que ya se hacen o se descubren en el mapa, además de
+ * las chispitas: personajes, carteles, piedras, secretos a la vista, medallas,
+ * secretos escondidos (su paso y su cofre) y las puntas de los atajos con sello.
+ * Cuentan para la regla de «algo cada media pantalla» (#120).
+ */
+export function mapThings(map: RegionMap, regionId: string): Point[] {
   const story = regionStory(regionId);
   const anchors = [
     ...Object.values(story.npcs).flatMap((a) => (a ? [a] : [])),
@@ -114,11 +155,18 @@ function storyTiles(map: RegionMap, regionId: string): Set<number> {
     ...secretsIn(regionId).map((s) => s.anchor),
     ...medalsIn(regionId).flatMap((m) => [m.half, m.reward.at]),
   ];
-  const out = new Set<number>();
-  for (const a of anchors) {
-    const p = anchorPoint(map, a);
-    if (p) out.add(p.y * map.width + p.x);
-  }
+  return [
+    ...anchors.flatMap((a) => anchorPoint(map, a) ?? []),
+    ...(map.hidden ?? []).flatMap((h) => [...h.passage, ...(h.chest ? [h.chest] : [])]),
+    ...(map.shortcuts ?? []).flatMap((s) => s.ends),
+  ];
+}
+
+/** Casillas donde no va una chispita: las de `mapThings`, y todo el claro y las salidas de los secretos escondidos y los rellanos de los atajos. */
+function storyTiles(map: RegionMap, regionId: string): Set<number> {
+  const out = new Set(mapThings(map, regionId).map((p) => p.y * map.width + p.x));
+  for (const h of map.hidden ?? []) for (const p of [...h.pocket, ...h.exits]) out.add(p.y * map.width + p.x);
+  for (const s of map.shortcuts ?? []) for (const p of s.landing) out.add(p.y * map.width + p.x);
   return out;
 }
 
@@ -411,7 +459,7 @@ export function parseSparkIds(raw: unknown): string[] {
   for (const id of raw) {
     if (typeof id !== 'string' || out.includes(id)) continue;
     const m = /^([a-z0-9-]+):(\d+)$/.exec(id);
-    if (!m || !regions.has(m[1] as string) || Number(m[2]) >= SPARKS.perRegion) continue;
+    if (!m || !regions.has(m[1] as string) || Number(m[2]) >= sparksIn(m[1] as string)) continue;
     out.push(id);
   }
   return out;

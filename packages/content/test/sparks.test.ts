@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { generateRegion, isReachable, REGIONS } from '@kalku/world';
+import { generateRegion, isReachable, isWalkable, REGIONS } from '@kalku/world';
 import {
   buyPiece,
   emptyHalfScreens,
   exchangeSparks,
   getPiece,
+  mapThings,
   orderNext,
   parseOwned,
   parseSparkIds,
@@ -16,7 +17,9 @@ import {
   sparkBalance,
   sparkPieces,
   sparkPuzzle,
+  sparkCountFor,
   SPARKS,
+  sparksIn,
   sparkSpots,
   sparksFoundIn,
   sparkTier,
@@ -29,13 +32,31 @@ import {
 
 const TIERS: readonly SparkTier[] = [0, 1, 2, 3, 4];
 
+describe('cuántas chispitas tiene cada región (#242)', () => {
+  it('una por cada 200 casillas que se pisan, nunca menos de 12 (las de antes) ni más de 20', () => {
+    expect(sparkCountFor(0)).toBe(SPARKS.min);
+    expect(sparkCountFor(2_400)).toBe(12);
+    expect(sparkCountFor(3_250)).toBe(16);
+    expect(sparkCountFor(3_999)).toBe(20);
+    expect(sparkCountFor(10_000)).toBe(SPARKS.max);
+    expect(SPARKS.min).toBe(12);
+    expect(SPARKS.max).toBe(20);
+  });
+
+  it('cada región de la historia tiene su número escrito (las de su mapa de verdad), y ninguna menos que antes', () => {
+    for (const spec of REGIONS) expect(sparksIn(spec.id), spec.id).toBeGreaterThanOrEqual(12);
+  });
+});
+
 describe('chispitas perdidas en el mapa (#119)', () => {
   for (const spec of REGIONS) {
     const map = generateRegion(spec, spec.seed);
     const spots = sparkSpots(map, spec.id);
 
-    it(`en ${spec.id}: ${SPARKS.perRegion} chispitas, siempre las mismas y en el mismo sitio`, () => {
-      expect(spots).toHaveLength(SPARKS.perRegion);
+    it(`en ${spec.id}: una chispita por cada ${SPARKS.tilesPerSpark} casillas que se pisan (${SPARKS.min}–${SPARKS.max}) o más, siempre las mismas y en el mismo sitio (#242)`, () => {
+      const walkable = map.tiles.filter((t) => isWalkable(t)).length;
+      expect(spots.length).toBeGreaterThanOrEqual(sparkCountFor(walkable));
+      expect(spots).toHaveLength(sparksIn(spec.id));
       expect(sparkSpots(generateRegion(spec, spec.seed), spec.id)).toEqual(spots);
       expect(new Set(spots.map((s) => s.id)).size).toBe(spots.length);
       expect(new Set(spots.map((s) => `${s.tile.x},${s.tile.y}`)).size).toBe(spots.length);
@@ -57,14 +78,14 @@ describe('chispitas perdidas en el mapa (#119)', () => {
     });
 
     it(`en ${spec.id}: no hay ninguna media pantalla transitable sin nada a la vista (#120)`, () => {
-      expect(emptyHalfScreens(map, spots.map((s) => s.tile))).toEqual([]);
+      expect(emptyHalfScreens(map, [...spots.map((s) => s.tile), ...mapThings(map, spec.id)])).toEqual([]);
     });
 
     it(`en ${spec.id}: la regla aguanta con otras semillas del terreno`, () => {
       let empty = 0;
       for (let seed = 1; seed <= 40; seed++) {
         const other = generateRegion(spec, seed);
-        empty += emptyHalfScreens(other, sparkSpots(other, spec.id).map((s) => s.tile)).length;
+        empty += emptyHalfScreens(other, [...sparkSpots(other, spec.id).map((s) => s.tile), ...mapThings(other, spec.id)]).length;
       }
       expect(empty).toBe(0);
     });
@@ -203,7 +224,7 @@ describe('cambio con la abuela Tecla', () => {
     const pieces = sparkPieces();
     expect(pieces.map((p) => (p.get?.kind === 'sparks' ? p.get.price : -1))).toEqual([...SPARK_PRICES]);
     const total = SPARK_PRICES.reduce((a, b) => a + b, 0);
-    expect(REGIONS.length * SPARKS.perRegion).toBeGreaterThan(total);
+    expect(REGIONS.reduce((n, r) => n + sparksIn(r.id), 0)).toBeGreaterThan(total);
   });
 
   it('nada se compra con Cifras: no están en la tienda y la tienda no los vende', () => {
@@ -235,7 +256,8 @@ describe('cambio con la abuela Tecla', () => {
   });
 
   it('lee lo guardado: solo chispitas que existen y sin repetir', () => {
-    expect(parseSparkIds(['pradera-uno:0', 'pradera-uno:0', 'bosque-decenas:11', 'bosque-decenas:12', 'luna:1', 3, 'pradera-uno'])).toEqual(['pradera-uno:0', 'bosque-decenas:11']);
+    // Cada región, hasta su número de chispitas (Pradera 12, Bosque 21).
+    expect(parseSparkIds(['pradera-uno:0', 'pradera-uno:0', 'pradera-uno:12', 'bosque-decenas:20', 'bosque-decenas:21', 'luna:1', 3, 'pradera-uno'])).toEqual(['pradera-uno:0', 'bosque-decenas:20']);
     expect(parseSparkIds('nada')).toEqual([]);
     expect(sparksFoundIn(['pradera-uno:0', 'pradera-uno:4', 'bosque-decenas:1'], 'pradera-uno')).toBe(2);
   });
