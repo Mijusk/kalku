@@ -85,7 +85,10 @@ export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit
         root.remove();
         resolve();
       });
-      root.replaceChildren(el('p', 'panel-title', tr('teclaTitle', locale)), hello, have, found, items, bye);
+      // Como en el armario: «Gracias, abuela» va en una barra fija abajo, siempre a la vista.
+      const footer = el('div', 'wardrobe-actions');
+      footer.append(bye);
+      root.replaceChildren(el('p', 'panel-title', tr('teclaTitle', locale)), hello, have, found, items, footer);
       bye.focus();
     };
 

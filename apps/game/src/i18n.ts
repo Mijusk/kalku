@@ -715,6 +715,13 @@ const STRINGS = {
   // Álbum como libro de pegatinas a pantalla completa.
   albumPages: { es: 'Páginas del álbum', ca: "Pàgines de l'àlbum" },
   rotateHint: { es: 'Gira el móvil para ver el mapa en grande', ca: 'Gira el mòbil per veure el mapa en gran' },
+  // Cruceta de la consola (móvil en vertical).
+  padUp: { es: 'Andar hacia arriba', ca: 'Caminar cap amunt' },
+  padDown: { es: 'Andar hacia abajo', ca: 'Caminar cap avall' },
+  padLeft: { es: 'Andar a la izquierda', ca: "Caminar cap a l'esquerra" },
+  padRight: { es: 'Andar a la derecha', ca: 'Caminar cap a la dreta' },
+  menuOpen: { es: 'Abrir el menú', ca: 'Obrir el menú' },
+  menuClose: { es: 'Cerrar el menú', ca: 'Tancar el menú' },
   albumPrev: { es: 'Página anterior', ca: 'Pàgina anterior' },
   albumNext: { es: 'Página siguiente', ca: 'Pàgina següent' },
   gemEarned: { es: '¡Gema conseguida! Ya dominas esta habilidad.', ca: 'Gemma aconseguida! Ja domines aquesta habilitat.' },

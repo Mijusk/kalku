@@ -8,7 +8,7 @@
  *
  * Opciones:
  *   --curso 1..6           curso del niño (elige la historia y el nivel de partida)
- *   --aparato ordenador | movil | movil-horizontal
+ *   --aparato ordenador | movil | iphone | movil-horizontal   (iphone = iPhone 13 con Safari: más bajito)
  *   --nivel fuerte | justito   (dentro de su curso: acierta más o menos)
  *   --modo recorrido | juego   recorrido = pasa por todas las pantallas a propósito (fase 1);
  *                              juego = juega libre un rato (fase 2)
@@ -77,9 +77,11 @@ const browser = await chromium.launch();
 const contextOptions =
   device === 'movil'
     ? { ...devices['Pixel 7'] }
-    : device === 'movil-horizontal'
-      ? { ...devices['Pixel 7 landscape'] }
-      : { viewport: { width: 1366, height: 768 } };
+    : device === 'iphone'
+      ? { ...devices['iPhone 13'] }
+      : device === 'movil-horizontal'
+        ? { ...devices['Pixel 7 landscape'] }
+        : { viewport: { width: 1366, height: 768 } };
 const context = await browser.newContext({ ...contextOptions, locale: 'es-ES' });
 const page = await context.newPage();
 const touch = device !== 'ordenador';
@@ -144,7 +146,7 @@ async function look() {
     const has = (sel) => [...document.querySelectorAll(sel)].some(visible);
     const panelState = document.querySelector('.panel')?.dataset.state;
     const ui = document.getElementById('ui');
-    const hud = /world-button|world-move|quest-card|world-hearts|rotate-hint|hud|gear-|btn-run|run-button|world-sign|toast|banner/;
+    const hud = /world-button|world-menu|world-pad|zone-sign|world-move|quest-card|world-hearts|rotate-hint|hud|gear-|btn-run|run-button|world-sign|toast|banner/;
     const layer = [...(ui?.children ?? [])].filter((e) => visible(e) && e.className && !hud.test(String(e.className))).map((e) => String(e.className).split(' ')[0]);
     const question = document.querySelector('.exercise-line, .count-question, .puzzle-ask, .puzzle-equation')?.textContent ?? '';
     const result = {
@@ -505,7 +507,14 @@ async function inWorld(st) {
         if (h) await tapBox(h);
         return;
       }
-      const b = findButton(st, new RegExp(`^${next}`, 'i'));
+      let b = findButton(st, new RegExp(`^${next}`, 'i'));
+      // Móvil en vertical: los botones del mapa están dentro del menú ☰ de la consola.
+      const toggle = st.buttons.find((x) => x.cls.includes('world-menu-toggle'));
+      if (!b && toggle) {
+        await tapBox(toggle);
+        await wait(400);
+        b = findButton(await look(), new RegExp(`^${next}`, 'i'));
+      }
       if (b) {
         await tapBox(b);
         menuTicks = 0;
