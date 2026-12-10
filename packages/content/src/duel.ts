@@ -322,6 +322,17 @@ export function unsolvedHearts(place: UnsolvedPlace): number {
   return place.boss || place.exam ? 0 : DUEL.unsolvedHit;
 }
 
+/**
+ * Corazones que se pierden en un turno: **nunca dos castigos en el mismo
+ * turno** (10 dic, Luis). Si la criatura ya quita corazones con su golpe, la
+ * cuenta sin resolver no suma otro; si no ataca (descansa, carga, está
+ * aturdida), aprovecha y quita el de la cuenta. Con la criatura derrotada en
+ * ese turno no se pierde nada.
+ */
+export function turnHeartLoss(creatureHit: number, unsolved: number): number {
+  return creatureHit > 0 ? creatureHit : unsolved;
+}
+
 // ---------------------------------------------------------------- Chispómetro y Cadena
 
 /** El Chispómetro: casillas llenas y aciertos guardados en el ábaco (con la reserva). */

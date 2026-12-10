@@ -28,6 +28,7 @@ import {
   startHearts,
   startWildcards,
   takeHit,
+  turnHeartLoss,
   unsolvedHearts,
   weakOperator,
   wildcardsLeft,
@@ -144,6 +145,8 @@ export function simulate(o: SimOptions): SimResult {
   let saved = 0;
   /** La pregunta de este turno es de una prueba (con nota o de clase). */
   let examTurn = false;
+  /** Corazones por cuentas sin resolver en este turno, que se cobran al actuar la criatura. */
+  let pendingUnsolved = 0;
   const end = (won: boolean, rescued = false): SimResult => {
     hearts = healSaved(hearts, saved).state;
     return { won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved };
@@ -163,8 +166,8 @@ export function simulate(o: SimOptions): SimResult {
   /** Sin resolver ni con Uni: lo que diga `unsolvedHearts`, como en el juego (10 dic, Luis; acta del Guardián). */
   function miss(): void {
     unsolved += 1;
-    const lost = unsolvedHearts({ boss: o.boss !== undefined, exam: examTurn });
-    if (lost > 0) hearts = takeHit({ ...hearts, shield: false }, lost).state;
+    // Se cobra en el turno de la criatura y nunca junto a su golpe (`turnHeartLoss`).
+    pendingUnsolved = Math.max(pendingUnsolved, unsolvedHearts({ boss: o.boss !== undefined, exam: examTurn }));
   }
 
   /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
@@ -263,10 +266,13 @@ export function simulate(o: SimOptions): SimResult {
           meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'card', slot: best.slot, firstTry: r.firstTry }, kit), kit);
         }
       }
+      const unsolvedLoss = pendingUnsolved;
+      pendingUnsolved = 0;
       if (hp <= 0) break;
       const act = creatureAction(intent.id, parry, cut, o.smash);
       hp -= o.boss ? act.bounce : rescuableDamage(hp, maxHp, act.bounce);
-      if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
+      const lost = turnHeartLoss(act.hearts, unsolvedLoss);
+      if (lost > 0) hearts = takeHit(act.hearts > 0 ? hearts : { ...hearts, shield: false }, lost).state;
       if (act.heal > 0) {
         const h = healHeart(hearts, healed);
         hearts = h.state;

@@ -37,6 +37,7 @@ import {
   startHearts,
   startWildcards,
   UNI_ANSWER,
+  turnHeartLoss,
   unsolvedHearts,
   WEAKNESS_MULTIPLIER,
   wildcardsLeft,
@@ -212,6 +213,16 @@ describe('duelo de tres gestos: el Escudo', () => {
     expect(unsolvedHearts({ boss: true, exam: true })).toBe(0);
     // Pregunta de una prueba de clase.
     expect(unsolvedHearts({ boss: false, exam: true })).toBe(0);
+  });
+
+  it('nunca dos castigos en un turno: si la criatura ya quita corazones, la cuenta sin resolver no suma otro', () => {
+    // Golpea: solo cuenta su golpe.
+    expect(turnHeartLoss(1, 1)).toBe(1);
+    expect(turnHeartLoss(3, 1)).toBe(3);
+    // No ataca (descansa, carga, aturdida, parada): aprovecha la cuenta sin resolver.
+    expect(turnHeartLoss(0, 1)).toBe(1);
+    expect(turnHeartLoss(0, 0)).toBe(0);
+    expect(turnHeartLoss(1, 0)).toBe(1);
   });
 
   it('rescatar o el Escudo dorado curan, como mucho 1 corazón por combate y nunca por encima del máximo', () => {
