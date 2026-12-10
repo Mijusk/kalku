@@ -29,6 +29,8 @@ kalku/
 ├── docs/
 │   ├── DESIGN.md             Resumen del documento de diseño del juego
 │   ├── HISTORIA.md           Guion de la historia de Pradera Uno: personajes, tono y capítulos
+│   ├── GUION-3.md            Guion del curso entero de 3.º: nueve castillos, combate, artilugios y currículo
+│   ├── MISIONES-3.md         Las misiones de 3.º una a una: para quién es cada una, el Cero, Nora y los castillos 6 a 9
 │   ├── CURRICULO.md          Qué parte del currículo oficial trabaja Kalku (Decret 175/2022), la prueba del jefe y cómo añadir habilidades o currículos
 │   ├── SABIOS.md            Las sabias y sabios de los castillos para docentes: quiénes son, cómo salen, sus trucos, fuentes y lo que se dejó fuera
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba

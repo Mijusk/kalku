@@ -1101,6 +1101,28 @@ a.btn {
   font-weight: 900;
 }
 
+/* «🙋 Olma · ¿por qué?»: para quién es la misión; al tocarlo se vuelve a oír. */
+.quest-why {
+  display: block;
+  min-height: 48px;
+  margin: 6px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff6dc;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quest-why:focus-visible {
+  outline: 3px solid #3b82f6;
+  outline-offset: 2px;
+}
+
 .quest-card.quest-bump {
   animation: fx-pop-card 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
 }

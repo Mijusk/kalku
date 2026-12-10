@@ -29,6 +29,7 @@ import {
   secretsIn,
   type SecretDefinition,
   objectiveText,
+  missionHelper,
   regionOpen,
   storyIn,
   type CharacterId,
@@ -385,6 +386,9 @@ export class WorldStory {
   /** Se llama tras cada repintado (para las cosas del encargo, que dibuja el mapa). */
   onRefresh: (() => void) | undefined;
 
+  /** Se llama al tocar «¿por qué?» en la tarjeta: la escena que cuenta para quién es la misión. */
+  onAskWhy: ((scene: SceneId) => void) | undefined;
+
   /** ¿Ya se ha subido el salto de piedra `i` de la historia? */
   private stoneClimbed(i: number): boolean {
     const index = this.data.steps.findIndex((st) => st.kind === 'stones');
@@ -632,6 +636,23 @@ export class WorldStory {
       counter.textContent = obj.counter;
       this.card.append(counter);
     }
+    const why = this.whyButton(locale);
+    if (why) this.card.append(why);
+  }
+
+  /**
+   * «🙋 Olma · ¿por qué?»: en una misión de ayudar, para quién es. Al tocarlo
+   * se vuelve a oír por qué lo necesita (docs/MISIONES-3.md).
+   */
+  private whyButton(locale: 'es' | 'ca'): HTMLButtonElement | undefined {
+    const helper = missionHelper(this.story);
+    if (!helper) return undefined;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'quest-why';
+    button.textContent = `🙋 ${characterName(helper.who)[locale]} · ${tr('missionWhy', locale)}`;
+    button.addEventListener('click', () => this.onAskWhy?.(helper.why));
+    return button;
   }
 
   /** Tras abrir una zona o encender algo, se mira el sitio. */
