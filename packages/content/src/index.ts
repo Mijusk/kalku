@@ -44,6 +44,7 @@ export * from './knowledge.js';
 export * from './castles.js';
 export * from './castlePlans.js';
 export * from './castleInside.js';
+export * from './castleMotifHint.js';
 export * from './stats.js';
 export * from './scholars.js';
 export * from './gadgets.js';

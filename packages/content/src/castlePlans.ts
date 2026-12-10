@@ -1,143 +1,239 @@
+import type { InsideOpener, MotifKind } from '@kalku/art';
+import type { Localized } from '@kalku/exercises';
+
 /**
- * Planos de los castillos por dentro, escritos como texto (debate del 10 dic,
- * `docs/CASTILLOS.md`): una fila por string y una letra por casilla. Se
- * pueden cambiar sin tocar código; el test de `castleInside.test.ts`
- * comprueba las reglas (cada llave abre la sección siguiente, topes de andar,
- * cada sección cabe en una pantalla…).
+ * Planos de los castillos por dentro, escritos como texto (acta del debate
+ * del 10 dic, `docs/CASTILLOS.md`): una fila por string y una letra por
+ * casilla. Se pueden cambiar sin tocar código; el test de
+ * `castleInside.test.ts` comprueba las reglas (lectura fija, cada llave abre
+ * la sección siguiente, topes de andar, cada sección cabe en una pantalla…).
  *
  * | Letra | Qué es |
  * | ----- | ------ |
  * | `#` | muro |
  * | `t` | muro con antorcha |
- * | `w` | muro con ventana |
+ * | `w` | muro con ventana (o espejo) |
  * | `.` | suelo |
- * | `=` | alfombra (se pisa) |
+ * | `=` | alfombra (se pisa): va de la entrada al trono, por donde se sube |
  * | `^` | escalones (se pisan) |
  * | `~` | agua (no se pisa) |
  * | `o` | columna (no se pisa) |
  * | `*` | maceta con planta (no se pisa) |
+ * | `m` | la cosa contable de la sección (no se pisa); varias `m` seguidas son una sola más ancha |
  * | `E` | entrada: en el borde de abajo; al pisarla se sale al mapa |
  * | `P` | el portero |
  * | `S` | el cuadro de la sabia o el sabio, en un muro |
  * | `T` | la puerta del salón del trono (se abre con todas las llaves) |
  * | `G` | el Guardián en su trono |
- * | `1`–`4` | la puerta que abre la llave de la sala 1–4 (en el orden de `rooms`) |
+ * | `1`–`4` | lo que abre la llave de la sala 1–4 (en el orden de `rooms`): puerta, rastrillo, puente, escala o compuerta |
  * | `a`–`d` | quien da la llave de la sala 1–4 (la puerta que habla no lleva letra: es su propia puerta) |
  * | `n` | la nota de Nora en el suelo (solo en Aventura) |
  */
-export const CASTLE_PLANS: Readonly<Record<string, readonly string[]>> = {
-  // Castillo de las Sumas: un anillo alrededor del trono. Patio de flores (rescate), galería (cuadro), biblioteca (sala) y la puerta que habla, que devuelve al vestíbulo.
-  'castillo-sumas': [
-    '##############################',
-    '##t#w#b######t#w#t#####w#t#w##',
-    '#........2...................#',
-    '#........#..............c....#',
-    '#.o....o.###t#####t###.......#',
-    '#........#.*...G...*.#.......#',
-    '#........#.....=.....#.......#',
-    '#.o....o.#..o..=..o..#.......#',
-    '#........#.....=.....#.......#',
-    '#........#.....=.....#.......#',
-    '####1#######S##T##t######3####',
-    '#*......*#.....=.....#*.....*#',
-    '#........#.....=.....#.......#',
-    '#..a.....#.....=.....#.......#',
-    '#..............=.....4.......#',
-    '#..............=.....#.......#',
-    '#.....n..#.....=.....#.......#',
-    '#*......*#...P.=.....#......*#',
-    '###############E##############',
-  ],
-  // Torre de las Restas: tres pisos. Mazmorra (rescate), salón de los espejos (cuadro), escalera de caracol con la puerta que habla, almenas (vigía) y la escalera que baja al vestíbulo.
-  'torre-restas': [
-    '######################',
-    '####t##w##t###w##t####',
-    '#^^................^^#',
-    '#^^................^^#',
-    '#^^................^^#',
-    '#^^................^^#',
-    '#^^................^^#',
-    '####3####t##t###b#2###',
-    '#*.....#*.G..*#......#',
-    '#......#..=...#......#',
-    '#......#..=...#......#',
-    '#......#..=...#......#',
-    '#....d.#..=...#......#',
-    '#......#..=...#......#',
-    '###t#^^###T#S####1t###',
-    '#^^^^^^#..=...#......#',
-    '#^^^^^^#..=...#......#',
-    '#^^^^^^#..=..........#',
-    '#^^^^^^4..=........a.#',
-    '#^^^^^^#..=...#......#',
-    '#^^^^^^#..=...#..n...#',
-    '#^^^^^^#.P=...#*....*#',
-    '##########E###########',
-  ],
-  // Castillo de las Decenas: de madera, el anillo hacia la derecha. Establo (rescate), archivo con dos filas de cinco columnas (cuadro), despensa (sala) y la puerta de roble, que devuelve al vestíbulo.
-  'castillo-decenas': [
-    '##################################',
-    '###t##w##w######t##t####wb##tw#t##',
-    '#.....................2..........#',
-    '#........c............#..........#',
-    '#...........###t###t###.o.o.o.o.o#',
-    '#.o.......o.#....G....#..........#',
-    '#...........#.o..=..o.#..........#',
-    '#...........#....=....#.o.o.o.o.o#',
-    '#.o.......o.#.o..=..o.#..........#',
-    '#...........#....=....#..........#',
-    '######3#######S##T##t#######1#####',
-    '#*..........#....=....#*........*#',
-    '#...........#....=....#..........#',
-    '#...........#....=....#......a...#',
-    '#...........4....=...............#',
-    '#...........#....=...............#',
-    '#...........#....=....#...n......#',
-    '#*.........*#....=.P..#*........*#',
-    '#################E################',
-  ],
-  // Fortaleza de las Tablas: terrazas con escalones. Cuadra (rescate), mirador (cuadro), sala de los escalones (sala) y el torreón del vigía, cuya puerta devuelve al vestíbulo.
-  'fortaleza-tablas': [
-    '##############################',
-    '##t#w#b######t#w#t#####w#t#w##',
-    '#........2...................#',
-    '#........#..............c....#',
-    '#........###t#####t###.......#',
-    '#^^^^^^^^#.*...G...*.#.......#',
-    '#........#.....=.....#^^^^^^^#',
-    '#........#^^^^^=^^^^^#.......#',
-    '#.o....o.#.....=.....#.......#',
-    '#........#.....=.....#.......#',
-    '####1#######S##T##t######3####',
-    '#*.......#.....=.....#......*#',
-    '#..a.....#.....=.....#.......#',
-    '#........#^^^^^=^^^^^#.......#',
-    '#..............=.....4^^^^^^^#',
-    '#..............=.....#.......#',
-    '#.....n..#.....=.....#..d....#',
-    '#*......*#...P.=.....#......*#',
-    '###############E##############',
-  ],
-  // Palacio del Reparto: canales y estanques que no se pisan, y el trono rodeado de agua. Acuario (rescate), salón de las conchas (cuadro), cocina (sala) y la puerta de nácar, que devuelve al vestíbulo.
-  'palacio-reparto': [
-    '################################',
-    '###t##w#####w#t##t#w###t#b#w#t##',
-    '#....................2.........#',
-    '#.......c....~~~~~~..#.........#',
-    '#.o.....o.###t####t###.........#',
-    '#.........#.*..G...*.#.........#',
-    '#.........#~...=....~#.........#',
-    '#.o.....o.#~...=....~#.........#',
-    '#.........#~~~~=.~~~~#.........#',
-    '#.........#....=.....#.........#',
-    '#####3#######S#T##t#######1#####',
-    '#*........#....=.....#*.......*#',
-    '#.........#....=.....#..~~.....#',
-    '#.........#.~~.=.....#..~~.a...#',
-    '#.........4.~~.=...............#',
-    '#.........#....=............~~.#',
-    '#.........#....=.....#..n...~~.#',
-    '#*.......*#....=.P...#*.......*#',
-    '###############E################',
-  ],
+export interface CastlePlan {
+  /**
+   * Cómo se lee (acta, punto 1): `clockwise`, la primera llave a la izquierda
+   * de la entrada y las demás como las agujas del reloj alrededor del trono;
+   * `up`, cada llave más arriba (la torre y las terrazas).
+   */
+  reading: 'clockwise' | 'up';
+  /** Lo que cierra cada sección (acta, punto 2). */
+  opener: InsideOpener;
+  /** La cosa contable del castillo (acta, punto 6). */
+  motif: MotifKind;
+  /** Cuántas cosas hay en cada sección y en grupos de cuántas, en orden: vestíbulo, secciones 1, 2, 3 y el trono. */
+  counts: readonly (readonly [number, number])[];
+  /** Lo que cuentan las cerraduras del trono al encenderse cada llave (acta, punto 7). */
+  locks: readonly number[];
+  /** Lo que dice Uni al encenderse la última cerradura. */
+  locksLine: Localized;
+  rows: readonly string[];
+}
+
+export const CASTLE_PLANS: Readonly<Record<string, CastlePlan>> = {
+  // Castillo de las Sumas: el anillo alrededor del trono, con puertas. Patio de flores (rescate), galería (cuadro), biblioteca (sala) y la puerta que habla, que da junto a la puerta del trono. Las flores se juntan en ramos.
+  'castillo-sumas': {
+    reading: 'clockwise',
+    opener: 'door',
+    motif: 'bunch',
+    counts: [[3, 1], [4, 1], [5, 1], [6, 1], [10, 1]],
+    locks: [1, 2, 3, 4],
+    locksLine: { es: '¡Uno, dos, tres y cuatro! ¡Ramo completo!', ca: 'Un, dos, tres i quatre! Ram complet!' },
+    rows: [
+      '##############################',
+      '##t#w#b######t#w#t#####w#t#w##',
+      '#........2...................#',
+      '#........#..............c....#',
+      '#.o....o.###t#####t###.......#',
+      '#........#.*...G...*.#.......#',
+      '#........#.....=.....#.......#',
+      '#.o....o.#..o..=..o..#.......#',
+      '#........#.....=.....#.....m.#',
+      '#.m......#.mm..=.....#.......#',
+      '####1#######S##T##t######3####',
+      '#*......*#.....=.....4......*#',
+      '#........#.....=.....#.......#',
+      '#..a.....#.....=...m.#.......#',
+      '#..............=.....#.......#',
+      '#..............=.....#.......#',
+      '#.....n..#.....=.....#....m..#',
+      '#*......*#...P.=.....#......*#',
+      '###############E##############',
+    ],
+  },
+  // Torre de las Restas: una torre de verdad, más estrecha arriba. Se sube piso a piso por rastrillos: mazmorra (rescate), salón de los espejos (cuadro), escalera con la puerta que habla, almenas (vigía), el rellano y el trono en lo alto. Cada piso tiene un peldaño menos.
+  'torre-restas': {
+    reading: 'up',
+    opener: 'portcullis',
+    motif: 'steps',
+    counts: [[5, 1], [4, 1], [3, 1], [2, 1], [1, 1]],
+    locks: [3, 2, 1, 0],
+    locksLine: { es: '¡Tres, dos, uno… cero! ¡Arriba!', ca: 'Tres, dos, un… zero! Amunt!' },
+    rows: [
+      '######################',
+      '#####*..........*#####',
+      '#####.....G...m..#####',
+      '#####.....=......#####',
+      '#####.....=......#####',
+      '#####.....=......#####',
+      '##########T###########',
+      '#######^^^=^^^########',
+      '#######^^^=^^^########',
+      '######t#w#4#w#t#######',
+      '####*.....=......*####',
+      '####......=...d...####',
+      '####..m...=.......####',
+      '####......=.......####',
+      '####......=.......####',
+      '########t#3#t#########',
+      '###*......=.......*###',
+      '###.......=........###',
+      '###...o...=..m.o...###',
+      '###.......=........###',
+      '###.......=........###',
+      '####t#w#b#2##w##t#w###',
+      '##........=.........##',
+      '##........=.........##',
+      '##........=......m..##',
+      '##........=.........##',
+      '##........=.........##',
+      '###t######1##S###t####',
+      '#..o.o.#..=..........#',
+      '#...a..#..=..........#',
+      '#......#..=.....n....#',
+      '#.........=..........#',
+      '#.........=..........#',
+      '#.........=..P....m..#',
+      '#*........=.........*#',
+      '##########E###########',
+    ],
+  },
+  // Castillo de las Decenas: la galería del trono con dos filas de diez columnas, y alas a los dos lados unidas por puentes de tablones. Establo (rescate), archivo (cuadro), despensa (sala) y la puerta de roble, que da junto al trono. Bellotas en cajas de diez.
+  'castillo-decenas': {
+    reading: 'clockwise',
+    opener: 'bridge',
+    motif: 'tens',
+    counts: [[10, 10], [20, 10], [25, 10], [40, 10], [30, 10]],
+    locks: [10, 20, 30, 40],
+    locksLine: { es: '¡Diez, veinte, treinta, cuarenta! ¡Cuatro decenas!', ca: 'Deu, vint, trenta, quaranta! Quatre desenes!' },
+    rows: [
+      '##################################',
+      '###t#w#b######t#w##t#####w#t#w#t##',
+      '#*........2.............c.......*#',
+      '#.........#......................#',
+      '#.........##t########t##.........#',
+      '#.........#.....=......#.........#',
+      '#.........#..o..G...o..#.........#',
+      '#.........#..o..=...o..#.........#',
+      '#mm.......#..o..=...o..#....mmm..#',
+      '#.........#..o..=...o..#.........#',
+      '#.........#..o..=...o..##3##t#####',
+      '#.........#..o..=...o..#*.......*#',
+      '#####1t####..o..=...o..#.........#',
+      '#*.......*#..o..=...o..#.........#',
+      '#.........#..o..=...o..#.........#',
+      '#.........#..o..=...o..#.........#',
+      '#.........#.....=mmm...#.........#',
+      '#...a.....###S##T##t####.........#',
+      '#.........#.....=......4.........#',
+      '#.........#.....=....m.#.........#',
+      '#......n........=......#.........#',
+      '#...............=..P...#.........#',
+      '#*........#*....=.....*#....mmmm*#',
+      '################E#################',
+    ],
+  },
+  // Fortaleza de las Tablas: terrazas que suben en zigzag, unidas por escalas; la alfombra va por donde se sube. Cuadra (rescate), mirador (cuadro), sala de los escalones (sala), torreón del vigía y el trono arriba. Macizos de flores en filas.
+  'fortaleza-tablas': {
+    reading: 'up',
+    opener: 'ladder',
+    motif: 'rows',
+    counts: [[4, 2], [6, 3], [12, 4], [9, 3], [15, 5]],
+    locks: [3, 6, 9, 12],
+    locksLine: { es: '¡Cuatro filas de tres! ¡Doce!', ca: 'Quatre files de tres! Dotze!' },
+    rows: [
+      '########################',
+      '##########w###w#########',
+      '######*.....G....*######',
+      '######......=.....######',
+      '######......=.mm..######',
+      '######......=.....######',
+      '########t###T###t#######',
+      '########^^^^=^^^^#######',
+      '########^^^^=^^^^#######',
+      '#####t#w####4####w#t####',
+      '#...........=.........*#',
+      '#..d........=.......m..#',
+      '#...........=..........#',
+      '#..==========..........#',
+      '###3######t###w###t#####',
+      '#*.=..................*#',
+      '#..=....mm.......c.....#',
+      '#..=...................#',
+      '#..==================..#',
+      '########t#b##w#t####2###',
+      '#*..................=.*#',
+      '#...................=m.#',
+      '#...................=..#',
+      '#..==================..#',
+      '###1##w#t#######S###t###',
+      '#..=..................*#',
+      '#..=...................#',
+      '#..=a..............n.m.#',
+      '#..=..........P........#',
+      '#..==========..........#',
+      '############E###########',
+    ],
+  },
+  // Palacio del Reparto: islas entre canales, con el trono en la del medio; las compuertas dejan bajar el agua. Acuario (rescate), isla de las conchas (cuadro), cocina (sala) y la puerta de nácar, que da junto al trono. Canales con las mismas gotas cada uno.
+  'palacio-reparto': {
+    reading: 'clockwise',
+    opener: 'sluice',
+    motif: 'channels',
+    counts: [[6, 3], [8, 4], [12, 3], [10, 5], [12, 4]],
+    locks: [3, 6, 9, 12],
+    locksLine: { es: '¡Doce gotas en cuatro canales: tres en cada uno!', ca: 'Dotze gotes en quatre canals: tres a cada un!' },
+    rows: [
+      '################################',
+      '###t#b##t##w#t####t#####t#w#t###',
+      '#~*.......~.........c........*~#',
+      '#~........2...................~#',
+      '#~........~~~~~~~~~~~~........~#',
+      '#~........~~~~~~~~~~~~........~#',
+      '#~........~~*...G...*~........~#',
+      '#~........~~....=....~........~#',
+      '#~........~~.mm.=....~.....mm.~#',
+      '#~......m.~~....=....~........~#',
+      '#~........~~....=....~........~#',
+      '#~........~~....=....~~~~3~~~~~#',
+      '#~~~~1~~~~~~....=....~.......*~#',
+      '#~*.......~~#StwT##t#~........~#',
+      '#~........~~....=....4........~#',
+      '#~........~~....=....~........~#',
+      '#~...a..........=..m.~........~#',
+      '#~........~~....=....~........~#',
+      '#~..n.....~~....=.P..~......m.~#',
+      '#~.......*~~*...=...*~........~#',
+      '################E###############',
+    ],
+  },
 };

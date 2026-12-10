@@ -1,15 +1,21 @@
-import type { InsideTile } from '@kalku/art';
+import { motifFits, motifTiles, type InsideOpener, type InsideTile, type MotifKind } from '@kalku/art';
+import type { Localized } from '@kalku/exercises';
 import { pathOn, type Point } from '@kalku/world';
-import { CASTLE_PLANS } from './castlePlans.js';
-import { CASTLES, castleProgress, getCastle, nextRoom, throneOpen, type CastleDefinition, type CastlesState } from './castles.js';
+import { CASTLE_PLANS, type CastlePlan } from './castlePlans.js';
+import { CASTLES, castleProgress, getCastle, nextRoom, throneOpen, winKey, type CastleDefinition, type CastlesState } from './castles.js';
 
 /**
- * Los castillos por dentro (debate del 10 dic, «castillos por dentro para
- * explorar»): se anda. Vestíbulo con el portero y el cuadro de la sabia o el
- * sabio, cuatro secciones en cadena y el salón del trono. Cada llave abre sola
- * la puerta de la sección siguiente (sin inventario) y enciende una cerradura
- * de la puerta del trono; la última devuelve al vestíbulo por un atajo. La
- * puerta que habla es la propia puerta de su sección.
+ * Los castillos por dentro (acta del debate del 10 dic, «castillos por dentro
+ * para explorar», `docs/CASTILLOS.md`): se anda. Vestíbulo con el portero y
+ * el cuadro de la sabia o el sabio, cuatro secciones en cadena y el salón del
+ * trono. Cada llave abre sola lo que cierra la sección siguiente (puerta,
+ * rastrillo, puente, escala o compuerta; sin inventario) y enciende una
+ * cerradura de la puerta del trono. La última da junto a la puerta del trono,
+ * lejos de la entrada. La puerta que habla es la propia puerta de su sección.
+ * Cada castillo tiene su forma (anillo, torre, galería, terrazas, islas), pero
+ * todos se leen igual: la primera llave a la izquierda de la entrada y las
+ * demás como las agujas del reloj, o hacia arriba en la torre y las terrazas,
+ * con la alfombra de la entrada al trono.
  *
  * Nada nuevo que guardar: qué puertas están abiertas sale de las llaves que ya
  * se guardan (`CastleProgress.keys`). Un guardado con llaves ganadas en
@@ -45,9 +51,30 @@ export type InsideThing =
   | { kind: 'note' }
   | { kind: 'exit' };
 
+/** La cosa contable de una sección (acta, punto 6): dónde está y cuántas cosas tiene. */
+export interface InsideMotif {
+  /** La casilla de la izquierda: ocupa `width` casillas hacia la derecha. */
+  at: Point;
+  width: number;
+  section: number;
+  /** Cuántas cosas y en grupos de cuántas (columnas de un macizo, gotas por canal…). */
+  n: number;
+  per: number;
+}
+
 /** Un castillo por dentro, ya leído del plano. */
 export interface CastleInside {
   castle: string;
+  reading: CastlePlan['reading'];
+  opener: InsideOpener;
+  motif: MotifKind;
+  /** Una cosa contable por sección con llave y otra en el trono. */
+  motifs: readonly InsideMotif[];
+  /** Lo que cuenta cada cerradura del trono al encenderse. */
+  locks: readonly number[];
+  locksLine: Localized;
+  /** Dónde espera, junto al trono, quien te dio cada llave (el público del trono). */
+  audience: readonly Point[];
   width: number;
   height: number;
   /** El dibujo de fondo de cada casilla, por filas. */
@@ -102,9 +129,9 @@ export function castleInside(castleId: string): CastleInside {
   const hit = cache.get(castleId);
   if (hit) return hit;
   const castle = getCastle(castleId);
-  const rows = CASTLE_PLANS[castleId];
-  if (!castle || !rows) throw new RangeError(`El castillo ${castleId} no tiene plano`);
-  const inside = parsePlan(castle, rows);
+  const plan = CASTLE_PLANS[castleId];
+  if (!castle || !plan) throw new RangeError(`El castillo ${castleId} no tiene plano`);
+  const inside = parsePlan(castle, plan);
   cache.set(castleId, inside);
   return inside;
 }
@@ -114,7 +141,8 @@ export function hasCastleInside(castleId: string): boolean {
   return CASTLE_PLANS[castleId] !== undefined && getCastle(castleId) !== undefined;
 }
 
-function parsePlan(castle: CastleDefinition, rows: readonly string[]): CastleInside {
+function parsePlan(castle: CastleDefinition, plan: CastlePlan): CastleInside {
+  const rows = plan.rows;
   const height = rows.length;
   const width = rows[0]?.length ?? 0;
   if (width === 0) throw new RangeError(`El plano de ${castle.id} está vacío`);
@@ -128,7 +156,7 @@ function parsePlan(castle: CastleDefinition, rows: readonly string[]): CastleIns
         tiles.push(plain);
         return;
       }
-      if (!'EPSTGn'.includes(ch) && !ROOM_LETTERS.includes(ch) && !DOOR_DIGITS.includes(ch)) {
+      if (!'EPSTGnm'.includes(ch) && !ROOM_LETTERS.includes(ch) && !DOOR_DIGITS.includes(ch)) {
         throw new RangeError(`Letra desconocida «${ch}» en el plano de ${castle.id} (${x}, ${y})`);
       }
       found.set(ch, [...(found.get(ch) ?? []), { x, y }]);
@@ -160,11 +188,26 @@ function parsePlan(castle: CastleDefinition, rows: readonly string[]): CastleIns
     return one(letter, `quien da la llave de ${room.id}`);
   });
   for (const [ch] of found) {
+    if (ch === 'm') continue;
     const index = ROOM_LETTERS.indexOf(ch) >= 0 ? ROOM_LETTERS.indexOf(ch) : DOOR_DIGITS.indexOf(ch);
     if (index >= castle.rooms.length) throw new RangeError(`El plano de ${castle.id} tiene «${ch}», pero el castillo solo tiene ${castle.rooms.length} salas`);
   }
+  // Las `m` seguidas en una fila son una sola cosa contable más ancha.
+  const runs: { at: Point; width: number }[] = [];
+  for (const p of (found.get('m') ?? []).slice().sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const last = runs[runs.length - 1];
+    if (last && last.at.y === p.y && last.at.x + last.width === p.x) last.width++;
+    else runs.push({ at: p, width: 1 });
+  }
   const base = {
     castle: castle.id,
+    reading: plan.reading,
+    opener: plan.opener,
+    motif: plan.motif,
+    motifs: runs.map((r) => ({ ...r, section: -1, n: 0, per: 1 })),
+    locks: plan.locks,
+    locksLine: plan.locksLine,
+    audience: [] as Point[],
     width,
     height,
     tiles,
@@ -179,10 +222,66 @@ function parsePlan(castle: CastleDefinition, rows: readonly string[]): CastleIns
     note: maybe('n'),
   };
   const { sections, throneSection } = computeSections(base, castle.rooms.length);
-  return { ...base, sections, throneSection };
+  const laid = { ...base, sections, throneSection };
+  // Cada cosa contable es de la sección de al lado; sus números, en orden de sección.
+  const motifs = base.motifs
+    .map((m) => ({ ...m, section: motifSection(laid, m) }))
+    .sort((a, b) => a.section - b.section)
+    .map((m, i) => ({ ...m, n: plan.counts[i]?.[0] ?? 0, per: plan.counts[i]?.[1] ?? 1 }));
+  return { ...laid, motifs, audience: audienceSpots(laid) };
 }
 
 type Layout = Omit<CastleInside, 'sections' | 'throneSection'>;
+
+/** La sección de una cosa contable: la de las casillas que se pisan a su lado. */
+function motifSection(inside: Layout & { sections: readonly number[] }, m: { at: Point; width: number }): number {
+  const own = new Set<number>();
+  for (const o of inside.motifs) for (let dx = 0; dx < o.width; dx++) own.add(key(inside.width, { x: o.at.x + dx, y: o.at.y }));
+  let best = -1;
+  for (let dx = 0; dx < m.width; dx++) {
+    for (const [ox, oy] of [[0, 1], [0, -1], [-1, 0], [1, 0]] as const) {
+      const x = m.at.x + dx + ox;
+      const y = m.at.y + oy;
+      if (x < 0 || y < 0 || x >= inside.width || y >= inside.height) continue;
+      const i = y * inside.width + x;
+      if (own.has(i) || !WALKABLE_TILES.has(inside.tiles[i] as InsideTile)) continue;
+      const s = inside.sections[i] ?? -1;
+      if (s >= 0 && (best === -1 || s < best)) best = s;
+    }
+  }
+  return best;
+}
+
+/**
+ * El público del trono (acta, punto 10): hasta cuatro sitios de suelo en el
+ * salón del trono, cerca del Guardián y fuera de la alfombra, separados entre
+ * sí. Quien te dio cada llave espera ahí mirando al Guardián.
+ */
+function audienceSpots(inside: Layout & { sections: readonly number[]; throneSection: number }): Point[] {
+  const g = inside.guardian;
+  const busy = new Set<number>([inside.doorman, inside.guardian, ...inside.givers, ...inside.doors, inside.throneDoor, ...(inside.scholar ? [inside.scholar] : [])].map((p) => key(inside.width, p)));
+  for (const m of inside.motifs) for (let dx = 0; dx < m.width; dx++) busy.add(key(inside.width, { x: m.at.x + dx, y: m.at.y }));
+  const near = (p: Point, q: Point): number => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+  const spots: Point[] = [];
+  for (let y = 0; y < inside.height; y++) {
+    for (let x = 0; x < inside.width; x++) {
+      const i = y * inside.width + x;
+      const d = near({ x, y }, g);
+      if (inside.sections[i] !== inside.throneSection || inside.tiles[i] !== 'floor' || busy.has(i) || d < 2 || d > 4) continue;
+      // Que no tape el paso: no al lado de la alfombra ni de una puerta.
+      const besideCarpet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inside.tiles[(y + (dy as number)) * inside.width + x + (dx as number)] === 'carpet');
+      if (besideCarpet) continue;
+      spots.push({ x, y });
+    }
+  }
+  spots.sort((a, b) => near(a, g) - near(b, g) || Math.abs(a.y - g.y) - Math.abs(b.y - g.y) || a.x - b.x);
+  const out: Point[] = [];
+  for (const p of spots) {
+    if (out.length >= 4) break;
+    if (out.every((q) => near(p, q) >= 2)) out.push(p);
+  }
+  return out;
+}
 
 const key = (w: number, p: Point): number => p.y * w + p.x;
 
@@ -191,7 +290,8 @@ function walkableWith(inside: Layout, open: readonly boolean[], throne: boolean)
   const doorAt = new Map<number, number>(inside.doors.map((d, i) => [key(inside.width, d), i]));
   const throneAt = key(inside.width, inside.throneDoor);
   const noteAt = inside.note ? key(inside.width, inside.note) : -1;
-  const solid = new Set<number>([inside.doorman, inside.guardian, ...(inside.scholar ? [inside.scholar] : []), ...inside.givers].map((p) => key(inside.width, p)));
+  const solid = new Set<number>([inside.doorman, inside.guardian, ...(inside.scholar ? [inside.scholar] : []), ...inside.givers, ...inside.audience].map((p) => key(inside.width, p)));
+  for (const m of inside.motifs) for (let dx = 0; dx < m.width; dx++) solid.add(key(inside.width, { x: m.at.x + dx, y: m.at.y }));
   return (i: number): boolean => {
     const door = doorAt.get(i);
     if (door !== undefined) return open[door] === true;
@@ -373,6 +473,65 @@ export function talkSpot(inside: CastleInside, p: Point, section?: number): Poin
   return spots.find((q) => section === undefined || sectionAt(inside, q) === section) ?? spots[0];
 }
 
+/**
+ * Dónde aparece el personaje al volver otro día (acta, punto 4): al principio
+ * de la sección que toca, junto a lo que la abrió (después del repaso «Lo que
+ * llevas despertado»). La primera vez, sin llaves o con el castillo ganado, en
+ * la entrada.
+ */
+export function insideSpawn(inside: CastleInside, state: CastlesState): Point {
+  const target = insideTarget(inside, state);
+  if (!target) return inside.start;
+  const walk = insideWalkable(inside, state);
+  let gate: Point | undefined;
+  let section = 0;
+  if (target.thing.kind === 'guardian') {
+    gate = inside.throneDoor;
+    section = inside.throneSection;
+  } else if (target.thing.kind === 'giver' && target.thing.room > 0) {
+    gate = inside.doors[target.thing.room - 1];
+    section = target.thing.room;
+  }
+  if (!gate) return inside.start;
+  const spot = ([[0, 1], [0, -1], [-1, 0], [1, 0]] as const)
+    .map(([dx, dy]) => ({ x: (gate as Point).x + dx, y: (gate as Point).y + dy }))
+    .find((q) => walk(q) && sectionAt(inside, q) === section && thingAt(inside, q) === undefined);
+  // Que se llegue andando desde la entrada (un guardado raro no deja a nadie encerrado).
+  if (!spot || insidePath(inside, state, inside.start, spot).length === 0) return inside.start;
+  return spot;
+}
+
+/** Las secciones a las que se llega con las llaves de `k` primeras salas (para comprobar los planos). */
+function stage(inside: CastleInside, n: number, k: number): { open: boolean[]; throne: boolean } {
+  return { open: Array.from({ length: n }, (_, j) => j < k), throne: k >= n };
+}
+
+/** ¿Va la alfombra de la entrada a la puerta del trono y de ahí al Guardián? (puertas y trono cuentan como paso) */
+function carpetReaches(inside: CastleInside): boolean {
+  const { width, height } = inside;
+  const passable = new Set<number>([...inside.doors, inside.throneDoor].map((p) => key(width, p)));
+  const ok = (i: number): boolean => inside.tiles[i] === 'carpet' || passable.has(i);
+  const start = key(width, inside.start);
+  if (!ok(start)) return false;
+  const seen = new Set<number>([start]);
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const i = queue[head] as number;
+    const x = i % width;
+    const y = Math.floor(i / width);
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const j = ny * width + nx;
+      if (seen.has(j) || !ok(j)) continue;
+      seen.add(j);
+      queue.push(j);
+    }
+  }
+  const g = inside.guardian;
+  const nextToGuardian = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => seen.has(key(width, { x: g.x + (dx as number), y: g.y + (dy as number) })));
+  return seen.has(key(width, inside.throneDoor)) && nextToGuardian;
+}
+
 // ---------------------------------------------------------------- comprobación
 
 /** Pasos andando de `from` a `to` con estas puertas (Infinity si no se llega). */
@@ -458,6 +617,66 @@ export function validateCastleInside(castleId: string): string[] {
   const total = legs.reduce((s, l) => s + l.steps, 0);
   if ((total * INSIDE_RULES.stepMs) / 1000 >= INSIDE_RULES.maxTotalSeconds) errors.push(`${castleId}: andar todo el castillo cuesta ${((total * INSIDE_RULES.stepMs) / 1000).toFixed(1)} s (tope ${INSIDE_RULES.maxTotalSeconds} s)`);
 
+  // Lectura fija (acta, punto 1).
+  const half = { x: Math.floor(INSIDE_RULES.screen.width / 2) - 1, y: Math.floor(INSIDE_RULES.screen.height / 2) };
+  const first = inside.givers[0] as Point;
+  if (first.x >= inside.entrance.x) errors.push(`${castleId}: la primera llave tiene que estar a la izquierda de la entrada`);
+  if (inside.reading === 'up') {
+    const ys = [...inside.givers.map((p) => p.y), inside.guardian.y];
+    for (let i = 1; i < ys.length; i++) if ((ys[i] as number) >= (ys[i - 1] as number)) errors.push(`${castleId}: en la torre o las terrazas, cada llave va más arriba que la anterior (y el trono, arriba del todo)`);
+  } else {
+    // Como las agujas del reloj alrededor de la puerta del trono: el ángulo baja siempre, menos de una vuelta.
+    const t = inside.throneDoor;
+    let last = Number.POSITIVE_INFINITY;
+    let turned = 0;
+    for (const p of inside.givers) {
+      let a = (Math.atan2(t.y - p.y, p.x - t.x) * 180) / Math.PI;
+      if (a < -90) a += 360;
+      if (last !== Number.POSITIVE_INFINITY) {
+        if (a >= last) errors.push(`${castleId}: las llaves no siguen las agujas del reloj (${room(castle, inside, p)})`);
+        turned += last - a;
+      }
+      last = a;
+    }
+    if (turned >= 360) errors.push(`${castleId}: las llaves dan más de una vuelta`);
+    // El trono, a la vista desde la entrada.
+    if (Math.abs(t.x - inside.start.x) > half.x || Math.abs(t.y - inside.start.y) > half.y) errors.push(`${castleId}: la puerta del trono no se ve desde la entrada`);
+  }
+  if (!carpetReaches(inside)) errors.push(`${castleId}: la alfombra no va de la entrada a la puerta del trono y al Guardián`);
+  // La siguiente cerradura se ve desde donde se gana cada llave.
+  for (let i = 0; i < n; i++) {
+    const spot = talkSpot(inside, inside.givers[i] as Point, i);
+    const d = inside.doors[i] as Point;
+    if (spot && (Math.abs(spot.x - d.x) > half.x || Math.abs(spot.y - d.y) > half.y)) errors.push(`${castleId}: desde la llave ${i + 1} no se ve lo que abre`);
+  }
+  // La última puerta, lejos de la entrada (junto al trono).
+  const lastDoor = inside.doors[n - 1] as Point;
+  const far = (p: Point, q: Point): number => Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
+  if (far(lastDoor, inside.throneDoor) >= far(lastDoor, inside.entrance)) errors.push(`${castleId}: la última puerta tiene que dar junto al trono, no junto a la entrada`);
+  // Una cosa contable por sección con llave y otra en el trono, que quepa en su dibujo.
+  const want = [...Array.from({ length: n }, (_, i) => i), inside.throneSection];
+  const have = inside.motifs.map((m) => m.section);
+  if (have.join() !== want.join()) errors.push(`${castleId}: tiene que haber una cosa contable en cada sección (${want.join(', ')}) y hay en ${have.join(', ')}`);
+  const plan = CASTLE_PLANS[castleId];
+  if (plan && plan.counts.length !== inside.motifs.length) errors.push(`${castleId}: hay ${inside.motifs.length} cosas contables y ${plan.counts.length} números`);
+  for (const m of inside.motifs) {
+    if (!motifFits(inside.motif, m.n, m.per)) errors.push(`${castleId}: ${m.n} en grupos de ${m.per} no cabe en el dibujo de ${inside.motif}`);
+    else if (motifTiles(inside.motif, m.n, m.per) !== m.width) errors.push(`${castleId}: la cosa contable de la sección ${m.section} necesita ${motifTiles(inside.motif, m.n, m.per)} «m» y tiene ${m.width}`);
+  }
+  if (inside.locks.length !== castle.keysForThrone) errors.push(`${castleId}: hay ${inside.locks.length} números de cerradura para ${castle.keysForThrone} llaves`);
+  // Volver otro día: de donde se aparece a lo que toca, poco camino.
+  for (let k = 0; k <= n; k++) {
+    const st = castle.rooms.slice(0, k).reduce<CastlesState>((acc, r) => winKey(acc, castleId, r.id), {});
+    const spawn = insideSpawn(inside, st);
+    const target = insideTarget(inside, st);
+    if (!target) continue;
+    const section = target.thing.kind === 'guardian' ? inside.throneSection : target.thing.kind === 'giver' ? target.thing.room : undefined;
+    const spot = talkSpot(inside, target.point, section);
+    const { open, throne } = stage(inside, n, k);
+    const walked = spot ? steps(inside, open, throne, spawn, spot) : Number.POSITIVE_INFINITY;
+    if (walked > INSIDE_RULES.maxLeg) errors.push(`${castleId}: al volver con ${k} llaves se aparece a ${walked} casillas de lo que toca (tope ${INSIDE_RULES.maxLeg})`);
+  }
+
   // Cada sección cabe en una pantalla.
   for (let s = 0; s <= inside.throneSection; s++) {
     let x0 = Infinity;
@@ -477,6 +696,11 @@ export function validateCastleInside(castleId: string): string[] {
     if (x1 - x0 + 1 > INSIDE_RULES.screen.width || y1 - y0 + 1 > INSIDE_RULES.screen.height) errors.push(`${castleId}: la sección ${s} mide ${x1 - x0 + 1} × ${y1 - y0 + 1} y no cabe en una pantalla`);
   }
   return errors;
+}
+
+function room(castle: CastleDefinition, inside: CastleInside, p: Point): string {
+  const i = inside.givers.findIndex((q) => q.x === p.x && q.y === p.y);
+  return castle.rooms[i]?.id ?? `${p.x}, ${p.y}`;
 }
 
 /** Todos los castillos tienen plano (para el test). */

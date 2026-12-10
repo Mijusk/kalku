@@ -19,6 +19,22 @@ export type InsideTile = 'wall' | 'floor' | 'carpet' | 'stairs' | 'water' | 'col
 /** El dibujo de la cerradura de cada puerta: el tipo de llave que la abre. */
 export type LockSymbol = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
 
+/**
+ * Cómo se abre el paso en cada castillo (acta del debate, punto 2): una
+ * puerta, un rastrillo que sube, un puente de tablones, una escala que baja o
+ * una compuerta que deja bajar el agua. Todas llevan el mismo candado con el
+ * símbolo de su llave.
+ */
+export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice';
+
+/**
+ * La cosa contable de cada castillo (acta, punto 6): ramos de flores
+ * (sumas), peldaños (restas), cajas de diez (decenas), macizos en filas
+ * (tablas) y canales con gotas (reparto). La pista del ejercicio dibuja la
+ * misma cosa con sus números.
+ */
+export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels';
+
 interface InsideLook {
   wall: Ramp;
   floor: Ramp;
@@ -269,12 +285,16 @@ function lockSymbol(g: Grid, symbol: LockSymbol, x: number, y: number): void {
 }
 
 /**
- * Una puerta de una sección (16 × 16): de madera, en su arco de piedra, con la
- * cerradura de la llave que la abre. `side`: la puerta está en un muro de
- * lado (se pasa de izquierda a derecha). Abierta, las hojas quedan a los
- * lados y se ve el paso (se pisa).
+ * Lo que cierra el paso de una sección (16 × 16), con la cerradura de la
+ * llave que lo abre. `opener`: puerta de madera en su arco (por defecto),
+ * rastrillo de hierro, puente de tablones, escala o compuerta. `side`: el
+ * paso va de izquierda a derecha (muro de lado). Abierto, se pisa.
  */
-export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean): Grid {
+export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean, opener: InsideOpener = 'door'): Grid {
+  if (opener === 'portcullis') return drawPortcullis(style, symbol, open);
+  if (opener === 'bridge') return drawBridge(style, symbol, side, open);
+  if (opener === 'ladder') return drawLadder(style, symbol, open);
+  if (opener === 'sluice') return drawSluice(style, symbol, side, open);
   const look = LOOKS[style];
   const g = newGrid(TILE_PX, TILE_PX);
   if (side) {
@@ -290,9 +310,9 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
     return g;
   }
   // Muro de frente: arco de piedra y dos hojas de madera.
-  shape(g, 0, 0, 16, 16, (x, y) => (y >= 6 ? x >= 0.5 && x <= 15.5 : Math.hypot(x - 8, y - 7) <= 7.6), (x) => tone(look.wall, x < 5 ? 0 : 1), OUTLINE);
+  stoneArch(g, look);
   if (open) {
-    shape(g, 3, 3, 10, 13, (x, y) => (y >= 4 ? x >= 0.5 && x <= 9.5 : Math.hypot(x - 5, y - 4.5) <= 4.6), () => DARK, null);
+    openPassage(g);
     for (let y = 6; y < 16; y++) {
       setPx(g, 3, y, tone(WOOD, 0));
       setPx(g, 12, y, tone(WOOD, 1));
@@ -309,12 +329,155 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
   return g;
 }
 
+const IRON = ramp('#9aa3ad', '#6b737d', '#454b54', '#2a2e35');
+
+function stoneArch(g: Grid, look: InsideLook): void {
+  shape(g, 0, 0, 16, 16, (x, y) => (y >= 6 ? x >= 0.5 && x <= 15.5 : Math.hypot(x - 8, y - 7) <= 7.6), (x) => tone(look.wall, x < 5 ? 0 : 1), OUTLINE);
+}
+
+function openPassage(g: Grid): void {
+  shape(g, 3, 3, 10, 13, (x, y) => (y >= 4 ? x >= 0.5 && x <= 9.5 : Math.hypot(x - 5, y - 4.5) <= 4.6), () => DARK, null);
+}
+
+/** Rastrillo de hierro (Torre de las Restas): barrotes que suben al abrir; quitar barrotes es restar. */
+function drawPortcullis(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const g = newGrid(TILE_PX, TILE_PX);
+  stoneArch(g, LOOKS[style]);
+  openPassage(g);
+  // Abierto, solo asoman las puntas arriba.
+  const bottom = open ? 5 : 15;
+  for (const x of [4, 7, 10, 12]) {
+    for (let y = 3; y <= bottom; y++) {
+      setPx(g, x, y, tone(IRON, 1));
+      setPx(g, x + 1, y, tone(IRON, 2));
+    }
+    setPx(g, x, bottom, tone(IRON, 3));
+  }
+  if (open) return g;
+  for (const y of [6, 11]) for (let x = 3; x < 13; x++) setPx(g, x, y, tone(IRON, y === 6 ? 0 : 1));
+  lockSymbol(g, symbol, 5, 8);
+  return g;
+}
+
+/**
+ * Puente de tablones sobre una zanja (Castillo de las Decenas): cerrado, el
+ * hueco con un poste y el candado; abierto, diez tablones. `side`: el paso va
+ * de izquierda a derecha (los tablones van de arriba abajo).
+ */
+function drawBridge(style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  // La zanja: agua oscura al fondo, con su borde de tierra.
+  for (let y = 0; y < TILE_PX; y++) {
+    for (let x = 0; x < TILE_PX; x++) {
+      const across = side ? x : y;
+      const edge = across === 0 || across === TILE_PX - 1;
+      setPx(g, x, y, edge ? tone(look.floor, 2) : (x * 3 + y * 5) % 13 === 0 ? tone(MATERIAL.agua, 1) : tone(MATERIAL.agua, 3));
+    }
+  }
+  if (open) {
+    // Diez tablones (dos filas de cinco no caben: diez de 1 px con su junta).
+    for (let i = 0; i < TILE_PX; i++) {
+      for (let j = 2; j < TILE_PX - 2; j++) {
+        const [x, y] = side ? [i, j] : [j, i];
+        setPx(g, x, y, i % 3 === 2 ? tone(WOOD, 2) : tone(WOOD, i % 2 === 0 ? 0 : 1));
+      }
+    }
+    for (let i = 0; i < TILE_PX; i++) {
+      const [ax, ay, bx, by] = side ? [i, 1, i, TILE_PX - 2] : [1, i, TILE_PX - 2, i];
+      setPx(g, ax, ay, OUTLINE);
+      setPx(g, bx, by, OUTLINE);
+    }
+    return g;
+  }
+  // Cabos de tablón rotos a cada lado y el poste con el candado en medio.
+  for (let j = 3; j < TILE_PX - 3; j++) {
+    for (const i of [1, 2, TILE_PX - 3, TILE_PX - 2]) {
+      const [x, y] = side ? [i, j] : [j, i];
+      setPx(g, x, y, tone(WOOD, 1));
+    }
+  }
+  shape(g, 6, 2, 4, 12, () => true, (x) => tone(WOOD, x < 2 ? 0 : 2), OUTLINE);
+  lockSymbol(g, symbol, 5, 5);
+  return g;
+}
+
+/** Escala (Fortaleza de las Tablas): cerrada, la pared del bancal con la escala enrollada arriba; abierta, la escala colgada. */
+function drawLadder(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  // La pared del bancal, como la cara de un muro.
+  for (let y = 0; y < TILE_PX; y++) {
+    for (let x = 0; x < TILE_PX; x++) {
+      const joint = y % 4 === 3 || (x + Math.floor(y / 4) * 4) % 8 === 0;
+      setPx(g, x, y, tone(look.wall, joint ? 2 : y < 2 ? 0 : 1));
+    }
+  }
+  if (open) {
+    for (let y = 0; y < TILE_PX; y++) {
+      setPx(g, 3, y, OUTLINE);
+      setPx(g, 12, y, OUTLINE);
+      setPx(g, 4, y, tone(WOOD, 1));
+      setPx(g, 5, y, tone(WOOD, 2));
+      setPx(g, 10, y, tone(WOOD, 1));
+      setPx(g, 11, y, tone(WOOD, 2));
+      if (y % 3 === 1) for (let x = 5; x <= 10; x++) setPx(g, x, y, tone(WOOD, 0));
+    }
+    return g;
+  }
+  // Enrollada arriba, atada con el candado.
+  shape(g, 2, 0, 12, 5, () => true, (_x, y) => tone(WOOD, y < 2 ? 0 : 1), OUTLINE);
+  lockSymbol(g, symbol, 5, 7);
+  return g;
+}
+
+/**
+ * Compuerta (Palacio del Reparto): cerrada, una tabla con el candado que
+ * retiene el agua; abierta, el agua baja y quedan piedras para pasar.
+ */
+function drawSluice(style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) {
+    for (let x = 0; x < TILE_PX; x++) {
+      const wet = (x + y * 2) % 11 === 0;
+      setPx(g, x, y, open ? tone(look.floor, wet ? 2 : 1) : wet ? tone(MATERIAL.agua, 0) : tone(MATERIAL.agua, 2));
+    }
+  }
+  if (open) {
+    // Piedras para pasar y un charco.
+    for (const [x, y] of [[2, 2], [9, 3], [3, 9], [10, 10]] as const) shape(g, x, y, 5, 4, (px, py) => Math.hypot(px - 2, (py - 1.5) * 1.2) <= 2.4, (px) => tone(MATERIAL.piedra, px < 2 ? 0 : 1), OUTLINE);
+    return g;
+  }
+  // La tabla de la compuerta, de lado a lado.
+  if (side) shape(g, 5, 0, 6, 16, () => true, (x, y) => tone(WOOD, y % 4 === 3 ? 2 : x < 2 ? 0 : 1), OUTLINE);
+  else shape(g, 0, 5, 16, 6, () => true, (_x, y) => tone(WOOD, y < 2 ? 0 : 1), OUTLINE);
+  lockSymbol(g, symbol, 5, 5);
+  return g;
+}
+
+/** El pictograma de 5 × 5 de cada cosa contable (en las cerraduras del trono). */
+const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number])[]>> = {
+  // Una flor.
+  bunch: [[2, 0], [1, 1], [3, 1], [0, 2], [2, 2], [4, 2], [1, 3], [3, 3], [2, 4]],
+  // Tres peldaños.
+  steps: [[4, 0], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+  // Una barra de diez.
+  tens: [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [1, 0], [1, 2], [1, 4]],
+  // Una fila de tres.
+  rows: [[0, 2], [2, 2], [4, 2]],
+  // Una gota.
+  channels: [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
+};
+
 /**
  * La puerta grande del salón del trono (48 × 16, centrada en su casilla):
- * dos hojas con una cerradura por llave, que se encienden en dorado según se
- * ganan las llaves. Abierta, el paso del medio queda libre.
+ * dos hojas con una placa de cuatro cerraduras en cuadrado, como un dado
+ * (acta, punto 7). Cada cerradura lleva el dibujo de la cosa contable del
+ * castillo y se enciende en dorado al ganar su llave. Abierta, el paso del
+ * medio queda libre.
  */
-export function drawThroneDoor(style: CastleStyle, lit: number, total: number, open: boolean): Grid {
+export function drawThroneDoor(style: CastleStyle, lit: number, total: number, open: boolean, lock: MotifKind = 'bunch'): Grid {
   const look = LOOKS[style];
   const W = TILE_PX * 3;
   const g = newGrid(W, TILE_PX);
@@ -329,16 +492,156 @@ export function drawThroneDoor(style: CastleStyle, lit: number, total: number, o
     return g;
   }
   shape(g, 12, 1, 24, 15, (x, y) => (y >= 4 ? x >= 0.5 && x <= 23.5 : Math.hypot((x - 12) / 2.2, y - 5) <= 5.6), (x, _y, px) => tone(WOOD, px === 11 || px === 12 ? 2 : x < 6 ? 0 : 1), OUTLINE);
-  // Una cerradura por llave, en fila: dorada si ya está esa llave.
-  const n = Math.max(1, Math.min(total, 6));
-  const step = 22 / n;
+  // La placa con las cerraduras en cuadrado (hasta 4; con más, en dos filas igual).
+  const n = Math.max(1, Math.min(total, 4));
+  shape(g, 17, 1, 14, 15, () => true, () => tone(MATERIAL.piedra, 1), OUTLINE);
   for (let i = 0; i < n; i++) {
-    const cx = Math.round(13 + step * i + step / 2) - 1;
+    const x = 18 + (i % 2) * 6;
+    const y = 2 + Math.floor(i / 2) * 7;
     const on = i < lit;
-    shape(g, cx - 1, 8, 4, 5, () => true, () => (on ? GOLD : tone(MATERIAL.piedra, 2)), OUTLINE);
-    setPx(g, cx, 10, on ? hex('#fff8c6') : DARK);
-    setPx(g, cx + 1, 10, on ? hex('#fff8c6') : DARK);
+    shape(g, x, y, 6, 6, () => true, () => (on ? GOLD : tone(MATERIAL.piedra, 3)), null);
+    for (const [dx, dy] of MOTIF_ICON[lock]) setPx(g, x + dx, y + dy, on ? OUTLINE : tone(MATERIAL.piedra, 2));
   }
+  return g;
+}
+
+/**
+ * Cuántas casillas de ancho ocupa la cosa contable de una sección: `n` cosas
+ * de la clase `kind`, en grupos de `per` (columnas de un macizo, gotas por
+ * canal). El plano reserva ese ancho con letras `m` seguidas.
+ */
+export function motifTiles(kind: MotifKind, n: number, per = 1): number {
+  const groups = Math.max(1, Math.round(n / Math.max(1, per)));
+  switch (kind) {
+    case 'bunch':
+      return n <= 6 ? 1 : 2;
+    case 'steps':
+      return 1;
+    case 'tens':
+      return Math.max(1, Math.floor(n / 10) + (n % 10 > 0 ? 1 : 0));
+    case 'rows':
+      return Math.max(1, Math.ceil(per / 3));
+    case 'channels':
+      return Math.max(1, Math.ceil(groups / 2));
+  }
+}
+
+/** ¿Cabe esta cosa contable en su dibujo? (para el test de los planos) */
+export function motifFits(kind: MotifKind, n: number, per = 1): boolean {
+  if (!Number.isInteger(n) || n < 1 || !Number.isInteger(per) || per < 1) return false;
+  switch (kind) {
+    case 'bunch':
+      return n <= 12;
+    case 'steps':
+      return n <= 5;
+    case 'tens':
+      return n <= 49;
+    case 'rows':
+      return n % per === 0 && n / per <= 3;
+    case 'channels':
+      return n % per === 0 && per <= 5 && n / per <= 6;
+  }
+}
+
+const PETALS = [hex('#ff6f8a'), hex('#ffd447'), hex('#ffffff'), hex('#c39bff'), hex('#ff9f43')];
+const ACORN = ramp('#c98a4a', '#9a6331', '#6e4220', '#4a2a12');
+
+/**
+ * La cosa contable de una sección (acta, punto 6), `motifTiles` casillas de
+ * ancho: ramo de `n` flores, `n` peldaños, cajas de diez bellotas y las
+ * sueltas, macizo de flores en filas de `per`, o canales con `per` gotas cada
+ * uno. `asleep`: dormida bajo la manta del Borrón (las flores cabecean). El
+ * número no se dibuja: sale en letra clara encima, en HTML, al despertarse.
+ */
+export function drawInsideMotif(kind: MotifKind, n: number, per = 1, asleep = false): Grid {
+  const tiles = motifTiles(kind, n, per);
+  const g = newGrid(tiles * TILE_PX, TILE_PX);
+  const W = g.width;
+  if (kind === 'bunch') {
+    // Jarrón de barro y las flores en abanico encima.
+    shape(g, W / 2 - 4, 10, 8, 6, (x, y) => Math.abs(x - 4) <= 4 - y * 0.3, (x) => tone(MATERIAL.tierra, x < 3 ? 1 : 2), OUTLINE);
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0.5 : i / (n - 1);
+      const x = Math.round(W / 2 - 1 + (t - 0.5) * (W - 6));
+      const y = asleep ? 6 + Math.round(Math.abs(t - 0.5) * 4) : 2 + Math.round(Math.abs(t - 0.5) * 4) + (i % 2);
+      for (let sy = y + 2; sy < 11; sy++) setPx(g, Math.round(x + ((W / 2 - x) * (sy - y)) / 12), sy, tone(MATERIAL.hoja, 2));
+      shape(g, x - 1, y - 1, 4, 4, (px, py) => Math.hypot(px - 1.5, py - 1.5) <= 1.9, () => PETALS[i % PETALS.length] as number, OUTLINE);
+      setPx(g, x + 1, y + 1, asleep ? OUTLINE : GOLD);
+    }
+    return g;
+  }
+  if (kind === 'steps') {
+    // Peldaños que suben hacia la derecha, de 3 px de alto.
+    const w = Math.floor(14 / n);
+    for (let i = 0; i < n; i++) {
+      const h = 3 * (i + 1);
+      shape(g, 1 + i * w, 15 - h, w + 1, h + 1, () => true, (_x, y) => tone(MATERIAL.piedra, y < 1 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'tens') {
+    // Cajas de diez bellotas (dos filas de cinco) y las sueltas en la última casilla.
+    const crates = Math.floor(n / 10);
+    const acorn = (x: number, y: number): void => {
+      setPx(g, x, y, tone(ACORN, 3));
+      setPx(g, x + 1, y, tone(ACORN, 3));
+      setPx(g, x, y + 1, tone(ACORN, 0));
+      setPx(g, x + 1, y + 1, tone(ACORN, 1));
+    };
+    for (let c = 0; c < crates; c++) {
+      const ox = c * TILE_PX;
+      shape(g, ox + 1, 4, 14, 11, () => true, (_x, y) => tone(WOOD, y < 2 ? 0 : 1), OUTLINE);
+      for (let k = 0; k < 10; k++) acorn(ox + 2 + (k % 5) * 2.5, 6 + Math.floor(k / 5) * 4);
+    }
+    const loose = n % 10;
+    for (let k = 0; k < loose; k++) acorn(crates * TILE_PX + 2 + (k % 4) * 3, 4 + Math.floor(k / 4) * 4);
+    return g;
+  }
+  if (kind === 'rows') {
+    // Macizo de tierra con las flores en filas de `per`.
+    const rows = Math.round(n / per);
+    shape(g, 0, 15 - rows * 5, W, rows * 5 + 1, () => true, () => tone(MATERIAL.tierra, 2), OUTLINE);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < per; c++) {
+        const x = 2 + c * ((W - 4) / per);
+        const y = 15 - rows * 5 + 1 + r * 5 + (asleep ? 1 : 0);
+        shape(g, x, y, 3, 3, () => true, () => PETALS[r % PETALS.length] as number, null);
+        setPx(g, x + 1, y + 1, asleep ? OUTLINE : GOLD);
+      }
+    }
+    return g;
+  }
+  // Canales: dos por casilla, cada uno con `per` gotas.
+  const channels = Math.round(n / per);
+  for (let c = 0; c < channels; c++) {
+    const x = 1 + c * 7 + Math.floor(c / 2) * 2;
+    shape(g, x, 1, 6, 15, () => true, (px) => tone(MATERIAL.piedra, px < 1 ? 0 : 1), OUTLINE);
+    for (let d = 0; d < per; d++) {
+      const y = 13 - d * 3;
+      setPx(g, x + 2, y, tone(MATERIAL.agua, 0));
+      setPx(g, x + 3, y, tone(MATERIAL.agua, 1));
+      setPx(g, x + 2, y + 1, tone(MATERIAL.agua, 1));
+      setPx(g, x + 3, y + 1, tone(MATERIAL.agua, 2));
+    }
+  }
+  return g;
+}
+
+/** «Zz» de lo que duerme bajo la manta del Borrón (9 × 9). */
+export function drawSleepZ(): Grid {
+  const g = newGrid(9, 9);
+  const white = hex('#ffffff');
+  for (const [x, y] of [[4, 0], [5, 0], [6, 0], [7, 0], [6, 1], [5, 2], [4, 3], [5, 3], [6, 3], [7, 3], [0, 5], [1, 5], [2, 5], [2, 6], [1, 7], [0, 8], [1, 8], [2, 8]] as const) setPx(g, x, y, white);
+  // Contorno oscuro alrededor, para que se lea sobre cualquier suelo.
+  const out = newGrid(9, 9);
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < 9; x++) {
+      if (getPx(g, x, y) !== EMPTY) continue;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => getPx(g, x + (dx as number), y + (dy as number)) !== EMPTY);
+      if (near) setPx(out, x, y, OUTLINE);
+    }
+  }
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (getPx(out, x, y) !== EMPTY) setPx(g, x, y, OUTLINE);
   return g;
 }
 

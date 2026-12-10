@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { createRng, generateExercise } from '@kalku/exercises';
 import {
+  CASTLE_PLANS,
   CASTLES,
+  creaturesForSkill,
+  DUEL,
+  insideSpawn,
+  KEY_EXERCISES,
+  KEY_SESSION_MAX,
+  motifHint,
+  motifHintLevel,
   canTalk,
   castleInside,
   castlesWithoutPlan,
@@ -103,5 +112,101 @@ describe('castillos por dentro', () => {
       state = winKey(state, castle.id, castle.rooms[i]!.id);
     }
     expect(insideTarget(inside, state)?.thing).toEqual({ kind: 'guardian' });
+  });
+
+  it('al volver otro día se aparece al principio de la sección que toca, cerca de su llave', () => {
+    for (const castle of CASTLES) {
+      const inside = castleInside(castle.id);
+      let state: CastlesState = {};
+      expect(insideSpawn(inside, state)).toEqual(inside.start);
+      castle.rooms.forEach((room, i) => {
+        state = winKey(state, castle.id, room.id);
+        const spawn = insideSpawn(inside, state);
+        const want = i + 1 < castle.rooms.length ? i + 1 : inside.throneSection;
+        expect(sectionAt(inside, spawn)).toBe(want);
+      });
+      expect(insideSpawn(inside, winCastle({}, castle.id))).toEqual(inside.start);
+    }
+  });
+
+  it('cada castillo tiene su forma y su manera de abrir', () => {
+    const openers = new Set(CASTLES.map((c) => CASTLE_PLANS[c.id]!.opener));
+    const motifs = new Set(CASTLES.map((c) => CASTLE_PLANS[c.id]!.motif));
+    const sizes = new Set(CASTLES.map((c) => `${castleInside(c.id).width}x${castleInside(c.id).height}`));
+    expect(openers.size).toBe(CASTLES.length);
+    expect(motifs.size).toBe(CASTLES.length);
+    expect(sizes.size).toBe(CASTLES.length);
+    // La torre sube: el trono arriba del todo.
+    const tower = castleInside('torre-restas');
+    expect(tower.reading).toBe('up');
+    expect(tower.guardian.y).toBeLessThan(Math.min(...tower.givers.map((p) => p.y)));
+  });
+
+  it('el público del trono espera fuera de la alfombra y no tapa el paso al Guardián', () => {
+    for (const castle of CASTLES) {
+      const inside = castleInside(castle.id);
+      expect(inside.audience.length).toBe(castle.keysForThrone);
+      for (const p of inside.audience) {
+        expect(sectionAt(inside, p)).toBe(inside.throneSection);
+        expect(inside.tiles[p.y * inside.width + p.x]).toBe('floor');
+      }
+      const all = winCastle({}, castle.id);
+      const route = insidePath(inside, all, inside.start, { x: inside.guardian.x, y: inside.guardian.y + 1 });
+      expect(route.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('una llave cabe en una sesión de clase', () => {
+    expect(KEY_EXERCISES.painting).toBeLessThanOrEqual(KEY_SESSION_MAX);
+    expect(KEY_EXERCISES.choice).toBeLessThanOrEqual(KEY_SESSION_MAX);
+    expect(KEY_EXERCISES.room).toBeLessThanOrEqual(KEY_SESSION_MAX);
+    // Combates de llave: cada turno, una carta de lo que toca (la mayoría, 60 %) y, como mucho, un escudo.
+    for (const castle of CASTLES) {
+      for (const skill of castle.skills) {
+        for (const creature of creaturesForSkill(skill)) {
+          const turns = Math.ceil(creature.hp / DUEL.damage.current);
+          expect(turns * 2, `${castle.id} · ${creature.id}`).toBeLessThanOrEqual(KEY_SESSION_MAX);
+        }
+      }
+    }
+  });
+});
+
+describe('la pista dibuja la cosa contable del castillo', () => {
+  const rng = createRng(4242);
+  const sample = (skill: Parameters<typeof generateExercise>[0], n = 200) => Array.from({ length: n }, () => generateExercise(skill, rng));
+
+  it('cada castillo dibuja su familia de cuentas y nunca la respuesta', () => {
+    const cases = [
+      ['bunch', 'add-within-10'],
+      ['steps', 'sub-within-10'],
+      ['tens', 'add-within-100-no-carry'],
+      ['rows', 'mult-3-4'],
+      ['channels', 'div-share'],
+    ] as const;
+    for (const [kind, skill] of cases) {
+      const drawn = sample(skill).filter((ex) => ex.hidden === 'c').map((ex) => [ex, motifHint(kind, ex)] as const);
+      expect(drawn.some(([, h]) => h !== undefined), `${kind} con ${skill}`).toBe(true);
+      for (const [ex, h] of drawn) {
+        if (!h) continue;
+        expect(h.kind).toBe(kind);
+        // El texto lleva los datos, no el resultado (salvo que coincida con un dato).
+        if (ex.answer !== ex.a && ex.answer !== ex.b && !String(ex.a).includes(String(ex.answer)) && !String(ex.b).includes(String(ex.answer))) {
+          expect(h.text.es.includes(` ${ex.answer} `) || h.text.es.endsWith(` ${ex.answer}.`)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('si la cuenta no es de la familia del castillo, sale la pista de siempre', () => {
+    for (const ex of sample('mult-3-4', 50)) expect(motifHint('bunch', ex)).toBeUndefined();
+    for (const ex of sample('add-within-10', 50)) expect(motifHint('channels', ex)).toBeUndefined();
+    const missing = sample('add-within-10', 200).filter((ex) => ex.hidden !== 'c');
+    for (const ex of missing) expect(motifHint('bunch', ex)).toBeUndefined();
+  });
+
+  it('en Brote se dibuja desde la primera pista; en Aventura, desde la segunda', () => {
+    expect(motifHintLevel('young')).toBe(1);
+    expect(motifHintLevel('older')).toBe(2);
   });
 });

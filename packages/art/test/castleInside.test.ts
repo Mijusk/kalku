@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { CASTLE_STYLES, drawCastleInside, drawFlyingKey, drawInsideDoor, drawNoraNote, drawThrone, drawThroneDoor, EMPTY, getPx, greyedTiles, OUTLINE, TILE_PX, type InsideTile, type LockSymbol } from '../src/index.js';
+import {
+  CASTLE_STYLES,
+  drawCastleInside,
+  drawFlyingKey,
+  drawInsideDoor,
+  drawInsideMotif,
+  drawNoraNote,
+  drawSleepZ,
+  drawThrone,
+  drawThroneDoor,
+  EMPTY,
+  getPx,
+  greyedTiles,
+  motifFits,
+  motifTiles,
+  OUTLINE,
+  TILE_PX,
+  type InsideOpener,
+  type InsideTile,
+  type LockSymbol,
+  type MotifKind,
+} from '../src/index.js';
 
 const SMALL: InsideTile[] = [
   'wall', 'torch', 'window', 'wall',
@@ -8,6 +29,9 @@ const SMALL: InsideTile[] = [
   'wall', 'column', 'plant', 'wall',
   'wall', 'wall', 'wall', 'wall',
 ];
+
+const OPENERS: InsideOpener[] = ['door', 'portcullis', 'bridge', 'ladder', 'sluice'];
+const MOTIFS: MotifKind[] = ['bunch', 'steps', 'tens', 'rows', 'channels'];
 
 describe('castillos por dentro (dibujos)', () => {
   it.each(CASTLE_STYLES)('el interior de %s mide sus casillas y no deja huecos', (style) => {
@@ -31,9 +55,11 @@ describe('castillos por dentro (dibujos)', () => {
     for (const symbol of symbols) {
       for (const side of [false, true]) {
         for (const open of [false, true]) {
-          const d = drawInsideDoor('restas', symbol, side, open);
-          expect([d.width, d.height]).toEqual([TILE_PX, TILE_PX]);
-          expect([...d.px].includes(OUTLINE)).toBe(true);
+          for (const opener of OPENERS) {
+            const d = drawInsideDoor('restas', symbol, side, open, opener);
+            expect([d.width, d.height]).toEqual([TILE_PX, TILE_PX]);
+            expect([...d.px].includes(OUTLINE)).toBe(true);
+          }
         }
       }
     }
@@ -46,7 +72,45 @@ describe('castillos por dentro (dibujos)', () => {
     expect([...two.px].filter((c) => c === 0xffd84d).length).toBeGreaterThan([...none.px].filter((c) => c === 0xffd84d).length);
   });
 
-  it('trono, llave y nota tienen dibujo', () => {
+  it('cerrado y abierto se ven distintos en cada forma de abrir', () => {
+    for (const opener of OPENERS) {
+      const shut = drawInsideDoor('tablas', 'room', false, false, opener);
+      const open = drawInsideDoor('tablas', 'room', false, true, opener);
+      expect([...shut.px].some((c, i) => c !== open.px[i])).toBe(true);
+    }
+  });
+
+  it('cada cosa contable mide las casillas que dice motifTiles', () => {
+    const cases: [MotifKind, number, number][] = [
+      ['bunch', 3, 1],
+      ['bunch', 10, 1],
+      ['steps', 5, 1],
+      ['tens', 10, 10],
+      ['tens', 25, 10],
+      ['rows', 12, 4],
+      ['rows', 6, 3],
+      ['channels', 12, 3],
+      ['channels', 8, 4],
+    ];
+    for (const [kind, n, per] of cases) {
+      expect(motifFits(kind, n, per)).toBe(true);
+      for (const asleep of [false, true]) {
+        const g = drawInsideMotif(kind, n, per, asleep);
+        expect([g.width, g.height]).toEqual([motifTiles(kind, n, per) * TILE_PX, TILE_PX]);
+        expect([...g.px].includes(OUTLINE)).toBe(true);
+      }
+    }
+    expect(motifFits('rows', 7, 3)).toBe(false);
+    expect(motifFits('steps', 9, 1)).toBe(false);
+  });
+
+  it('las cerraduras del trono llevan el dibujo de la cosa contable de su castillo', () => {
+    const looks = MOTIFS.map((m) => drawThroneDoor('sumas', 4, 4, false, m).px.join(','));
+    expect(new Set(looks).size).toBe(MOTIFS.length);
+  });
+
+  it('trono, llave, nota y «Zz» tienen dibujo', () => {
+    expect([...drawSleepZ().px].some((c) => c !== EMPTY)).toBe(true);
     for (const g of [drawThrone('reparto'), drawFlyingKey(), drawNoraNote()]) expect([...g.px].some((c) => c !== EMPTY)).toBe(true);
   });
 });
