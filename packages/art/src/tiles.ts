@@ -257,3 +257,141 @@ export function drawPath(mask: number, ground: Ramp = G): Grid {
   }
   return g;
 }
+
+/** Lados de una casilla del barranco (#234): un bit por lado que da a lo bajo (N 1, E 2, S 4, O 8). */
+export const CLIFF_SIDES = { N: 1, E: 2, S: 4, W: 8 } as const;
+
+/** Variantes del borde del barranco: una por cada combinación de lados que dan a lo bajo. */
+export const CLIFF_VARIANTS = 16;
+
+/** Variantes del pie del barranco: con o sin punta a la izquierda (1) y a la derecha (2). */
+export const CLIFF_FOOT_VARIANTS = 4;
+
+/** Pinta un trozo de la cara del barranco, de la fila `y0` a la `y1` (sin contar), con vetas y piedras. */
+function paintFace(g: Grid, y0: number, y1: number, seed: number, offset: number): void {
+  const earth = MATERIAL.tierra;
+  const rng = createRng(seed);
+  for (let x = 0; x < TILE_PX; x++) {
+    for (let y = y0; y < y1; y++) {
+      const depth = y + offset;
+      // Más oscura hacia el pie; una veta oscura cada pocas filas.
+      const band = depth < 9 ? 1 : depth < 18 ? 2 : 3;
+      const vein = depth % 6 === 0 && (x + depth) % 7 !== 0;
+      setPx(g, x, y, vein ? tone(earth, 3) : tone(earth, band));
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    const px = rng.int(1, 13);
+    const py = rng.int(y0 + 1, Math.max(y0 + 1, y1 - 2));
+    setPx(g, px, py, tone(MATERIAL.piedra, 1));
+    setPx(g, px + 1, py, tone(MATERIAL.piedra, 2));
+    setPx(g, px, py + 1, tone(MATERIAL.piedra, 3));
+    setPx(g, px + 1, py + 1, tone(MATERIAL.piedra, 3));
+  }
+}
+
+/**
+ * Borde del barranco (#234) visto desde arriba: lo alto es el suelo del
+ * paisaje y, en cada lado que da a lo bajo, el borde de tierra con su
+ * contorno. Hacia abajo de la pantalla empieza la cara (sigue en el pie, la
+ * casilla de debajo); a los lados, una franja ancha (iluminada a la
+ * izquierda, en sombra a la derecha); hacia arriba, el filo. Así se lee
+ * «esto está más alto».
+ */
+export function drawCliff(lower: number, ground: Ramp = G): Grid {
+  const g = newGrid(TILE_PX, TILE_PX);
+  paintGrass(g, createRng(700 + lower), ground);
+  const earth = MATERIAL.tierra;
+  const has = (bit: number): boolean => (lower & bit) !== 0;
+  if (has(CLIFF_SIDES.N)) {
+    for (let x = 0; x < TILE_PX; x++) {
+      setPx(g, x, 0, OUTLINE);
+      setPx(g, x, 1, tone(earth, 3));
+      setPx(g, x, 2, tone(earth, 2));
+      setPx(g, x, 3, tone(earth, 2));
+      setPx(g, x, 4, OUTLINE);
+      setPx(g, x, 5, tone(ground, 0));
+    }
+  }
+  if (has(CLIFF_SIDES.W)) {
+    for (let y = 0; y < TILE_PX; y++) {
+      setPx(g, 0, y, OUTLINE);
+      for (let x = 1; x <= 5; x++) setPx(g, x, y, (y + x) % 6 === 0 ? tone(earth, 3) : tone(earth, x <= 2 ? 1 : 2));
+      setPx(g, 6, y, OUTLINE);
+      setPx(g, 7, y, tone(ground, 0));
+    }
+  }
+  if (has(CLIFF_SIDES.E)) {
+    for (let y = 0; y < TILE_PX; y++) {
+      setPx(g, LAST, y, OUTLINE);
+      for (let x = LAST - 5; x <= LAST - 1; x++) setPx(g, x, y, (y + x) % 6 === 0 ? tone(earth, 2) : tone(earth, x >= LAST - 2 ? 3 : 2));
+      setPx(g, LAST - 6, y, OUTLINE);
+      setPx(g, LAST - 7, y, tone(ground, 3));
+    }
+  }
+  if (has(CLIFF_SIDES.S)) {
+    // El filo claro, el contorno y la parte de arriba de la cara.
+    for (let x = 0; x < TILE_PX; x++) {
+      setPx(g, x, 5, tone(ground, 0));
+      setPx(g, x, 6, OUTLINE);
+    }
+    paintFace(g, 7, TILE_PX, 760 + lower, 0);
+    if (has(CLIFF_SIDES.W)) for (let y = 6; y < TILE_PX; y++) setPx(g, 0, y, OUTLINE);
+    if (has(CLIFF_SIDES.E)) for (let y = 6; y < TILE_PX; y++) setPx(g, LAST, y, OUTLINE);
+  }
+  return g;
+}
+
+/**
+ * Pie del barranco (#234): la parte de abajo de la cara, con el contorno al
+ * pie y la sombra en el suelo de lo bajo. `ends` dice si acaba la cara a la
+ * izquierda (1) o a la derecha (2), para cerrarla con su contorno.
+ */
+export function drawCliffFoot(ends: number, ground: Ramp = G): Grid {
+  const g = newGrid(TILE_PX, TILE_PX);
+  paintGrass(g, createRng(790 + ends), ground);
+  paintFace(g, 0, 11, 795 + ends, 9);
+  for (let x = 0; x < TILE_PX; x++) {
+    setPx(g, x, 11, OUTLINE);
+    // Sombra de la pared en el suelo.
+    setPx(g, x, 12, tone(ground, 3));
+    if ((x + 1) % 3 !== 0) setPx(g, x, 13, tone(ground, 3));
+  }
+  if (ends & 1) for (let y = 0; y < 12; y++) setPx(g, 0, y, OUTLINE);
+  if (ends & 2) for (let y = 0; y < 12; y++) setPx(g, LAST, y, OUTLINE);
+  return g;
+}
+
+/** Hacia dónde se baja por una escalera, en el orden de sus dibujos. */
+export const STAIRS_DOWN = ['south', 'east', 'west', 'north'] as const;
+
+/**
+ * Escalera del barranco (#234): peldaños de piedra clara con su sombra,
+ * entre dos paredes de tierra, bien distinta del suelo y del camino. `down`
+ * es hacia dónde se baja.
+ */
+export function drawStairs(down: (typeof STAIRS_DOWN)[number], ground: Ramp = G): Grid {
+  const g = newGrid(TILE_PX, TILE_PX);
+  paintGrass(g, createRng(780), ground);
+  const stone = MATERIAL.piedra;
+  const earth = MATERIAL.tierra;
+  const vertical = down === 'south' || down === 'north';
+  for (let py = 0; py < TILE_PX; py++) {
+    for (let px = 0; px < TILE_PX; px++) {
+      // `along`: cuánto se ha bajado (0 arriba del todo); `across`: de pared a pared.
+      const along = down === 'south' ? py : down === 'north' ? LAST - py : down === 'east' ? px : LAST - px;
+      const across = vertical ? px : py;
+      let color: number;
+      if (across === 0 || across === LAST) color = OUTLINE;
+      else if (across === 1 || across === LAST - 1) color = tone(earth, across === 1 ? 1 : 3);
+      else if (across === 2 || across === LAST - 2) color = tone(stone, 3);
+      else {
+        // Cada peldaño: huella clara y luego su sombra, más oscura cuanto más abajo.
+        const step = along % 4;
+        color = step === 0 ? OUTLINE : step === 1 ? tone(stone, 0) : step === 2 ? tone(stone, 1) : tone(stone, along > 10 ? 3 : 2);
+      }
+      setPx(g, px, py, color);
+    }
+  }
+  return g;
+}

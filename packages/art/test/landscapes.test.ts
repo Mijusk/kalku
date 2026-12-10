@@ -111,13 +111,17 @@ describe('tileset de una sola capa (#228)', () => {
       const data = tilemapData(map, region.seed).flat();
       data.forEach((frame, i) => {
         const kind = map.tiles[i];
-        if (kind === 'water') {
+        // El vado (#233) es agua con piedras encima: usa los fotogramas del agua.
+        if (kind === 'water' || kind === 'ford') {
           expect(frame).toBeGreaterThanOrEqual(GROUND_TILESET_SIZE);
           return;
         }
         expect(frame).toBeLessThan(GROUND_TILESET_SIZE);
         const ground = GROUND_IDS[Math.floor(frame / (GROUND_TILESET_SIZE / GROUND_IDS.length))];
-        expect(ground).toBe(LANDSCAPE_ART[landscapeAt(map, i)].ground);
+        // Lo alto de una colina (#234) puede llevar otro suelo (`topGround`), para que se distinga de lo bajo.
+        const art = LANDSCAPE_ART[landscapeAt(map, i)];
+        const high = (map.levels?.[i] ?? 0) > 0;
+        expect(ground).toBe(high ? (art.topGround ?? art.ground) : art.ground);
       });
     }
   });
