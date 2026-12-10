@@ -341,6 +341,7 @@ Más o menos un tercio está hecho: la forma de los castillos, cuatro regiones, 
 - Temario del centro, informe por criterio y prueba de clase del docente.
 - Corazones, álbum, ropa, casa y misiones del día.
 - El duelo de tres gestos (Escudo, dos cartas y Chispómetro con Cadena) y las mejoras de botón de los cinco castillos que ya existen (10 dic, #210–#212, #214). Faltan los artilugios, las manías y el rescate exacto.
+- Las misiones con historia de Pradera, Bosque, Montes y Lago (10 dic): cada misión dice para quién es («🙋 Olma · ¿por qué?»), el reloj parado en las doce y las pistas del Cero en Aventura. La historia del resto del curso, misión a misión, está en [MISIONES-3.md](MISIONES-3.md).
 
 **Lo que falta, en el orden en que lo haría:**
 
