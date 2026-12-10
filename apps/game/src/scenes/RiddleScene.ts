@@ -18,7 +18,7 @@ import { playMusic, sfx } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
 import { mapSpriteKey } from '../art/textures';
 import { tr } from '../i18n';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent, applyStoryEvent, playScenes } from '../storyFlow';
 import { exerciseView, sendAnswer } from '../sync';
 import { riddleExercise } from '../syllabus';
@@ -260,8 +260,10 @@ export class RiddleScene extends Phaser.Scene {
     saveProgress(this.progress);
     showNewItems(earnedSince(wardrobeBefore, this.progress), this.progress);
     if (levelForXp(this.progress.xp) > before) {
+      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
     }
     sfx('correct');
     this.panel.showCasting(`${tr('correct', locale)} +${earnedCoins} ${tr('coins', locale)}`);

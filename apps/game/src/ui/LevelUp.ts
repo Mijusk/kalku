@@ -21,9 +21,9 @@ function starCanvas(): HTMLCanvasElement {
 /**
  * Celebración al subir de nivel: estrella en pixel art (dibujada por código) y mensaje en letra clara.
  * Con «reducir movimiento» no hay animación, solo el aviso. Con voz automática, lo lee el navegador.
- * No bloquea el juego: se quita sola.
+ * No bloquea el juego: se quita sola. `healed`: ha curado 1 ♥ al subir (fuera del combate), sale «+1 ♥».
  */
-export function showLevelUp(container: HTMLElement, level: number, locale: Locale, autoVoice: boolean): void {
+export function showLevelUp(container: HTMLElement, level: number, locale: Locale, autoVoice: boolean, healed = false): void {
   container.querySelector('.levelup')?.remove();
   const root = document.createElement('div');
   root.className = 'levelup';
@@ -36,8 +36,14 @@ export function showLevelUp(container: HTMLElement, level: number, locale: Local
   number.className = 'levelup-level';
   number.textContent = `${tr('level', locale)} ${level}`;
   root.append(starCanvas(), text, number);
+  if (healed) {
+    const heal = document.createElement('p');
+    heal.className = 'levelup-heal';
+    heal.textContent = tr('duelHealed', locale);
+    root.append(heal);
+  }
   container.append(root);
   sfx('levelUp');
-  if (autoVoice) speak(`${message} ${tr('level', locale)} ${level}`, locale);
+  if (autoVoice) speak(`${message} ${tr('level', locale)} ${level}${healed ? `. ${tr('levelUpHealed', locale)}` : ''}`, locale);
   setTimeout(() => root.remove(), SHOW_MS);
 }

@@ -103,6 +103,12 @@ export const DUEL = {
   },
   /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
   uniMisses: 2,
+  /**
+   * Corazones que se pierden si la cuenta no sale ni con Uni (10 dic, Luis).
+   * Nunca en el jefe de región ni en el Guardián (en todo el combate) ni en
+   * una prueba de clase: ver `unsolvedHearts`.
+   */
+  unsolvedHit: 1,
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
@@ -114,10 +120,12 @@ export interface DuelKit {
   reserve: boolean;
   /** Golpes de los tres eslabones de la Cadena. */
   chain: readonly [number, number, number];
+  /** Golpe de la carta de reto: 14, y más con 💎 Saber (habilidades dominadas, ver `knowledge.ts`). */
+  challenge: number;
 }
 
-/** El kit de partida: Escudo azul, dos cartas, Chispómetro y Cadena de 6, 8 y 16. */
-export const BASE_KIT: DuelKit = { shield: 'blue', starCard: false, reserve: false, chain: DUEL.chain.plain };
+/** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
+export const BASE_KIT: DuelKit = { shield: 'blue', starCard: false, reserve: false, chain: DUEL.chain.plain, challenge: DUEL.damage.challenge };
 
 // ---------------------------------------------------------------- cartas
 
@@ -201,11 +209,16 @@ export interface EffectContext {
   guard: Operator | undefined;
 }
 
-/** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. */
-export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext): CardEffect {
+/** Golpe de una carta antes de la debilidad: el de `DUEL.damage`, salvo el reto, que sube con 💎 Saber. */
+export function cardDamage(slot: Slot, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): number {
+  return slot === 'challenge' ? kit.challenge : DUEL.damage[slot];
+}
+
+/** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. `kit`: el reto con Saber. */
+export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): CardEffect {
   const guarded = ctx.intent === 'guard' && card.operator !== undefined && card.operator === ctx.guard;
   const weak = !guarded && card.operator !== undefined && card.operator === ctx.weakTo;
-  const damage = guarded ? 0 : Math.round(DUEL.damage[card.slot] * (weak ? WEAKNESS_MULTIPLIER : 1));
+  const damage = guarded ? 0 : Math.round(cardDamage(card.slot, kit) * (weak ? WEAKNESS_MULTIPLIER : 1));
   return { damage, guarded, weak };
 }
 
@@ -270,17 +283,54 @@ const NOTHING: CreatureAction = { hearts: 0, blocked: false, bounce: 0, heal: 0 
 /**
  * La criatura hace lo que anunció. Solo quita corazones si ataca y no se ha
  * parado (fallar una cuenta nunca los quita). `cut`: la Cadena le ha cortado
- * la carga (cargar o el golpe fuerte se quedan en nada).
+ * la carga (cargar o el golpe fuerte se quedan en nada). `smashPower`: lo que
+ * quita el golpe fuerte en este combate (el del Guardián, `guardianSmash`;
+ * sin dato, `DUEL.hits.smash`). El Escudo lo para entero, sea cual sea.
  */
-export function creatureAction(intent: IntentId, parry: Parry | undefined, cut = false): CreatureAction {
+export function creatureAction(intent: IntentId, parry: Parry | undefined, cut = false, smashPower: number = DUEL.hits.smash): CreatureAction {
   if (cut && chainCuts(intent)) return NOTHING;
-  const power = DUEL.hits[intent];
+  const power = intent !== 'smash' ? DUEL.hits[intent] : Number.isFinite(smashPower) ? Math.max(1, Math.floor(smashPower)) : DUEL.hits.smash;
   if (power === 0) return NOTHING;
   if (!parry) return { ...NOTHING, hearts: power };
   const smash = intent === 'smash';
   const bounce = parry.kind !== 'blue' && parry.firstTry ? (smash ? DUEL.bounce.smash : DUEL.bounce.attack) : 0;
   const heal = parry.kind === 'gold' && parry.firstTry && smash ? 1 : 0;
   return { hearts: 0, blocked: true, bounce, heal };
+}
+
+/** Dónde se queda una cuenta sin resolver: en qué combate y si es una pregunta con nota. */
+export interface UnsolvedPlace {
+  /** Jefe de región o Guardián de un castillo (también su revancha y repetir la prueba). */
+  boss: boolean;
+  /** Pregunta de una prueba con nota o prueba de clase en marcha. */
+  exam: boolean;
+}
+
+/**
+ * Corazones que se pierden cuando la cuenta no sale ni con Uni (o ya no
+ * quedan comodines y Uni enseña cómo se hace): `DUEL.unsolvedHit` (10 dic,
+ * Luis: «pierdes vida y tienes que ir a recuperarlas»).
+ *
+ * **Nunca en todo el combate del jefe de región ni del Guardián** (también
+ * después de las preguntas de la prueba y en la revancha) ni en una prueba de
+ * clase (acta del Guardián, 10 dic, tema 5): ahí ya mide la nota, y antes el
+ * niño que se protege, que tarda más turnos, era el que más corazones perdía.
+ * Es la misma lista que la de subir de nivel (`levelUpHeal`). La usan el
+ * juego y el jugador simulado.
+ */
+export function unsolvedHearts(place: UnsolvedPlace): number {
+  return place.boss || place.exam ? 0 : DUEL.unsolvedHit;
+}
+
+/**
+ * Corazones que se pierden en un turno: **nunca dos castigos en el mismo
+ * turno** (10 dic, Luis). Si la criatura ya quita corazones con su golpe, la
+ * cuenta sin resolver no suma otro; si no ataca (descansa, carga, está
+ * aturdida), aprovecha y quita el de la cuenta. Con la criatura derrotada en
+ * ese turno no se pierde nada.
+ */
+export function turnHeartLoss(creatureHit: number, unsolved: number): number {
+  return creatureHit > 0 ? creatureHit : unsolved;
 }
 
 // ---------------------------------------------------------------- Chispómetro y Cadena

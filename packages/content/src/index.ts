@@ -40,4 +40,6 @@ export * from './medals.js';
 export * from './gear.js';
 export * from './duel.js';
 export * from './duelUpgrades.js';
+export * from './knowledge.js';
 export * from './castles.js';
+export * from './stats.js';

@@ -73,6 +73,8 @@ export interface CastleResult {
   castle: string;
   room?: string;
   won: boolean;
+  /** Duelo con el Guardián perdido tras recibir su golpe fuerte sin parar: Uni da un consejo en el trono. */
+  smashTaken?: boolean;
 }
 
 export const CASTLE_RESULT_KEY = 'castleResult';

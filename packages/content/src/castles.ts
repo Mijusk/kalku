@@ -2,9 +2,10 @@ import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localiz
 import type { CastleStyle, MapSpriteId } from '@kalku/art';
 import { EXAM_QUESTIONS, type ExamBest } from './bossExam.js';
 import { CURRICULUM_BLOCKS } from './curriculum.js';
-import { ROOM_STEPS } from './rooms.js';
+import { startHearts, type HeartsState } from './hearts.js';
+import { extraHearts, ROOM_STEPS, ROOMS } from './rooms.js';
 import { REGION_STORIES, regionIndex, regionStory } from './story/regions.js';
-import type { CharacterId, SceneId } from './story/scenes.js';
+import type { Band, CharacterId, SceneId } from './story/scenes.js';
 import type { StepId, StoryState, ToolId } from './story/story.js';
 
 /**
@@ -341,7 +342,62 @@ export const GUARDIAN = {
   phaseHp: 36,
   /** Preguntas de la revancha (sin nota): todo lo de los castillos ganados, mezclado. */
   rematchQuestions: 8,
+  /**
+   * Golpe fuerte del Guardián (acta del Guardián, 10 dic, tema 1): `smashBase`
+   * (el de las criaturas, `DUEL.hits.smash`) más los corazones de más que se
+   * esperan en ese castillo (`expectedExtraHearts`). Baja `smashDropPerLoss`
+   * por cada derrota con un Guardián aún sin ganar, nunca por debajo de
+   * `smashBase`. Ver `guardianSmash`.
+   */
+  smashBase: 2,
+  smashDropPerLoss: 1,
 } as const;
+
+/**
+ * Corazones de más que se esperan al llegar a un castillo: los de los
+ * trocitos de todas las salas de las regiones hasta la suya (incluida), con
+ * la regla de los trocitos (`extraHearts`: 4 trocitos, 1 corazón; como mucho
+ * 2). Sale de los datos: hoy 1 en Pradera Uno (4 salas) y 2 desde el Bosque.
+ * Un castillo nuevo en una región con salas nuevas se ajusta solo.
+ */
+export function expectedExtraHearts(castle: CastleDefinition): number {
+  const at = regionIndex(castle.region);
+  if (at < 0) return 0;
+  const pieces = ROOMS.filter((r) => {
+    const i = regionIndex(r.region);
+    return i >= 0 && i <= at;
+  }).length;
+  return extraHearts(pieces);
+}
+
+/**
+ * Lo que quita el golpe fuerte de un Guardián si no se para: 2 más los
+ * corazones de más que se esperan en ese castillo (3 en el Castillo de las
+ * Sumas y la Torre de las Restas, 4 desde el Castillo de las Decenas). **Es
+ * el mismo para todos**, lleve el niño los corazones que lleve: así hacer
+ * salas sirve (los corazones de más aguantan justo el golpe más duro) y no se
+ * castiga mejorar (guion de 3.º: «los Guardianes se ajustan al equipo que se
+ * espera, no al que lleva puesto»).
+ *
+ * `losses`: derrotas con el Guardián aún sin ganar (`guardianLosses`; con el
+ * castillo ganado, 0). Cada una lo baja 1, hasta `GUARDIAN.smashBase`. El
+ * Escudo lo para entero.
+ */
+export function guardianSmash(castle: CastleDefinition, losses = 0): number {
+  const full = GUARDIAN.smashBase + expectedExtraHearts(castle);
+  const n = Number.isFinite(losses) ? Math.max(0, Math.floor(losses)) : 0;
+  return Math.max(GUARDIAN.smashBase, full - n * GUARDIAN.smashDropPerLoss);
+}
+
+/**
+ * Corazones al entrar al trono después del portero (acta del Guardián, tema
+ * 2): todos, también los de más de los trocitos (`extra`). Nunca menos de los
+ * que había. Lo que se ha calibrado del Guardián supone que se entra así.
+ */
+export function throneHearts(band: Band, saved: number | undefined, extra = 0): HeartsState {
+  const now = startHearts(band, saved, extra);
+  return { ...now, hearts: Math.max(now.hearts, now.max) };
+}
 
 // ---------------------------------------------------------------- lo que se guarda
 

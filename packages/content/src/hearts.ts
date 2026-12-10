@@ -20,6 +20,10 @@ import type { Band } from './story/scenes.js';
  * - El único escudo es el gesto Escudo, y solo para el golpe de ese turno.
  * - Combate perfecto (28 nov): ganar sin perder ningún corazón en ese combate
  *   da unas Cifras de más.
+ * - Subir de nivel cura 1 (10 dic, #225; acta del Guardián, tema 3): en un
+ *   combate normal, dentro del mismo tope por combate; fuera del combate, al
+ *   momento y sin tope; en el jefe, el Guardián o una prueba, se guarda y se
+ *   da al acabar, gane o pierda (`levelUpHeal`, `healSaved`).
  * - Trocitos de corazón (1 dic, #118): cada sala terminada da uno; cada 4,
  *   un corazón más de máximo, como mucho 2 (`extraHearts` en `rooms.ts`).
  *   Solo se ganan resolviendo puzles.
@@ -29,7 +33,7 @@ export const HEARTS = {
   base: { young: 6, older: 6 } as Readonly<Record<Band, number>>,
   /** Cifras extra por ganar sin perder ningún corazón (el escudo no cuenta como perder). */
   perfectBonus: { normal: 10, boss: 25 },
-  /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado). */
+  /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado, subir de nivel). */
   healPerBattle: 1,
 } as const;
 
@@ -108,4 +112,48 @@ export function isPerfect(state: HeartsState): boolean {
 /** Cifras extra por un combate perfecto. */
 export function perfectBonus(boss: boolean): number {
   return boss ? HEARTS.perfectBonus.boss : HEARTS.perfectBonus.normal;
+}
+
+/** Dónde se sube de nivel. */
+export interface LevelUpPlace {
+  /** Jefe de región o Guardián de un castillo (también su revancha). */
+  boss: boolean;
+  /** Prueba con nota (del jefe, del Guardián o de clase). */
+  exam: boolean;
+  /** Fuera del combate: puzles, salas, acertijos, cofre, encargos. */
+  world?: boolean;
+}
+
+/** Lo que pasa al subir de nivel: el corazón que se cura ahora y el que se guarda para el final del combate. */
+export interface LevelUpHeal {
+  state: HeartsState;
+  /** Curados ahora (cuentan para el tope por combate). */
+  healed: number;
+  /** Guardados para el final del combate (jefe, Guardián o prueba). */
+  saved: number;
+}
+
+/**
+ * Subir de nivel cura 1 ♥, sin pasar del máximo (#225; acta del Guardián del
+ * 10 dic, tema 3: «una regla con excepciones es una regla que no existe»):
+ * - En un combate normal, al momento, dentro del tope de
+ *   `HEARTS.healPerBattle` recuperados por combate (como rescatar o el Escudo
+ *   dorado). `healedSoFar`: los ya recuperados en este combate.
+ * - Fuera del combate (`world`), al momento y sin tope: se sube de nivel muy
+ *   pocas veces fuera (una cada media hora o cada hora).
+ * - En el jefe, el Guardián o una prueba no cambia el combate: el corazón se
+ *   guarda (`saved`) y se da al acabar, gane o pierda (`healSaved`). Es suyo
+ *   (regla 2).
+ */
+export function levelUpHeal(state: HeartsState, healedSoFar: number, place: LevelUpPlace): LevelUpHeal {
+  if (place.world) return state.hearts >= state.max ? { state, healed: 0, saved: 0 } : { state: { ...state, hearts: state.hearts + 1 }, healed: 1, saved: 0 };
+  if (place.boss || place.exam) return { state, healed: 0, saved: 1 };
+  return { ...healHeart(state, healedSoFar), saved: 0 };
+}
+
+/** Al acabar el jefe, el Guardián o una prueba: los corazones guardados al subir de nivel, sin pasar del máximo. */
+export function healSaved(state: HeartsState, saved: number): { state: HeartsState; healed: number } {
+  const n = Number.isFinite(saved) ? Math.max(0, Math.floor(saved)) : 0;
+  const healed = Math.max(0, Math.min(n, state.max - state.hearts));
+  return healed > 0 ? { state: { ...state, hearts: state.hearts + healed }, healed } : { state, healed: 0 };
 }
