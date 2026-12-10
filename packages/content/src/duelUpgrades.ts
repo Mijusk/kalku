@@ -1,6 +1,7 @@
 import type { Localized } from '@kalku/exercises';
 import { castleProgress, getCastle, type CastlesState } from './castles.js';
 import { BASE_KIT, DUEL, type DuelKit } from './duel.js';
+import { challengeDamage } from './knowledge.js';
 
 /**
  * Mejoras de los botones del duelo (#214, docs/GUION-3.md, «Cada castillo
@@ -72,14 +73,19 @@ export function upgradeOfCastle(castleId: string): DuelUpgrade | undefined {
   return DUEL_UPGRADES.find((u) => u.castle === castleId);
 }
 
-/** El kit del duelo con las mejoras ganadas. El Escudo dorado también devuelve, como el rojo. */
-export function duelKit(castles: CastlesState): DuelKit {
+/**
+ * El kit del duelo con las mejoras ganadas. El Escudo dorado también devuelve,
+ * como el rojo. `knowledge`: 💎 Saber (habilidades dominadas, mejor marca), que
+ * sube el golpe del reto (#223).
+ */
+export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {
   const won = new Set(upgradesWon(castles).map((u) => u.id));
   return {
     shield: won.has('goldShield') ? 'gold' : won.has('redShield') ? 'red' : BASE_KIT.shield,
     starCard: won.has('starCard'),
     reserve: won.has('reserve'),
     chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
+    challenge: challengeDamage(knowledge),
   };
 }
 

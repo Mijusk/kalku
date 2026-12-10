@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId } from '@kalku/exercises';
+import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
 import { isCastleStyle, MAP_SPRITES } from '@kalku/art';
 import {
+  BASE_KIT,
   bellsBack,
+  challengeDamage,
+  duelKit,
+  knowledgeMax,
+  type DuelKit,
   BELLS_TOTAL,
   castleExamQueue,
   castleOfStep,
@@ -51,6 +56,9 @@ function profileAt(upTo: SkillId): MasteryProfile {
   }
   return profile;
 }
+
+/** Un niño que ya va por las tablas: tiene repasos y retos de verdad. */
+const AT_TABLES = profileAt('mult-6-7');
 
 describe('datos de los castillos', () => {
   it('son válidos', () => {
@@ -245,29 +253,36 @@ describe('prueba y revancha del castillo', () => {
  * la revancha). Por defecto el niño lee el patrón y para el golpe fuerte. Cada
  * turno es una pregunta de la prueba.
  */
-function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number; policy?: Policy; losses?: number }): { won: boolean; answers: ExamAnswer[]; wildcardsUsed: number } {
+function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number; policy?: Policy; losses?: number; kit?: DuelKit; extraHearts?: number; profile?: MasteryProfile }): {
+  won: boolean;
+  answers: ExamAnswer[];
+  wildcardsUsed: number;
+  slots: Slot[];
+} {
   const queue = castleExamQueue(o.castle, o.seed);
   const r = simulate({
     band: o.band,
-    profile: createProfile(),
+    profile: o.profile ?? createProfile(),
     seed: o.seed,
     accuracy: o.accuracy,
     policy: o.policy ?? 'weakChaser',
     boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
     queue,
     losses: o.losses ?? 0,
+    ...(o.kit ? { kit: o.kit } : {}),
+    ...(o.extraHearts !== undefined ? { extraHearts: o.extraHearts } : {}),
   });
-  return { won: r.won, answers: r.answers, wildcardsUsed: r.wildcardsUsed };
+  return { won: r.won, answers: r.answers, wildcardsUsed: r.wildcardsUsed, slots: r.slots };
 }
 
 /** Partidas ganadas contra los cinco Guardianes (80 por castillo), de 0 a 1. */
-function guardianWins(band: 'young' | 'older', accuracy: number, policy: Policy = 'weakChaser'): number {
+function guardianWins(band: 'young' | 'older', accuracy: number, policy: Policy = 'weakChaser', extra: { kit?: DuelKit; extraHearts?: number; profile?: MasteryProfile } = {}): number {
   let won = 0;
   let total = 0;
   for (const castle of CASTLES) {
     for (let seed = 1; seed <= 80; seed++) {
       total += 1;
-      if (guardianDuel({ band, castle: castle.id, seed, accuracy, policy }).won) won += 1;
+      if (guardianDuel({ band, castle: castle.id, seed, accuracy, policy, ...extra }).won) won += 1;
     }
   }
   return won / total;
@@ -328,6 +343,43 @@ describe('duelo con el Guardián (simulado)', () => {
       }
       expect(weak.filter((n) => n <= 3).length / weak.length, `${band} 40 %`).toBeGreaterThanOrEqual(0.95);
       expect(Math.max(...weaker), `${band} 30 %`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('💎 Saber no cambia el Guardián: en su prueba solo salen cartas de lo que aprende (#223)', () => {
+    const strong = { ...BASE_KIT, challenge: challengeDamage(knowledgeMax()) };
+    expect(strong.challenge).toBe(20);
+    for (const band of ['young', 'older'] as const) {
+      for (const castle of CASTLES) {
+        for (let seed = 1; seed <= 20; seed++) {
+          for (const accuracy of [0.4, 0.75]) {
+            const plain = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES });
+            const sabio = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES, kit: strong });
+            // Las preguntas de la prueba son siempre de su habilidad: nunca un reto.
+            expect(sabio.slots.slice(0, EXAM_QUESTIONS).every((s) => s === 'current'), `${band} ${castle.id} ${seed}`).toBe(true);
+            expect(sabio.answers, `${band} ${castle.id} ${seed}`).toEqual(plain.answers);
+          }
+        }
+      }
+      // Lo que pasa después de la prueba casi no cuenta: como mucho 3 puntos de diferencia.
+      const plain = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES });
+      const sabio = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES, kit: strong });
+      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.03);
+    }
+  });
+
+  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada contra el Guardián', () => {
+    const all = CASTLES.reduce<CastlesState>((state, c) => winCastle(state, c.id), {});
+    const kit = duelKit(all, knowledgeMax());
+    expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 });
+    for (const band of ['young', 'older'] as const) {
+      const extra = { kit, extraHearts: 2, profile: AT_TABLES };
+      // Al 40 % gana del 91 al 94 %, igual con el reto a 14 que a 20: lo que sube es por los 8 corazones,
+      // no por Saber (con 6 corazones, el 70–75 %). Apuntado en docs/DECISIONS.md para Luis.
+      const sabio = guardianWins(band, 0.4, 'weakChaser', extra);
+      const plain = guardianWins(band, 0.4, 'weakChaser', { ...extra, kit: { ...kit, challenge: BASE_KIT.challenge } });
+      expect(Math.abs(sabio - plain), `${band} 40 %`).toBeLessThanOrEqual(0.03);
+      expect(guardianWins(band, 0.75, 'weakChaser', extra), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
     }
   });
 

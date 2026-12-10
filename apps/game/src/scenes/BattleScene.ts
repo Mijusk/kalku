@@ -45,6 +45,9 @@ import {
   canIdle,
   cardEffect,
   cardExercise,
+  challengeDamage,
+  knowledgeLevel,
+  levelUpHeal,
   chainCuts,
   chainLinks,
   chargeMeter,
@@ -560,8 +563,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
-    // Las mejoras de los castillos ganados y el Chispómetro que quedó del combate anterior.
-    this.kit = duelKit(this.progress.castles);
+    // Las mejoras de los castillos ganados, el reto con 💎 Saber (#223) y el Chispómetro que quedó del combate anterior.
+    this.kit = duelKit(this.progress.castles, this.progress.knowledge);
     // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro.
     this.meter = this.kit.reserve ? this.progress.meter : { ...this.progress.meter, reserve: 0 };
     // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
@@ -687,7 +690,7 @@ export class BattleScene extends Phaser.Scene {
     const index = button === 'card0' ? 0 : 1;
     const card = this.cards[index] as Card;
     const other = this.cards[1 - index];
-    const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+    const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard }, this.kit);
     const label = tr(CARD_NAME[card.icon], locale);
     // Si las dos cartas son de lo que aprende, se dice cuál pide el resultado y cuál el número que falta.
     const twin = other !== undefined && other.slot === 'current' && card.slot === 'current';
@@ -1000,6 +1003,9 @@ export class BattleScene extends Phaser.Scene {
     const wasMastered = isMastered(skillBefore);
     const wardrobeBefore = wardrobeOf(this.progress);
     this.progress.profile = applyAnswer(this.progress.profile, skill, { correct, helped, slot: turn.slot });
+    // 💎 Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
+    this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
+    this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };
     const score = scoreAnswer({
       correct,
       difficulty: turn.exercise.difficulty,
@@ -1035,6 +1041,8 @@ export class BattleScene extends Phaser.Scene {
     if (levelAfter > levelBefore) {
       const ui = document.getElementById('ui');
       if (ui) showLevelUp(ui, levelAfter, locale, this.progress.settings.autoVoice);
+      // Subir de nivel cura 1 ♥ (#225): nunca en el jefe, el Guardián ni una prueba, y dentro del tope por combate.
+      this.applyHeal(levelUpHeal(this.hearts, this.healed, { boss: this.boss, exam: this.exam !== undefined }));
     }
     this.reportAnswer(turn, helped);
   }
@@ -1093,7 +1101,7 @@ export class BattleScene extends Phaser.Scene {
     // Una carta: su daño contra lo que anuncia la criatura. Con pista, el mismo.
     const card = turn.card;
     if (correct && card) {
-      const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+      const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard }, this.kit);
       if (this.creature) {
         if (turn.strong) this.studyHits.strong = true;
         if (effect.weak && effect.damage > 0) this.studyHits.weak = true;
@@ -1232,7 +1240,11 @@ export class BattleScene extends Phaser.Scene {
 
   /** Recupera un corazón (rescatar, Escudo dorado), como mucho uno por combate. */
   private healOne(): void {
-    const out = healHeart(this.hearts, this.healed);
+    this.applyHeal(healHeart(this.hearts, this.healed));
+  }
+
+  /** Pone el corazón recuperado (si lo hay), lo guarda y lo enseña. */
+  private applyHeal(out: { state: HeartsState; healed: number }): void {
     if (out.healed === 0) return;
     this.healed += out.healed;
     this.hearts = out.state;

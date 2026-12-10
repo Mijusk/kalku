@@ -5,6 +5,8 @@ import {
   canIdle,
   cardEffect,
   cardExercise,
+  challengeDamage,
+  KNOWLEDGE,
   chainCuts,
   chainLinks,
   chargeMeter,
@@ -39,6 +41,7 @@ import {
   wildcardsLeft,
   type Intent,
   type IntentContext,
+  type DuelKit,
   type IntentId,
 } from '../src/index.js';
 import { simulate, type Policy } from './duelSim.js';
@@ -101,6 +104,19 @@ describe('duelo de tres gestos: las cartas', () => {
     expect(DUEL.damage.challenge).toBeGreaterThan(DUEL.damage.current);
     // La pista no entra en la cuenta: `cardEffect` ni siquiera la recibe.
     expect(cardEffect.length).toBe(2);
+  });
+
+  it('💎 Saber sube solo el reto: 14, 16, 18 o 20, siempre más que un repaso con la debilidad (#223)', () => {
+    const ctx = { weakTo: '-' as const, intent: 'attack' as const, guard: undefined };
+    for (const [knowledge, hit] of [[0, 14], [3, 14], [4, 16], [9, 16], [10, 18], [15, 18], [16, 20], [25, 20]] as const) {
+      const kit = { ...BASE_KIT, challenge: challengeDamage(knowledge) };
+      expect(cardEffect({ slot: 'challenge', operator: '+' }, ctx, kit).damage, `${knowledge}`).toBe(hit);
+      expect(hit).toBeGreaterThan(DUEL.damage.review * WEAKNESS_MULTIPLIER);
+      // Lo demás no cambia.
+      expect(cardEffect({ slot: 'current', operator: '+' }, ctx, kit).damage).toBe(10);
+      expect(cardEffect({ slot: 'review', operator: '-' }, ctx, kit).damage).toBe(12);
+      expect(chainLinks(AT_TABLES, createRng(5), kit).map((l) => l.damage)).toEqual([6, 8, 16]);
+    }
   });
 
   it('dos cartas: la primera siempre de lo que aprende y la segunda de la mezcla 60/25/15', () => {
@@ -440,6 +456,40 @@ describe('duelo de tres gestos: combates simulados', () => {
     }
   });
 
+  it('con 💎 Saber al máximo (reto a 20) la mezcla no cambia: al menos un 55 % de lo que aprende y un 10 % de reto (#223)', () => {
+    const kit = { ...BASE_KIT, challenge: challengeDamage(KNOWLEDGE.steps[KNOWLEDGE.steps.length - 1]!.mastered) };
+    expect(kit.challenge).toBe(20);
+    for (const { band, profile } of cases.slice(1)) {
+      const before: Slot[] = [];
+      const after: Slot[] = [];
+      for (let seed = 1; seed <= 10; seed += 1) {
+        before.push(...session('weakChaser', band, profile, seed, 0.8).slots);
+        after.push(...session('weakChaser', band, profile, seed, 0.8, { kit }).slots);
+      }
+      const share = (slots: Slot[], slot: Slot): number => slots.filter((s) => s === slot).length / slots.length;
+      expect(share(after, 'current'), `${band} lo que aprende`).toBeGreaterThanOrEqual(0.55);
+      expect(share(after, 'challenge'), `${band} reto`).toBeGreaterThanOrEqual(0.1);
+      // Prácticamente igual que con el reto a 14 (el acta: del 66–79 % al 65–79 %).
+      expect(Math.abs(share(after, 'current') - share(before, 'current')), `${band} diferencia`).toBeLessThan(0.05);
+    }
+  });
+
+  it('subir de nivel cura 1 ♥ (#225), pero el descuidado al 75 % sigue yendo a curarse al menos 2 veces cada 10 minutos', () => {
+    for (const { band, profile } of cases) {
+      let trips = 0;
+      let healed = 0;
+      const runs = 20;
+      // Al principio se sube de nivel cada unas 20 respuestas (acta del 10 dic).
+      for (let seed = 1; seed <= runs; seed += 1) {
+        const s = session('careless', band, profile, seed, 0.75, { levelUpEvery: 20 });
+        trips += s.trips;
+        healed += s.healed;
+      }
+      expect(healed, `${band} cura alguna vez`).toBeGreaterThan(0);
+      expect(trips / runs, `${band} descuidado`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('aunque persiga siempre la debilidad, al menos un 55 % es de lo que aprende y un 10 % de reto', () => {
     for (const { band, profile } of cases.slice(1)) {
       const slots: Slot[] = [];
@@ -531,15 +581,34 @@ describe('duelo de tres gestos: combates simulados', () => {
  * por turno de la criatura y 15 s para llegar a cada una). Al quedarse sin
  * corazones, un viaje a la casa del corazón (y vuelve con todos).
  */
-function session(policy: Policy, band: 'young' | 'older', profile: MasteryProfile, seed: number, accuracy: number) {
+/**
+ * Diez minutos seguidos de combates normales. `extra.kit`: las mejoras y el
+ * reto con Saber; `extra.levelUpEvery`: sube de nivel cada tantas cuentas
+ * resueltas (y cura 1 ♥, #225).
+ */
+function session(policy: Policy, band: 'young' | 'older', profile: MasteryProfile, seed: number, accuracy: number, extra: { kit?: DuelKit; levelUpEvery?: number } = {}) {
   const rng = createRng(seed);
   let hearts: number | undefined;
   let meter = EMPTY_METER;
   let seconds = 0;
-  const out = { trips: 0, battles: 0, won: 0, wildcards: 0, chains: 0, maxIdle: 0, slots: [] as Slot[] };
+  let solved = 0;
+  const out = { trips: 0, battles: 0, won: 0, wildcards: 0, chains: 0, maxIdle: 0, healed: 0, slots: [] as Slot[] };
   while (seconds < 600) {
     const creature = rng.pick(WILD);
-    const r = simulate({ band, creature, profile, seed: rng.int(1, 1e9), accuracy, policy, ...(hearts !== undefined ? { hearts } : {}), meter });
+    const r = simulate({
+      band,
+      creature,
+      profile,
+      seed: rng.int(1, 1e9),
+      accuracy,
+      policy,
+      ...(hearts !== undefined ? { hearts } : {}),
+      meter,
+      ...(extra.kit ? { kit: extra.kit } : {}),
+      ...(extra.levelUpEvery ? { levelUps: { every: extra.levelUpEvery, before: solved } } : {}),
+    });
+    solved += r.solved;
+    out.healed += r.healed;
     seconds += 15 + r.turns * 7.5;
     out.battles += 1;
     if (r.won) out.won += 1;

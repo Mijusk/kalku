@@ -116,10 +116,12 @@ export interface DuelKit {
   reserve: boolean;
   /** Golpes de los tres eslabones de la Cadena. */
   chain: readonly [number, number, number];
+  /** Golpe de la carta de reto: 14, y más con 💎 Saber (habilidades dominadas, ver `knowledge.ts`). */
+  challenge: number;
 }
 
-/** El kit de partida: Escudo azul, dos cartas, Chispómetro y Cadena de 6, 8 y 16. */
-export const BASE_KIT: DuelKit = { shield: 'blue', starCard: false, reserve: false, chain: DUEL.chain.plain };
+/** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
+export const BASE_KIT: DuelKit = { shield: 'blue', starCard: false, reserve: false, chain: DUEL.chain.plain, challenge: DUEL.damage.challenge };
 
 // ---------------------------------------------------------------- cartas
 
@@ -203,11 +205,16 @@ export interface EffectContext {
   guard: Operator | undefined;
 }
 
-/** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. */
-export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext): CardEffect {
+/** Golpe de una carta antes de la debilidad: el de `DUEL.damage`, salvo el reto, que sube con 💎 Saber. */
+export function cardDamage(slot: Slot, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): number {
+  return slot === 'challenge' ? kit.challenge : DUEL.damage[slot];
+}
+
+/** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. `kit`: el reto con Saber. */
+export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): CardEffect {
   const guarded = ctx.intent === 'guard' && card.operator !== undefined && card.operator === ctx.guard;
   const weak = !guarded && card.operator !== undefined && card.operator === ctx.weakTo;
-  const damage = guarded ? 0 : Math.round(DUEL.damage[card.slot] * (weak ? WEAKNESS_MULTIPLIER : 1));
+  const damage = guarded ? 0 : Math.round(cardDamage(card.slot, kit) * (weak ? WEAKNESS_MULTIPLIER : 1));
   return { damage, guarded, weak };
 }
 

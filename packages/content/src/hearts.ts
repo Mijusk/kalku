@@ -20,6 +20,9 @@ import type { Band } from './story/scenes.js';
  * - El único escudo es el gesto Escudo, y solo para el golpe de ese turno.
  * - Combate perfecto (28 nov): ganar sin perder ningún corazón en ese combate
  *   da unas Cifras de más.
+ * - Subir de nivel en un combate cura 1 (10 dic, #225), dentro del mismo
+ *   tope por combate, y nunca dentro del jefe, del Guardián ni de una prueba
+ *   (`levelUpHeal`).
  * - Trocitos de corazón (1 dic, #118): cada sala terminada da uno; cada 4,
  *   un corazón más de máximo, como mucho 2 (`extraHearts` en `rooms.ts`).
  *   Solo se ganan resolviendo puzles.
@@ -29,7 +32,7 @@ export const HEARTS = {
   base: { young: 6, older: 6 } as Readonly<Record<Band, number>>,
   /** Cifras extra por ganar sin perder ningún corazón (el escudo no cuenta como perder). */
   perfectBonus: { normal: 10, boss: 25 },
-  /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado). */
+  /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado, subir de nivel). */
   healPerBattle: 1,
 } as const;
 
@@ -108,4 +111,23 @@ export function isPerfect(state: HeartsState): boolean {
 /** Cifras extra por un combate perfecto. */
 export function perfectBonus(boss: boolean): number {
   return boss ? HEARTS.perfectBonus.boss : HEARTS.perfectBonus.normal;
+}
+
+/** Dónde se sube de nivel: en el jefe (de región o Guardián) o en una prueba no se cura. */
+export interface LevelUpPlace {
+  /** Jefe de región o Guardián de un castillo (también su revancha). */
+  boss: boolean;
+  /** Prueba con nota (del jefe, del Guardián o de clase). */
+  exam: boolean;
+}
+
+/**
+ * Subir de nivel en un combate cura 1 ♥ (#225, debate del 10 dic): nunca en el
+ * jefe, el Guardián ni una prueba (ahí no cambia quién gana), y dentro del
+ * tope de `HEARTS.healPerBattle` recuperados por combate, como rescatar o el
+ * Escudo dorado. No cambia nada más del combate.
+ */
+export function levelUpHeal(state: HeartsState, healedSoFar: number, place: LevelUpPlace): { state: HeartsState; healed: number } {
+  if (place.boss || place.exam) return { state, healed: 0 };
+  return healHeart(state, healedSoFar);
 }

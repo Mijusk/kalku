@@ -51,7 +51,7 @@ describe('mejoras de botón de los castillos', () => {
 
   it('sin castillos ganados, el kit de partida: Escudo azul, Cadena de 6, 8 y 16', () => {
     expect(duelKit({})).toEqual(BASE_KIT);
-    expect(BASE_KIT).toEqual({ shield: 'blue', starCard: false, reserve: false, chain: [6, 8, 16] });
+    expect(BASE_KIT).toEqual({ shield: 'blue', starCard: false, reserve: false, chain: [6, 8, 16], challenge: 14 });
     // Tener llaves sin ganar al Guardián no da nada.
     expect(duelKit({ 'castillo-sumas': { keys: ['a'], won: false } })).toEqual(BASE_KIT);
   });
@@ -108,7 +108,7 @@ describe('mejoras de botón de los castillos', () => {
   it('un guardado viejo recibe las mejoras de los castillos que la historia ya dejó atrás', () => {
     const old = withCastlesSoFar(parseCastles({}), { ...NEW_STORY, region: 'lago-reparto', step: 0 });
     expect(upgradesWon(old).map((u) => u.id)).toEqual(['starCard', 'redShield', 'reserve', 'tableChain']);
-    expect(duelKit(old)).toEqual({ shield: 'red', starCard: true, reserve: true, chain: [6, 12, 18] });
+    expect(duelKit(old)).toEqual({ shield: 'red', starCard: true, reserve: true, chain: [6, 12, 18], challenge: 14 });
     expect(duelKit(withCastlesSoFar({}, NEW_STORY))).toEqual(BASE_KIT);
   });
 });
