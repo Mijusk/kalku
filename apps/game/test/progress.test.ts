@@ -136,7 +136,14 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter'].sort());
+  });
+
+  it('el Chispómetro se guarda y se lee sin fiarse (pasa al combate siguiente)', () => {
+    expect(defaultProgress().meter).toEqual({ sparks: 0, reserve: 0 });
+    expect(parseProgress({ version: 1, band: 'young', meter: { sparks: 9, reserve: 9 } }).meter).toEqual({ sparks: 3, reserve: 1 });
+    expect(parseProgress({ version: 1, band: 'older', meter: { sparks: 2, reserve: 1 } }).meter).toEqual({ sparks: 2, reserve: 1 });
+    expect(parseProgress({ version: 1, meter: 'x' }).meter).toEqual({ sparks: 0, reserve: 0 });
   });
 
   it('el dominio nunca baja de 0 ni sube de 100, y los aciertos no superan los intentos', () => {

@@ -1,5 +1,5 @@
 import { formatExercise, speakExercise, type Exercise, type Locale } from '@kalku/exercises';
-import type { SpellId } from '@kalku/content';
+import type { DuelButton } from '@kalku/content';
 import { tr } from '../i18n';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
 import { expectAnswer } from '../testHook';
@@ -10,36 +10,40 @@ import { expectAnswer } from '../testHook';
  * nítidos, con teclado numérico en pantalla para tablets.
  */
 export interface PanelCallbacks {
-  onAction(action: SpellId | 'rescue'): void;
+  onAction(action: DuelButton): void;
   onSubmit(answer: string): void;
   onHint(): void;
   onNext(): void;
   onOpenSettings(): void;
+  /** Tocar mientras sale el golpe o contesta la criatura: se salta la espera. */
+  onSkip?(): void;
 }
 
-/** Un hechizo del duelo tal como se pinta: icono, nombre y qué hará ahora. */
-export interface SpellChoice {
-  id: SpellId;
+/**
+ * Un gesto del duelo tal como se pinta: icono, nombre, un número grande (el
+ * daño de la carta) y una línea pequeña. `face` cambia el color de la cara
+ * (la operación de la carta, el color del escudo, la Cadena o rescatar).
+ */
+export interface DuelChoice {
+  id: DuelButton;
   icon: string;
   label: string;
+  /** Número grande (el daño de una carta), si lo hay. */
+  big?: string;
   detail: string;
-  /** Pista para los de 5–8 años: el hechizo que mejor contesta (con una bombilla). */
-  suggested?: boolean;
-  /** No se puede lanzar ahora (se recarga, o el escudo ya está puesto). */
-  disabled?: boolean;
-  /** Marca pequeña en la esquina, por ejemplo «×2» en la debilidad. */
+  face: string;
+  /** Marca pequeña en la esquina, por ejemplo «×1,5» en la debilidad o la estrella de la carta estrella. */
   badge?: string;
+  /** Texto completo para el lector de pantalla. */
+  aria: string;
 }
 
 export interface ActionsView {
-  spells: SpellChoice[];
-  canRescue?: boolean;
+  choices: DuelChoice[];
   /** Línea de abajo (por ejemplo, la respuesta revelada). */
   tag?: string;
-  /** Lo que anuncia la criatura, repetido en el panel para leerlo con calma: qué hará y qué significa. */
+  /** Lo que anuncia la criatura, repetido en el panel: qué hará y qué significa, en corto. */
   intent?: { title: string; note: string };
-  /** Nota pequeña debajo de los hechizos (por ejemplo, por qué uno se recarga). */
-  note?: string;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -66,12 +70,14 @@ export class ExercisePanel {
     this.root = document.createElement('div');
     this.root.className = 'panel';
     container.append(this.root);
+    this.root.addEventListener('pointerdown', this.skipListener);
     window.addEventListener('keydown', this.keyListener);
   }
 
   /** Quita el panel y deja de escuchar el teclado (al salir de la escena). */
   destroy(): void {
     window.removeEventListener('keydown', this.keyListener);
+    this.root.removeEventListener('pointerdown', this.skipListener);
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.remove();
@@ -87,8 +93,8 @@ export class ExercisePanel {
   }
 
   /**
-   * Los hechizos del duelo, con lo que anuncia la criatura encima. Cada botón
-   * dice en pequeño qué hará ahora (su daño, «¡doble!» o «no le hace nada»).
+   * Los gestos del duelo (Escudo, cartas, Cadena y rescatar), con lo que
+   * anuncia la criatura encima. Como mucho 3 de 5 a 8 años y 5 de 8 a 12.
    */
   showActions(options: ActionsView): void {
     this.root.dataset.state = 'actions';
@@ -96,25 +102,58 @@ export class ExercisePanel {
     this.stopWatchingVoices?.();
     stopSpeaking();
     const grid = el('div', 'spell-grid');
-    for (const choice of options.spells) {
-      const node = spell(choice.icon, choice.label, choice.detail, `btn btn-spell btn-spell-${choice.id}`, () => this.callbacks.onAction(choice.id));
-      if (choice.suggested) {
-        node.dataset.suggested = 'true';
-        node.prepend(el('span', 'spell-idea', '💡'));
-      }
-      if (choice.badge) node.append(el('span', 'spell-badge', choice.badge));
-      if (choice.disabled) node.disabled = true;
+    grid.dataset.count = String(options.choices.length);
+    for (const choice of options.choices) {
+      const node = gesture(choice, () => this.callbacks.onAction(choice.id));
       grid.append(node);
     }
     this.root.replaceChildren(
       ...(options.intent ? [intentLine(options.intent)] : []),
       el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale)),
       grid,
-      ...(options.note ? [el('p', 'spell-note', options.note)] : []),
-      ...(options.canRescue ? [button(tr('rescue', this.locale), 'btn btn-rescue', () => this.callbacks.onAction('rescue'))] : []),
-      options.tag ? el('p', 'panel-feedback', options.tag) : el('span'),
+      ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
     );
+  }
+
+  /**
+   * El Escudo: la cuenta y tres respuestas para tocar (sin teclado). Si falla
+   * eligiendo, la escena pasa a `showExercise` para escribirla.
+   */
+  showChoices(exercise: Exercise, choices: readonly number[], tag?: string): void {
+    this.answer = '';
+    expectAnswer(exercise.answer);
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = 'choice';
+    const line = this.exerciseLine(exercise);
+    const row3 = el('div', 'choice-row');
+    for (const n of choices) row3.append(button(String(n), 'btn btn-choice', () => this.callbacks.onSubmit(String(n))));
+    this.root.replaceChildren(
+      tag ? el('p', 'panel-tag', tag) : el('span'),
+      line,
+      el('p', 'panel-feedback', tr('shieldChoose', this.locale)),
+      row3,
+      button(tr('hint', this.locale), 'btn btn-small', () => this.callbacks.onHint()),
+    );
+  }
+
+  /** La cuenta en grande y, si hay voz, el altavoz (se lee sola con la voz automática). */
+  private exerciseLine(exercise: Exercise): HTMLElement {
+    const text = speakExercise(exercise, this.locale);
+    const exerciseLine = el('div', 'exercise-line');
+    const shown = formatExercise(exercise, '▢', this.locale);
+    exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
+    // El altavoz solo aparece si el navegador tiene voz en este idioma (a veces carga tarde).
+    // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
+    const showSpeaker = (): void => {
+      if (exerciseLine.querySelector('.btn-speaker') || !hasVoice(this.locale)) return;
+      exerciseLine.append(button('🔊', 'btn-speaker', () => speak(text, this.locale), tr('listen', this.locale)));
+      if (this.autoVoice) speak(text, this.locale);
+    };
+    showSpeaker();
+    this.stopWatchingVoices = onVoicesChanged(showSpeaker);
+    return exerciseLine;
   }
 
   showExercise(exercise: Exercise, tag?: string, chrome?: ExerciseChrome): void {
@@ -129,19 +168,7 @@ export class ExercisePanel {
         key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
       keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
     }
-    const text = speakExercise(exercise, this.locale);
-    const exerciseLine = el('div', 'exercise-line');
-    const shown = formatExercise(exercise, '▢', this.locale);
-    exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
-    // El altavoz solo aparece si el navegador tiene voz en este idioma (a veces carga tarde).
-    // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
-    const showSpeaker = (): void => {
-      if (exerciseLine.querySelector('.btn-speaker') || !hasVoice(this.locale)) return;
-      exerciseLine.append(button('🔊', 'btn-speaker', () => speak(text, this.locale), tr('listen', this.locale)));
-      if (this.autoVoice) speak(text, this.locale);
-    };
-    showSpeaker();
-    this.stopWatchingVoices = onVoicesChanged(showSpeaker);
+    const exerciseLine = this.exerciseLine(exercise);
 
     this.root.replaceChildren(
       ...(chrome ? headerOf(chrome) : []),
@@ -171,6 +198,11 @@ export class ExercisePanel {
     feedback.dataset.kind = 'good';
     this.root.replaceChildren(feedback);
   }
+
+  /** Mientras sale el golpe y contesta la criatura, tocar el panel se salta la espera. */
+  private readonly skipListener = (): void => {
+    if (this.root.dataset.state === 'casting') this.callbacks.onSkip?.();
+  };
 
   showFeedback(text: string, kind: 'good' | 'bad' | 'info'): void {
     const feedback = this.root.querySelector<HTMLElement>('.panel-feedback');
@@ -267,14 +299,26 @@ function row(...children: HTMLElement[]): HTMLElement {
   return node;
 }
 
-/** Botón de hechizo: icono y nombre grandes, y debajo una línea pequeña (fácil / reto). */
-function spell(icon: string, label: string, detail: string, className: string, onClick: () => void): HTMLButtonElement {
-  const node = button('', className, onClick, `${label} (${detail})`);
-  const top = el('span', 'spell-label', `${icon} ${label}`);
+/** Botón de un gesto: icono y nombre, el número grande (si lo hay) y una línea pequeña. */
+function gesture(choice: DuelChoice, onClick: () => void): HTMLButtonElement {
+  const node = button('', `btn btn-spell btn-face-${choice.face}${choice.id === 'rescue' ? ' btn-rescue' : ''}`, onClick, choice.aria);
+  node.dataset.gesture = choice.id;
+  const top = el('span', 'spell-label', `${choice.icon} ${choice.label}`);
   top.setAttribute('aria-hidden', 'true');
-  const small = el('small', '', detail);
+  node.append(top);
+  if (choice.big !== undefined) {
+    const big = el('span', 'spell-big', choice.big);
+    big.setAttribute('aria-hidden', 'true');
+    node.append(big);
+  }
+  const small = el('small', '', choice.detail);
   small.setAttribute('aria-hidden', 'true');
-  node.append(top, small);
+  node.append(small);
+  if (choice.badge) {
+    const badge = el('span', 'spell-badge', choice.badge);
+    badge.setAttribute('aria-hidden', 'true');
+    node.append(badge);
+  }
   return node;
 }
 

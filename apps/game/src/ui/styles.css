@@ -462,6 +462,18 @@ a.btn {
   box-shadow: 0 2px 0 #1f5f8e;
 }
 
+.heart-shield-red {
+  background: #ff7a6b;
+  border-color: #ffd9d3;
+  box-shadow: 0 2px 0 #8e2a1f;
+}
+
+.heart-shield-gold {
+  background: #ffd23f;
+  border-color: #fff3b0;
+  box-shadow: 0 2px 0 #8e6a1f;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .heart-pop {
     animation: none;
@@ -1689,7 +1701,6 @@ a.btn {
   font-weight: 700;
 }
 
-
 /* Puzles de números (#117): números sobre el dibujo, en letra redonda y clara. */
 .puzzle-tag {
   position: absolute;
@@ -1991,6 +2002,11 @@ textarea:focus-visible,
   background: #fff1b8;
 }
 
+.battle-intent[data-intent='stun'] {
+  background: #efe3ff;
+  border-color: #6b3f99;
+}
+
 .battle-intent[data-intent='rest'] {
   background: #e3e8f0;
 }
@@ -2023,49 +2039,96 @@ textarea:focus-visible,
 .spell-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 14px 8px;
   width: min(360px, 100%);
+  padding-top: 6px;
 }
 
 .spell-grid .btn-spell {
   position: relative;
+  justify-content: center;
   min-width: 0;
   min-height: 64px;
+  padding: 6px 8px;
 }
 
-.btn-spell-add {
+/* Móvil en vertical: los 6 corazones y la debilidad caben en la misma línea sin pisarse. */
+@media (max-width: 440px) {
+  .battle-hearts .heart {
+    font-size: 1.3rem;
+  }
+
+  .creature-weakness {
+    font-size: 0.875rem;
+  }
+}
+
+/* Cara de cada gesto: la carta del color de su operación, el escudo del color que se ha ganado (#214). */
+.btn-face-add {
   background: #2e6b36;
   color: #fff;
 }
 
-.btn-spell-sub {
+.btn-face-sub {
   background: #2f5f9e;
   color: #fff;
 }
 
-.btn-spell-mult {
+.btn-face-mult {
   background: #7a3f99;
   color: #fff;
 }
 
-.btn-spell-div {
+.btn-face-div {
   background: #1f6b6b;
   color: #fff;
 }
 
-.btn-spell-think {
+.btn-face-think {
   background: #8a5a00;
   color: #fff;
 }
 
-.btn-spell-rayo {
-  background: var(--danger);
+/* Carta estrella (Castillo de las Sumas): el reto brilla. */
+.btn-face-star {
+  box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 var(--ink);
+}
+
+.btn-face-shield-blue {
+  background: #2a7fc0;
   color: #fff;
 }
 
-.btn-spell-escudo {
-  background: #4f5b66;
+.btn-face-shield-red {
+  background: #b8432f;
   color: #fff;
+}
+
+.btn-face-shield-gold {
+  background: linear-gradient(180deg, #ffd85a, #d9a21b);
+  color: var(--ink);
+}
+
+.btn-face-chain {
+  background: linear-gradient(180deg, #ffe066, #ffb347);
+  color: var(--ink);
+  animation: chain-ready 1.2s ease-in-out infinite;
+}
+
+@keyframes chain-ready {
+  50% { box-shadow: 0 0 0 4px #fff3b0, 0 4px 0 var(--ink); }
+}
+
+.btn-face-rescue {
+  background: #f4c542;
+  color: var(--ink);
+}
+
+/* El daño de la carta, en grande: se lee sin frases. */
+.spell-big {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
 }
 
 /* Se recarga o el escudo ya está puesto: se ve, pero apagado. */
@@ -2076,42 +2139,25 @@ textarea:focus-visible,
   transform: none;
 }
 
-/* «×2» en el hechizo de su debilidad. */
+/* «×1,5» en la carta de su debilidad (o la estrella de la carta estrella), por encima del borde para no tapar el nombre. */
 .spell-badge {
   position: absolute;
-  top: -10px;
+  top: -16px;
   right: -6px;
-  padding: 1px 7px;
+  padding: 0 6px;
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: #ffd23f;
   color: var(--ink);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 900;
-}
-
-.spell-note {
-  margin: 0;
-  max-width: 36ch;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-align: center;
-}
-
-/* Pista de los pequeños: el hechizo que mejor contesta brilla un poco. */
-.btn-spell[data-suggested='true'] {
-  box-shadow: 0 0 0 4px #ffd23f, 0 4px 0 var(--ink);
-}
-
-.spell-idea {
-  position: absolute;
-  top: -10px;
-  left: -6px;
-  font-size: 1.1rem;
+  line-height: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .battle-intent {
+  .battle-intent,
+  .btn-face-chain,
+  .battle-meter.meter-full {
     animation: none;
   }
 }
@@ -2122,8 +2168,100 @@ textarea:focus-visible,
   white-space: nowrap;
 }
 
-.spell-grid .btn-spell:last-child:nth-child(odd) {
+/* Tres gestos en una fila; con cuatro, dos y dos; con cinco, tres y dos. */
+.spell-grid[data-count='3'],
+.spell-grid[data-count='5'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.spell-grid[data-count='3'] .btn-spell,
+.spell-grid[data-count='5'] .btn-spell {
   grid-column: span 2;
+}
+
+.spell-grid[data-count='5'] .btn-spell:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.spell-grid .btn-spell:last-child:nth-child(odd):not(:nth-child(3)):not(:nth-child(5)) {
+  grid-column: span 2;
+}
+
+/* El Escudo: tres respuestas grandes para tocar. */
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(360px, 100%);
+}
+
+.btn-choice {
+  min-height: 64px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  background: #fffaf0;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+}
+
+/* El Chispómetro, encima de los corazones: una casilla por gesto acertado a la primera. */
+.battle-meter {
+  position: absolute;
+  left: 8px;
+  bottom: 52px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: rgb(27 42 31 / 0.8);
+  pointer-events: none;
+}
+
+.battle-meter:empty {
+  display: none;
+}
+
+.meter-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.meter-cell {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff3b0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.meter-cell.meter-on {
+  background: #ffd23f;
+  box-shadow: 0 0 6px #ffd23f;
+}
+
+.battle-meter.meter-full {
+  animation: chain-ready 1.2s ease-in-out infinite;
+}
+
+/* La reserva del ábaco (Castillo de las Cifras): bolitas al lado. */
+.meter-abacus {
+  display: flex;
+  gap: 3px;
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 2px solid #8a6a3a;
+}
+
+.meter-bead {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #d9b98a;
+}
+
+.meter-bead.meter-on {
+  background: #c8873a;
 }
 
 /* Móvil en horizontal: todo el turno cabe sin desplazar. */
@@ -2170,12 +2308,22 @@ textarea:focus-visible,
   }
 
   .spell-grid {
-    gap: 6px;
+    gap: 12px 6px;
+    padding-top: 4px;
   }
 
   .spell-grid .btn-spell {
     min-height: 50px;
     padding-block: 4px;
+  }
+
+  .spell-big {
+    font-size: 1.375rem;
+  }
+
+  .btn-choice {
+    min-height: 52px;
+    font-size: 1.5rem;
   }
 
   .panel-intent {
@@ -2188,9 +2336,6 @@ textarea:focus-visible,
     font-size: 1rem;
   }
 
-  .spell-note {
-    font-size: 0.8125rem;
-  }
 }
 
 /* Corazones en el mapa, debajo del objetivo: se guardan entre combates y se llenan en casa. */
