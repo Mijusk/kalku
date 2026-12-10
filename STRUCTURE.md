@@ -74,12 +74,14 @@ kalku/
 │   │   │   ├── rivers.ts       Río (#233): traceRiver (de borde a borde, con curvas y ruido) y riverCrossings (sitios rectos para un puente o el vado)
 │   │   │   ├── heights.ts      Alturas (#234): hillLevels (colina con ruido), paintCliffs (barranco con cara de dos casillas al sur), addStairs (dos o más, una a la vista)
 │   │   │   ├── posts.ts        Postas de Uni (#235): placePosts (una por barrio, a 15–30 casillas de los lugares) y walkFrom (pasos andando)
+│   │   │   ├── shortcuts.ts    Atajos con sello (#237): placeShortcut (el tramo de agua o barranco que más ahorra, 30 % y 10 casillas como poco), openShortcut (sin mutar) y closeShortcuts
+│   │   │   ├── hidden.ts       Secretos escondidos (#238): escondite tapado (árbol hueco, mirador, cascada) y túnel de dos bocas
 │   │   │   ├── report.ts       mapReport (#227): pantallas, lo que se pisa, puntas del camino, vueltas por barrio, lo más lejos y el borde
 │   │   │   ├── regions.ts      Regiones como datos (con su semilla, barrios, borde y sitios de la historia que no se tapan); regionSpec(id)
 │   │   │   ├── autotile.ts     Bordes de agua y camino: máscara de vecinas → variante, con tabla (16 o 47 variantes)
 │   │   │   ├── gates.ts        Zonas cerradas: isGateClosed, openGate (sin mutar) y zoneInterior (el claro de detrás de la puerta)
 │   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step, pathTo (ir hasta donde se toca), pathOn (lo mismo en cualquier rejilla, como el castillo por dentro) y waypointTo (el próximo puente, vado o escalera del camino, para la flecha)
-│   │   │   └── wildlife.ts     Criaturas visibles en la hierba alta: aparecer, andar, combate al coincidir, reaparecer
+│   │   │   └── wildlife.ts     Criaturas visibles en la hierba alta: aparecer, andar, combate al coincidir, reaparecer; como mucho 3 por barrio sin salir de él (#242)
 │   │   └── test/             Tests con vitest
 │   ├── art/                  @kalku/art: dibujos generados por código con reglas de estilo fijas, TypeScript puro
 │   │   ├── src/
@@ -114,7 +116,7 @@ kalku/
 │       │   ├── gems.ts         gemStatus: una gema por habilidad de SKILLS, ganada o no
 │       │   ├── zones.ts        Zonas cerradas como datos (requisito de gemas y/o nivel, tesoro es/ca), isZoneOpen (nunca por monedas), missingForZone y lectura del guardado
 │       │   ├── rooms.ts        Salas de una idea como datos (región, nombre e idea es/ca, familia de cada uno de los 3 puzles) y trocitos de corazón (4 = un corazón más, como mucho 2)
-│       │   ├── sparks.ts       Chispitas perdidas: dónde están (12 por región, con semilla), sus 5 acertijos por curso y el cambio de la abuela Tecla (1, 2, 3, 5 y 8)
+│       │   ├── sparks.ts       Chispitas perdidas: dónde están (una por cada 200 casillas que se pisan, de 12 a 20, más una en cada media pantalla vacía; con semilla), sus 5 acertijos por curso y el cambio de la abuela Tecla (1, 2, 3, 5 y 8)
 │       │   ├── pizarra.ts      Modo pizarra: las tres cuentas de cada turno (repaso, la de hoy, reto), la vida del jefe según equipos y minutos, golpes y partida guardada
 │       │   ├── classSession.ts Rato de clase con aparatos: vida del jefe por niños y minutos, qué habilidad juega cada niño (la del docente o la suya) y lectura de lo que da el servidor
 │       │   ├── weeklyChallenge.ts Reto de clase de la semana: objetivo por alumnos, lo que queda, el jefe de cada semana y lectura de lo que da el servidor
@@ -151,6 +153,8 @@ kalku/
 │       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales) y desde qué pista sale según la edad
 │       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
+│       │   ├── shortcuts.ts    Atajos con sello (#237): la herramienta que abre cada uno (una de la región y otra de más adelante) y validateShortcuts
+│       │   ├── hiddenSecrets.ts Secretos escondidos (#238): nombres es/ca, las Cifras del cofre, la cuadrícula de la pantalla de mapa y la pista de la veleta
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest (también de llevar, contar y buscar)
 │       │   ├── questSpots.ts   Dónde salen las cosas de contar y lo perdido de buscar (por semilla) y el texto de la pista de pasos
@@ -203,7 +207,7 @@ kalku/
             ├── privacyLocale.ts Elige el idioma de /privacidad: ?lang=, ajuste guardado o navegador
             ├── nickname.ts     Apodos propuestos (es/ca) y validación (1–30 caracteres; avisa si parece nombre y apellido)
             ├── worldState.ts   Estado del mapa que sobrevive al combate (posición y criaturas) y resultado de la historia al volver
-            ├── regionMaps.ts   Mapa de cada región generado una vez por sesión (#227), con los fotogramas del suelo
+            ├── regionMaps.ts   Mapa de cada región generado una vez por sesión (#227), con los fotogramas del suelo; una versión por cada juego de atajos abiertos y disguised (los escondidos se ven como lo que tapan)
             ├── storyFlow.ts    Avanzar la historia y guardarla, reproducir diálogos, ir a la escena que toca
             ├── scholarVisit.ts La sabia o el sabio del castillo habla (globos con voz y «Saltar») y, la primera vez, da su cromo
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
@@ -243,6 +247,8 @@ kalku/
             │   ├── WorldScene.ts   Mapa de Pradera Uno: tilemap con agua animada, edificios, personaje, criaturas visibles, teclado y toque, cámara; color según capítulos
             │   ├── worldStory.ts   La historia en el mapa: personajes, Uni, marca «!», flecha, tarjeta de misión, cristales y jefe
             │   ├── worldPosts.ts   Postas de Uni (#235), piedras del vado y pie de las escaleras: encender al pisar y el aviso de la colina
+            │   ├── worldShortcuts.ts Atajos con sello en el mapa (#237): cerrados y abiertos, y qué punta se toca para abrirlos
+            │   ├── worldHidden.ts  Secretos escondidos en el mapa (#238): el cofre del escondite y el paso por las bocas del túnel
             │   ├── worldRooms.ts   Salas de una idea en el mapa: portal de piedra gris, amarillo (vista) o azul (hecha); se descubren al acercarse
             │   ├── worldSparks.ts  Chispitas perdidas en el mapa: estrellitas que parpadean hasta que se recogen
             │   ├── worldMedals.ts  Medallas partidas en el mapa: mitades que brillan, media medalla sobre el vecino y el premio al encajar
