@@ -22,6 +22,23 @@ import {
 
 const SEEDS = Array.from({ length: 1_000 }, (_, i) => i * 104_729 + 3);
 
+/**
+ * Lo que había en el terreno de la parte de dentro bajo la casilla `i` del mapa
+ * (el mapa lleva el borde natural alrededor, #229). Fuera de la parte de dentro, nada.
+ */
+function terrainUnder(map: RegionMap, terrain: readonly TileKind[], i: number): TileKind | undefined {
+  const inner = map.interior ?? { x: 0, y: 0, width: map.width, height: map.height };
+  const x = (i % map.width) - inner.x;
+  const y = Math.floor(i / map.width) - inner.y;
+  if (x < 0 || y < 0 || x >= inner.width || y >= inner.height) return undefined;
+  return terrain[y * inner.width + x];
+}
+
+/** Donde empieza y acaba cada camino: entrada, enlaces y salidas por el borde (con su claro). */
+function clearingStops(map: RegionMap): Point[] {
+  return [map.entrance, ...map.places.map((p) => p.link), ...(map.exits ?? []).filter((e) => !e.entrance).map((e) => e.start)];
+}
+
 function bossTile(map: RegionMap): Point {
   const i = map.tiles.indexOf('boss');
   expect(i).toBeGreaterThanOrEqual(0);
@@ -61,10 +78,10 @@ describe('salas de una idea (#118)', () => {
     const map = generateRegion(spec, spec.seed);
     const terrain = generateTerrain(spec, spec.seed);
     const cells = pieceCells(map);
-    const stops = [map.entrance, ...map.places.map((p) => p.link)];
+    const stops = clearingStops(map);
     const inClearing = (i: number): boolean =>
       stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
-    return map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrain.tiles[i] === 'water').length;
+    return map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water').length;
   }
 
   it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo (salvo el Lago)', () => {
@@ -167,12 +184,12 @@ describe('generateRegion: Pradera Uno', () => {
     for (const { seed, map } of maps) {
       const terrain = generateTerrain(PRADERA_UNO, seed);
       const pieces = pieceCells(map);
-      const stops = [map.entrance, ...map.places.map((p) => p.link)];
+      const stops = clearingStops(map);
       // El agua de los claros alrededor de la entrada y los enlaces se quita a propósito: no es puente.
       const inClearing = (i: number): boolean =>
         stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
       const isBridge = (t: TileKind, i: number): boolean =>
-        t === 'path' && !pieces.has(i) && !inClearing(i) && terrain.tiles[i] === 'water';
+        t === 'path' && !pieces.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water';
       if (!map.tiles.some(isBridge)) continue;
       seedsWithBridge++;
 
@@ -181,15 +198,19 @@ describe('generateRegion: Pradera Uno', () => {
       // suelta junto al puente, por eso se mira el agua del terreno y no la del mapa final.
       // El camino no atraviesa piezas, así que por dentro de ellas solo cuenta el enlace.
       const links = new Set(stops.map((p) => p.y * map.width + p.x));
+      const corridors = new Set((map.exits ?? []).flatMap((e) => e.corridor.map((p) => p.y * map.width + p.x)));
       const withoutBridge: WorldMap = {
         ...map,
         tiles: map.tiles.map((t, i): TileKind => {
           if (pieces.has(i)) return links.has(i) ? t : 'house';
-          if (terrain.tiles[i] === 'water' && !inClearing(i)) return 'water';
+          // El borde natural (#229) también se limpia al final: de él solo cuentan sus caminos de salida.
+          if (terrainUnder(map, terrain.tiles, i) === undefined) return corridors.has(i) ? t : 'water';
+          if (terrainUnder(map, terrain.tiles, i) === 'water' && !inClearing(i)) return 'water';
           return t === 'tree' ? 'grass' : t;
         }),
       };
-      const reachesAll = map.places.every((p) => isReachable(withoutBridge, map.entrance, p.link));
+      // Las salidas por el borde (#229) también tienen que llegar a los caminos.
+      const reachesAll = stops.every((p) => isReachable(withoutBridge, map.entrance, p));
       expect(reachesAll, `semilla ${seed}: el puente se podía evitar`).toBe(false);
     }
     // Con las 4 salas (#118) hay más ramales que pueden quedar rodeados de agua en un terreno al azar:

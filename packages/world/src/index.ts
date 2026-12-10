@@ -8,3 +8,7 @@ export * from './autotile.js';
 export * from './movement.js';
 export * from './wildlife.js';
 export * from './gates.js';
+export * from './report.js';
+export * from './border.js';
+export * from './districts.js';
+export * from './loops.js';

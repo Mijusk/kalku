@@ -58,12 +58,16 @@ export interface MapCell {
   readonly height: number;
 }
 
-/** El mapa partido en medias pantallas, por filas (las del borde pueden ser más pequeñas). */
-export function halfScreenCells(map: Pick<RegionMap, 'width' | 'height'>): MapCell[] {
+/**
+ * El mapa partido en medias pantallas, por filas (las del borde pueden ser más
+ * pequeñas). Con borde natural (#229), solo la parte de dentro: el borde no se pisa.
+ */
+export function halfScreenCells(map: Pick<RegionMap, 'width' | 'height' | 'interior'>): MapCell[] {
+  const area = map.interior ?? { x: 0, y: 0, width: map.width, height: map.height };
   const cells: MapCell[] = [];
-  for (let y = 0; y < map.height; y += HALF_SCREEN.height) {
-    for (let x = 0; x < map.width; x += HALF_SCREEN.width) {
-      cells.push({ x, y, width: Math.min(HALF_SCREEN.width, map.width - x), height: Math.min(HALF_SCREEN.height, map.height - y) });
+  for (let y = area.y; y < area.y + area.height; y += HALF_SCREEN.height) {
+    for (let x = area.x; x < area.x + area.width; x += HALF_SCREEN.width) {
+      cells.push({ x, y, width: Math.min(HALF_SCREEN.width, area.x + area.width - x), height: Math.min(HALF_SCREEN.height, area.y + area.height - y) });
     }
   }
   return cells;
