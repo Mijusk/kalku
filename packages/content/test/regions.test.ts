@@ -116,7 +116,7 @@ describe('historia por regiones', () => {
       chapters: [{ chapter: 1, title: { es: 'Uno', ca: 'U' } }],
       steps: [
         { id: 'hablar', chapter: 1, kind: 'talk', npc: 'bruno', objective: { es: 'Habla', ca: 'Parla' } },
-        { id: 'recoger', chapter: 1, kind: 'collect', count: 2, item: 'plank', objective: { es: 'Recoge', ca: 'Recull' } },
+        { id: 'recoger', chapter: 1, kind: 'collect', count: 2, item: 'plank', helps: 'bruno', why: 'bruno-bridge', objective: { es: 'Recoge', ca: 'Recull' } },
       ],
       npcs: { bruno: { place: 'pueblo', dx: 0, dy: 0 } },
       lights: [],
@@ -179,7 +179,6 @@ describe('viajar entre regiones', () => {
       { type: 'battleWon', where: 'crystal', crystal: 0 },
       { type: 'battleWon', where: 'crystal', crystal: 1 },
       { type: 'battleWon', where: 'crystal', crystal: 2 },
-      { type: 'talked', npc: 'olma' },
       { type: 'talked', npc: 'cuco' },
       { type: 'castleWon', castle: 'castillo-decenas' },
       { type: 'battleWon', where: 'boss' },

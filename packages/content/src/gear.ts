@@ -31,6 +31,12 @@ export interface GearItem {
   readonly feet?: PieceArt;
   /** Bici: cómo se ve (cada mejora cambia el dibujo). */
   readonly bike?: BikeLook;
+  /**
+   * No se vende: es un regalo de la historia al ganar ese castillo (la Bici de
+   * Bruno, en la Torre de las Restas; guion de 3.º). `price` y `minLevel`
+   * quedan como estaban para quien la compró antes.
+   */
+  readonly giftFrom?: string;
 }
 
 /** Correr (Mayúsculas o el botón «Correr») multiplica la velocidad a pie. En bici no se suma. */
@@ -85,12 +91,13 @@ export const GEAR: readonly GearItem[] = [
   {
     id: 'bici-justita',
     track: 'bike',
-    name: { es: 'Bici justita', ca: 'Bici justeta' },
-    blurb: { es: 'Vieja y oxidada, pero rueda.', ca: 'Vella i rovellada, però roda.' },
+    name: { es: 'Bici de Bruno', ca: 'Bici d’en Bruno' },
+    blurb: { es: 'Hecha con los tablones que sobraron. Vieja, pero rueda.', ca: 'Feta amb els taulons que van sobrar. Vella, però roda.' },
     speed: 1.7,
     price: 500,
     minLevel: 4,
     bike: { frame: '#8a7a6a', rim: '#9aa3ad', rust: '#b5651d' },
+    giftFrom: 'torre-restas',
   },
   {
     id: 'bici-ruedas',
@@ -156,11 +163,14 @@ export interface GearState {
 export type GearLock =
   | { readonly kind: 'previous'; readonly item: GearItem }
   | { readonly kind: 'level'; readonly level: number }
+  /** No se vende: la regala la historia al ganar ese castillo. */
+  | { readonly kind: 'gift'; readonly castle: string }
   | { readonly kind: 'price'; readonly price: number };
 
 /** Lo que falta para tener la pieza, o `undefined` si ya se tiene. Primero la anterior, luego el nivel. */
 export function gearLock(item: GearItem, state: GearState): GearLock | undefined {
   if (state.owned.includes(item.id)) return undefined;
+  if (item.giftFrom) return { kind: 'gift', castle: item.giftFrom };
   const before = previousGear(item);
   if (before && !state.owned.includes(before.id)) return { kind: 'previous', item: before };
   if (levelForXp(state.xp) < item.minLevel) return { kind: 'level', level: item.minLevel };
@@ -180,6 +190,16 @@ export function buyGear(state: GearState, coins: number, id: string): GearBuyRes
   if (lock.kind !== 'price') return { ok: false, reason: 'locked' };
   if (coins < lock.price) return { ok: false, reason: 'coins' };
   return { ok: true, coins: coins - lock.price, owned: [...state.owned, id] };
+}
+
+/**
+ * El equipo que regala la historia (la Bici de Bruno al ganar la Torre de las
+ * Restas): se añade a lo que tiene, en orden y sin repetir, sin mutar. Quien
+ * ya la había comprado la sigue teniendo igual.
+ */
+export function withGiftedGear(owned: readonly string[], castlesWon: (castle: string) => boolean): string[] {
+  const gifts = GEAR.filter((g) => g.giftFrom !== undefined && castlesWon(g.giftFrom) && !owned.includes(g.id)).map((g) => g.id);
+  return gifts.length === 0 ? [...owned] : parseGear([...owned, ...gifts]);
 }
 
 /** Cómo se mueve ahora: con lo que tiene, si va en bici y si corre. */

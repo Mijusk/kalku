@@ -59,6 +59,8 @@ export const STORY: readonly StoryStep[] = [
     ],
     outro: 'bruno-fixes',
     opensZone: 'puente-roto',
+    helps: 'bruno',
+    why: 'bruno-bridge',
     objective: { es: 'Cierra los huecos del puente con los tablones de Bruno', ca: "Tanca els forats del pont amb els taulons d'en Bruno" },
   },
   {
@@ -100,6 +102,8 @@ export const STORY: readonly StoryStep[] = [
     kind: 'crystals',
     count: 3,
     item: 'crystal',
+    helps: 'lina',
+    why: 'lina-cave',
     objective: { es: 'Enciende los cristales de la cueva', ca: 'Encén els cristalls de la cova' },
   },
   {
@@ -122,6 +126,8 @@ export const STORY: readonly StoryStep[] = [
     beats: [{ at: 2, scene: 'brambles-twist' }],
     outro: 'brambles-gone',
     opensZone: 'muralla-zarzas',
+    helps: 'trufa',
+    why: 'trufa-freed',
     objective: { es: 'Dale a Trufa las zarzas justas para su hambre', ca: 'Dona a la Trufa els esbarzers justos per a la seva gana' },
   },
   {

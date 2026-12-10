@@ -46,3 +46,5 @@ export * from './castlePlans.js';
 export * from './castleInside.js';
 export * from './stats.js';
 export * from './scholars.js';
+export * from './gadgets.js';
+export * from './duelGear.js';

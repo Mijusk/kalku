@@ -6,10 +6,14 @@ import type { ChapterInfo, StoryStep } from './story.js';
  * Se entra por abajo y se sube hasta la cima, donde espera el Gran Alud.
  * Desde el hito 11, las botas de saltos son el poder del Sello de las Tablas:
  * se ganan en la Fortaleza (Cima es la portera) y los acertijos de Eco ya no están.
+ * Desde el 10 dic (docs/MISIONES-3.md): los muelles son los de la puerta de la
+ * Fortaleza, que salieron volando con el alud, y los cristales del paso
+ * despiertan a las marmotas, que duermen hasta que brillan; con el tercero se
+ * despierta Eco.
  */
 export const CHAPTERS: readonly ChapterInfo[] = [
   { chapter: 1, title: { es: 'La Fortaleza de las Tablas', ca: 'La Fortalesa de les Taules' } },
-  { chapter: 2, title: { es: 'Los cristales de hielo', ca: 'Els cristalls de gel' } },
+  { chapter: 2, title: { es: 'Las marmotas dormidas', ca: 'Les marmotes adormides' } },
   { chapter: 3, title: { es: 'La cueva del Eco', ca: "La cova de l'Eco" } },
   { chapter: 4, title: { es: 'El Gran Alud', ca: 'La Gran Allau' } },
 ];
@@ -29,8 +33,14 @@ export const STORY: readonly StoryStep[] = [
     kind: 'collect',
     count: 3,
     item: 'spring',
+    beats: [
+      { at: 1, scene: 'springs-one' },
+      { at: 2, scene: 'springs-two' },
+    ],
     outro: 'cima-fortress',
-    objective: { es: 'Devuelve la chispa a las criaturas de los Montes y recupera los muelles', ca: "Torna l'espurna a les criatures de les Muntanyes i recupera les molles" },
+    helps: 'cima',
+    why: 'cima-hello',
+    objective: { es: 'Ayuda a las criaturas saltarinas y recupera los muelles de la puerta', ca: 'Ajuda les criatures saltadores i recupera les molles de la porta' },
   },
   {
     id: 'castle-tablas',
@@ -49,7 +59,9 @@ export const STORY: readonly StoryStep[] = [
     item: 'ledge',
     outro: 'stones-climbed',
     opensZone: 'paso-cristales',
-    objective: { es: 'Prueba las botas en los saltos de piedra', ca: 'Prova les botes als salts de pedra' },
+    helps: 'cima',
+    why: 'cima-stones',
+    objective: { es: 'Sube los saltos de piedra con las botas', ca: 'Puja els salts de pedra amb les botes' },
   },
   {
     id: 'ice-crystals',
@@ -57,8 +69,14 @@ export const STORY: readonly StoryStep[] = [
     kind: 'crystals',
     count: 3,
     item: 'crystal',
+    beats: [
+      { at: 1, scene: 'ice-one' },
+      { at: 2, scene: 'ice-two' },
+    ],
     outro: 'ice-lit',
-    objective: { es: 'Enciende los cristales de hielo del paso', ca: 'Encén els cristalls de gel del pas' },
+    helps: 'eco',
+    why: 'stones-climbed',
+    objective: { es: 'Enciende los cristales para despertar a las marmotas', ca: 'Encén els cristalls per despertar les marmotes' },
   },
   {
     id: 'meet-eco',
@@ -67,7 +85,7 @@ export const STORY: readonly StoryStep[] = [
     npc: 'eco',
     outro: 'eco-opens',
     opensZone: 'cueva-eco',
-    objective: { es: 'Sube a buscar a Eco, junto a su cueva', ca: "Puja a buscar l'Eco, al costat de la seva cova" },
+    objective: { es: 'Saluda a Eco, que se acaba de despertar', ca: "Saluda l'Eco, que s'acaba de despertar" },
   },
   {
     id: 'boss',

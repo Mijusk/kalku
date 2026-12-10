@@ -6,10 +6,13 @@ import type { ChapterInfo, StoryStep } from './story.js';
  * El Gran Remolino da vueltas en mitad del lago y lo revuelve todo.
  * Desde el hito 11, la cesta del reparto es el poder del Sello del Reparto:
  * se gana en el Palacio (Remo es el portero) y los acertijos de Nácar ya no están.
+ * Desde el 10 dic (docs/MISIONES-3.md): las criaturas usan los mimbres de Remo
+ * para sus nidos, y los farolillos de la cala son para Nácar, que salió a
+ * buscar conchas y se ha perdido en el lago a oscuras.
  */
 export const CHAPTERS: readonly ChapterInfo[] = [
   { chapter: 1, title: { es: 'El Palacio del Reparto', ca: 'El Palau del Repartiment' } },
-  { chapter: 2, title: { es: 'Los farolillos de la cala', ca: 'Els fanalets de la cala' } },
+  { chapter: 2, title: { es: 'Perdida en la cala', ca: 'Perduda a la cala' } },
   { chapter: 3, title: { es: 'La gruta de Nácar', ca: 'La gruta de la Nàcar' } },
   { chapter: 4, title: { es: 'El Gran Remolino', ca: 'El Gran Remolí' } },
 ];
@@ -29,8 +32,14 @@ export const STORY: readonly StoryStep[] = [
     kind: 'collect',
     count: 3,
     item: 'reed',
+    beats: [
+      { at: 1, scene: 'reeds-one' },
+      { at: 2, scene: 'reeds-two' },
+    ],
     outro: 'remo-palace',
-    objective: { es: 'Devuelve la chispa a las criaturas del lago y recupera los mimbres', ca: "Torna l'espurna a les criatures de l'estany i recupera els vims" },
+    helps: 'remo',
+    why: 'remo-hello',
+    objective: { es: 'Ayuda a las criaturas del lago y recupera los mimbres de Remo', ca: "Ajuda les criatures de l'estany i recupera els vims d'en Remo" },
   },
   {
     id: 'castle-reparto',
@@ -49,6 +58,8 @@ export const STORY: readonly StoryStep[] = [
     item: 'sluice',
     outro: 'sluices-open',
     opensZone: 'cala-compuertas',
+    helps: 'remo',
+    why: 'remo-sluices',
     objective: { es: 'Abre las compuertas repartiendo los peces', ca: 'Obre les comportes repartint els peixos' },
   },
   {
@@ -57,8 +68,14 @@ export const STORY: readonly StoryStep[] = [
     kind: 'crystals',
     count: 3,
     item: 'lantern',
+    beats: [
+      { at: 1, scene: 'lake-one' },
+      { at: 2, scene: 'lake-two' },
+    ],
     outro: 'lake-lit',
-    objective: { es: 'Enciende los farolillos de la cala', ca: 'Encén els fanalets de la cala' },
+    helps: 'nacar',
+    why: 'sluices-open',
+    objective: { es: 'Enciende los farolillos para que Nácar vea la orilla', ca: 'Encén els fanalets perquè la Nàcar vegi la vora' },
   },
   {
     id: 'meet-nacar',
@@ -67,7 +84,7 @@ export const STORY: readonly StoryStep[] = [
     npc: 'nacar',
     outro: 'nacar-opens',
     opensZone: 'gruta-nacar',
-    objective: { es: 'Busca a Nácar junto a su gruta', ca: 'Busca la Nàcar al costat de la seva gruta' },
+    objective: { es: 'Acompaña a Nácar a su gruta', ca: 'Acompanya la Nàcar a la seva gruta' },
   },
   {
     id: 'boss',

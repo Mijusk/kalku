@@ -89,7 +89,50 @@ import {
   type Parry,
   type WildcardBattle,
   type Wildcards,
+  afterHeartsLost,
+  afterParry,
+  buttonHeal,
+  cardBonus,
+  chainStun,
+  chalkBonus,
+  countComboMisses,
+  drumBeats,
+  drumPower,
+  drumRhythm,
+  dropLinks,
+  duelGear,
+  endBattleGear,
+  endTurnGear,
+  findCombo,
+  GADGET_FX,
+  gadgetLevel,
+  gadgetsOwned,
+  gearBounce,
+  gearLinkDamage,
+  gearParry,
+  getBigGadget,
+  getCombo,
+  kitWithGear,
+  knotRefund,
+  nextPhaseGadgets,
+  NO_GEAR,
+  parryGain,
+  rescueGain,
+  rescueRatio,
+  reserveSize,
+  shieldTwist,
+  startGadgetBattle,
+  uniComboHints,
+  useShare,
+  withSpecial,
+  writeChalk,
+  winRematch,
+  type ComboId,
+  type DuelGear,
+  type GadgetBattle,
+  type ShieldTwist,
 } from '@kalku/content';
+import { announceGadgets } from '../gadgetNews';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS } from '../art/textures';
@@ -143,8 +186,17 @@ const BATTLE = {
 } as const;
 
 /** Icono y nombre de cada carta (la operación de su cuenta). */
-const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡' };
-const CARD_NAME: Record<CardIcon, StringKey> = { add: 'spellAdd', sub: 'spellSub', mult: 'spellMult', div: 'spellDiv', think: 'spellThink' };
+const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡', chalk: '🪄', lens: '🔍', drum: '🥁' };
+const CARD_NAME: Record<CardIcon, StringKey> = {
+  add: 'spellAdd',
+  sub: 'spellSub',
+  mult: 'spellMult',
+  div: 'spellDiv',
+  think: 'spellThink',
+  chalk: 'spellChalk',
+  lens: 'spellLens',
+  drum: 'spellDrum',
+};
 /** Lo que anuncia la criatura (bocadillo) y qué significa (panel), en corto. La guardia dice de qué operación. */
 const INTENT_TEXT: Record<Exclude<IntentId, 'guard'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest', stun: 'intentStun' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
@@ -158,6 +210,10 @@ const INTENT_NOTE: Record<IntentId, StringKey> = {
 };
 /** Cuánto se espera tras el golpe del niño y tras el de la criatura (ms). Tocar se lo salta. */
 const PACE = { cast: 650, creature: 650, chainLink: 450 } as const;
+/** Eslabones de la Cadena; los que vienen detrás son las gotas del Aguacero. */
+const CHAIN_LINKS = 3;
+/** Lo que se lee en la carta de cada artilugio de la Mano. */
+const SPECIAL_DETAIL: Record<NonNullable<Card['special']>, StringKey> = { chalk: 'cardChalk', lens: 'cardLens', drum: 'cardDrum' };
 
 interface Fighter {
   sprite: Phaser.GameObjects.Image;
@@ -212,6 +268,8 @@ interface Turn {
   examIndex: number | undefined;
   /** Etiqueta de la cuenta (reto, repaso, eslabón de la Cadena) para volver a pintarla igual. */
   tag: string | undefined;
+  /** El Escudo de este turno es la goma (una resta) o el reparto del Paraguas. */
+  twist?: ShieldTwist;
 }
 
 /**
@@ -262,14 +320,22 @@ export class BattleScene extends Phaser.Scene {
   /** Chispómetro: se guarda entre combates y nunca baja dentro de uno (#212). */
   private meter!: MeterState;
   private meterLabel: HTMLElement | undefined;
-  /** La Cadena en marcha: sus eslabones y por cuál va. */
-  private chain: { links: ChainLink[]; index: number } | undefined;
+  /** La Cadena (o el redoble del tambor) en marcha: sus cuentas, por cuál va y si todas han salido a la primera. */
+  private chain: { links: ChainLink[]; index: number; kind: 'chain' | 'drum'; allFirst: boolean } | undefined;
+  /** Los artilugios que lleva en este combate (mochila, niveles y combos). */
+  private gear: DuelGear = NO_GEAR;
+  /** Lo que llevan los artilugios dentro del combate (tiza, goma, gotas, combos que han salido…). */
+  private gadgets: GadgetBattle = startGadgetBattle(NO_GEAR);
+  /** La goma se acaba de preparar en este turno de la criatura: vale para el turno siguiente. */
+  private gomaFresh = false;
+  /** Borrón y Cuenta Nueva: su siguiente anuncio es descansar. */
+  private restNext = false;
   /** Cómo se ha parado el golpe de este turno (solo dura este turno). */
   private parry: Parry | undefined;
   /** La Cadena de este turno le corta la carga. */
   private cut = false;
-  /** La Cadena la deja aturdida el turno que viene. */
-  private stunNext = false;
+  /** Turnos que la Cadena la deja aturdida (1, o 2 con el Eslabón de hierro; el tope de turnos sin actuar manda). */
+  private stunLeft = 0;
   /** Turnos seguidos que lleva la criatura sin actuar (nunca más de `DUEL.maxIdle`). */
   private idle = 0;
   /** Corazones recuperados en este combate (rescatar, Escudo dorado), con tope. */
@@ -455,15 +521,25 @@ export class BattleScene extends Phaser.Scene {
     const size = meterSize(band);
     const m = this.meter;
     const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i < m.sparks ? ' meter-on' : ''}"></span>`).join('');
-    const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: DUEL.reserve[band] }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
+    const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: reserveSize(band, this.kit) }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
+    // Lo que llevan los artilugios: el Trazo de la tiza y las gotas del cubo.
+    const g = this.gadgets;
+    const trazo = g.trazo > 0 ? `<span class="meter-gadget">✏️ +${Math.min(g.trazo, GADGET_FX.trazo.max)}</span>` : '';
+    const drops = g.drops > 0 ? `<span class="meter-gadget">${'💧'.repeat(g.drops)}</span>` : '';
     // En el jefe y el Guardián, los puntos de Uni también salen aquí: ahí sí se planea («uno para cada mitad»).
     const uni = this.boss ? this.uniView() : undefined;
     const dots = uni ? `<span class="meter-uni">🤝 ${'●'.repeat(uni.left)}${'○'.repeat(uni.max - uni.left)}</span>` : '';
-    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}${dots}`;
+    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}${trazo}${drops}${dots}`;
     el.classList.toggle('meter-full', meterFull(m, band));
     el.setAttribute('role', 'img');
     const locale = this.progress.locale;
-    const parts = [trf('meterLabel', locale, { n: m.sparks, max: size }), ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []), ...(uni ? [trf('wildcardsLabel', locale, { n: uni.left })] : [])];
+    const parts = [
+      trf('meterLabel', locale, { n: m.sparks, max: size }),
+      ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []),
+      ...(g.trazo > 0 ? [trf('chalkLabel', locale, { n: Math.min(g.trazo, GADGET_FX.trazo.max) })] : []),
+      ...(g.drops > 0 ? [trf('dropsLabel', locale, { n: g.drops })] : []),
+      ...(uni ? [trf('wildcardsLabel', locale, { n: uni.left })] : []),
+    ];
     el.setAttribute('aria-label', parts.join(', '));
   }
 
@@ -569,9 +645,15 @@ export class BattleScene extends Phaser.Scene {
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
     // Las mejoras de los castillos ganados, el reto con 💎 Saber (#223) y el Chispómetro que quedó del combate anterior.
-    this.kit = duelKit(this.progress.castles, this.progress.knowledge);
-    // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro.
-    this.meter = this.kit.reserve ? this.progress.meter : { ...this.progress.meter, reserve: 0 };
+    // Los artilugios de la mochila (#gadgets): niveles, combos y lo que cambian del kit (la Bola de ábaco).
+    this.gear = duelGear({ pack: this.progress.backpack, band: this.progress.band, profile: this.progress.profile, shinyKept: this.progress.gadgetsShiny });
+    this.kit = kitWithGear(duelKit(this.progress.castles, this.progress.knowledge), this.gear);
+    // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro; y nunca más bolas de las que caben.
+    this.meter = this.kit.reserve ? { ...this.progress.meter, reserve: Math.min(this.progress.meter.reserve, reserveSize(this.progress.band, this.kit)) } : { ...this.progress.meter, reserve: 0 };
+    // Pizarra Llena: la tiza del combate anterior sigue escrita.
+    this.gadgets = startGadgetBattle(this.gear, { chalk: this.progress.chalk });
+    this.gomaFresh = false;
+    this.restNext = false;
     // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
     const extra = extraHearts(heartPieces(this.progress.roomsDone));
     const start = startHearts(this.progress.band, this.progress.hearts ?? undefined, extra);
@@ -590,7 +672,7 @@ export class BattleScene extends Phaser.Scene {
     this.chain = undefined;
     this.parry = undefined;
     this.cut = false;
-    this.stunNext = false;
+    this.stunLeft = 0;
     this.idle = 0;
     this.healed = 0;
     this.savedHeal = 0;
@@ -605,6 +687,7 @@ export class BattleScene extends Phaser.Scene {
     this.refreshHud();
     this.playIntro();
     this.showActions();
+    this.announceStartGadgets();
     if (this.tutorial && !this.tutorial.tip) {
       this.tutorial.tip = true;
       this.time.delayedCall(1300, () => void playScenes(['first-battle-tip']));
@@ -613,7 +696,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** ¿Se puede rescatar ahora? Con poca vida, si no es un jefe ni hay prueba de clase. */
   private get rescuable(): boolean {
-    return this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp);
+    return this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp, rescueRatio(this.gear));
   }
 
   /** Los botones del turno: Escudo, cartas, Cadena y rescatar (3 como mucho de 5 a 8 años, 5 de 8 a 12). */
@@ -663,7 +746,11 @@ export class BattleScene extends Phaser.Scene {
   /** Reparte las cartas del turno (o la de la prueba). */
   private dealCards(): Card[] {
     const forced = this.forcedSkill();
-    return dealCards(this.progress.profile, this.rng, forced ? { forced } : {});
+    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : {});
+    // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
+    const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
+    this.gadgets = out.state;
+    return out.cards;
   }
 
   /** La debilidad de la criatura (el jefe y los Problemus no tienen). */
@@ -678,15 +765,22 @@ export class BattleScene extends Phaser.Scene {
       const hits = DUEL.hits[this.intent.id] > 0;
       const returns = this.kit.shield !== 'blue';
       const n = this.intent.id === 'smash' ? DUEL.bounce.smash : DUEL.bounce.attack;
-      const detail = !hits
-        ? tr('shieldIdle', locale)
-        : this.kit.shield === 'gold' && this.intent.id === 'smash'
-          ? trf('shieldHeals', locale, { n })
-          : returns
-            ? trf('shieldReturns', locale, { n })
-            : tr('shieldBlocks', locale);
+      // La goma (recupera el corazón) o el reparto del Paraguas se dicen en la cara.
+      const twist = this.shieldTwistNow().twist;
+      const detail =
+        twist === 'goma'
+          ? tr('shieldGoma', locale)
+          : twist === 'share'
+            ? tr('shieldShare', locale)
+            : !hits
+              ? tr('shieldIdle', locale)
+              : this.kit.shield === 'gold' && this.intent.id === 'smash'
+                ? trf('shieldHeals', locale, { n })
+                : returns
+                  ? trf('shieldReturns', locale, { n })
+                  : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: '🛡️', label, detail, face: `shield-${this.kit.shield}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);
@@ -703,10 +797,14 @@ export class BattleScene extends Phaser.Scene {
     const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard }, this.kit);
     const label = tr(CARD_NAME[card.icon], locale);
     // Si las dos cartas son de lo que aprende, se dice cuál pide el resultado y cuál el número que falta.
-    const twin = other !== undefined && other.slot === 'current' && card.slot === 'current';
+    const twin = other !== undefined && other.slot === 'current' && card.slot === 'current' && card.special === undefined && other.special === undefined;
+    // Lo que suma la tiza ya escrita se ve en el número (acertar siempre lo da).
+    const trazo = chalkBonus(this.gadgets, this.gear, { damage: effect.damage }).bonus;
     const detail = effect.guarded
       ? tr('cardGuarded', locale)
-      : twin
+      : card.special
+        ? tr(SPECIAL_DETAIL[card.special], locale)
+        : twin
         ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
         : card.slot === 'review'
           ? tr('cardReview', locale)
@@ -714,17 +812,76 @@ export class BattleScene extends Phaser.Scene {
             ? tr('cardChallenge', locale)
             : '';
     const star = card.slot === 'challenge' && this.kit.starCard;
-    const badge = effect.weak ? '×1,5' : star ? '⭐' : undefined;
+    const badge = effect.weak ? '×1,5' : star ? '⭐' : trazo > 0 ? '✏️' : undefined;
+    // El tambor son tres golpes: «3×5».
+    const big = card.special === 'drum' ? `3×${drumPower(this.gear)}` : String(effect.damage + trazo);
     return {
       id: button,
       icon: CARD_ICON[card.icon],
       label,
-      big: String(effect.damage),
+      big,
       detail,
-      face: star ? `${card.icon} btn-face-star` : card.icon,
+      face: star ? `${card.icon} btn-face-star` : card.special ? `${card.icon} btn-face-gadget` : card.icon,
       ...(badge ? { badge } : {}),
-      aria: `${label}: ${effect.damage}${detail ? ` (${detail})` : ''}`,
+      aria: `${label}: ${big}${detail ? ` (${detail})` : ''}`,
     };
+  }
+
+  /** La cuenta del Escudo este turno. En una prueba con nota es la de la prueba: solo la goma sigue curando. */
+  private shieldTwistNow(): { twist: ShieldTwist; skill: SkillId | undefined } {
+    const out = shieldTwist(this.gadgets, this.gear, this.progress.profile);
+    if (this.forcedSkill() === undefined) return out;
+    return { twist: out.twist === 'goma' ? 'goma' : undefined, skill: undefined };
+  }
+
+  /** Cambia lo que llevan los artilugios: el combo que sale se celebra (y, la primera vez, se apunta en el cuaderno). */
+  private setGadgets(next: GadgetBattle): void {
+    const before = this.gadgets.fired;
+    this.gadgets = next;
+    for (const id of next.fired) if (!before.includes(id)) this.comboFired(id);
+    this.refreshMeter();
+  }
+
+  private comboFired(id: ComboId): void {
+    const combo = getCombo(id);
+    if (!combo) return;
+    const locale = this.progress.locale;
+    const first = !this.progress.tricks.found.includes(id);
+    this.progress.tricks = findCombo(this.progress.tricks, id);
+    saveProgress(this.progress);
+    sfx('quest');
+    const text = first ? trf('comboFound', locale, { name: combo.name[locale] }) : `✨ ${combo.name[locale]}`;
+    this.time.delayedCall(first ? 500 : 200, () => banner(text, 'streak', first ? 2600 : 1600));
+  }
+
+  /** Al empezar: la tiza que quedó escrita (Pizarra Llena) y, si un combo lleva tres combates sin salir, la pista de Uni. */
+  private announceStartGadgets(): void {
+    this.refreshMeter();
+    if (this.tutorial) return;
+    if (this.gadgets.fired.includes('pizarra-llena')) this.time.delayedCall(this.exam ? 2600 : 900, () => this.comboFired('pizarra-llena'));
+    const hint = uniComboHints(this.progress.tricks, this.gear.combos)[0];
+    const combo = hint ? getCombo(hint) : undefined;
+    if (combo) this.time.delayedCall(this.exam ? 5200 : 4000, () => this.sayWildcards(combo.uniHint[this.progress.locale]));
+  }
+
+  /**
+   * Lo que dejan los artilugios al acabar: la Esponja de Aina, la tiza que
+   * sigue escrita (Pizarra Llena) y los combos que se llevaban sin salir
+   * (a los tres, Uni da una pista).
+   */
+  private endGadgets(won: boolean): void {
+    const end = endBattleGear(this.gadgets, this.gear, { won, lostHeart: this.lostHeart });
+    this.charge(end.meterGain);
+    this.progress.chalk = end.chalk;
+    this.progress.tricks = countComboMisses(this.progress.tricks, this.gear.combos, this.gadgets.fired);
+    saveProgress(this.progress);
+  }
+
+  /** «¡Has conseguido…!» con los artilugios nuevos (el castillo, la revancha, el álbum…), después de los carteles. */
+  private announceLater(ms: number): void {
+    this.time.delayedCall(ms, () => {
+      if (this.scene.isActive()) void announceGadgets(this.progress, { bike: false });
+    });
   }
 
   /** Decide lo que anuncia la criatura en el turno que empieza. */
@@ -822,18 +979,26 @@ export class BattleScene extends Phaser.Scene {
     const examIndex = examSkill && exam ? exam.asked : undefined;
     if (exam && examSkill) exam.asked += 1;
     if (action === 'shield') {
-      const skill = forced ?? currentSkill(this.progress.profile);
+      const profile = this.progress.profile;
+      // La goma (una resta) o el reparto del Paraguas. En una prueba con nota la cuenta es la de la prueba: la goma cura igual.
+      const twist = this.shieldTwistNow();
+      if (twist.twist === 'share') this.gadgets = useShare(this.gadgets);
+      const skill = forced ?? twist.skill ?? currentSkill(profile);
+      const slot: Slot = forced || skill === currentSkill(profile) ? 'current' : 'review';
       const seed = randomSeed();
       const exercise = generateExercise(skill, createRng(seed));
       // En una prueba con nota se escribe, para que elegir entre 3 no cambie la nota.
       const choices = forced ? undefined : shieldChoices(exercise.answer, this.rng);
-      this.beginTurn({ gesture: 'shield', exercise, slot: 'current', card: undefined, strong: false, rescue: false, choices, seed, examIndex, tag: undefined });
-      if (choices) this.panel.showChoices(exercise, choices);
-      else this.panel.showExercise(exercise);
+      const tag = twist.twist === 'goma' ? tr('gomaTag', locale) : twist.twist === 'share' ? tr('shareTag', locale) : undefined;
+      this.beginTurn({ gesture: 'shield', exercise, slot, card: undefined, strong: false, rescue: false, choices, seed, examIndex, tag, twist: twist.twist });
+      if (choices) this.panel.showChoices(exercise, choices, tag);
+      else this.panel.showExercise(exercise, tag);
       return;
     }
     const card = this.cards[action === 'card0' ? 0 : 1];
     if (!card) return;
+    // 🥁 El tambor: tres cuentas seguidas de la misma tabla.
+    if (card.special === 'drum') return this.startDrum(card);
     const exercise = cardExercise(card);
     const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
     this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', rescue: false, choices: undefined, seed: card.seed, examIndex, tag });
@@ -846,11 +1011,29 @@ export class BattleScene extends Phaser.Scene {
 
   /** ⚡ Cadena: tres cuentas seguidas. El Chispómetro se gasta entero (el ábaco rellena hasta la mitad). */
   private startChain(): void {
-    this.chain = { links: chainLinks(this.progress.profile, this.rng, this.kit), index: 0 };
-    this.meter = spendMeter(this.meter, this.progress.band);
+    const band = this.progress.band;
+    const links = chainLinks(this.progress.profile, this.rng, this.kit);
+    // Aguacero: cada gota del cubo es un eslabón más (un reparto que pega 5).
+    const drops = dropLinks(this.gadgets, this.progress.profile, this.rng);
+    this.gadgets = drops.state;
+    this.chain = { links: [...links, ...drops.links], index: 0, kind: 'chain', allFirst: true };
+    this.meter = spendMeter(this.meter, band);
+    // Nudo de marinero: soltarla mientras carga devuelve una casilla (sin pasar de la mitad).
+    const refund = knotRefund(this.gear, this.intent.id);
+    if (refund > 0) {
+      const half = Math.floor(meterSize(band) / 2);
+      this.meter = { ...this.meter, sparks: Math.max(this.meter.sparks, Math.min(half, this.meter.sparks + refund)) };
+    }
     this.saveMeter();
     sfx('bolt');
     this.cut = chainCuts(this.intent.id);
+    this.startLink();
+  }
+
+  /** 🥁 El tambor: tres redobles de la misma tabla con el otro factor seguido. No gasta el Chispómetro ni aturde. */
+  private startDrum(card: Card): void {
+    this.chain = { links: drumBeats(card, this.gear), index: 0, kind: 'drum', allFirst: true };
+    sfx('quest');
     this.startLink();
   }
 
@@ -860,7 +1043,13 @@ export class BattleScene extends Phaser.Scene {
     if (!chain || !link) return;
     const exercise = cardExercise(link);
     this.busy = false;
-    const tag = `⚡ ${trf('chainLink', this.progress.locale, { n: chain.index + 1 })}`;
+    const locale = this.progress.locale;
+    const tag =
+      chain.kind === 'drum'
+        ? `🥁 ${drumRhythm(chain.links, chain.index)}`
+        : chain.index >= CHAIN_LINKS
+          ? `💧 ${tr('dropLink', locale)}`
+          : `⚡ ${trf('chainLink', locale, { n: chain.index + 1 })}`;
     this.beginTurn({ gesture: 'chain', exercise, slot: link.slot, card: undefined, strong: link.slot === 'challenge', rescue: false, choices: undefined, seed: link.seed, examIndex: undefined, tag });
     this.panel.showExercise(exercise, tag);
   }
@@ -1088,6 +1277,8 @@ export class BattleScene extends Phaser.Scene {
         this.progress.collection = addToCollection(this.progress.collection, this.creature.id, new Date().toISOString().slice(0, 10), this.shiny);
         this.rescuedNow = had ? 'again' : 'new';
         this.healOne();
+        // Lazo de Olivia: rescatar llena una casilla.
+        this.charge(rescueGain(this.gear));
         if (this.shiny) this.time.delayedCall(1200, () => banner(tr('shinyRescued', locale), 'win', 2400));
         saveProgress(this.progress);
         this.time.delayedCall(PACE.cast, () => this.endBattle(true));
@@ -1099,10 +1290,18 @@ export class BattleScene extends Phaser.Scene {
     if (turn.gesture === 'shield') {
       // Para el golpe de este turno si sale, aunque sea escribiendo o con pista (entonces sin rebote ni cura).
       if (correct) {
-        this.parry = { kind: this.kit.shield, firstTry };
+        // Hebilla: si solo falló eligiendo, devuelve como a la primera.
+        this.parry = gearParry({ kind: this.kit.shield, firstTry }, this.gear, { tries: turn.tries, chose: turn.chose });
         this.hearts = raiseShield(this.hearts);
         this.refreshHearts();
-        this.charge(gestureGain({ gesture: 'shield', slot: turn.slot, firstTry }, this.kit));
+        const wasFull = meterFull(this.meter, this.progress.band);
+        const gain = parryGain(this.gadgets, this.gear, { firstTry, base: gestureGain({ gesture: 'shield', slot: turn.slot, firstTry }, this.kit) });
+        // La goma devuelve el corazón (dentro del tope); el Aguacero echa una gota; Borrón y Cuenta Nueva le borra el plan.
+        const after = afterParry(this.gadgets, this.gear, { firstTry, meterFull: wasFull });
+        this.setGadgets(after.state);
+        if (after.gomaHeal) this.healOne();
+        if (after.restNext) this.restNext = true;
+        this.charge(gain);
         this.time.delayedCall(150, () => {
           sfx('quest');
           this.heroCast();
@@ -1122,8 +1321,13 @@ export class BattleScene extends Phaser.Scene {
         if (effect.weak && effect.damage > 0) this.studyHits.weak = true;
       }
       this.charge(gestureGain({ gesture: 'card', slot: card.slot, firstTry }, this.kit));
-      const strong = turn.strong || effect.weak;
-      const dealt = this.damageEnemy(effect.damage);
+      const strong = turn.strong || effect.weak || card.special !== undefined;
+      // Lo que suman los pequeños y el Trazo de la tiza (solo suman: el único multiplicador es la debilidad).
+      const bonus = cardBonus(this.gadgets, this.gear, { firstTry, star: card.slot === 'challenge' && this.kit.starCard, damage: effect.damage });
+      const chalk = chalkBonus(bonus.state, this.gear, { damage: effect.damage });
+      this.setGadgets(card.special === 'chalk' ? writeChalk(chalk.state) : chalk.state);
+      const dealt = this.damageEnemy(effect.damage + bonus.bonus + chalk.bonus);
+      if (card.special === 'chalk') this.time.delayedCall(700, () => floatText(this.player.home.x, this.player.home.y - 70, tr('chalkWritten', locale), 'info', GAME_WIDTH));
       this.time.delayedCall(150, () => {
         sfx(strong ? 'bolt' : 'spark');
         this.heroCast();
@@ -1136,6 +1340,9 @@ export class BattleScene extends Phaser.Scene {
           this.hitFx(this.enemy, dealt, strong);
         });
       });
+    } else if (card) {
+      // La primera carta (Pluma de Aina) se gasta acierte o no.
+      this.gadgets = cardBonus(this.gadgets, this.gear, { firstTry: false, star: false, damage: 0 }).state;
     }
     this.turn = undefined;
     this.wait(correct ? PACE.cast : 400, () => this.afterPlayer());
@@ -1147,22 +1354,34 @@ export class BattleScene extends Phaser.Scene {
     const link = chain?.links[chain.index];
     if (!chain || !link) return;
     const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.uni;
-    const dealt = this.damageEnemy(linkDamage(link, { solved: correct, helped }));
+    if (!correct || helped) chain.allFirst = false;
+    // Con el Cubo de Remo, con ayuda pega entero; la tiza suma a cada eslabón y a cada redoble.
+    const base = gearLinkDamage(link, { solved: correct, helped }, this.gear);
+    const chalk = chalkBonus(this.gadgets, this.gear, { damage: base });
+    this.setGadgets(chalk.state);
+    const dealt = this.damageEnemy(base + chalk.bonus);
     if (turn.strong && correct && this.creature) this.studyHits.strong = true;
+    const big = chain.index === chain.links.length - 1;
     this.time.delayedCall(100, () => {
-      sfx(chain.index === 2 ? 'bolt' : 'spark');
+      sfx(big ? 'bolt' : 'spark');
       this.heroCast();
-      castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, chain.index === 2, () => {
-        if (dealt > 0) this.hitFx(this.enemy, dealt, chain.index === 2);
+      castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, big, () => {
+        if (dealt > 0) this.hitFx(this.enemy, dealt, big);
       });
     });
     this.turn = undefined;
     chain.index += 1;
-    const last = chain.index >= chain.links.length || this.enemy.hp <= 0;
+    const done = chain.index >= chain.links.length;
+    const last = done || this.enemy.hp <= 0;
     if (!last) return this.wait(PACE.chainLink, () => this.startLink());
-    // Fin de la Cadena: aturde a la criatura el turno que viene y le corta la carga.
     this.chain = undefined;
-    this.stunNext = true;
+    if (chain.kind === 'drum') {
+      // El tambor llena una casilla si los tres redobles salen a la primera. No aturde ni corta la carga.
+      if (done && chain.allFirst) this.charge(1);
+    } else {
+      // Fin de la Cadena: aturde a la criatura el turno que viene (dos con el Eslabón de hierro) y le corta la carga.
+      this.stunLeft = chainStun(this.gear);
+    }
     this.wait(PACE.cast, () => this.afterPlayer());
   }
 
@@ -1203,14 +1422,20 @@ export class BattleScene extends Phaser.Scene {
   private creatureTurn(): void {
     const locale = this.progress.locale;
     const enemy = this.enemy;
-    const act = creatureAction(this.intent.id, this.parry, this.cut, this.smashPower);
+    const raw = creatureAction(this.intent.id, this.parry, this.cut, this.smashPower);
+    // Remache y tiza reluciente: el escudo devuelve más (solo si ya devolvía algo).
+    const bounced = gearBounce(raw, this.gadgets, this.gear);
+    this.setGadgets(bounced.state);
+    const act = { ...raw, bounce: bounced.bounce };
+    // Botón de la abuela Tecla: con 1 corazón, parar a la primera cura 1 (dentro del tope de 1 por combate).
+    const button = buttonHeal(this.gear, { hearts: this.hearts.hearts, firstTry: this.parry?.firstTry === true, blocked: act.blocked }) ? 1 : 0;
     // Le han dado el golpe fuerte del Guardián sin parar: si pierde, Uni se lo recuerda en el trono.
     if (this.guardian && this.intent.id === 'smash' && act.hearts > 0) this.smashTaken = true;
     // Nunca dos castigos en un turno: si ya golpea, la cuenta sin resolver no suma otro corazón.
     const hit = turnHeartLoss(act.hearts, this.unsolvedHit);
     this.unsolvedHit = 0;
     if (hit > 0 || act.blocked) {
-      this.creatureStrikes(hit, act.bounce, act.heal);
+      this.creatureStrikes(hit, act.bounce, act.heal + button);
       return this.wait(PACE.creature, () => this.afterCreatureActs());
     }
     if (this.cut && chainCuts(this.intent.id)) {
@@ -1239,14 +1464,24 @@ export class BattleScene extends Phaser.Scene {
     this.parry = undefined;
     if (this.hearts.shield) this.hearts = useShield(this.hearts);
     this.refreshHearts();
+    // La goma solo dura el turno siguiente al golpe: si no se ha usado, se gasta.
+    if (this.gomaFresh) this.gomaFresh = false;
+    else this.gadgets = endTurnGear(this.gadgets, true);
     // Nunca más de 2 turnos seguidos sin actuar (descansar o aturdida).
     this.idle = idleAfter(this.idle, this.intent.id);
-    const stunned = this.stunNext && canIdle(this.idle);
+    const stunned = this.stunLeft > 0 && canIdle(this.idle);
     if (stunned) floatText(this.enemy.home.x, this.enemy.home.y - 70, tr('chainStun', this.progress.locale), 'big', GAME_WIDTH);
     const previous: IntentId = this.cut && chainCuts(this.intent.id) ? 'stun' : this.intent.id;
-    this.stunNext = false;
+    this.stunLeft = stunned ? this.stunLeft - 1 : 0;
     this.cut = false;
     this.chooseIntent(previous, stunned);
+    // Borrón y Cuenta Nueva: la goma le ha borrado el plan y descansa (dentro del tope de turnos sin actuar).
+    const rest = this.restNext && !stunned && canIdle(this.idle);
+    this.restNext = false;
+    if (rest) {
+      this.intent = { id: 'rest' };
+      this.refreshIntent();
+    }
     // Las cartas pueden cambiar (una gema nueva, la prueba que sigue): se reparten con lo de ahora.
     this.cards = this.dealCards();
     if (this.tutorial && !this.tutorial.hit && (this.enemy.hp < this.enemy.maxHp || hadParry)) {
@@ -1404,6 +1639,13 @@ export class BattleScene extends Phaser.Scene {
     const lost = this.hearts.hearts < before.hearts;
     if (lost) {
       this.lostHeart = true;
+      // La primera vez que se pierde un corazón, el Escudo del turno siguiente sale de goma.
+      const gadgets = afterHeartsLost(this.gadgets, this.gear, before.hearts - this.hearts.hearts);
+      if (gadgets.goma === 'armed' && this.gadgets.goma !== 'armed') {
+        this.gomaFresh = true;
+        this.time.delayedCall(900, () => banner(tr('gomaReady', locale), 'info', 1800));
+      }
+      this.gadgets = gadgets;
       // Se guardan al momento: cerrar el juego a mitad de combate no los devuelve.
       this.progress.hearts = this.hearts.hearts;
       saveProgress(this.progress);
@@ -1570,12 +1812,15 @@ export class BattleScene extends Phaser.Scene {
     this.won = won;
     if (won) this.rewardPerfect();
     this.giveSavedHeal();
+    this.endGadgets(won);
     const exam = this.finishExam();
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam);
     if (won && this.boss) return this.bossDefeated(exam);
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
     else this.creatureEscapes();
+    // Una página del álbum o una ficha de estudio completa también traen artilugio.
+    if (won) this.announceLater(this.perfect ? 7000 : 4800);
     // Perder con un Guardián aún sin ganar: la revancha trae un comodín más (hasta 3). Ya ganado, no se apunta nada.
     if (!won && this.guardian) {
       this.progress.castles = loseGuardian(this.progress.castles, this.guardian.id);
@@ -1612,7 +1857,11 @@ export class BattleScene extends Phaser.Scene {
     const upgrade = castleProgress(this.progress.castles, castle.id).won ? undefined : upgradeOfCastle(castle.id);
     if (upgrade) this.time.delayedCall(3200, () => banner(trf('upgradeNew', locale, { name: upgrade.name[locale] }), 'streak', 2600));
     this.progress.castles = winCastle(this.progress.castles, castle.id);
+    // La revancha ganada trae el pequeño de ese castillo (debate de la mochila, tema 2).
+    if (this.storyBattle?.rematch) this.progress.castles = winRematch(this.progress.castles, castle.id);
     saveProgress(this.progress);
+    // El artilugio del castillo (o de la revancha), después de los carteles de la victoria y de la mejora.
+    this.announceLater(upgrade ? 6000 : 3400);
     if (!this.storyBattle?.rematch && !this.storyBattle?.retest) {
       const outcome = applyStoryEvent({ type: 'castleWon', castle: castle.id }, this.progress);
       this.progress = loadProgress();
@@ -1708,7 +1957,10 @@ export class BattleScene extends Phaser.Scene {
     this.idle = 0;
     this.parry = undefined;
     this.cut = false;
-    this.stunNext = false;
+    this.stunLeft = 0;
+    this.restNext = false;
+    // La carta del artilugio vuelve a salir en la fase nueva.
+    this.gadgets = nextPhaseGadgets(this.gadgets);
     if (this.hearts.shield) this.hearts = useShield(this.hearts);
     this.refreshHearts();
     this.chooseIntent(undefined, false);

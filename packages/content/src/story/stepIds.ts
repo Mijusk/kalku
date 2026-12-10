@@ -60,7 +60,8 @@ export const LEGACY_STEPS: Readonly<Record<string, readonly LegacyStep[]>> = {
     // Con los sacos llenos, Olma abre el claro: quien iba a llevárselos pasa a los farolillos.
     { id: 'olma-acorns', to: 'lanterns' },
     { id: 'lanterns' },
-    { id: 'olma-light' },
+    // Desde el 10 dic ya no hay que volver a contárselo a Olma: se sigue con Cuco.
+    { id: 'olma-light', to: 'meet-cuco' },
     { id: 'meet-cuco' },
     // Los acertijos de Cuco ahora son el Castillo de las Decenas (Cuco es el portero).
     { id: 'riddles', to: 'castle-decenas' },
@@ -95,6 +96,11 @@ export const LEGACY_STEPS: Readonly<Record<string, readonly LegacyStep[]>> = {
 
 /**
  * Pasos renombrados o quitados después del hito 11 (guardados que ya llevan
- * `stepId`): id viejo → el equivalente más cercano. Vacío por ahora.
+ * `stepId`): id viejo → el equivalente más cercano.
  */
-export const STEP_RENAMES: Readonly<Record<string, Readonly<Record<StepId, LegacyStep>>>> = {};
+export const STEP_RENAMES: Readonly<Record<string, Readonly<Record<StepId, LegacyStep>>>> = {
+  'bosque-decenas': {
+    // 10 dic 2026 (docs/MISIONES-3.md): los farolillos ya enseñan el camino; quien iba a contárselo a Olma busca a Cuco.
+    'olma-light': { id: 'olma-light', to: 'meet-cuco' },
+  },
+};

@@ -59,6 +59,14 @@ Toda misión tiene que contestar, por escrito, a estas cuatro preguntas antes de
 - **Brote (5–8 años):** flecha siempre, cada búsqueda cabe en una pantalla y las pistas son números o dibujos. En el plano del castillo brilla la sala que toca.
 - **Aventura (8–12 años):** el mismo camino, más una veleta sospechosa que habla en clave y secretos que no hacen falta para terminar (cavar donde dice la veleta). Nora, la rival amable, va un castillo por delante.
 
+### Las misiones del curso de 3.º
+
+La historia entera del curso, misión a misión y en los dos tonos, está en [MISIONES-3.md](MISIONES-3.md) (debate del 10 dic 2026). Lo que ya está en el juego:
+
+- **Cada misión de ayudar dice para quién es.** En los datos, `helps` (quién) y `why` (la escena que lo cuenta); la tarjeta de misión enseña «🙋 Olma · ¿por qué?» y, al tocarlo, se vuelve a oír. `validateStory` falla si una misión de puzle, objetos, luces o saltos no lo dice.
+- **Globos cortos** (20 palabras en Brote, 22 en Aventura, en los dos idiomas), escenas de 5 globos como mucho y 4 antes de una misión, una frase a mitad de cada misión. Lo comprueba `test/storyMissions.test.ts`.
+- **El reloj parado.** Desde que el Borrón se llevó las campanas, el reloj de la plaza está parado en las doce; cuando suenen todas, volverá a andar. La última campana la tiene quien firma con un cero: **el Cero**, el único número que no está en el reloj (se descubre en la Torre del Reloj, al final del curso).
+
 ### Un castillo por dentro
 
 - Se entra por la puerta de la fachada y se ve un **plano pequeño**: el patio, cuatro salas y el salón del trono. Las llaves que faltan se ven en gris.
@@ -184,7 +192,7 @@ Se abre al terminar Pradera Uno: aparece un cartel en la plaza del pueblo y, al 
 | Cap. | Título | Qué pasa |
 |---|---|---|
 | 1 | Las bellotas | Olma, la guardabosques, tiene los sacos de bellotas a medias: hay que llenar 3 sacos con bolsas que sumen justo lo que falta (puzle de elegir piezas, varias respuestas buenas). Con ellos abre el claro. |
-| 2 | Los farolillos | Encender los 3 farolillos del claro con combates. Con luz se ve el camino al Árbol Hueco. |
+| 2 | Las crías del bosque | Anochece y las crías del bosque no encuentran su madriguera: Olma pide encender los 3 farolillos del claro con combates. Con cada uno vuelve una cría; con el tercero se ve el camino al Árbol Hueco, donde espera Cuco (ya no hay que volver a contárselo a Olma). |
 | 3 | El Castillo de las Decenas | Cuco, el búho, es el portero: cuenta el punto débil de Decimón, el Guardián. Dentro, salas con llave y el salón del trono. El sello da la cuerda de nudos. |
 | 4 | El Gran Enredo | Una maraña de lianas que lía las decenas con las unidades. Al vencerle se desenreda: era Ovillo, que se queda en el campamento. |
 
@@ -196,9 +204,9 @@ Se abre al terminar el Bosque: aparece un cartel junto al campamento de Olma y, 
 
 | Cap. | Título | Qué pasa |
 |---|---|---|
-| 1 | La Fortaleza de las Tablas | Cima, la del refugio, pide 3 muelles (devolviendo la chispa a criaturas de los Montes) y abre la Fortaleza de las Tablas, entre la Piedra de las Tablas y la cueva del Eco. Dentro, salas con llave y Multina, la Guardiana. El sello da las botas de saltos: Cima manda a probarlas en dos saltos de piedra del camino, contando de n en n (#140). Al subirlos se abre el paso de los cristales. |
-| 2 | Los cristales de hielo | Encender los 3 cristales de hielo del paso con combates. Con luz se ve el sendero a la cueva de Eco. |
-| 3 | La cueva del Eco | Eco, la marmota que lo repite todo («repetir es como multiplicar»), cuenta cómo romper el escudo del Gran Alud y abre su cueva, que sale a la cima. |
+| 1 | La Fortaleza de las Tablas | La puerta de la Fortaleza es de muelles y el Gran Alud los hizo volar de un portazo. Cima, la del refugio, pide recuperarlos: hay 3 criaturas saltando con ellos (se les devuelve la chispa). Con los tres abre la Fortaleza de las Tablas, entre la Piedra de las Tablas y la cueva del Eco. Dentro, salas con llave y Multina, la Guardiana. El sello da las botas de saltos: Cima manda a probarlas en dos saltos de piedra del camino, contando de n en n (#140). Al subirlos se abre el paso de los cristales. |
+| 2 | Las marmotas dormidas | Las marmotas se despiertan cuando brillan los cristales del paso, y el Alud los tapó de nieve. Encender los 3 cristales con combates: con cada uno sale una marmota y con el tercero se despierta Eco. |
+| 3 | La cueva del Eco | Eco, la marmota recién despierta que lo repite todo («repetir es como multiplicar»), cuenta cómo romper el escudo del Gran Alud y abre su cueva, que sale a la cima. |
 | 4 | El Gran Alud | Una bola de nieve enorme que baja rodando sin poder parar. Antes del combate se protege con un escudo de rocas: hay que subir dos veces por las piedras para romperlo, y lo roto se guarda (#141). Al calmarla se hace pequeña: era Bolita, que se queda en el refugio. |
 
 Las habilidades nuevas (tablas del 2, 5 y 10; del 3 y 4; del 6 y 7; del 8 y 9; problemas de multiplicar) van detrás de las del Bosque en el currículo. Las criaturas son los multiplus (signo «×») y un problemus. Después del final, Cima, Eco y Bolita dan encargos. El gran hito es la Piedra de las Tablas: una losa con un «×» y 3 filas de 4 puntos grabados.
@@ -211,8 +219,8 @@ Se abre al terminar los Montes: aparece un cartel junto al refugio de Cima y, al
 
 | Cap. | Título | Qué pasa |
 |---|---|---|
-| 1 | El Palacio del Reparto | Remo, el barquero, pide 3 mimbres (devolviendo la chispa a criaturas del lago) y abre el Palacio del Reparto. Dentro, salas con llave y Mitad, la Guardiana. El sello da la cesta del reparto: Remo manda a abrir dos compuertas del muelle repartiendo peces en cestas a partes iguales (#167). Al abrirlas se llega a la cala. |
-| 2 | Los farolillos de la cala | Encender los 3 farolillos de la cala con combates. Con luz se ve el camino a la gruta de Nácar. |
+| 1 | El Palacio del Reparto | Remo, el barquero, reparte peces a todas las orillas, y el Gran Remolino le rompió la cesta. Las criaturas del lago se han hecho nidos con sus mimbres: al devolverles la chispa, le devuelven 3 mimbres y abre el Palacio del Reparto. Dentro, salas con llave y Mitad, la Guardiana. El sello da la cesta del reparto: Remo manda a abrir dos compuertas del muelle repartiendo peces en cestas a partes iguales (#167). Al abrirlas se llega a la cala. |
+| 2 | Perdida en la cala | Nácar salió a buscar conchas y el Remolino le apagó las luces: se ha perdido en su propio lago. Encender los 3 farolillos de la cala con combates; con cada uno se acerca a la orilla y con el tercero llega a su gruta. |
 | 3 | La gruta de Nácar | Nácar, que colecciona conchas brillantes («repartir es dividir»), cuenta cómo abrir las compuertas del remolino y abre su gruta, que sale junto al remolino. |
 | 4 | El Gran Remolino | Un remolino que da vueltas en mitad del lago y lo revuelve todo. Antes del combate se encierra entre dos compuertas: hay que abrirlas con dos repartos justos, y lo abierto se guarda aunque se salga (#168). Al calmarlo se hace pequeño: era Rizo, que se queda en el muelle. |
 
