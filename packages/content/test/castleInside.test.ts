@@ -205,6 +205,14 @@ describe('la pista dibuja la cosa contable del castillo', () => {
     for (const ex of missing) expect(motifHint('bunch', ex)).toBeUndefined();
   });
 
+  it('el texto de la pista dice «1 flor», no «1 flores», en los dos idiomas', () => {
+    const ex = sample('add-within-10', 400).find((e) => e.hidden === 'c' && e.b === 1);
+    if (!ex) throw new Error('No ha salido ninguna suma con un 1');
+    const h = motifHint('bunch', ex);
+    expect(h?.text.es).toContain(' 1 flor.');
+    expect(h?.text.ca).toContain(' 1 flor.');
+  });
+
   it('en Brote se dibuja desde la primera pista; en Aventura, desde la segunda', () => {
     expect(motifHintLevel('young')).toBe(1);
     expect(motifHintLevel('older')).toBe(2);

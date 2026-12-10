@@ -35,6 +35,11 @@ export interface MotifHintGroup {
 /** Topes para que el dibujo se lea de un vistazo. */
 export const MOTIF_HINT_LIMITS = { bunch: 20, steps: 20, tens: 99, rowsSide: 10, channels: 60, channelsCount: 10 } as const;
 
+/** «1 flor», «3 flores»: el número con su palabra en singular o plural. */
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 /** La pista dibujada de esta cuenta con la cosa contable `kind`, o nada si no casa. */
 export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined {
   if (ex.hidden !== 'c' || ex.story || ex.hint || ex.custom) return undefined;
@@ -46,14 +51,20 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
       return {
         kind,
         groups: [{ n: a }, { n: b }],
-        text: { es: `Como los ramos: junta ${a} flores y ${b} flores.`, ca: `Com els rams: ajunta ${a} flors i ${b} flors.` },
+        text: {
+          es: `Como los ramos: junta ${count(a, 'flor', 'flores')} y ${count(b, 'flor', 'flores')}.`,
+          ca: `Com els rams: ajunta ${count(a, 'flor', 'flors')} i ${count(b, 'flor', 'flors')}.`,
+        },
       };
     case 'steps':
       if (ex.operator !== '-' || a > MOTIF_HINT_LIMITS.steps || b > a || b === 0) return undefined;
       return {
         kind,
         groups: [{ n: a, crossed: b }],
-        text: { es: `Como los peldaños: hay ${a} y se quitan ${b}.`, ca: `Com els esglaons: n'hi ha ${a} i se'n treuen ${b}.` },
+        text: {
+          es: `Como los peldaños: hay ${a} y se ${b === 1 ? 'quita' : 'quitan'} ${b}.`,
+          ca: `Com els esglaons: n'hi ha ${a} i se'n ${b === 1 ? 'treu' : 'treuen'} ${b}.`,
+        },
       };
     case 'tens':
       if ((ex.operator !== '+' && ex.operator !== '-') || a > MOTIF_HINT_LIMITS.tens || b > MOTIF_HINT_LIMITS.tens || Math.max(a, b) < 10) return undefined;
@@ -61,8 +72,8 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
         kind,
         groups: [{ n: a }, { n: b }],
         text: {
-          es: `Como las cajas de diez: ${a} son ${Math.floor(a / 10)} cajas y ${a % 10} sueltas; ${b} son ${Math.floor(b / 10)} cajas y ${b % 10} sueltas.`,
-          ca: `Com les caixes de deu: ${a} són ${Math.floor(a / 10)} caixes i ${a % 10} soltes; ${b} són ${Math.floor(b / 10)} caixes i ${b % 10} soltes.`,
+          es: `Como las cajas de diez: ${a} son ${count(Math.floor(a / 10), 'caja', 'cajas')} y ${count(a % 10, 'suelta', 'sueltas')}; ${b} son ${count(Math.floor(b / 10), 'caja', 'cajas')} y ${count(b % 10, 'suelta', 'sueltas')}.`,
+          ca: `Com les caixes de deu: ${a} són ${count(Math.floor(a / 10), 'caixa', 'caixes')} i ${count(a % 10, 'solta', 'soltes')}; ${b} són ${count(Math.floor(b / 10), 'caixa', 'caixes')} i ${count(b % 10, 'solta', 'soltes')}.`,
         },
       };
     case 'rows':
@@ -70,14 +81,20 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
       return {
         kind,
         groups: [{ n: a * b, per: b }],
-        text: { es: `Como el macizo: ${a} filas de ${b} flores.`, ca: `Com el parterre: ${a} files de ${b} flors.` },
+        text: {
+          es: `Como el macizo: ${count(a, 'fila', 'filas')} de ${count(b, 'flor', 'flores')}.`,
+          ca: `Com el parterre: ${count(a, 'fila', 'files')} de ${count(b, 'flor', 'flors')}.`,
+        },
       };
     case 'channels':
       if (ex.operator !== '/' || b < 1 || a > MOTIF_HINT_LIMITS.channels || b > MOTIF_HINT_LIMITS.channelsCount) return undefined;
       return {
         kind,
         groups: [{ n: a, per: b }],
-        text: { es: `Como los canales: reparte ${a} gotas en ${b} canales iguales.`, ca: `Com els canals: reparteix ${a} gotes en ${b} canals iguals.` },
+        text: {
+          es: `Como los canales: reparte ${count(a, 'gota', 'gotas')} en ${count(b, 'canal', 'canales iguales')}.`,
+          ca: `Com els canals: reparteix ${count(a, 'gota', 'gotes')} en ${count(b, 'canal', 'canals iguals')}.`,
+        },
       };
   }
 }
