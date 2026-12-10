@@ -83,6 +83,20 @@ const screens = [
     ready: '.panel [role="dialog"], .settings, input[type="checkbox"], [role="switch"]',
   },
   {
+    name: 'Mis poderes',
+    go: async () => {
+      await page.goto(`${base}/?prueba`);
+      await page.waitForFunction(() => 'kalkuGame' in window);
+      await page.evaluate(() => {
+        const game = /** @type {any} */ (window).kalkuGame;
+        for (const s of game.scene.getScenes(true)) s.scene.stop();
+        game.scene.start('collection');
+      });
+      await page.getByRole('button', { name: /Mis poderes/ }).click({ force: true });
+    },
+    ready: '.powers',
+  },
+  {
     name: 'Zona de adultos',
     go: async () => {
       await page.goto(`${base}/?prueba`);
