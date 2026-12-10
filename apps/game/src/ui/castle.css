@@ -4,6 +4,58 @@
   overflow-y: auto;
 }
 
+/* Mientras se anda por dentro, el panel no se ve y el castillo ocupa toda la pantalla. */
+.castle-panel[hidden] {
+  display: none;
+}
+
+/* Arriba a la izquierda: el nombre del castillo y sus llaves (se anda por dentro, debate del 10 dic). */
+.castle-hud {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: rgb(27 42 31 / 0.78);
+  color: #fff;
+}
+
+.castle-hud-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.castle-hud-keys {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.castle-hud-keys .castle-key {
+  filter: grayscale(1) opacity(0.45);
+}
+
+.castle-hud-keys .castle-key-on {
+  filter: none;
+}
+
+.world-button.castle-exit-button {
+  top: 64px;
+}
+
+/* Lo que aún no se puede abrir, en el plano: con su candado. */
+.castle-room-locked {
+  background: #e4e1ea;
+  opacity: 0.8;
+}
+
 .castle-keys {
   margin: 0;
   font-size: 1.125rem;

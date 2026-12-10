@@ -42,5 +42,7 @@ export * from './duel.js';
 export * from './duelUpgrades.js';
 export * from './knowledge.js';
 export * from './castles.js';
+export * from './castlePlans.js';
+export * from './castleInside.js';
 export * from './stats.js';
 export * from './scholars.js';

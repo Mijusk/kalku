@@ -4,7 +4,19 @@ import {
   drawBuilding,
   drawLandmark,
   drawCastle,
+  drawCastleInside,
+  drawFlyingKey,
+  drawFramedPortrait,
+  drawInsideDoor,
+  drawNoraNote,
+  drawScholarPortrait,
+  drawThrone,
+  drawThroneDoor,
+  greyedTiles,
   type CastleStyle,
+  type InsideTile,
+  type LockSymbol,
+  type ScholarId,
   type LandmarkKind,
   drawFurniture,
   drawRoom,
@@ -158,5 +170,51 @@ export function furnitureTexture(scene: Phaser.Scene, piece: Pick<FurniturePiece
 export function roomTexture(scene: Phaser.Scene, floorW: number, floorH: number, wallRows: number): string {
   const key = `room-${floorW}x${floorH}-${wallRows}`;
   if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawRoom(floorW, floorH, wallRows)]));
+  return key;
+}
+
+// ---------------------------------------------------------------- castillos por dentro
+
+/**
+ * El fondo de un castillo por dentro (`drawCastleInside`) y, si se pide
+ * `grey`, la capa gris de las casillas de esa sección (se quita al abrirse).
+ * Se crean la primera vez que se piden.
+ */
+export function castleInsideTexture(scene: Phaser.Scene, castle: string, style: CastleStyle, inside: { width: number; height: number; tiles: readonly InsideTile[]; sections: readonly number[] }, grey?: number): string {
+  const key = grey === undefined ? `inside-${castle}` : `inside-${castle}-grey-${grey}`;
+  if (scene.textures.exists(key)) return key;
+  const base = drawCastleInside(style, inside.width, inside.height, inside.tiles);
+  const grid = grey === undefined ? base : greyedTiles(base, (tx, ty) => inside.sections[ty * inside.width + tx] === grey);
+  addSheet(scene, key, toSheet([grid]));
+  return key;
+}
+
+/** Una puerta de sección: cerrada (con la cerradura de su llave) o abierta, de frente o de lado. */
+export function insideDoorTexture(scene: Phaser.Scene, style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean): string {
+  const key = `inside-door-${style}-${symbol}-${side ? 'side' : 'front'}-${open ? 'open' : 'closed'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideDoor(style, symbol, side, open)]));
+  return key;
+}
+
+/** La puerta del trono con `lit` cerraduras encendidas de `total` (o abierta). */
+export function throneDoorTexture(scene: Phaser.Scene, style: CastleStyle, lit: number, total: number, open: boolean): string {
+  const key = `throne-door-${style}-${open ? 'open' : `${lit}-${total}`}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThroneDoor(style, lit, total, open)]));
+  return key;
+}
+
+/** El trono del Guardián. */
+export function throneTexture(scene: Phaser.Scene, style: CastleStyle): string {
+  const key = `throne-${style}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThrone(style)]));
+  return key;
+}
+
+/** La llave que vuela, la nota de Nora y el cuadro de una sabia o un sabio. */
+export function insideThingTexture(scene: Phaser.Scene, thing: 'key' | 'note' | { scholar: ScholarId }): string {
+  const key = typeof thing === 'string' ? `inside-${thing}` : `inside-scholar-${thing.scholar}`;
+  if (scene.textures.exists(key)) return key;
+  const grid = thing === 'key' ? drawFlyingKey() : thing === 'note' ? drawNoraNote() : drawFramedPortrait(drawScholarPortrait(thing.scholar));
+  addSheet(scene, key, toSheet([grid]));
   return key;
 }

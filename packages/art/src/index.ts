@@ -16,4 +16,5 @@ export * from './landmarks.js';
 export * from './gear.js';
 export * from './reward.js';
 export * from './castles.js';
+export * from './castleInside.js';
 export * from './scholars.js';

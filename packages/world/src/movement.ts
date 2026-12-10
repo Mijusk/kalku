@@ -36,8 +36,17 @@ export function step(map: WorldMap, from: Point, direction: Direction): Point {
  * alcanzable más cercana a él. Devuelve [] si ya está ahí o no hay a dónde ir.
  */
 export function pathTo(map: WorldMap, from: Point, target: Point): Point[] {
-  if (!canWalk(map, from)) return [];
-  const { width, height } = map;
+  return pathOn(map.width, map.height, (i) => isWalkable(map.tiles[i]), from, target);
+}
+
+/**
+ * Lo mismo que `pathTo` en cualquier cuadrícula de `width` × `height`
+ * (por ejemplo, el interior de un castillo): `walkable(i)` dice si la
+ * casilla de índice `i` (= y · width + x) se puede pisar.
+ */
+export function pathOn(width: number, height: number, walkable: (index: number) => boolean, from: Point, target: Point): Point[] {
+  const inside = (p: Point): boolean => Number.isInteger(p.x) && Number.isInteger(p.y) && p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
+  if (!inside(from) || !walkable(from.y * width + from.x)) return [];
   const start = from.y * width + from.x;
   const tx = Math.min(width - 1, Math.max(0, Math.round(target.x)));
   const ty = Math.min(height - 1, Math.max(0, Math.round(target.y)));
@@ -53,7 +62,7 @@ export function pathTo(map: WorldMap, from: Point, target: Point): Point[] {
     if (distance(current) < distance(best)) best = current;
     if (distance(best) === 0) break;
     for (const n of neighbors(current, width, height)) {
-      if (previous[n] !== -1 || !isWalkable(map.tiles[n])) continue;
+      if (previous[n] !== -1 || !walkable(n)) continue;
       previous[n] = current;
       queue.push(n);
     }
@@ -65,4 +74,3 @@ export function pathTo(map: WorldMap, from: Point, target: Point): Point[] {
   }
   return route.reverse();
 }
-

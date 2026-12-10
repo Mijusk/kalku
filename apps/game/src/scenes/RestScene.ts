@@ -323,7 +323,7 @@ export class RestScene extends Phaser.Scene {
   }
 
   private leave(): void {
-    if (this.doorman) this.scene.start('castle', { castle: this.doorman.castle.id });
+    if (this.doorman) this.scene.start('castle', { castle: this.doorman.castle.id, back: true });
     else this.scene.start('world');
   }
 }
