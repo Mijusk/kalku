@@ -12,9 +12,9 @@ import {
   isMastered,
   levelForXp,
   operatorSign,
-  pickSkill,
   randomSeed,
   scoreAnswer,
+  uniGuide,
   xpForAnswer,
   type Exercise,
   type Hint,
@@ -42,21 +42,47 @@ import {
   type CreatureDefinition,
   EXPLORER_RANKS,
   recordStudy,
+  canIdle,
+  cardEffect,
+  cardExercise,
+  chainCuts,
+  chainLinks,
+  chargeMeter,
   creatureAction,
+  dealCards,
   DUEL,
+  duelButtons,
+  duelKit,
+  gestureGain,
   guardableOperators,
+  healHeart,
+  helpState,
+  idleAfter,
+  linkDamage,
+  meterFull,
+  meterSize,
   nextIntent,
+  nextPhaseWildcards,
   raiseShield,
   rescuableDamage,
-  spellBook,
-  spellEffect,
-  spellReady,
-  suggestSpell,
+  shieldChoices,
+  spendMeter,
+  spendWildcard,
+  startWildcards,
+  upgradeOfCastle,
   useShield,
+  wildcardsLeft,
+  type Card,
+  type CardIcon,
+  type ChainLink,
+  type DuelButton,
+  type DuelKit,
   type Intent,
   type IntentId,
-  type Spell,
-  type SpellId,
+  type MeterState,
+  type Parry,
+  type WildcardBattle,
+  type Wildcards,
 } from '@kalku/content';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
@@ -66,7 +92,8 @@ import { applyServerSkills, applySettings, loadProgress, saveProgress, type Play
 import { exerciseView, sendAnswer } from '../sync';
 import { playMusic, sfx } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
-import { ExercisePanel, type SpellChoice } from '../ui/ExercisePanel';
+import { ExercisePanel, type DuelChoice, type UniView } from '../ui/ExercisePanel';
+import { hasVoice, speak } from '../speech';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
 import { Hud } from '../ui/Hud';
@@ -80,7 +107,7 @@ import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
-import { castleExamQueue, getCastle, GUARDIAN, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { castleExamQueue, castleProgress, getCastle, GUARDIAN, guardianLosses, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 
@@ -105,26 +132,15 @@ export const GAME_HEIGHT = 270;
 /** Ajustes del combate de prueba. Se afinarán en el piloto. */
 const BATTLE = {
   enemyHp: 40,
-  /** Daño de la chispa del amigo que ayuda contra el jefe. El de los hechizos está en `DUEL` (@kalku/content). */
+  /** Daño de la chispa del amigo que ayuda contra el jefe. El de las cartas y la Cadena está en `DUEL` (@kalku/content). */
   sparkDamage: 8,
-  /** Intentos antes de enseñar la respuesta y pasar turno. */
-  maxTries: 3,
 } as const;
 
-/** Icono y nombre de cada hechizo del duelo de operaciones. */
-const SPELL_ICON: Record<SpellId, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡', rayo: '⚡', escudo: '🛡️' };
-const SPELL_NAME: Record<SpellId, StringKey> = {
-  add: 'spellAdd',
-  sub: 'spellSub',
-  mult: 'spellMult',
-  div: 'spellDiv',
-  think: 'spellThink',
-  rayo: 'strongAttack',
-  escudo: 'shieldSpell',
-};
-/** Lo que anuncia la criatura (bocadillo) y qué significa (panel). La guardia dice de qué operación. */
-const INTENT_TEXT: Record<Exclude<IntentId, 'guard'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest' };
-const OP_NAME: Record<Operator, StringKey> = { '+': 'opNameAdd', '-': 'opNameSub', '*': 'opNameMult', '/': 'opNameDiv' };
+/** Icono y nombre de cada carta (la operación de su cuenta). */
+const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡' };
+const CARD_NAME: Record<CardIcon, StringKey> = { add: 'spellAdd', sub: 'spellSub', mult: 'spellMult', div: 'spellDiv', think: 'spellThink' };
+/** Lo que anuncia la criatura (bocadillo) y qué significa (panel), en corto. La guardia dice de qué operación. */
+const INTENT_TEXT: Record<Exclude<IntentId, 'guard'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest', stun: 'intentStun' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
 const INTENT_NOTE: Record<IntentId, StringKey> = {
   attack: 'intentAttackNote',
@@ -132,7 +148,10 @@ const INTENT_NOTE: Record<IntentId, StringKey> = {
   smash: 'intentSmashNote',
   rest: 'intentRestNote',
   guard: 'intentGuardNote',
+  stun: 'intentStunNote',
 };
+/** Cuánto se espera tras el golpe del niño y tras el de la criatura (ms). Tocar se lo salta. */
+const PACE = { cast: 650, creature: 650, chainLink: 450 } as const;
 
 interface Fighter {
   sprite: Phaser.GameObjects.Image;
@@ -143,6 +162,9 @@ interface Fighter {
   home: { x: number; y: number };
 }
 
+/** Color de la burbuja según el escudo: azul, rojo o dorado. */
+const SHIELD_COLOR: Record<DuelKit['shield'], number> = { blue: 0x7fc8ff, red: 0xff7a6b, gold: 0xffd23f };
+
 /** El Gran Borrón: tres fases, cada una más pequeño. */
 const BOSS = { scales: [4, 3.2, 2.5] } as const;
 /** El Guardián de un castillo (dibujo de 16 px, más ampliado): una fase por `GUARDIAN.phases`. */
@@ -152,33 +174,50 @@ const GUARDIAN_SCALES = [7, 6] as const;
 const HERO_AT = { x: 120, y: 196 };
 const ENEMY_AT = { x: 360, y: 148 };
 
+type Gesture = 'shield' | 'card' | 'chain' | 'rescue';
+
 interface Turn {
+  gesture: Gesture;
   exercise: Exercise;
   slot: Slot;
-  /** Hechizo elegido (sin él, es el ejercicio de rescate). */
-  spell: Spell | undefined;
+  /** La carta elegida (solo con `card`). */
+  card: Card | undefined;
+  /** Es un reto (carta de reto o el último eslabón de la Cadena): para misiones y la ficha de estudio. */
   strong: boolean;
   /** Ejercicio de rescate: si se acierta, la criatura entra en la colección y el combate termina. */
   rescue: boolean;
+  /** Escudo eligiendo entre 3; tras el primer fallo se escribe (undefined). */
+  choices: number[] | undefined;
+  /** Se ha elegido entre 3 (aunque luego se escribiera): para el dominio cuenta como con ayuda. */
+  chose: boolean;
   /** Semilla del ejercicio: el servidor lo regenera con ella para corregirlo. */
   seed: number;
   /** Lo último que respondió el niño. */
   given: number | undefined;
   tries: number;
+  /** Pistas gratis dadas (en el combate, la 1 y la 2; la 3 es parte de Uni). */
   hintLevel: 0 | Hint['level'];
+  /** Se ha llamado a Uni (se ha gastado un comodín): la hace con él. */
+  uni: boolean;
+  /** Fallos con Uni: a los `DUEL.uniMisses`, Uni enseña cómo se hace. */
+  uniMisses: number;
   startedAt: number;
   /** Número de pregunta de la prueba del jefe, si lo es. */
   examIndex: number | undefined;
+  /** Etiqueta de la cuenta (reto, repaso, eslabón de la Cadena) para volver a pintarla igual. */
+  tag: string | undefined;
 }
 
 /**
- * Combate por turnos (duelo de operaciones, ver `duel.ts` en @kalku/content):
- * encima de la criatura se ve lo que hará; el niño elige hechizo (las
- * operaciones que sabe, el Rayo de reto y el Escudo), resuelve el ejercicio y,
- * si acierta, el hechizo hace su efecto. Luego la criatura hace lo que anunció:
- * si ataca, cuesta un corazón aunque se acierte (el Escudo lo para).
- * Fallar nunca quita nada: da una pista y otra oportunidad, y el hechizo sale a
- * medias. Sin corazones, la criatura se escapa (ver `hearts.ts`).
+ * Combate por turnos (duelo de tres gestos, ver `duel.ts` en @kalku/content):
+ * encima de la criatura se ve lo que hará; el niño elige un gesto (🛡️ Escudo,
+ * una de las dos cartas que reparte el motor o la ⚡ Cadena si el Chispómetro
+ * está lleno), resuelve la cuenta y el gesto hace su efecto. Luego la criatura
+ * hace lo que anunció: solo quita corazones si ataca y no se ha parado.
+ * Fallar nunca quita nada: da una pista y otra oportunidad, y la pista no
+ * quita daño. Tras dos fallos, 🤝 Uni la hace contigo (si quedan comodines)
+ * o enseña cómo se hace y el turno acaba sin efecto. Sin corazones, la
+ * criatura se escapa (ver `hearts.ts`).
  */
 export class BattleScene extends Phaser.Scene {
   private progress!: PlayerProgress;
@@ -206,18 +245,39 @@ export class BattleScene extends Phaser.Scene {
   /** Corazones del niño en este combate (HTML, abajo a la izquierda). */
   private hearts!: HeartsState;
   private heartsLabel: HTMLElement | undefined;
-  /** Burbuja azul alrededor del personaje mientras tiene escudo. */
+  /** Burbuja alrededor del personaje mientras para el golpe (del color de su escudo). */
   private shieldBubble: Phaser.GameObjects.Ellipse | undefined;
   /** Lo que anuncia la criatura en este turno. */
   private intent: Intent = { id: 'attack' };
-  /** Hechizos que puede lanzar ahora (se recalculan cada turno). */
-  private spells: Spell[] = [];
-  /** El hechizo del turno anterior (los repasos y el Rayo se recargan). */
-  private lastSpell: Spell | undefined;
+  /** Las cartas de este turno (las reparte el motor). */
+  private cards: Card[] = [];
+  /** Mejoras de los botones según los castillos ganados (#214). */
+  private kit!: DuelKit;
+  /** Chispómetro: se guarda entre combates y nunca baja dentro de uno (#212). */
+  private meter!: MeterState;
+  private meterLabel: HTMLElement | undefined;
+  /** La Cadena en marcha: sus eslabones y por cuál va. */
+  private chain: { links: ChainLink[]; index: number } | undefined;
+  /** Cómo se ha parado el golpe de este turno (solo dura este turno). */
+  private parry: Parry | undefined;
+  /** La Cadena de este turno le corta la carga. */
+  private cut = false;
+  /** La Cadena la deja aturdida el turno que viene. */
+  private stunNext = false;
+  /** Turnos seguidos que lleva la criatura sin actuar (nunca más de `DUEL.maxIdle`). */
+  private idle = 0;
+  /** Corazones recuperados en este combate (rescatar, Escudo dorado), con tope. */
+  private healed = 0;
+  /** La espera que se puede saltar tocando (el golpe o la respuesta de la criatura). */
+  private pending: { timer: Phaser.Time.TimerEvent; run: () => void } | undefined;
   /** Si en este combate ha perdido algún corazón (para el combate perfecto: el jefe rellena corazones). */
   private lostHeart = false;
   /** Turnos de la criatura en esta fase (el jefe sigue un patrón). */
   private intentTurn = 0;
+  /** Comodines de Uni que quedan (se rellenan en cada combate y en cada fase del jefe). */
+  private wildcards: Wildcards = { left: 0, extra: 0 };
+  /** Los puntos del botón de Uni: cuántos había al empezar la fase. */
+  private wildcardsMax = 0;
   private intentLabel: HTMLElement | undefined;
 
   constructor() {
@@ -257,7 +317,6 @@ export class BattleScene extends Phaser.Scene {
     this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
-    this.revealed = undefined;
     this.settingsOpen = false;
     this.progress = loadProgress();
     this.rng = createRng(randomSeed());
@@ -292,6 +351,7 @@ export class BattleScene extends Phaser.Scene {
       this.weaknessLabel?.remove();
       this.heartsLabel?.remove();
       this.intentLabel?.remove();
+      this.meterLabel?.remove();
     });
 
     const ui = document.getElementById('ui');
@@ -304,14 +364,21 @@ export class BattleScene extends Phaser.Scene {
       onHint: () => this.showNextHint(),
       onNext: () => (this.encounter ? this.returnToWorld() : this.startBattle()),
       onOpenSettings: () => this.openSettings(),
+      onSkip: () => this.skipWait(),
+      onUni: () => this.callUni(),
+      onShowHow: () => this.showHow(),
+      onHowDone: () => this.howDone(),
     });
+    // Tocar el combate mientras sale el golpe o contesta la criatura se salta la espera.
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.skipWait());
     this.panel.setLocale(this.progress.locale);
     this.panel.setAutoVoice(this.progress.settings.autoVoice);
-    document.querySelectorAll('#game .creature-name, #game .creature-weakness, #game .battle-hearts, #game .battle-intent').forEach((e) => e.remove());
+    document.querySelectorAll('#game .creature-name, #game .creature-weakness, #game .battle-hearts, #game .battle-intent, #game .battle-meter').forEach((e) => e.remove());
     this.nameLabel = this.createLabel('creature-name');
     this.weaknessLabel = this.createLabel('creature-weakness');
     this.heartsLabel = this.createLabel('battle-hearts');
     this.intentLabel = this.createLabel('battle-intent');
+    this.meterLabel = this.createLabel('battle-meter');
     this.intentLabel.setAttribute('aria-live', 'polite');
     const onResize = (): void => this.placeIntent();
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
@@ -358,14 +425,53 @@ export class BattleScene extends Phaser.Scene {
   private refreshHearts(): void {
     const el = this.heartsLabel;
     const h = this.hearts;
-    this.shieldBubble?.setVisible(h.shield);
+    const color = SHIELD_COLOR[this.kit.shield];
+    this.shieldBubble?.setVisible(h.shield).setFillStyle(color, 0.22).setStrokeStyle(2, color, 0.9);
     if (!el) return;
     const locale = this.progress.locale;
     const icons = Array.from({ length: h.max }, (_, i) => `<span class="heart${i < h.hearts ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`);
-    if (h.shield) icons.push('<span class="heart-shield" aria-hidden="true"></span>');
+    if (h.shield) icons.push(`<span class="heart-shield heart-shield-${this.kit.shield}" aria-hidden="true"></span>`);
     el.innerHTML = icons.join('');
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', `${trf('heartsLabel', locale, { n: h.hearts, max: h.max })}${h.shield ? `, ${tr('shieldLabel', locale)}` : ''}`);
+  }
+
+  /**
+   * El Chispómetro (HTML, encima de los corazones): una casilla por gesto
+   * acertado a la primera y, con la reserva, las bolas del ábaco.
+   */
+  private refreshMeter(): void {
+    const el = this.meterLabel;
+    if (!el) return;
+    const band = this.progress.band;
+    const size = meterSize(band);
+    const m = this.meter;
+    const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i < m.sparks ? ' meter-on' : ''}"></span>`).join('');
+    const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: DUEL.reserve[band] }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
+    // En el jefe y el Guardián, los puntos de Uni también salen aquí: ahí sí se planea («uno para cada mitad»).
+    const uni = this.boss ? this.uniView() : undefined;
+    const dots = uni ? `<span class="meter-uni">🤝 ${'●'.repeat(uni.left)}${'○'.repeat(uni.max - uni.left)}</span>` : '';
+    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}${dots}`;
+    el.classList.toggle('meter-full', meterFull(m, band));
+    el.setAttribute('role', 'img');
+    const locale = this.progress.locale;
+    const parts = [trf('meterLabel', locale, { n: m.sparks, max: size }), ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []), ...(uni ? [trf('wildcardsLabel', locale, { n: uni.left })] : [])];
+    el.setAttribute('aria-label', parts.join(', '));
+  }
+
+  /** Suma casillas al Chispómetro (nunca baja) y lo guarda: pasa al combate siguiente. */
+  private charge(gain: number): void {
+    if (gain <= 0) return;
+    const wasFull = meterFull(this.meter, this.progress.band);
+    this.meter = chargeMeter(this.meter, this.progress.band, gain, this.kit);
+    this.saveMeter();
+    if (!wasFull && meterFull(this.meter, this.progress.band)) banner(tr('chainReady', this.progress.locale), 'streak', 1200);
+  }
+
+  private saveMeter(): void {
+    this.progress.meter = this.meter;
+    saveProgress(this.progress);
+    this.refreshMeter();
   }
 
   /** El corazón que se acaba de perder late y se vacía. */
@@ -454,6 +560,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
+    // Las mejoras de los castillos ganados y el Chispómetro que quedó del combate anterior.
+    this.kit = duelKit(this.progress.castles);
+    // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro.
+    this.meter = this.kit.reserve ? this.progress.meter : { ...this.progress.meter, reserve: 0 };
     // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
     const extra = extraHearts(heartPieces(this.progress.roomsDone));
     const start = startHearts(this.progress.band, this.progress.hearts ?? undefined, extra);
@@ -465,13 +575,20 @@ export class BattleScene extends Phaser.Scene {
     this.turn = undefined;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
-    this.revealed = undefined;
     this.busy = false;
-    this.lastSpell = undefined;
     this.lostHeart = false;
     this.intentTurn = 0;
-    this.spells = this.currentSpells();
-    this.chooseIntent(undefined);
+    this.chain = undefined;
+    this.parry = undefined;
+    this.cut = false;
+    this.stunNext = false;
+    this.idle = 0;
+    this.healed = 0;
+    this.pending = undefined;
+    this.startWildcards();
+    this.refreshMeter();
+    this.chooseIntent(undefined, false);
+    this.cards = this.dealCards();
     this.refreshHud();
     this.playIntro();
     this.showActions();
@@ -481,40 +598,46 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** Muestra los hechizos; «Rescatar» solo si a la criatura le queda poca vida y no es un jefe. */
+  /** ¿Se puede rescatar ahora? Con poca vida, si no es un jefe ni hay prueba de clase. */
+  private get rescuable(): boolean {
+    return this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp);
+  }
+
+  /** Los botones del turno: Escudo, cartas, Cadena y rescatar (3 como mucho de 5 a 8 años, 5 de 8 a 12). */
+  private get buttons(): DuelButton[] {
+    const forced = this.forcedSkill() !== undefined;
+    return duelButtons({ band: this.progress.band, cards: this.cards.length, chainReady: !forced && meterFull(this.meter, this.progress.band), rescue: this.rescuable });
+  }
+
+  /** Muestra los gestos del turno con lo que anuncia la criatura encima. */
   private showActions(): void {
-    const rescuable = this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp);
-    if (rescuable && this.tutorial && !this.tutorial.rescue) {
+    if (this.rescuable && this.tutorial && !this.tutorial.rescue) {
       this.tutorial.rescue = true;
       void playScenes(['first-battle-rescue']);
     }
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
-    const reveal = this.revealed === undefined ? undefined : `${tr('reveal', locale)} ${this.revealed}.`;
-    this.spells = this.currentSpells();
     this.refreshIntent();
-    const choices = this.spellChoices();
-    const recharging = this.spells.some((s) => s.id !== 'escudo' && !spellReady(s, this.lastSpell));
-    // Debajo de los hechizos, en palabras: por qué uno hace el doble y por qué otros se recargan.
-    const weak = this.weakTo;
-    const notes = [
-      ...(weak && this.spells.some((s) => s.operator === weak) ? [trf('spellWeakNote', locale, { op: tr(OP_NAME[weak], locale) })] : []),
-      ...(recharging ? [tr('spellRechargeNote', locale)] : []),
-    ];
     this.panel.showActions({
-      spells: choices,
-      canRescue: rescuable,
-      tag: reveal,
+      choices: this.buttons.map((b) => this.choiceOf(b)),
       intent: { title: this.intentTitle(), note: tr(INTENT_NOTE[this.intent.id], locale) },
-      ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
     });
+    this.speakIntent();
     // El panel cambia el tamaño del combate: el bocadillo se recoloca cuando el canvas ya se ha ajustado.
     requestAnimationFrame(() => this.placeIntent());
   }
 
+  /** Con la voz automática, el compañero dice lo que va a hacer la criatura (sin el icono). */
+  private speakIntent(): void {
+    const locale = this.progress.locale;
+    if (!this.progress.settings.autoVoice || !hasVoice(locale)) return;
+    speak(this.intentTitle().replace(/^[^\p{L}¡¿]+/u, ''), locale);
+  }
+
   /**
    * Habilidad obligada en este turno: la pregunta que toca de la prueba (del
-   * jefe o de clase) o la del rato de clase. Entonces solo hay un hechizo.
+   * jefe o de clase) o la del rato de clase. Entonces hay una sola carta, el
+   * Escudo se escribe y no hay Cadena: la nota no cambia.
    */
   private forcedSkill(): SkillId | undefined {
     const exam = this.exam;
@@ -524,10 +647,10 @@ export class BattleScene extends Phaser.Scene {
     return session ? classSessionSkill(this.progress.profile, session) : undefined;
   }
 
-  /** Los hechizos del niño ahora: sus operaciones, el Rayo y el Escudo (o el de la prueba). */
-  private currentSpells(): Spell[] {
+  /** Reparte las cartas del turno (o la de la prueba). */
+  private dealCards(): Card[] {
     const forced = this.forcedSkill();
-    return spellBook(this.progress.profile, forced ? { forced } : {});
+    return dealCards(this.progress.profile, this.rng, forced ? { forced } : {});
   }
 
   /** La debilidad de la criatura (el jefe y los Problemus no tienen). */
@@ -535,36 +658,65 @@ export class BattleScene extends Phaser.Scene {
     return this.creature ? weakOperator(this.creature) : undefined;
   }
 
-  /** Cada hechizo con lo que hará ahora contra lo que anuncia la criatura. */
-  private spellChoices(): SpellChoice[] {
+  /** Cómo se pinta cada botón: icono, número grande y una línea corta. Las mejoras se ven en la cara. */
+  private choiceOf(button: DuelButton): DuelChoice {
     const locale = this.progress.locale;
-    const ctx = { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard };
-    // Pista con bombilla solo para los de 5–8 años.
-    const idea = this.progress.band === 'young' ? suggestSpell(this.spells, ctx, this.hearts.shield, this.lastSpell) : undefined;
-    return this.spells.map((spell) => {
-      const effect = spellEffect(spell, ctx);
-      const ready = spellReady(spell, this.lastSpell);
-      let detail: string;
-      if (spell.id === 'escudo') detail = tr(this.hearts.shield ? 'spellShieldHave' : this.intent.id === 'smash' ? 'spellShieldBounce' : 'spellShield', locale);
-      else if (!ready) detail = tr('spellRecharging', locale);
-      else if (effect.guarded) detail = tr('spellGuarded', locale);
-      else if (effect.weak) detail = trf('spellDouble', locale, { n: effect.damage });
-      else detail = trf(spell.id === 'rayo' ? 'spellChallenge' : 'spellDamage', locale, { n: effect.damage });
-      const disabled = !ready || (spell.id === 'escudo' && this.hearts.shield);
-      return {
-        id: spell.id,
-        icon: SPELL_ICON[spell.id],
-        label: tr(SPELL_NAME[spell.id], locale),
-        detail,
-        suggested: idea === spell.id,
-        disabled,
-        ...(effect.weak && ready ? { badge: '×2' } : {}),
-      };
-    });
+    if (button === 'shield') {
+      const hits = DUEL.hits[this.intent.id] > 0;
+      const returns = this.kit.shield !== 'blue';
+      const n = this.intent.id === 'smash' ? DUEL.bounce.smash : DUEL.bounce.attack;
+      const detail = !hits
+        ? tr('shieldIdle', locale)
+        : this.kit.shield === 'gold' && this.intent.id === 'smash'
+          ? trf('shieldHeals', locale, { n })
+          : returns
+            ? trf('shieldReturns', locale, { n })
+            : tr('shieldBlocks', locale);
+      const label = tr('shieldSpell', locale);
+      return { id: button, icon: '🛡️', label, detail, face: `shield-${this.kit.shield}`, aria: `${label} (${detail})` };
+    }
+    if (button === 'chain') {
+      const label = tr('chainSpell', locale);
+      const detail = this.kit.chain.join(' · ');
+      return { id: button, icon: '⚡', label, detail, face: 'chain', aria: `${label} (${detail})` };
+    }
+    if (button === 'rescue') {
+      const label = tr('rescue', locale);
+      return { id: button, icon: '💛', label, detail: '+1 ♥', face: 'rescue', aria: label };
+    }
+    const index = button === 'card0' ? 0 : 1;
+    const card = this.cards[index] as Card;
+    const other = this.cards[1 - index];
+    const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+    const label = tr(CARD_NAME[card.icon], locale);
+    // Si las dos cartas son de lo que aprende, se dice cuál pide el resultado y cuál el número que falta.
+    const twin = other !== undefined && other.slot === 'current' && card.slot === 'current';
+    const detail = effect.guarded
+      ? tr('cardGuarded', locale)
+      : twin
+        ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
+        : card.slot === 'review'
+          ? tr('cardReview', locale)
+          : card.slot === 'challenge'
+            ? tr('cardChallenge', locale)
+            : '';
+    const star = card.slot === 'challenge' && this.kit.starCard;
+    const badge = effect.weak ? '×1,5' : star ? '⭐' : undefined;
+    return {
+      id: button,
+      icon: CARD_ICON[card.icon],
+      label,
+      big: String(effect.damage),
+      detail,
+      face: star ? `${card.icon} btn-face-star` : card.icon,
+      ...(badge ? { badge } : {}),
+      aria: `${label}: ${effect.damage}${detail ? ` (${detail})` : ''}`,
+    };
   }
 
   /** Decide lo que anuncia la criatura en el turno que empieza. */
-  private chooseIntent(previous: IntentId | undefined): void {
+  private chooseIntent(previous: IntentId | undefined, stunned: boolean): void {
+    const forced = this.forcedSkill();
     this.intent = nextIntent(
       {
         band: this.progress.band,
@@ -573,8 +725,10 @@ export class BattleScene extends Phaser.Scene {
         turn: this.intentTurn,
         phase: this.bossPhase,
         tutorial: this.tutorial !== undefined,
-        guardable: guardableOperators(this.spells),
+        guardable: guardableOperators(this.progress.profile, forced),
         weakTo: this.weakTo,
+        idle: this.idle,
+        stunned,
       },
       this.rng,
     );
@@ -630,35 +784,71 @@ export class BattleScene extends Phaser.Scene {
     this.refreshCreatureLabels();
   }
 
-  private startTurn(action: SpellId | 'rescue'): void {
-    if (this.busy) return;
-    const rescue = action === 'rescue';
-    const spell = rescue ? undefined : this.spells.find((s) => s.id === action);
-    // Por si el botón llega tarde: el hechizo tiene que poder lanzarse y el rescate se vuelve a comprobar con la vida actual.
-    if (!rescue && (!spell || !spellReady(spell, this.lastSpell) || (spell.id === 'escudo' && this.hearts.shield))) return;
-    if (rescue && (this.classExamRunning() || !(this.creature && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp)))) return;
-    this.revealed = undefined;
+  private startTurn(action: DuelButton): void {
+    if (this.busy || this.turn) return;
+    // Por si el botón llega tarde: tiene que estar en pantalla ahora.
+    if (!this.buttons.includes(action)) return;
+    this.parry = undefined;
+    this.cut = false;
+    if (action === 'chain') return this.startChain();
+    const locale = this.progress.locale;
     const fromCreature = this.encounter?.data;
     const exam = this.exam;
-    const examSkill = exam && !rescue ? exam.queue[exam.asked] : undefined;
+    const forced = this.forcedSkill();
+    if (action === 'rescue' && this.creature) {
+      // La invitada de un evento no tiene habilidad propia: se rescata con lo que le toca al niño.
+      const skill = this.creature.guest !== undefined && fromCreature ? fromCreature.skill : this.creature.skill;
+      const seed = randomSeed();
+      const exercise = generateExercise(skill, createRng(seed));
+      this.beginTurn({ gesture: 'rescue', exercise, slot: fromCreature?.slot ?? 'current', card: undefined, strong: false, rescue: true, choices: undefined, seed, examIndex: undefined, tag: undefined });
+      this.panel.showExercise(exercise);
+      return;
+    }
+    // Con prueba, cada gesto (carta o Escudo) es la pregunta que toca.
+    const examSkill = exam && forced ? exam.queue[exam.asked] : undefined;
     const examIndex = examSkill && exam ? exam.asked : undefined;
     if (exam && examSkill) exam.asked += 1;
-    const pick =
-      rescue && this.creature
-        ? // La invitada de un evento no tiene habilidad propia: se rescata con lo que le toca al niño.
-          { skill: this.creature.guest !== undefined && fromCreature ? fromCreature.skill : this.creature.skill, slot: fromCreature?.slot ?? ('current' as const) }
-        : spell
-          ? // Cada hechizo trae su habilidad: la de ahora, un repaso o un reto (o la de la prueba).
-            { skill: spell.skill, slot: spell.slot }
-          : pickSkill(this.progress.profile, this.rng);
-    // Cada ejercicio sale de su propia semilla, para que el servidor pueda regenerarlo.
-    const seed = randomSeed();
-    const exercise = generateExercise(pick.skill, createRng(seed));
-    const strong = spell?.id === 'rayo';
-    this.turn = { exercise, slot: pick.slot, spell, strong, rescue, seed, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now(), examIndex };
+    if (action === 'shield') {
+      const skill = forced ?? currentSkill(this.progress.profile);
+      const seed = randomSeed();
+      const exercise = generateExercise(skill, createRng(seed));
+      // En una prueba con nota se escribe, para que elegir entre 3 no cambie la nota.
+      const choices = forced ? undefined : shieldChoices(exercise.answer, this.rng);
+      this.beginTurn({ gesture: 'shield', exercise, slot: 'current', card: undefined, strong: false, rescue: false, choices, seed, examIndex, tag: undefined });
+      if (choices) this.panel.showChoices(exercise, choices);
+      else this.panel.showExercise(exercise);
+      return;
+    }
+    const card = this.cards[action === 'card0' ? 0 : 1];
+    if (!card) return;
+    const exercise = cardExercise(card);
+    const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
+    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', rescue: false, choices: undefined, seed: card.seed, examIndex, tag });
+    this.panel.showExercise(exercise, tag);
+  }
 
-    const locale = this.progress.locale;
-    const tag = pick.slot === 'challenge' ? tr('challenge', locale) : pick.slot === 'review' ? tr('review', locale) : undefined;
+  private beginTurn(t: Omit<Turn, 'given' | 'tries' | 'hintLevel' | 'startedAt' | 'chose' | 'uni' | 'uniMisses'>): void {
+    this.turn = { ...t, chose: t.choices !== undefined, given: undefined, tries: 0, hintLevel: 0, uni: false, uniMisses: 0, startedAt: performance.now() };
+  }
+
+  /** ⚡ Cadena: tres cuentas seguidas. El Chispómetro se gasta entero (el ábaco rellena hasta la mitad). */
+  private startChain(): void {
+    this.chain = { links: chainLinks(this.progress.profile, this.rng, this.kit), index: 0 };
+    this.meter = spendMeter(this.meter, this.progress.band);
+    this.saveMeter();
+    sfx('bolt');
+    this.cut = chainCuts(this.intent.id);
+    this.startLink();
+  }
+
+  private startLink(): void {
+    const chain = this.chain;
+    const link = chain?.links[chain.index];
+    if (!chain || !link) return;
+    const exercise = cardExercise(link);
+    this.busy = false;
+    const tag = `⚡ ${trf('chainLink', this.progress.locale, { n: chain.index + 1 })}`;
+    this.beginTurn({ gesture: 'chain', exercise, slot: link.slot, card: undefined, strong: link.slot === 'challenge', rescue: false, choices: undefined, seed: link.seed, examIndex: undefined, tag });
     this.panel.showExercise(exercise, tag);
   }
 
@@ -683,32 +873,122 @@ export class BattleScene extends Phaser.Scene {
     this.panel.clearAnswer();
     // Fallar no quita corazones: la criatura se ríe, llega la pista y otra oportunidad.
     this.taunt();
-    if (turn.tries >= BATTLE.maxTries) {
-      const reveal = `${tr('reveal', locale)} ${turn.exercise.answer}.`;
-      this.panel.showFeedback(reveal, 'info');
-      // Se queda en el panel de acciones hasta que el niño elija otra cosa, también tras los ajustes.
-      this.revealed = turn.exercise.answer;
-      this.finishTurn(false);
+    // Con Uni: otra vez el último paso; si tampoco sale, Uni enseña cómo se hace (nadie se queda atascado).
+    if (turn.uni) {
+      turn.uniMisses += 1;
+      if (turn.uniMisses >= DUEL.uniMisses) return this.showHow();
+      this.panel.showFeedback(tr('uniMiss', locale), 'bad');
       return;
+    }
+    const help = this.help(turn);
+    // Gastados los intentos gratis: Uni (si quedan comodines) o ver cómo se hace, que sin comodines se abre solo.
+    if (help.stuck) {
+      if (help.uni) return this.panel.showStuck(turn.exercise, this.uniView(), turn.tag);
+      return this.showHow();
+    }
+    // El Escudo: si falla eligiendo, desaparecen las opciones y la escribe (no se adivina probando las tres).
+    if (turn.choices) {
+      turn.choices = undefined;
+      this.panel.showExercise(turn.exercise, turn.tag);
     }
     // Cada fallo trae la siguiente pista automáticamente.
     this.showNextHint(tr('wrong', locale));
   }
 
-  private showNextHint(prefix?: string): void {
-    const turn = this.turn;
-    if (!turn || this.busy) return;
-    const level = Math.min(3, turn.hintLevel + 1) as Hint['level'];
-    turn.hintLevel = level;
-    const hint = getHint(turn.exercise, level, this.progress.locale).text;
-    this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+  /** Lo que se puede pedir ahora en la cuenta (ver `helpState` en `duel.ts`). */
+  private help(turn: Turn): ReturnType<typeof helpState> {
+    return helpState({ tries: turn.tries, hintLevel: turn.hintLevel, wildcards: wildcardsLeft(this.wildcards), uni: turn.uni });
   }
 
-  private finishTurn(correct: boolean): void {
+  /** Los puntos del botón de Uni. */
+  private uniView(): UniView {
+    const left = wildcardsLeft(this.wildcards);
+    return { left, max: Math.max(left, this.wildcardsMax) };
+  }
+
+  /** Pinta las ayudas de la cuenta: pista (1 y 2), Uni desde el primer fallo y comprobar. */
+  private refreshHelp(): void {
     const turn = this.turn;
-    if (!turn) return;
-    this.busy = true;
-    const helped = turn.tries > 0 || turn.hintLevel > 0;
+    if (!turn || turn.uni || turn.choices) return;
+    const help = this.help(turn);
+    this.panel.setHelp({ hint: help.hint !== undefined, ...(help.uni ? { uni: this.uniView() } : {}) });
+  }
+
+  /** Pistas gratis: la 1 y la 2 (cada fallo trae la siguiente). La 3 es parte de Uni. */
+  private showNextHint(prefix?: string): void {
+    const turn = this.turn;
+    if (!turn || this.busy || turn.uni) return;
+    const next = this.help(turn).hint;
+    if (next !== undefined) {
+      turn.hintLevel = next;
+      const hint = getHint(turn.exercise, next, this.progress.locale).text;
+      this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+    } else if (prefix) {
+      this.panel.showFeedback(prefix, 'bad');
+    }
+    this.refreshHelp();
+  }
+
+  /** Comodines del combate: según la edad y el tipo de combate, más los de la revancha del Guardián. */
+  private startWildcards(): void {
+    // Las derrotas solo cuentan con un Guardián aún sin ganar (`guardianLosses` da 0 si ya se ganó).
+    const losses = this.guardian ? guardianLosses(this.progress.castles, this.guardian.id) : 0;
+    this.wildcards = startWildcards({ band: this.progress.band, battle: this.wildcardBattle, losses });
+    this.wildcardsMax = wildcardsLeft(this.wildcards);
+    this.refreshMeter();
+    // Uni lo dice una vez al empezar (y lo lee con la voz automática). En el primer combate lo explica él en el diálogo.
+    if (this.tutorial) return;
+    const n = this.wildcardsMax;
+    this.time.delayedCall(this.exam ? 2700 : 1600, () => this.sayWildcards(n === 1 ? tr('wildcardsStartOne', this.progress.locale) : trf('wildcardsStart', this.progress.locale, { n })));
+  }
+
+  /** Qué combate es para los comodines: jefe o Guardián (por fases), de clase o normal. */
+  private get wildcardBattle(): WildcardBattle {
+    if (this.boss) return 'boss';
+    return this.exam?.kind === 'class' || activeSessionSkill() !== undefined ? 'classroom' : 'normal';
+  }
+
+  private sayWildcards(text: string): void {
+    if (!this.scene.isActive()) return;
+    banner(`🤝 ${text}`, 'info', 2200);
+    if (this.progress.settings.autoVoice && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
+  }
+
+  /** 🤝 Gasta un comodín (solo al pulsarlo): Uni hace la cuenta paso a paso y el niño escribe el último número. */
+  private callUni(): void {
+    const turn = this.turn;
+    if (!turn || this.busy || !this.help(turn).uni) return;
+    this.wildcards = spendWildcard(this.wildcards);
+    turn.uni = true;
+    turn.choices = undefined;
+    sfx('quest');
+    this.refreshMeter();
+    this.panel.showUni(turn.exercise, uniGuide(turn.exercise, this.progress.locale), turn.tag);
+  }
+
+  /**
+   * Sin resolver: Uni enseña cómo se hace (los pasos y el número) y, al
+   * tocar «Entendido», el turno acaba sin efecto. No se pierde nada ganado.
+   */
+  private showHow(): void {
+    const turn = this.turn;
+    if (!turn || this.busy) return;
+    this.panel.showHow(turn.exercise, uniGuide(turn.exercise, this.progress.locale), turn.tag);
+  }
+
+  private howDone(): void {
+    if (!this.turn || this.busy) return;
+    this.finishTurn(false);
+  }
+
+  /**
+   * Lo que cuenta fuera del combate (igual para todos los gestos): dominio,
+   * Cifras, XP, misiones, gemas y la respuesta al servidor. Elegir entre 3
+   * cuenta para el dominio como acertar con ayuda (nunca igual que escribir).
+   */
+  private recordAnswer(turn: Turn, correct: boolean): void {
+    // Con Uni (también tras «Ver cómo se hace») siempre es con ayuda: dominio +5, y nunca cuenta para la nota.
+    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.chose || turn.uni;
     const skill = turn.exercise.skill;
     // Para la nota solo cuenta acertar a la primera sin pista. El tiempo no se mira.
     if (turn.examIndex !== undefined) this.exam?.answers.push({ skill, firstTry: correct && !helped });
@@ -726,10 +1006,9 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: this.progress.settings.timed ? performance.now() - turn.startedAt : undefined,
     });
     this.streak = correct ? this.streak + 1 : 0;
-    // El hechizo cuenta como usado aunque no saliera (los repasos y el Rayo se recargan igual).
-    if (turn.spell) this.lastSpell = turn.spell;
     // Límite diario: lo ya dominado da Cifras hasta un tope; lo que cuesta, un extra (#13).
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
+    this.lastEarned = earned.coins;
     if (earned.capped && !this.capNoticeShown) {
       this.capNoticeShown = true;
       banner(tr('coinCapReached', this.progress.locale), 'info', 2600);
@@ -741,65 +1020,10 @@ export class BattleScene extends Phaser.Scene {
     const levelBefore = levelForXp(this.progress.xp);
     this.progress.xp += xpForAnswer({ correct, difficulty: turn.exercise.difficulty, helped });
     const levelAfter = levelForXp(this.progress.xp);
-
     const locale = this.progress.locale;
-    if (correct) {
-      // Lo que hace el hechizo contra lo que anuncia la criatura (duelo de operaciones). Con ayuda, a medias.
-      const spell = turn.spell
-        ? spellEffect(turn.spell, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard, helped })
-        : { damage: 0, guarded: false, weak: false, shield: false };
-      const damage = spell.damage;
-      const operator = turn.spell?.operator;
-      if (spell.shield) {
-        this.hearts = raiseShield(this.hearts);
-        this.refreshHearts();
-      }
-      if (this.creature && !turn.rescue) {
-        if (turn.strong) this.studyHits.strong = true;
-        if (spell.weak && damage > 0) this.studyHits.weak = true;
-      }
-      const weakNote =
-        spell.weak && operator && this.showWeakness ? ` · ${tr(operator === '+' ? 'weakHitAdd' : operator === '-' ? 'weakHitSub' : operator === '*' ? 'weakHitMult' : 'weakHitDiv', locale)}` : '';
-      const halfNote = helped && damage > 0 ? ` · ${tr('duelHalf', locale)}` : '';
-      // Sin teclado, para que el hechizo se vea grande.
-      this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}${earned.bonus > 0 ? ` (${trf('coinEffortBonus', locale, { n: earned.bonus })})` : ''}${weakNote}${halfNote}`);
-      if (turn.rescue && this.creature) {
-        // Rescatar no hace daño ni da ventaja: solo guarda la criatura (sin duplicar) y termina el combate.
-        const had = this.progress.collection.some((e) => e.id === this.creature?.id);
-        this.progress.collection = addToCollection(this.progress.collection, this.creature.id, new Date().toISOString().slice(0, 10), this.shiny);
-        this.rescuedNow = had ? 'again' : 'new';
-        if (this.shiny) this.time.delayedCall(1200, () => banner(tr('shinyRescued', locale), 'win', 2400));
-      } else if (spell.shield) {
-        // Escudo: no sale hacia la criatura; la burbuja aparece alrededor del personaje.
-        this.time.delayedCall(200, () => {
-          sfx('quest');
-          this.heroCast();
-          floatText(this.player.home.x, this.player.home.y - 60, tr('duelShieldUp', locale), 'info', GAME_WIDTH);
-          burst(this, this.player.home.x, this.player.home.y, 'star', 10);
-        });
-      } else {
-        // Un momento para que el combate crezca al quitar el teclado, y sale el hechizo.
-        this.time.delayedCall(200, () => {
-          sfx(turn.strong ? 'bolt' : 'spark');
-          this.heroCast();
-          castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, turn.strong || spell.weak, () => {
-            if (spell.guarded) {
-              floatText(this.enemy.home.x, this.enemy.home.y - 50, tr('duelGuarded', locale), 'info', GAME_WIDTH);
-              burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 10);
-              return;
-            }
-            this.hit(this.enemy, damage, turn.strong || spell.weak);
-          });
-        });
-      }
-      sfx('correct');
-      this.buddyCheer();
-      if (this.streak >= 3) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
-    }
     // La gema se gana al cruzar el umbral jugando: lo que da la prueba de nivel no cuenta.
     if (!wasMastered && isMastered(this.progress.profile[skill]) && !this.progress.gems.includes(skill)) {
       this.progress.gems.push(skill);
-      this.panel.showFeedback(`${tr('gem', locale)} ${getSkill(skill).name[locale]}`, 'good');
       showGemCelebration(getSkill(skill), locale);
     }
     saveProgress(this.progress);
@@ -810,55 +1034,209 @@ export class BattleScene extends Phaser.Scene {
       if (ui) showLevelUp(ui, levelAfter, locale, this.progress.settings.autoVoice);
     }
     this.reportAnswer(turn, helped);
+  }
 
-    // Se espera a que llegue el hechizo antes de seguir; luego la criatura hace lo que anunció.
-    this.time.delayedCall(correct && !turn.rescue ? 1400 : 900, () => {
-      if (this.boss && this.enemy.hp <= 0 && this.bossPhase < this.bossScales.length - 1) return void this.nextBossPhase();
-      if (this.rescuedNow || this.enemy.hp <= 0) return this.endBattle(true);
-      this.creatureActs(() => this.afterCreatureActs(correct));
+  /** Cifras de la última respuesta (para el mensaje corto tras acertar). */
+  private lastEarned = 0;
+
+  private finishTurn(correct: boolean): void {
+    const turn = this.turn;
+    if (!turn) return;
+    this.busy = true;
+    // A la primera y sin pista (eligiendo bien, en el Escudo): carga el Chispómetro, rebota y cura.
+    const firstTry = correct && turn.tries === 0 && turn.hintLevel === 0;
+    this.recordAnswer(turn, correct);
+    const locale = this.progress.locale;
+    if (correct) {
+      // Corto: sin frases largas. El número que vuela ya dice lo que ha pasado.
+      this.panel.showCasting(`${tr('correct', locale)} +${this.lastEarned} ${tr('coins', locale)}`);
+      sfx('correct');
+      this.buddyCheer();
+      if (this.streak >= 3) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
+    }
+    if (turn.gesture === 'chain') return this.finishLink(turn, correct);
+    if (turn.gesture === 'rescue') {
+      if (correct && this.creature) {
+        // Rescatar no hace daño: guarda la criatura (sin duplicar), da un corazón (con tope) y termina el combate.
+        const had = this.progress.collection.some((e) => e.id === this.creature?.id);
+        this.progress.collection = addToCollection(this.progress.collection, this.creature.id, new Date().toISOString().slice(0, 10), this.shiny);
+        this.rescuedNow = had ? 'again' : 'new';
+        this.healOne();
+        if (this.shiny) this.time.delayedCall(1200, () => banner(tr('shinyRescued', locale), 'win', 2400));
+        saveProgress(this.progress);
+        this.time.delayedCall(PACE.cast, () => this.endBattle(true));
+        return;
+      }
+      this.turn = undefined;
+      return this.wait(PACE.cast, () => this.creatureTurn());
+    }
+    if (turn.gesture === 'shield') {
+      // Para el golpe de este turno si sale, aunque sea escribiendo o con pista (entonces sin rebote ni cura).
+      if (correct) {
+        this.parry = { kind: this.kit.shield, firstTry };
+        this.hearts = raiseShield(this.hearts);
+        this.refreshHearts();
+        this.charge(gestureGain({ gesture: 'shield', slot: turn.slot, firstTry }, this.kit));
+        this.time.delayedCall(150, () => {
+          sfx('quest');
+          this.heroCast();
+          floatText(this.player.home.x, this.player.home.y - 60, tr('duelShieldUp', locale), 'info', GAME_WIDTH);
+          burst(this, this.player.home.x, this.player.home.y, 'star', 10);
+        });
+      }
+      this.turn = undefined;
+      return this.wait(correct ? PACE.cast : 400, () => this.creatureTurn());
+    }
+    // Una carta: su daño contra lo que anuncia la criatura. Con pista, el mismo.
+    const card = turn.card;
+    if (correct && card) {
+      const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+      if (this.creature) {
+        if (turn.strong) this.studyHits.strong = true;
+        if (effect.weak && effect.damage > 0) this.studyHits.weak = true;
+      }
+      this.charge(gestureGain({ gesture: 'card', slot: card.slot, firstTry }, this.kit));
+      const strong = turn.strong || effect.weak;
+      const dealt = this.damageEnemy(effect.damage);
+      this.time.delayedCall(150, () => {
+        sfx(strong ? 'bolt' : 'spark');
+        this.heroCast();
+        castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, strong, () => {
+          if (effect.guarded) {
+            floatText(this.enemy.home.x, this.enemy.home.y - 50, tr('duelGuarded', locale), 'info', GAME_WIDTH);
+            burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 10);
+            return;
+          }
+          this.hitFx(this.enemy, dealt, strong);
+        });
+      });
+    }
+    this.turn = undefined;
+    this.wait(correct ? PACE.cast : 400, () => this.afterPlayer());
+  }
+
+  /** Un eslabón de la Cadena: pega lo suyo (la mitad con ayuda, nada si no sale) y sigue con el siguiente. */
+  private finishLink(turn: Turn, correct: boolean): void {
+    const chain = this.chain;
+    const link = chain?.links[chain.index];
+    if (!chain || !link) return;
+    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.uni;
+    const dealt = this.damageEnemy(linkDamage(link, { solved: correct, helped }));
+    if (turn.strong && correct && this.creature) this.studyHits.strong = true;
+    this.time.delayedCall(100, () => {
+      sfx(chain.index === 2 ? 'bolt' : 'spark');
+      this.heroCast();
+      castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, chain.index === 2, () => {
+        if (dealt > 0) this.hitFx(this.enemy, dealt, chain.index === 2);
+      });
     });
+    this.turn = undefined;
+    chain.index += 1;
+    const last = chain.index >= chain.links.length || this.enemy.hp <= 0;
+    if (!last) return this.wait(PACE.chainLink, () => this.startLink());
+    // Fin de la Cadena: aturde a la criatura el turno que viene y le corta la carga.
+    this.chain = undefined;
+    this.stunNext = true;
+    this.wait(PACE.cast, () => this.afterPlayer());
+  }
+
+  /** Después del gesto del niño: fin de fase o de combate, o contesta la criatura. */
+  private afterPlayer(): void {
+    if (this.boss && this.enemy.hp <= 0 && this.bossPhase < this.bossScales.length - 1) return void this.nextBossPhase();
+    if (this.enemy.hp <= 0) return this.endBattle(true);
+    this.creatureTurn();
   }
 
   /**
-   * El final del turno: la criatura hace lo que anunció. Si ataca, el escudo
-   * lo para (y el golpe fuerte rebota); si no hay escudo, se pierden corazones
-   * aunque se haya acertado. Si descansa o carga, no pasa nada.
+   * Una espera que se puede saltar tocando (el golpe que vuela, lo que hace la
+   * criatura). Los números ya están puestos: saltar solo adelanta lo que se ve.
    */
-  private creatureActs(done: () => void): void {
+  private wait(ms: number, run: () => void): void {
+    this.pending?.timer.remove(false);
+    const timer = this.time.delayedCall(ms, () => {
+      this.pending = undefined;
+      run();
+    });
+    this.pending = { timer, run };
+  }
+
+  private skipWait(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = undefined;
+    pending.timer.remove(false);
+    pending.run();
+  }
+
+  /**
+   * El turno de la criatura (menos de 1,5 s y se salta tocando): hace lo que
+   * anunció. Si ataca y no se ha parado, se pierden corazones; con el Escudo
+   * rojo o dorado, parar a la primera le devuelve el golpe. Aturdida o con la
+   * carga cortada, no hace nada.
+   */
+  private creatureTurn(): void {
     const locale = this.progress.locale;
     const enemy = this.enemy;
-    const act = creatureAction(this.intent.id, this.hearts.shield);
+    const act = creatureAction(this.intent.id, this.parry, this.cut);
     if (act.hearts > 0 || act.blocked) {
-      this.creatureStrikes(act.hearts, act.bounce);
-      this.time.delayedCall(act.bounce > 0 ? 1100 : 900, done);
-      return;
+      this.creatureStrikes(act.hearts, act.bounce, act.heal);
+      return this.wait(PACE.creature, () => this.afterCreatureActs());
     }
-    if (this.intent.id === 'charge') {
+    if (this.cut && chainCuts(this.intent.id)) {
+      floatText(enemy.home.x, enemy.home.y - 60, tr('chainCut', locale), 'info', GAME_WIDTH);
+      burst(this, enemy.home.x, enemy.home.y, 'puff', 10);
+    } else if (this.intent.id === 'charge') {
       sfx('quest');
       floatText(enemy.home.x, enemy.home.y - 60, tr('duelCharging', locale), 'info', GAME_WIDTH);
       burst(this, enemy.home.x, enemy.home.y, 'star', 10);
-      if (!reducedMotion()) this.tweens.add({ targets: enemy.sprite, scaleX: enemy.sprite.scaleX * 1.08, scaleY: enemy.sprite.scaleY * 1.08, duration: 160, yoyo: true, repeat: 1 });
+      if (!reducedMotion()) this.tweens.add({ targets: enemy.sprite, scaleX: enemy.sprite.scaleX * 1.08, scaleY: enemy.sprite.scaleY * 1.08, duration: 120, yoyo: true });
+    } else if (this.intent.id === 'stun') {
+      floatText(enemy.home.x + 30, enemy.home.y - 60, '💫', 'info', GAME_WIDTH);
     } else {
       floatText(enemy.home.x + 30, enemy.home.y - 60, tr('duelRest', locale), 'info', GAME_WIDTH);
     }
-    this.time.delayedCall(700, done);
+    this.wait(450, () => this.afterCreatureActs());
   }
 
-  /** Tras lo que hace la criatura: fin del combate o el siguiente turno, con lo que anuncia ahora. */
-  private afterCreatureActs(correct: boolean): void {
+  /** Tras lo que hace la criatura: fin del combate o el siguiente turno, con lo que anuncia ahora y cartas nuevas. */
+  private afterCreatureActs(): void {
     if (this.boss && this.enemy.hp <= 0 && this.bossPhase < this.bossScales.length - 1) return void this.nextBossPhase();
     if (this.enemy.hp <= 0) return this.endBattle(true);
     if (outOfHearts(this.hearts)) return this.endBattle(false);
-    // Los hechizos pueden cambiar (una gema nueva, la prueba que sigue): la criatura elige con los de ahora.
-    this.spells = this.currentSpells();
-    this.chooseIntent(this.intent.id);
-    if (this.tutorial && !this.tutorial.hit && correct) {
+    // El escudo solo dura este turno.
+    const hadParry = this.parry !== undefined;
+    this.parry = undefined;
+    if (this.hearts.shield) this.hearts = useShield(this.hearts);
+    this.refreshHearts();
+    // Nunca más de 2 turnos seguidos sin actuar (descansar o aturdida).
+    this.idle = idleAfter(this.idle, this.intent.id);
+    const stunned = this.stunNext && canIdle(this.idle);
+    if (stunned) floatText(this.enemy.home.x, this.enemy.home.y - 70, tr('chainStun', this.progress.locale), 'big', GAME_WIDTH);
+    const previous: IntentId = this.cut && chainCuts(this.intent.id) ? 'stun' : this.intent.id;
+    this.stunNext = false;
+    this.cut = false;
+    this.chooseIntent(previous, stunned);
+    // Las cartas pueden cambiar (una gema nueva, la prueba que sigue): se reparten con lo de ahora.
+    this.cards = this.dealCards();
+    if (this.tutorial && !this.tutorial.hit && (this.enemy.hp < this.enemy.maxHp || hadParry)) {
       this.tutorial.hit = true;
       void playScenes(['first-battle-hit']);
     }
     this.busy = false;
     this.turn = undefined;
     this.showActions();
+  }
+
+  /** Recupera un corazón (rescatar, Escudo dorado), como mucho uno por combate. */
+  private healOne(): void {
+    const out = healHeart(this.hearts, this.healed);
+    if (out.healed === 0) return;
+    this.healed += out.healed;
+    this.hearts = out.state;
+    this.progress.hearts = this.hearts.hearts;
+    saveProgress(this.progress);
+    this.refreshHearts();
+    floatText(this.player.home.x, this.player.home.y - 70, tr('duelHealed', this.progress.locale), 'heal', GAME_WIDTH);
   }
 
   /**
@@ -876,7 +1254,8 @@ export class BattleScene extends Phaser.Scene {
       exercise: exerciseView(turn.exercise),
       helped,
       slot: turn.slot,
-      hintsUsed: turn.hintLevel,
+      // Uni hace lo que antes era la pista 3.
+      hintsUsed: turn.uni ? 3 : turn.hintLevel,
       ...(turn.examIndex !== undefined && this.exam && this.exam.kind !== 'rematch' ? { exam: { id: this.exam.id, region: this.exam.region, index: turn.examIndex } } : {}),
     }).then((skills) => {
       if (!skills) return;
@@ -885,12 +1264,29 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  private hit(target: Fighter, damage: number, strong = false): void {
+  /**
+   * Quita vida a la criatura al momento (los números van antes que la
+   * animación, para poder saltársela tocando) y devuelve lo que le ha quitado.
+   */
+  private damageEnemy(damage: number): number {
+    const target = this.enemy;
+    if (damage <= 0 || target.hp <= 0) return 0;
     // Durante la prueba de clase la criatura aguanta hasta la última pregunta.
-    const floor = target === this.enemy && this.classExamRunning() ? 1 : 0;
+    const floor = this.classExamRunning() ? 1 : 0;
     // Una criatura que se puede rescatar no pasa de golpe a 0: siempre queda la ocasión de rescatarla.
-    if (target === this.enemy && this.creature) damage = rescuableDamage(target.hp, target.maxHp, damage);
-    target.hp = Math.max(Math.min(floor, target.hp), target.hp - damage);
+    const real = this.creature ? rescuableDamage(target.hp, target.maxHp, damage) : damage;
+    const before = target.hp;
+    target.hp = Math.max(Math.min(floor, target.hp), target.hp - real);
+    return before - target.hp;
+  }
+
+  /** Quita vida y lo enseña (el amigo que ayuda contra el jefe y el atajo de desarrollo). */
+  private hit(target: Fighter, damage: number, strong = false): void {
+    this.hitFx(target, this.damageEnemy(damage), strong);
+  }
+
+  /** Lo que se ve de un golpe: el número que salta, chispas y la sacudida. */
+  private hitFx(target: Fighter, damage: number, strong = false): void {
     this.drawBar(target);
     const isEnemy = target === this.enemy;
     floatText(target.home.x, target.home.y - (isEnemy ? 50 : 30), `-${damage}`, strong ? 'big' : 'damage', GAME_WIDTH);
@@ -911,7 +1307,6 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: sprite, x: target.home.x + (isEnemy ? 8 : -6), duration: 50, yoyo: true, repeat: 2, onComplete: () => sprite.setX(target.home.x) });
   }
 
-  /** El personaje da un saltito al lanzar el hechizo. */
   /** El compañero, detrás del personaje y algo más pequeño. */
   private createBuddy(): void {
     this.buddy = undefined;
@@ -936,6 +1331,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: buddy, y: y - 18, duration: 160, yoyo: true, repeat: 1, ease: 'Quad.easeOut', onComplete: () => buddy.setY(y) });
   }
 
+  /** El personaje da un saltito al lanzar. */
   private heroCast(): void {
     if (reducedMotion()) return;
     const hero = this.player.sprite;
@@ -951,16 +1347,16 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * La criatura se lanza contra el personaje: el escudo para el golpe (y si es
-   * un golpe fuerte, rebota y le hace `bounce` de daño a ella); si no, se
-   * pierden `hearts` corazones. En el primer combate (el tutorial) y durante
+   * La criatura se lanza contra el personaje: si se ha parado (`hearts` 0),
+   * el escudo rojo o dorado le devuelve `bounce` y el dorado cura `heal`; si
+   * no, se pierden `hearts` corazones. En el primer combate (el tutorial) y durante
    * la prueba de clase nunca se baja de un corazón.
    */
-  private creatureStrikes(hearts: number, bounce: number): void {
+  private creatureStrikes(hearts: number, bounce: number, heal: number): void {
     const locale = this.progress.locale;
     const before = this.hearts;
-    const blocked = before.shield;
-    const state = blocked ? useShield(before) : takeHit(before, hearts).state;
+    const blocked = hearts === 0;
+    const state = blocked ? before : takeHit({ ...before, shield: false }, hearts).state;
     const floor = this.tutorial !== undefined || this.classExamRunning();
     this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
@@ -970,6 +1366,9 @@ export class BattleScene extends Phaser.Scene {
       this.progress.hearts = this.hearts.hearts;
       saveProgress(this.progress);
     }
+    // Lo que devuelve el escudo rojo o dorado se le quita ya; la animación llega después.
+    const returned = bounce > 0 ? this.damageEnemy(bounce) : 0;
+    if (heal > 0) this.healOne();
     // El tween mueve x e y: su onYoyo llega una vez por cada una. El golpe cae solo una vez.
     let landed = false;
     const land = (): void => {
@@ -979,7 +1378,7 @@ export class BattleScene extends Phaser.Scene {
       if (blocked) {
         sfx('hit');
         floatText(this.player.home.x, this.player.home.y - 40, tr(bounce > 0 ? 'duelBounce' : 'shieldBlock', locale), 'info', GAME_WIDTH);
-        if (bounce > 0) this.time.delayedCall(250, () => this.hit(this.enemy, bounce, true));
+        if (returned > 0) this.time.delayedCall(200, () => this.hitFx(this.enemy, returned, true));
       } else {
         sfx('enemyHit');
         const gone = before.hearts - this.hearts.hearts;
@@ -1134,6 +1533,11 @@ export class BattleScene extends Phaser.Scene {
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
     else this.creatureEscapes();
+    // Perder con un Guardián aún sin ganar: la revancha trae un comodín más (hasta 3). Ya ganado, no se apunta nada.
+    if (!won && this.guardian) {
+      this.progress.castles = loseGuardian(this.progress.castles, this.guardian.id);
+      saveProgress(this.progress);
+    }
     // Perder no quita nada: ni monedas ni dominio. La criatura solo se escapa.
     const rescued = this.rescuedNow;
     const coins = `${this.progress.coins} ${tr('coins', locale)}`;
@@ -1161,6 +1565,9 @@ export class BattleScene extends Phaser.Scene {
     confetti(120);
     burst(this, this.enemy.home.x, this.enemy.home.y, 'star', 40);
     banner(tr('castleGuardianDone', locale), 'win', 3000);
+    // La primera vez, el castillo mejora un botón del duelo (#214): se dice con un cartel.
+    const upgrade = castleProgress(this.progress.castles, castle.id).won ? undefined : upgradeOfCastle(castle.id);
+    if (upgrade) this.time.delayedCall(3200, () => banner(trf('upgradeNew', locale, { name: upgrade.name[locale] }), 'streak', 2600));
     this.progress.castles = winCastle(this.progress.castles, castle.id);
     saveProgress(this.progress);
     if (!this.storyBattle?.rematch && !this.storyBattle?.retest) {
@@ -1238,11 +1645,20 @@ export class BattleScene extends Phaser.Scene {
     this.refreshGrey();
     // Contra el Guardián no sale ningún amigo: el duelo es solo tuyo (y está ajustado para eso).
     if (!this.guardian) await this.friendHelps();
-    // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan.
+    // Fase nueva, patrón nuevo, desde su primer paso. Los corazones no se rellenan; el comodín de la fase, sí.
+    this.wildcards = nextPhaseWildcards(this.wildcards, this.progress.band, this.wildcardBattle);
+    this.wildcardsMax = wildcardsLeft(this.wildcards);
+    this.refreshMeter();
+    this.sayWildcards(tr('wildcardsPhase', this.progress.locale));
     this.intentTurn = 0;
-    this.lastSpell = undefined;
-    this.spells = this.currentSpells();
-    this.chooseIntent(undefined);
+    this.idle = 0;
+    this.parry = undefined;
+    this.cut = false;
+    this.stunNext = false;
+    if (this.hearts.shield) this.hearts = useShield(this.hearts);
+    this.refreshHearts();
+    this.chooseIntent(undefined, false);
+    this.cards = this.dealCards();
     this.busy = false;
     this.turn = undefined;
     this.showActions();
@@ -1336,8 +1752,6 @@ export class BattleScene extends Phaser.Scene {
   private settingsOpen = false;
   /** Si en este combate se ha rescatado a la criatura: nueva en la colección o ya la tenía. */
   private rescuedNow: 'new' | 'again' | undefined;
-  /** Respuesta revelada tras agotar los intentos; se muestra en las acciones hasta el siguiente turno. */
-  private revealed: number | undefined;
 
   private openSettings(): void {
     const ui = document.getElementById('ui');

@@ -1,0 +1,100 @@
+import type { Localized } from '@kalku/exercises';
+import { castleProgress, getCastle, type CastlesState } from './castles.js';
+import { BASE_KIT, DUEL, type DuelKit } from './duel.js';
+
+/**
+ * Mejoras de los botones del duelo (#214, docs/GUION-3.md, «Cada castillo
+ * mejora un botón»). Cada castillo ganado cambia la cara de uno de los tres
+ * botones; nunca añade botones. Como salen de los castillos ganados, un
+ * guardado viejo las recibe solas (`withCastlesSoFar` da por ganados los
+ * castillos que la historia ya dejó atrás). Solo se ganan aprendiendo (regla 1).
+ */
+
+export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield';
+/** El botón que cambia: las cartas, el Escudo o la Cadena. */
+export type DuelButtonKind = 'cards' | 'shield' | 'chain';
+
+export interface DuelUpgrade {
+  id: DuelUpgradeId;
+  /** El castillo que la da al ganar a su Guardián. */
+  castle: string;
+  button: DuelButtonKind;
+  name: Localized;
+  /** Qué hace, en una frase corta. */
+  line: Localized;
+}
+
+export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
+  {
+    id: 'starCard',
+    castle: 'castillo-sumas',
+    button: 'cards',
+    name: { es: 'Carta estrella', ca: 'Carta estrella' },
+    line: { es: 'El reto a la primera llena 2 casillas.', ca: 'El repte a la primera omple 2 caselles.' },
+  },
+  {
+    id: 'redShield',
+    castle: 'torre-restas',
+    button: 'shield',
+    name: { es: 'Escudo rojo', ca: 'Escut vermell' },
+    line: { es: 'Al parar, devuelve 4 (10 si es golpe fuerte).', ca: 'En aturar, torna 4 (10 si és un cop fort).' },
+  },
+  {
+    id: 'reserve',
+    castle: 'castillo-decenas',
+    button: 'chain',
+    name: { es: 'Reserva del ábaco', ca: 'Reserva de l’àbac' },
+    line: { es: 'Con el Chispómetro lleno, los aciertos se guardan para la próxima Cadena.', ca: 'Amb l’Espurnòmetre ple, els encerts es guarden per a la propera Cadena.' },
+  },
+  {
+    id: 'tableChain',
+    castle: 'fortaleza-tablas',
+    button: 'chain',
+    name: { es: 'Cadena en tabla', ca: 'Cadena en taula' },
+    line: { es: 'La Cadena pega 6, 12 y 18.', ca: 'La Cadena pica 6, 12 i 18.' },
+  },
+  {
+    id: 'goldShield',
+    castle: 'palacio-reparto',
+    button: 'shield',
+    name: { es: 'Escudo dorado', ca: 'Escut daurat' },
+    line: { es: 'Parar a la primera un golpe fuerte cura 1 ♥.', ca: 'Aturar a la primera un cop fort cura 1 ♥.' },
+  },
+];
+
+/** Las mejoras que ya tiene: las de los castillos cuyo Guardián ha ganado. */
+export function upgradesWon(castles: CastlesState): DuelUpgrade[] {
+  return DUEL_UPGRADES.filter((u) => castleProgress(castles, u.castle).won);
+}
+
+/** La mejora que da un castillo, si da alguna. */
+export function upgradeOfCastle(castleId: string): DuelUpgrade | undefined {
+  return DUEL_UPGRADES.find((u) => u.castle === castleId);
+}
+
+/** El kit del duelo con las mejoras ganadas. El Escudo dorado también devuelve, como el rojo. */
+export function duelKit(castles: CastlesState): DuelKit {
+  const won = new Set(upgradesWon(castles).map((u) => u.id));
+  return {
+    shield: won.has('goldShield') ? 'gold' : won.has('redShield') ? 'red' : BASE_KIT.shield,
+    starCard: won.has('starCard'),
+    reserve: won.has('reserve'),
+    chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
+  };
+}
+
+/** Errores de los datos (para el test): cada mejora de un castillo que existe, sin repetir castillo ni id. */
+export function validateUpgrades(upgrades: readonly DuelUpgrade[] = DUEL_UPGRADES): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const castles = new Set<string>();
+  for (const u of upgrades) {
+    if (!getCastle(u.castle)) errors.push(`${u.id}: el castillo ${u.castle} no existe`);
+    if (ids.has(u.id)) errors.push(`${u.id}: repetida`);
+    if (castles.has(u.castle)) errors.push(`${u.castle}: da dos mejoras`);
+    if (!u.name.es || !u.name.ca || !u.line.es || !u.line.ca) errors.push(`${u.id}: falta texto en es o ca`);
+    ids.add(u.id);
+    castles.add(u.castle);
+  }
+  return errors;
+}

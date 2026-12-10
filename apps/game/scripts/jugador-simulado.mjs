@@ -393,17 +393,41 @@ async function answerExercise(st) {
 }
 
 async function chooseSpell(st) {
-  const spells = st.buttons.filter((b) => b.cls.includes('btn-spell'));
+  const gestures = st.buttons.filter((b) => b.cls.includes('btn-spell'));
   const rescue = st.buttons.find((b) => b.cls.includes('btn-rescue'));
   if (rescue) {
     report.battles.rescued += 1;
     return tapBox(rescue);
   }
-  if (!spells.length) return;
-  // El fuerte se fija en la pista 💡 o en el que hace doble; el justito suele pulsar el primero que ve.
-  const smart = spells.find((b) => /💡|doble/i.test(b.text)) ?? spells.find((b) => !/no le hace nada/i.test(b.text));
-  const choice = level === 'fuerte' ? (smart ?? spells[0]) : rand() < 0.5 ? spells[0] : pick(spells);
+  if (!gestures.length) return;
+  // Duelo de tres gestos: la Cadena en cuanto se puede; el fuerte para los golpes anunciados y, si no, la carta que más pega.
+  const chain = gestures.find((b) => b.cls.includes('btn-face-chain'));
+  if (chain) return tapBox(chain);
+  const shield = gestures.find((b) => /btn-face-shield/.test(b.cls));
+  const cards = gestures.filter((b) => b !== shield);
+  const attacks = /−2 ♥|−1 ♥/.test(st.text);
+  const damage = (b) => Number((b.text.match(/: (\d+)/) ?? [])[1] ?? 0);
+  const best = [...cards].sort((a, b) => damage(b) - damage(a))[0];
+  const choice =
+    level === 'fuerte'
+      ? shield && attacks && rand() < 0.7
+        ? shield
+        : (best ?? gestures[0])
+      : rand() < 0.5
+        ? gestures[1] ?? gestures[0]
+        : pick(gestures);
   await tapBox(choice);
+}
+
+/** El Escudo: elige entre 3 (acierta según su nivel, como al escribir). */
+async function answerChoice(st, options) {
+  const right = options.find((b) => valueOf(b.text) === st.answer);
+  const good = rand() < (level === 'fuerte' ? 0.88 : 0.62);
+  if (good) report.answers.firstTryRight += 1;
+  else report.answers.wrong += 1;
+  await wait(level === 'fuerte' ? 300 : 700);
+  const wrong = options.filter((b) => b !== right);
+  await tapBox(good && right ? right : pick(wrong.length ? wrong : options));
 }
 
 const findButton = (st, re) => st.buttons.find((b) => re.test(b.text));
@@ -617,6 +641,10 @@ while (Date.now() < deadline) {
       else await page.keyboard.press('Space');
     } else if (st.keypad) {
       await answerExercise(st);
+    } else if (st.panelState === 'stuck' || st.panelState === 'how') {
+      // Atascado tras dos fallos: llama a Uni si le quedan comodines; si no, mira cómo se hace y sigue.
+      const b = st.buttons.find((x) => x.cls.includes('btn-uni')) ?? st.buttons.find((x) => /Ver cómo|Veure com|Entendido|Entesos/.test(x.text));
+      if (b) await tapBox(b);
     } else if (st.spells) {
       if (!report.views.__battle || report.views.__battle !== st.text.slice(0, 20)) report.views.__battle = st.text.slice(0, 20);
       await chooseSpell(st);
@@ -628,6 +656,8 @@ while (Date.now() < deadline) {
       const safe = st.buttons.filter((b) => !/Borrar|Esborrar|Volver|Tornar|danger/i.test(b.text + b.cls));
       if (adultTicks <= 2 && safe.length) await tapBox(pick(safe));
       else await pressBack(st);
+    } else if (st.panelState === 'choice' && st.buttons.some((b) => b.cls.includes('btn-choice'))) {
+      await answerChoice(st, st.buttons.filter((b) => b.cls.includes('btn-choice')));
     } else if (st.buttons.some((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls))) {
       await chooseOption(st, st.buttons.filter((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls)));
     } else if (scene === 'title') {

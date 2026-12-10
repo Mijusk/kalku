@@ -18,7 +18,7 @@ export type MissionKind =
   | 'additions'
   /** Acertar restas. */
   | 'subtractions'
-  /** Acertar con el Rayo (ejercicio de reto). */
+  /** Acertar un reto (carta de reto o el último eslabón de la Cadena). */
   | 'strong'
   /** Ganar combates. */
   | 'battles'
@@ -64,7 +64,7 @@ export const MISSION_TEMPLATES: readonly MissionTemplate[] = [
   { kind: 'answers', daily: [8, 10, 12], weekly: [40, 50], text: t('Acierta {n} cuentas', 'Encerta {n} comptes') },
   { kind: 'additions', daily: [5, 6, 8], weekly: [25], text: t('Acierta {n} sumas', 'Encerta {n} sumes') },
   { kind: 'subtractions', daily: [5, 6, 8], weekly: [25], text: t('Acierta {n} restas', 'Encerta {n} restes') },
-  { kind: 'strong', daily: [2, 3], weekly: [10], text: t('Acierta {n} Rayos', 'Encerta {n} Llamps') },
+  { kind: 'strong', daily: [2, 3], weekly: [10], text: t('Acierta {n} retos', 'Encerta {n} reptes') },
   { kind: 'battles', daily: [2, 3], weekly: [10, 12], text: t('Devuelve la chispa a {n} criaturas', 'Torna l’espurna a {n} criatures') },
   { kind: 'rescues', daily: [1, 2], weekly: [5], text: t('Rescata {n} criaturas', 'Rescata {n} criatures') },
 ];

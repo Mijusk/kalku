@@ -1,138 +1,196 @@
-import { challengeSkill, currentSkill, getSkill, masteredSkills, type MasteryProfile, type Operator, type Rng, type SkillId, type Slot } from '@kalku/exercises';
+import {
+  challengeSkill,
+  createRng,
+  currentSkill,
+  generateExercise,
+  getSkill,
+  masteredSkills,
+  pickSkill,
+  type Exercise,
+  type ExerciseFormat,
+  type MasteryProfile,
+  type Operator,
+  type Rng,
+  type SkillId,
+  type Slot,
+} from '@kalku/exercises';
 import type { CreatureFamily } from './creatures.js';
 import type { Band } from './story/scenes.js';
 import { RESCUE_HP_RATIO } from './collection.js';
 import { WEAKNESS_MULTIPLIER } from './weakness.js';
 
 /**
- * Duelo de operaciones (1 dic 2026, aprobado por Luis tras estudiar Pokémon y
- * Prodigy). Sustituye a «Leer al bicho», donde el Escudo siempre convenía
- * (acertar no costaba nada) y la debilidad no se podía usar (el juego elegía
- * la operación).
+ * Duelo de tres gestos (10 dic 2026, issues #210, #211, #212 y #214; diseño en
+ * docs/GUION-3.md, «El combate y los artilugios», y en el debate del duelo del
+ * 9 dic). Sustituye al duelo de operaciones con recarga y Rayo.
  *
- * - **Los hechizos son las operaciones que ya sabes**: ➕ ➖ ✖️ ➗, y 💡 si lo
- *   que estás aprendiendo es de pensar (problemas, decenas, euros…). Cada uno
- *   pide un ejercicio a tu nivel en esa operación: lo que estás aprendiendo si
- *   es de esa operación y, si no, lo más alto que ya dominas de ella (repaso).
- * - **La operación contraria hace el doble** (un Sumus es débil a la resta).
- * - **Los repasos y el Rayo se recargan**: después de usar uno, el turno
- *   siguiente toca lo que estás aprendiendo (o el Escudo). Así, aunque el niño
- *   busque siempre la debilidad, sigue practicando lo de ahora.
- * - **⚡ Rayo**: una cuenta más difícil (la siguiente habilidad) que hace más
- *   daño. No es ninguna operación: ni hace el doble ni se le protege.
- * - **🛡️ Escudo**: no atacas este turno; para el siguiente golpe y, si es un
- *   golpe fuerte, se lo devuelve.
- * - **La criatura actúa cada turno** y avisa antes: ataca (−1 ♥), carga y
- *   luego da un golpe fuerte (−2 ♥), descansa o se protege de una operación de
- *   repaso (esa no le hace nada, y además ataca; lo de ahora siempre le da).
- * - **Fallar ya no quita corazones**: da una pista y otra oportunidad, como
- *   siempre. Si aciertas con ayuda, el hechizo sale a medias; tras tres
- *   intentos se pierde. Nunca se pierde nada de lo ganado (regla 2).
- * - Acertando todo con hechizos normales se gana siempre: lo comprueban los
- *   tests con todas las criaturas.
+ * En cada turno la criatura anuncia lo que hará y el niño elige **uno de tres
+ * gestos**:
  *
- * Nada de esto toca Cifras, XP ni dominio: solo cambia lo que pasa en el combate.
+ * - **🛡️ Escudo:** una cuenta de lo que aprende, eligiendo entre 3 (si falla
+ *   eligiendo, la escribe). Para el golpe anunciado de **este** turno. Solo se
+ *   pierden corazones si la criatura ataca y no se ha parado.
+ * - **Cartas:** el motor reparte dos. Una es siempre de lo que aprende; la
+ *   otra sale de la mezcla 60/25/15 (si sale «lo que aprende», es la misma
+ *   habilidad con el otro formato: el resultado o el número que falta). Lo que
+ *   aprende pega 10, un repaso 8 y un reto 14; la debilidad, ×1,5. Pedir pista
+ *   no quita daño.
+ * - **⚡ Cadena:** el Chispómetro (3 casillas de 5 a 8 años, 4 de 8 a 12) sube
+ *   1 con cada gesto acertado a la primera y sin pista, y nunca baja. Lleno,
+ *   suelta 3 cuentas seguidas (lo que aprende, otra que usa ese resultado
+ *   cuando se puede, y un reto) que pegan 6, 8 y 16, cortan la carga de la
+ *   criatura y la aturden un turno.
+ *
+ * Cada castillo ganado mejora un botón (`duelUpgrades.ts`). Fallar nunca quita
+ * nada (regla 2) y nada de esto toca Cifras, XP ni dominio.
  */
 
-export type SpellId = 'add' | 'sub' | 'mult' | 'div' | 'think' | 'rayo' | 'escudo';
-export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard';
+export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard' | 'stun';
+/** Icono de una carta: la operación de su cuenta (💡 si es de pensar, sin operación). */
+export type CardIcon = 'add' | 'sub' | 'mult' | 'div' | 'think';
+/** El Escudo según los castillos ganados: azul de partida, rojo (Restas) y dorado (Reparto). */
+export type ShieldKind = 'blue' | 'red' | 'gold';
 
 /** Números del duelo: único sitio donde viven. Se afinarán en el piloto. */
 export const DUEL = {
-  /** Daño de un hechizo de operación y del Rayo, antes de la debilidad. Fijo: la rapidez no lo cambia (regla 3). */
-  damage: { normal: 10, rayo: 15 },
-  /** Daño que se lleva la criatura cuando su golpe fuerte rebota en el escudo. */
-  bounce: 10,
-  /** Corazones que quita lo que anuncia, al final del turno (si no hay escudo). */
-  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0 } as Readonly<Record<IntentId, number>>,
+  /** Daño de una carta según de qué es, antes de la debilidad. Fijo: ni la rapidez ni la pista lo cambian (regla 3). */
+  damage: { current: 10, review: 8, challenge: 14 } as Readonly<Record<Slot, number>>,
+  /** Corazones que quita lo que anuncia, al final del turno, si no se ha parado. */
+  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0 } as Readonly<Record<IntentId, number>>,
+  /** Lo que devuelve el Escudo rojo o dorado al parar a la primera: un golpe o un golpe fuerte. El azul no devuelve. */
+  bounce: { attack: 4, smash: 10 },
   /** Vida de cada una de las tres fases del jefe. */
   bossPhaseHp: 32,
-  /** Probabilidad de que se proteja justo de la operación que le hace daño doble. */
+  /** Probabilidad de que se proteja justo de la operación que le hace más daño. */
   guardWeakChance: 0.6,
+  /** Golpes de los tres eslabones de la Cadena: de partida y con la Cadena en tabla (Fortaleza de las Tablas). */
+  chain: { plain: [6, 8, 16], table: [6, 12, 18] } as const,
+  /** Casillas del Chispómetro por edad. */
+  meter: { young: 3, older: 4 } as Readonly<Record<Band, number>>,
+  /** Aciertos que caben en el ábaco de reserva (Castillo de las Cifras). */
+  reserve: { young: 1, older: 2 } as Readonly<Record<Band, number>>,
+  /** Casillas que llena la carta estrella (Castillo de las Sumas): un reto acertado a la primera. */
+  starGain: 2,
+  /** Turnos seguidos que la criatura puede pasar sin actuar (descansar o aturdida). */
+  maxIdle: 2,
+  /** Opciones del Escudo cuando se elige. */
+  shieldChoices: 3,
+  /** Botones a la vez en pantalla: de 5 a 8 años, 3; de 8 a 12, 5. */
+  maxButtons: { young: 3, older: 5 } as Readonly<Record<Band, number>>,
+  /** Semillas que se prueban para encontrar un eslabón que use el resultado del anterior. */
+  linkTries: 40,
+  /**
+   * Intentos gratis de cada cuenta (10 dic 2026, comodines): el primero y, tras
+   * la pista, el segundo. Las pistas 1 y 2 también son gratis siempre.
+   */
+  freeTries: 2,
+  /**
+   * Comodines 🤝 «Uni la hace contigo» (#220). Se rellenan en cada combate (y
+   * en cada fase del jefe o del Guardián); nunca se compran ni se acumulan, ni
+   * suben con el nivel o el dominio.
+   * - `battle`: combate normal (también el primero), por edad.
+   * - `perPhase`: jefe de región y Guardián, en cada fase.
+   * - `classroom`: prueba de clase y rato de clase, para todos.
+   * - Revancha de un Guardián que aún no se ha ganado: `rematchPerLoss` más por
+   *   cada derrota en ese castillo, hasta `rematchMax`, para todo el combate.
+   */
+  wildcards: {
+    battle: { young: 3, older: 2 } as Readonly<Record<Band, number>>,
+    perPhase: 1,
+    classroom: 3,
+    rematchPerLoss: 1,
+    rematchMax: 3,
+  },
+  /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
+  uniMisses: 2,
 } as const;
 
-/** El hechizo de cada operación. */
-const OPERATOR_SPELL: Record<Operator, SpellId> = { '+': 'add', '-': 'sub', '*': 'mult', '/': 'div' };
-const OPERATORS: readonly Operator[] = ['+', '-', '*', '/'];
+/** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
+export interface DuelKit {
+  shield: ShieldKind;
+  /** Carta estrella: acertar un reto a la primera llena 2 casillas. */
+  starCard: boolean;
+  /** Reserva del ábaco: con el Chispómetro lleno, los aciertos se guardan para la siguiente Cadena. */
+  reserve: boolean;
+  /** Golpes de los tres eslabones de la Cadena. */
+  chain: readonly [number, number, number];
+}
 
-/** Un hechizo que puede lanzar el niño: qué ejercicio pide y de qué operación es. */
-export interface Spell {
-  id: SpellId;
+/** El kit de partida: Escudo azul, dos cartas, Chispómetro y Cadena de 6, 8 y 16. */
+export const BASE_KIT: DuelKit = { shield: 'blue', starCard: false, reserve: false, chain: DUEL.chain.plain };
+
+// ---------------------------------------------------------------- cartas
+
+/** Una carta de operación: qué cuenta pide (habilidad y semilla) y de qué es. */
+export interface Card {
   skill: SkillId;
   slot: Slot;
-  /** Operación del hechizo (para la debilidad y la guardia). 💡 y el Rayo no tienen. */
+  /** Operación de su cuenta (para la debilidad y la guardia). Las de pensar no tienen. */
   operator: Operator | undefined;
+  icon: CardIcon;
+  /** Semilla del ejercicio: el servidor lo regenera con ella para corregirlo. */
+  seed: number;
+  /** Formato de su cuenta (resultado o número que falta). */
+  format: ExerciseFormat;
 }
+
+const OPERATOR_ICON: Record<Operator, CardIcon> = { '+': 'add', '-': 'sub', '*': 'mult', '/': 'div' };
 
 function operatorOf(skill: SkillId): Operator | undefined {
   const op = getSkill(skill).operator;
   return op === 'mixed' ? undefined : op;
 }
 
-function spellOf(skill: SkillId, slot: Slot): Spell {
+/** Semilla nueva para un ejercicio (entero de 32 bits sin signo, como espera el servidor). */
+export function exerciseSeed(rng: Rng): number {
+  return rng.int(0, 0xffffffff);
+}
+
+/** La cuenta de una carta o de un eslabón: siempre la misma con la misma semilla. */
+export function cardExercise(card: { skill: SkillId; seed: number }): Exercise {
+  return generateExercise(card.skill, createRng(card.seed));
+}
+
+function makeCard(skill: SkillId, slot: Slot, seed: number): Card {
   const operator = operatorOf(skill);
-  return { id: operator ? OPERATOR_SPELL[operator] : 'think', skill, slot, operator };
+  return { skill, slot, operator, icon: operator ? OPERATOR_ICON[operator] : 'think', seed, format: cardExercise({ skill, seed }).format };
+}
+
+/** Una carta de esa habilidad con el formato pedido, si se encuentra en unas pocas semillas. */
+function cardWithFormat(skill: SkillId, slot: Slot, format: ExerciseFormat, rng: Rng): Card | undefined {
+  for (let i = 0; i < DUEL.linkTries; i += 1) {
+    const card = makeCard(skill, slot, exerciseSeed(rng));
+    if (card.format === format) return card;
+  }
+  return undefined;
 }
 
 /**
- * Los hechizos del niño según lo que sabe.
- * - `forced`: habilidad obligada (prueba del jefe o de clase, rato de clase):
- *   un solo hechizo de esa habilidad, y el Escudo con la misma.
- * - `shield: false` quita el Escudo (primer combate).
+ * Las cartas del turno, repartidas por el motor (sin recarga):
+ * - Con habilidad obligada (prueba del jefe, del Guardián o de clase, rato de
+ *   clase), una sola carta de esa habilidad: la nota no cambia.
+ * - Si no, dos: la primera siempre de lo que aprende y la segunda de la mezcla
+ *   60/25/15. Si la mezcla dice «lo que aprende», la segunda es la misma
+ *   habilidad con el otro formato (resultado o número que falta), así el niño
+ *   sigue eligiendo algo. Así la mezcla la protege el reparto, no una regla.
  */
-export function spellBook(profile: MasteryProfile, options: { forced?: SkillId; shield?: boolean } = {}): Spell[] {
-  const withShield = options.shield !== false;
-  if (options.forced) {
-    const only = spellOf(options.forced, 'current');
-    return withShield ? [only, { id: 'escudo', skill: options.forced, slot: 'current', operator: undefined }] : [only];
-  }
+export function dealCards(profile: MasteryProfile, rng: Rng, options: { forced?: SkillId } = {}): Card[] {
+  if (options.forced) return [makeCard(options.forced, 'current', exerciseSeed(rng))];
   const current = currentSkill(profile);
-  const mastered = masteredSkills(profile);
-  const spells: Spell[] = [];
-  for (const op of OPERATORS) {
-    if (operatorOf(current) === op) {
-      spells.push(spellOf(current, 'current'));
-      continue;
-    }
-    // Lo más alto que ya domina de esa operación (SKILLS va en orden de currículo).
-    const best = [...mastered].reverse().find((s) => operatorOf(s) === op);
-    if (best) spells.push(spellOf(best, 'review'));
-  }
-  if (operatorOf(current) === undefined) spells.push(spellOf(current, 'current'));
-  const next = challengeSkill(profile);
-  // El Rayo es «una cuenta más difícil»: no cuenta como ninguna operación (ni debilidad ni guardia).
-  if (next) spells.push({ id: 'rayo', skill: next, slot: 'challenge', operator: undefined });
-  if (withShield) spells.push({ id: 'escudo', skill: current, slot: 'current', operator: undefined });
-  return spells;
+  const first = makeCard(current, 'current', exerciseSeed(rng));
+  const pick = pickSkill(profile, rng);
+  if (pick.slot !== 'current') return [first, makeCard(pick.skill, pick.slot, exerciseSeed(rng))];
+  const other: ExerciseFormat = first.format === 'result' ? 'missing' : 'result';
+  return [first, cardWithFormat(current, 'current', other, rng) ?? makeCard(current, 'current', exerciseSeed(rng))];
 }
 
-/**
- * ¿Se puede lanzar ahora? Lo de ahora y el Escudo, siempre. Un repaso o el
- * Rayo, solo si el turno anterior no fue también un repaso o un Rayo
- * (se recargan con un turno de lo que está aprendiendo).
- */
-export function spellReady(spell: Spell, last: Spell | undefined): boolean {
-  return spell.slot === 'current' || last === undefined || last.slot === 'current';
-}
-
-/**
- * Operaciones de las que se puede proteger la criatura: las de los repasos.
- * Nunca de lo que está aprendiendo, que siempre le hace daño (y así protegerse
- * empuja a practicar lo de ahora).
- */
-export function guardableOperators(spells: readonly Spell[]): Operator[] {
-  return spells.filter((s) => s.slot === 'review' && s.operator !== undefined).map((s) => s.operator as Operator);
-}
-
-/** Lo que hace un hechizo si se acierta. */
-export interface SpellEffect {
+/** Lo que hace una carta si se acierta. */
+export interface CardEffect {
   damage: number;
   /** La criatura se protegía de esa operación: no le hace nada. */
   guarded: boolean;
-  /** Es su debilidad: daño doble. */
+  /** Es su debilidad: ×1,5. */
   weak: boolean;
-  /** Se levanta el escudo. */
-  shield: boolean;
 }
 
 export interface EffectContext {
@@ -141,18 +199,309 @@ export interface EffectContext {
   intent: IntentId;
   /** La operación de la que se protege, si `intent` es `guard`. */
   guard: Operator | undefined;
-  /** Se acertó después de fallar o con pista: el hechizo sale a medias. */
-  helped?: boolean;
 }
 
-export function spellEffect(spell: Spell, ctx: EffectContext): SpellEffect {
-  if (spell.id === 'escudo') return { damage: 0, guarded: false, weak: false, shield: true };
-  const guarded = ctx.intent === 'guard' && spell.operator !== undefined && spell.operator === ctx.guard;
-  const weak = spell.operator !== undefined && spell.operator === ctx.weakTo;
-  const base = spell.id === 'rayo' ? DUEL.damage.rayo : DUEL.damage.normal;
-  const full = guarded ? 0 : Math.round(base * (weak ? WEAKNESS_MULTIPLIER : 1));
-  return { damage: ctx.helped ? Math.ceil(full / 2) : full, guarded, weak: weak && !guarded, shield: false };
+/** Daño de una carta contra lo que anuncia la criatura. Con o sin pista, el mismo. */
+export function cardEffect(card: Pick<Card, 'slot' | 'operator'>, ctx: EffectContext): CardEffect {
+  const guarded = ctx.intent === 'guard' && card.operator !== undefined && card.operator === ctx.guard;
+  const weak = !guarded && card.operator !== undefined && card.operator === ctx.weakTo;
+  const damage = guarded ? 0 : Math.round(DUEL.damage[card.slot] * (weak ? WEAKNESS_MULTIPLIER : 1));
+  return { damage, guarded, weak };
 }
+
+/**
+ * Operaciones de las que se puede proteger la criatura: las que el niño ya
+ * domina, nunca la de lo que aprende (que siempre le hace daño). Con habilidad
+ * obligada, ninguna: la prueba no cambia.
+ */
+export function guardableOperators(profile: MasteryProfile, forced?: SkillId): Operator[] {
+  if (forced) return [];
+  const own = operatorOf(currentSkill(profile));
+  const ops = new Set<Operator>();
+  for (const skill of masteredSkills(profile)) {
+    const op = operatorOf(skill);
+    if (op && op !== own) ops.add(op);
+  }
+  return [...ops];
+}
+
+// ---------------------------------------------------------------- escudo
+
+/**
+ * Las opciones del Escudo: la respuesta y dos que se parecen (uno más o menos,
+ * una decena más o menos), nunca negativas ni repetidas, en orden con semilla.
+ */
+export function shieldChoices(answer: number, rng: Rng, count: number = DUEL.shieldChoices): number[] {
+  const near = [answer + 1, answer - 1, answer + 10, answer - 10, answer + 2, answer - 2, answer + 3, answer + 4, answer + 5];
+  const pool = near.filter((n, i) => n >= 0 && n !== answer && near.indexOf(n) === i);
+  const out = [answer];
+  while (out.length < count && pool.length > 0) {
+    const [next] = pool.splice(rng.int(0, Math.min(3, pool.length - 1)), 1);
+    if (next !== undefined) out.push(next);
+  }
+  // Mezcla con semilla (Fisher–Yates).
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = rng.int(0, i);
+    [out[i], out[j]] = [out[j] as number, out[i] as number];
+  }
+  return out;
+}
+
+/** Cómo se paró el golpe: con qué escudo y si fue a la primera (eligiendo bien, sin pista). */
+export interface Parry {
+  kind: ShieldKind;
+  firstTry: boolean;
+}
+
+/** Lo que pasa al final del turno, cuando la criatura hace lo que anunció. */
+export interface CreatureAction {
+  /** Corazones que pierde el niño. */
+  hearts: number;
+  /** El escudo ha parado el golpe. */
+  blocked: boolean;
+  /** Daño que devuelve el escudo rojo o dorado (solo si se paró a la primera). */
+  bounce: number;
+  /** Corazones que cura el escudo dorado (antes del tope por combate). */
+  heal: number;
+}
+
+const NOTHING: CreatureAction = { hearts: 0, blocked: false, bounce: 0, heal: 0 };
+
+/**
+ * La criatura hace lo que anunció. Solo quita corazones si ataca y no se ha
+ * parado (fallar una cuenta nunca los quita). `cut`: la Cadena le ha cortado
+ * la carga (cargar o el golpe fuerte se quedan en nada).
+ */
+export function creatureAction(intent: IntentId, parry: Parry | undefined, cut = false): CreatureAction {
+  if (cut && chainCuts(intent)) return NOTHING;
+  const power = DUEL.hits[intent];
+  if (power === 0) return NOTHING;
+  if (!parry) return { ...NOTHING, hearts: power };
+  const smash = intent === 'smash';
+  const bounce = parry.kind !== 'blue' && parry.firstTry ? (smash ? DUEL.bounce.smash : DUEL.bounce.attack) : 0;
+  const heal = parry.kind === 'gold' && parry.firstTry && smash ? 1 : 0;
+  return { hearts: 0, blocked: true, bounce, heal };
+}
+
+// ---------------------------------------------------------------- Chispómetro y Cadena
+
+/** El Chispómetro: casillas llenas y aciertos guardados en el ábaco (con la reserva). */
+export interface MeterState {
+  sparks: number;
+  reserve: number;
+}
+
+export const EMPTY_METER: MeterState = { sparks: 0, reserve: 0 };
+
+export function meterSize(band: Band): number {
+  return DUEL.meter[band];
+}
+
+export function meterFull(meter: MeterState, band: Band): boolean {
+  return meter.sparks >= meterSize(band);
+}
+
+export type Gesture = 'shield' | 'card' | 'chain' | 'rescue';
+
+/**
+ * Cuántas casillas da un gesto: 1 si se acierta a la primera y sin pista (2
+ * con la carta estrella en un reto). La Cadena y el rescate no cargan.
+ */
+export function gestureGain(o: { gesture: Gesture; slot: Slot; firstTry: boolean }, kit: DuelKit): number {
+  if (!o.firstTry || o.gesture === 'chain' || o.gesture === 'rescue') return 0;
+  return o.gesture === 'card' && o.slot === 'challenge' && kit.starCard ? DUEL.starGain : 1;
+}
+
+/**
+ * Suma casillas. Nunca baja ni pasa del máximo; lo que sobra con el
+ * Chispómetro lleno va al ábaco si se tiene la reserva (1 o 2 como mucho).
+ */
+export function chargeMeter(meter: MeterState, band: Band, gain: number, kit: DuelKit): MeterState {
+  const size = meterSize(band);
+  const add = Math.max(0, Math.floor(gain));
+  const sparks = Math.min(size, meter.sparks + add);
+  const extra = meter.sparks + add - sparks;
+  const reserve = kit.reserve ? Math.min(DUEL.reserve[band], meter.reserve + extra) : meter.reserve;
+  return { sparks, reserve };
+}
+
+/** Al soltar la Cadena el Chispómetro se gasta entero; el ábaco rellena casillas, hasta la mitad como mucho. */
+export function spendMeter(meter: MeterState, band: Band): MeterState {
+  const refill = Math.min(meter.reserve, Math.floor(meterSize(band) / 2));
+  return { sparks: refill, reserve: meter.reserve - refill };
+}
+
+/** Lee el Chispómetro guardado sin fiarse (se guarda entre combates). */
+export function parseMeter(raw: unknown, band: Band): MeterState {
+  const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
+  return { sparks: int(r.sparks, meterSize(band)), reserve: int(r.reserve, DUEL.reserve[band]) };
+}
+
+/** Un eslabón de la Cadena: su cuenta y cuánto pega. */
+export interface ChainLink {
+  skill: SkillId;
+  slot: Slot;
+  seed: number;
+  damage: number;
+}
+
+/**
+ * Los tres eslabones: lo que aprende, otra cuenta que use su resultado (cuando
+ * se puede: lo que aprende o un repaso con ese número delante) y un reto.
+ */
+export function chainLinks(profile: MasteryProfile, rng: Rng, kit: DuelKit): ChainLink[] {
+  const current = currentSkill(profile);
+  const first = { skill: current, slot: 'current' as const, seed: exerciseSeed(rng), damage: kit.chain[0] };
+  const result = cardExercise(first).answer;
+  const reviews = masteredSkills(profile).filter((s) => s !== current).reverse();
+  let second: ChainLink | undefined;
+  for (const skill of [current, ...reviews]) {
+    for (let i = 0; i < DUEL.linkTries && !second; i += 1) {
+      const seed = exerciseSeed(rng);
+      const ex = cardExercise({ skill, seed });
+      if (ex.a === result && ex.hidden !== 'a' && ex.story === undefined) second = { skill, slot: skill === current ? 'current' : 'review', seed, damage: kit.chain[1] };
+    }
+    if (second) break;
+  }
+  const next = challengeSkill(profile);
+  return [
+    first,
+    second ?? { skill: current, slot: 'current', seed: exerciseSeed(rng), damage: kit.chain[1] },
+    { skill: next ?? current, slot: next ? 'challenge' : 'current', seed: exerciseSeed(rng), damage: kit.chain[2] },
+  ];
+}
+
+/** Golpe de un eslabón: entero a la primera, la mitad con ayuda y nada si no sale (la Cadena sigue igual). */
+export function linkDamage(link: ChainLink, o: { solved: boolean; helped: boolean }): number {
+  if (!o.solved) return 0;
+  return o.helped ? Math.ceil(link.damage / 2) : link.damage;
+}
+
+/** La Cadena corta la carga: cargar y el golpe fuerte se quedan en nada ese turno. */
+export function chainCuts(intent: IntentId): boolean {
+  return intent === 'charge' || intent === 'smash';
+}
+
+/** ¿Puede quedarse un turno más sin actuar? Nunca más de `DUEL.maxIdle` seguidos. */
+export function canIdle(idle: number): boolean {
+  return idle < DUEL.maxIdle;
+}
+
+/**
+ * Turnos seguidos sin actuar tras este: descansar o estar aturdida. Cargar
+ * cuenta como actuar aunque la Cadena le corte la carga (lo ha intentado).
+ */
+export function idleAfter(idle: number, intent: IntentId): number {
+  return intent === 'rest' || intent === 'stun' ? idle + 1 : 0;
+}
+
+// ---------------------------------------------------------------- ayudas y comodines
+
+/**
+ * Qué combate es, para contar los comodines: normal (criaturas, llaves,
+ * cristales y el primero), jefe (de región o Guardián, por fases) o de clase
+ * (prueba o rato de clase).
+ */
+export type WildcardBattle = 'normal' | 'boss' | 'classroom';
+
+/** Comodines que quedan: los de esta fase (o del combate) y los de más de la revancha, para todo el combate. */
+export interface Wildcards {
+  left: number;
+  extra: number;
+}
+
+/** Comodines de más en la revancha de un Guardián: 1 por derrota en ese castillo, hasta 3. */
+export function rematchExtra(losses: number): number {
+  const n = Number.isFinite(losses) ? Math.max(0, Math.floor(losses)) : 0;
+  return Math.min(DUEL.wildcards.rematchMax, n * DUEL.wildcards.rematchPerLoss);
+}
+
+/** Cuántos comodines tocan en cada fase (o en todo el combate, si no tiene fases). */
+export function wildcardsPerPhase(band: Band, battle: WildcardBattle): number {
+  if (battle === 'boss') return DUEL.wildcards.perPhase;
+  if (battle === 'classroom') return DUEL.wildcards.classroom;
+  return DUEL.wildcards.battle[band];
+}
+
+/**
+ * Los comodines al empezar un combate. `losses`: derrotas con un Guardián que
+ * aún no se ha ganado (lo dice `guardianLosses`); en cualquier otro combate, 0.
+ */
+export function startWildcards(o: { band: Band; battle: WildcardBattle; losses?: number }): Wildcards {
+  return { left: wildcardsPerPhase(o.band, o.battle), extra: o.battle === 'boss' ? rematchExtra(o.losses ?? 0) : 0 };
+}
+
+/** Fase nueva del jefe o del Guardián: se rellenan los de la fase; los de la revancha siguen como estaban. */
+export function nextPhaseWildcards(w: Wildcards, band: Band, battle: WildcardBattle): Wildcards {
+  return { left: wildcardsPerPhase(band, battle), extra: w.extra };
+}
+
+/** Los que quedan ahora, contando los de la revancha. */
+export function wildcardsLeft(w: Wildcards): number {
+  return w.left + w.extra;
+}
+
+/**
+ * Gasta uno (solo al pulsar el botón de Uni: fallar nunca gasta nada). Primero
+ * los de la fase y luego los de la revancha. Sin comodines no cambia nada.
+ */
+export function spendWildcard(w: Wildcards): Wildcards {
+  if (w.left > 0) return { ...w, left: w.left - 1 };
+  if (w.extra > 0) return { ...w, extra: w.extra - 1 };
+  return w;
+}
+
+/** Qué ayuda hay en una cuenta según los fallos y los comodines. */
+export interface HelpState {
+  /** Pista que se puede pedir (1 o 2), o undefined si ya se han dado las dos. */
+  hint: 1 | 2 | undefined;
+  /** Se puede llamar a Uni: desde el primer fallo, con comodines y si no está ya. */
+  uni: boolean;
+  /** Se han gastado los intentos gratis: Uni o «Ver cómo se hace» (sin comodines, se abre solo). */
+  stuck: boolean;
+}
+
+/**
+ * Lo que hay en el panel de la cuenta. Antes de fallar, pista y comprobar.
+ * Tras el primer fallo, también Uni. Tras el segundo (`DUEL.freeTries`), solo
+ * Uni o «Ver cómo se hace». Con Uni en marcha ya no hay más pistas.
+ */
+export function helpState(o: { tries: number; hintLevel: number; wildcards: number; uni: boolean }): HelpState {
+  const stuck = !o.uni && o.tries >= DUEL.freeTries;
+  const hint = o.uni || stuck || o.hintLevel >= 2 ? undefined : ((o.hintLevel + 1) as 1 | 2);
+  return { hint, uni: !o.uni && o.tries >= 1 && o.wildcards > 0, stuck };
+}
+
+/**
+ * Cómo cuenta una cuenta resuelta con Uni (debate del 10 dic): con ayuda
+ * (dominio +5, XP y Cifras de «con ayuda»), nunca a la primera (no carga el
+ * Chispómetro, el Escudo para sin rebote ni cura y no cuenta para la nota),
+ * la carta pega entero (`cardEffect` no mira la ayuda) y el eslabón, la mitad.
+ */
+export const UNI_ANSWER = { solved: true, helped: true, firstTry: false } as const;
+
+// ---------------------------------------------------------------- botones
+
+export type DuelButton = 'shield' | 'card0' | 'card1' | 'chain' | 'rescue';
+
+/**
+ * Los botones del turno, sin pasar de 3 (5–8 años) ni de 5 (8–12). Siempre el
+ * Escudo y la carta de lo que aprende; luego, por orden, rescatar, la Cadena y
+ * la segunda carta. Se devuelven en el orden en que se pintan.
+ */
+export function duelButtons(o: { band: Band; cards: number; chainReady: boolean; rescue: boolean; shield?: boolean }): DuelButton[] {
+  const max = DUEL.maxButtons[o.band];
+  const chosen = new Set<DuelButton>();
+  if (o.shield !== false) chosen.add('shield');
+  if (o.cards > 0) chosen.add('card0');
+  const extras: DuelButton[] = [...(o.rescue ? ['rescue' as const] : []), ...(o.chainReady ? ['chain' as const] : []), ...(o.cards > 1 ? ['card1' as const] : [])];
+  for (const b of extras) if (chosen.size < max) chosen.add(b);
+  const order: DuelButton[] = ['shield', 'card0', 'card1', 'chain', 'rescue'];
+  return order.filter((b) => chosen.has(b));
+}
+
+// ---------------------------------------------------------------- lo que anuncia la criatura
 
 /**
  * Cómo se comporta cada familia (pesos de lo que anuncia). Los Sumus cargan,
@@ -162,16 +511,16 @@ export function spellEffect(spell: Spell, ctx: EffectContext): SpellEffect {
  */
 const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<IntentId, number>>>> & { default: Partial<Record<IntentId, number>> }> = {
   young: {
-    sumus: { attack: 5, charge: 3, rest: 3 },
-    default: { attack: 6, charge: 2, rest: 3 },
+    sumus: { attack: 6, charge: 3, rest: 1 },
+    default: { attack: 7, charge: 2, rest: 1 },
   },
   older: {
-    sumus: { attack: 40, charge: 25, rest: 15, guard: 20 },
-    restus: { attack: 40, guard: 30, charge: 15, rest: 15 },
-    multiplus: { attack: 35, charge: 30, rest: 15, guard: 20 },
-    repartus: { attack: 35, guard: 30, rest: 20, charge: 15 },
-    problemus: { attack: 30, charge: 20, rest: 20, guard: 30 },
-    default: { attack: 45, charge: 20, rest: 15, guard: 20 },
+    sumus: { attack: 45, charge: 25, rest: 10, guard: 20 },
+    restus: { attack: 45, guard: 30, charge: 15, rest: 10 },
+    multiplus: { attack: 40, charge: 30, rest: 10, guard: 20 },
+    repartus: { attack: 40, guard: 30, rest: 15, charge: 15 },
+    problemus: { attack: 35, charge: 20, rest: 15, guard: 30 },
+    default: { attack: 50, charge: 20, rest: 10, guard: 20 },
   },
 };
 
@@ -180,10 +529,13 @@ const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<Inte
  * El golpe fuerte va siempre detrás de cargar.
  */
 const BOSS_PATTERNS: Record<Band, readonly (readonly IntentId[])[]> = {
+  // 10 dic 2026 (debate de comodines y stats): de 5 a 8 años el jefe atacaba
+  // una vez cada cuatro turnos y un niño que acierta el 40 % le ganaba el 89 %
+  // de las veces. Ahora son dos ataques cada cinco turnos, como de 8 a 12.
   young: [
-    ['attack', 'rest', 'charge', 'smash'],
-    ['charge', 'smash', 'rest', 'attack'],
-    ['attack', 'charge', 'smash', 'rest'],
+    ['attack', 'attack', 'charge', 'smash', 'rest'],
+    ['charge', 'smash', 'attack', 'attack', 'rest'],
+    ['attack', 'charge', 'smash', 'attack', 'rest'],
   ],
   older: [
     ['attack', 'charge', 'smash', 'rest'],
@@ -196,7 +548,7 @@ export interface IntentContext {
   band: Band;
   /** Familia de la criatura, o `boss` para el jefe. */
   who: CreatureFamily | 'boss';
-  /** Lo que anunció en el turno anterior (sin nada, es su primer turno). */
+  /** Lo que hizo en el turno anterior (sin nada, es su primer turno). Con la carga cortada, `stun`. */
   previous: IntentId | undefined;
   /** Turno dentro de la fase del jefe (desde 0). */
   turn: number;
@@ -204,10 +556,14 @@ export interface IntentContext {
   phase: number;
   /** Primer combate (tutorial): ataca y descansa por turnos, sin sorpresas. */
   tutorial: boolean;
-  /** Operaciones de las que se puede proteger (las de los repasos del niño, ver `guardableOperators`). */
+  /** Operaciones de las que se puede proteger (ver `guardableOperators`). */
   guardable: readonly Operator[];
   /** Su debilidad: se protege de ella más a menudo. */
   weakTo: Operator | undefined;
+  /** Turnos seguidos que lleva sin actuar (ver `idleAfter`). */
+  idle?: number;
+  /** La Cadena la ha aturdido: este turno no hace nada (si no lleva ya `DUEL.maxIdle` sin actuar). */
+  stunned?: boolean;
 }
 
 export interface Intent {
@@ -229,16 +585,19 @@ function guardIntent(ctx: IntentContext, rng: Rng): Intent {
 
 /** Lo que anunciará la criatura en este turno. Con la misma semilla, siempre lo mismo. */
 export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
-  if (ctx.tutorial) return { id: ctx.previous === 'attack' ? 'rest' : 'attack' };
+  const restOk = canIdle(ctx.idle ?? 0);
+  if (ctx.stunned && restOk) return { id: 'stun' };
+  if (ctx.tutorial) return { id: ctx.previous === 'attack' && restOk ? 'rest' : 'attack' };
   // Tras cargar llega siempre el golpe fuerte.
   if (ctx.previous === 'charge') return { id: 'smash' };
   if (ctx.who === 'boss') {
     const patterns = BOSS_PATTERNS[ctx.band];
     const pattern = patterns[Math.min(ctx.phase, patterns.length - 1)] ?? ['attack'];
     const planned = pattern[ctx.turn % pattern.length] ?? 'attack';
-    // Un golpe fuerte sin carga (al cambiar de fase) se queda en un ataque.
+    // Un golpe fuerte sin carga (al cambiar de fase o con la carga cortada) se queda en un ataque.
     if (planned === 'smash') return { id: 'attack' };
     if (planned === 'guard') return canGuard(ctx) ? guardIntent(ctx, rng) : { id: 'attack' };
+    if (planned === 'rest' && !restOk) return { id: 'attack' };
     return { id: planned };
   }
   // Empieza siempre atacando, para que el primer turno sea fácil de leer.
@@ -247,8 +606,8 @@ export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
   const weights = table[ctx.who] ?? table.default;
   const options = (Object.entries(weights) as [IntentId, number][]).filter(([id]) => {
     if (id === 'guard') return canGuard(ctx) && ctx.previous !== 'guard';
-    // No descansa dos veces seguidas ni carga justo después de un golpe fuerte.
-    if (id === 'rest') return ctx.previous !== 'rest';
+    // No descansa dos veces seguidas ni carga justo después de un golpe fuerte; y nunca más de dos turnos sin actuar.
+    if (id === 'rest') return ctx.previous !== 'rest' && restOk;
     if (id === 'charge') return ctx.previous !== 'smash';
     return true;
   });
@@ -263,38 +622,6 @@ export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
     }
   }
   return chosen === 'guard' ? guardIntent(ctx, rng) : { id: chosen };
-}
-
-/** Lo que pasa al final del turno, cuando la criatura hace lo que anunció. */
-export interface CreatureAction {
-  /** Corazones que pierde el niño. */
-  hearts: number;
-  /** El escudo ha parado el golpe (y se gasta). */
-  blocked: boolean;
-  /** Daño que se lleva la criatura porque su golpe fuerte ha rebotado en el escudo. */
-  bounce: number;
-}
-
-export function creatureAction(intent: IntentId, shield: boolean): CreatureAction {
-  const power = DUEL.hits[intent];
-  if (power === 0) return { hearts: 0, blocked: false, bounce: 0 };
-  if (shield) return { hearts: 0, blocked: true, bounce: intent === 'smash' ? DUEL.bounce : 0 };
-  return { hearts: power, blocked: false, bounce: 0 };
-}
-
-/**
- * Pista para los de 5–8 años (una bombilla): el Escudo contra un golpe fuerte
- * si aún no lo tiene y, si no, la operación que más daño hace ahora. Sin pista
- * cuando todas hacen lo mismo. Solo entre los hechizos que se pueden lanzar.
- */
-export function suggestSpell(spells: readonly Spell[], ctx: EffectContext, hasShield: boolean, last?: Spell): SpellId | undefined {
-  const ready = spells.filter((s) => spellReady(s, last));
-  if (ctx.intent === 'smash' && !hasShield && ready.some((s) => s.id === 'escudo')) return 'escudo';
-  // El Rayo es un reto: la bombilla no lo empuja.
-  const attacks = ready.filter((s) => s.id !== 'escudo' && s.id !== 'rayo').map((s) => ({ id: s.id, damage: spellEffect(s, ctx).damage }));
-  const best = attacks.reduce<{ id: SpellId; damage: number } | undefined>((a, b) => (a === undefined || b.damage > a.damage ? b : a), undefined);
-  const plain = attacks.every((a) => a.damage === attacks[0]?.damage);
-  return best && !plain ? best.id : undefined;
 }
 
 /**

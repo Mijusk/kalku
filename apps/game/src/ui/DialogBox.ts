@@ -1,4 +1,5 @@
-import { drawPortrait, gridToRgba, PORTRAIT_SIZE, type PortraitId } from '@kalku/art';
+import type { PortraitId } from '@kalku/art';
+import { portraitCanvas } from './spriteCanvas';
 import { characterName, fillText, PORTRAITS_BY_CHARACTER, type DialogLine } from '@kalku/content';
 import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
@@ -19,21 +20,6 @@ export interface DialogOptions {
 
 /** Velocidad del texto letra a letra (ms por letra). */
 const TYPE_MS = 22;
-
-function portraitCanvas(id: PortraitId): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'dialog-portrait';
-  canvas.width = PORTRAIT_SIZE;
-  canvas.height = PORTRAIT_SIZE;
-  canvas.setAttribute('aria-hidden', 'true');
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const image = ctx.createImageData(PORTRAIT_SIZE, PORTRAIT_SIZE);
-    image.data.set(gridToRgba(drawPortrait(id)));
-    ctx.putImageData(image, 0, 0);
-  }
-  return canvas;
-}
 
 let open: HTMLElement | undefined;
 
@@ -106,7 +92,7 @@ export function playDialog(lines: readonly DialogLine[], options: DialogOptions)
       name.hidden = who === '';
       root.dataset.who = line.who;
       const pid = PORTRAITS_BY_CHARACTER[line.who];
-      portrait.replaceChildren(...(pid ? [portraitCanvas(pid)] : []));
+      portrait.replaceChildren(...(pid ? [portraitCanvas(pid, 'dialog-portrait')] : []));
       portrait.hidden = !pid;
       next.textContent = index === lines.length - 1 ? tr('dialogDone', locale) : tr('dialogNext', locale);
       options.onLine?.(index);

@@ -73,7 +73,7 @@ export interface CastleDefinition {
   guardian: CharacterId;
   /**
    * El punto débil del Guardián, como lo cuenta el portero: qué hacer cuando
-   * carga (el Escudo le devuelve el golpe fuerte). Se repite en el plano, junto al trono.
+   * carga (el Escudo para su golpe fuerte). Se repite en el plano, junto al trono.
    */
   weakness: Localized;
   /** Diálogos del Guardián: al entrar en el salón del trono y al pasar a la segunda fase del duelo. */
@@ -107,7 +107,7 @@ export const CASTLES: readonly CastleDefinition[] = [
     step: 'castle-sumas',
     doorman: 'pedrolo',
     guardian: 'aina',
-    weakness: { es: 'Cuando Aina coge carrerilla, ponte el escudo: su golpe fuerte le rebota.', ca: 'Quan l’Aina agafa embranzida, posa’t l’escut: el seu cop fort li rebota.' },
+    weakness: { es: 'Cuando Aina coge carrerilla, ponte el escudo y para su golpe fuerte.', ca: 'Quan l’Aina agafa embranzida, posa’t l’escut i atura el seu cop fort.' },
     scenes: { throne: 'aina-throne', phase: 'aina-phase' },
     skills: ['add-within-10', 'add-within-20-no-carry', 'add-within-20-carry'],
     rooms: [
@@ -150,7 +150,7 @@ export const CASTLES: readonly CastleDefinition[] = [
     step: 'castle-restas',
     doorman: 'lina',
     guardian: 'quito',
-    weakness: { es: 'Cuando Quito cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan en Quito carregui, posa’t l’escut: el cop li rebota.' },
+    weakness: { es: 'Cuando Quito cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Quito carregui, posa’t l’escut i atura el cop fort.' },
     scenes: { throne: 'quito-throne', phase: 'quito-phase' },
     skills: ['sub-within-10', 'sub-within-20-no-borrow', 'sub-within-20-borrow'],
     rooms: [
@@ -189,7 +189,7 @@ export const CASTLES: readonly CastleDefinition[] = [
     step: 'castle-decenas',
     doorman: 'cuco',
     guardian: 'decimon',
-    weakness: { es: 'Cuando Decimón cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan en Decimó carregui, posa’t l’escut: el cop li rebota.' },
+    weakness: { es: 'Cuando Decimón cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Decimó carregui, posa’t l’escut i atura el cop fort.' },
     scenes: { throne: 'decimon-throne', phase: 'decimon-phase' },
     skills: ['tens-units', 'add-within-100-no-carry', 'sub-within-100-no-borrow', 'add-within-100-carry', 'sub-within-100-borrow'],
     rooms: [
@@ -232,7 +232,7 @@ export const CASTLES: readonly CastleDefinition[] = [
     step: 'castle-tablas',
     doorman: 'cima',
     guardian: 'multina',
-    weakness: { es: 'Cuando Multina cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan la Multina carregui, posa’t l’escut: el cop li rebota.' },
+    weakness: { es: 'Cuando Multina cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Multina carregui, posa’t l’escut i atura el cop fort.' },
     scenes: { throne: 'multina-throne', phase: 'multina-phase' },
     skills: ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9'],
     rooms: [
@@ -275,7 +275,7 @@ export const CASTLES: readonly CastleDefinition[] = [
     step: 'castle-reparto',
     doorman: 'remo',
     guardian: 'mitad',
-    weakness: { es: 'Cuando Mitad cargue, ponte el escudo: el golpe le rebota.', ca: 'Quan la Meitat carregui, posa’t l’escut: el cop li rebota.' },
+    weakness: { es: 'Cuando Mitad cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Meitat carregui, posa’t l’escut i atura el cop fort.' },
     scenes: { throne: 'mitad-throne', phase: 'mitad-phase' },
     skills: ['div-share', 'div-tables', 'div-remainder'],
     rooms: [
@@ -350,6 +350,12 @@ export interface CastleProgress {
   keys: string[];
   /** Ya se ganó al Guardián una vez: hay sello, poder y campana. Nunca vuelve a false. */
   won: boolean;
+  /**
+   * Veces que el Guardián ha ganado antes de ganarle (#220): cada una da un
+   * comodín más en la revancha, hasta 3 (`rematchExtra` en `duel.ts`). Solo
+   * se guarda si hay alguna.
+   */
+  losses?: number;
 }
 
 export type CastlesState = Record<string, CastleProgress>;
@@ -359,8 +365,12 @@ export const NEW_CASTLES: CastlesState = {};
 /** Lo hecho en un castillo (vacío si no ha entrado). */
 export function castleProgress(state: CastlesState, id: string): CastleProgress {
   const saved = state[id];
-  return saved ? { keys: [...saved.keys], won: saved.won } : { keys: [], won: false };
+  if (!saved) return { keys: [], won: false };
+  return { keys: [...saved.keys], won: saved.won, ...(saved.losses ? { losses: saved.losses } : {}) };
 }
+
+/** Derrotas que se guardan como mucho: más no cambian los comodines (tope de +3) y así el número no crece sin fin. */
+const MAX_LOSSES = 99;
 
 /** Lee lo guardado sin fiarse: castillos y salas que no existen se descartan. */
 export function parseCastles(raw: unknown): CastlesState {
@@ -372,7 +382,8 @@ export function parseCastles(raw: unknown): CastlesState {
     const v = value as Record<string, unknown>;
     const rooms = new Set(castle.rooms.map((r) => r.id));
     const keys = Array.isArray(v.keys) ? [...new Set(v.keys.filter((k): k is string => typeof k === 'string' && rooms.has(k)))] : [];
-    out[id] = { keys, won: v.won === true };
+    const losses = typeof v.losses === 'number' && Number.isInteger(v.losses) && v.losses > 0 ? Math.min(v.losses, MAX_LOSSES) : 0;
+    out[id] = { keys, won: v.won === true, ...(losses > 0 ? { losses } : {}) };
   }
   return out;
 }
@@ -421,6 +432,24 @@ export function winCastle(state: CastlesState, castleId: string): CastlesState {
   const now = castleProgress(state, castleId);
   if (now.won) return state;
   return { ...state, [castleId]: { ...now, won: true } };
+}
+
+/**
+ * Apunta que el Guardián ha ganado (sin mutar): la revancha tendrá un comodín
+ * más. Perder nunca quita llaves ni nada ganado; con el castillo ya ganado no
+ * se apunta nada.
+ */
+export function loseGuardian(state: CastlesState, castleId: string): CastlesState {
+  if (!getCastle(castleId)) return state;
+  const now = castleProgress(state, castleId);
+  if (now.won) return state;
+  return { ...state, [castleId]: { ...now, losses: Math.min(MAX_LOSSES, (now.losses ?? 0) + 1) } };
+}
+
+/** Derrotas que cuentan para los comodines de la revancha: las de un Guardián aún sin ganar (ganado, ninguna). */
+export function guardianLosses(state: CastlesState, castleId: string): number {
+  const now = castleProgress(state, castleId);
+  return now.won ? 0 : (now.losses ?? 0);
 }
 
 /** ¿Está abierto el salón del trono? Con las llaves que pide (o si ya se ganó). */
