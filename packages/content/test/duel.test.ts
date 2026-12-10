@@ -486,7 +486,7 @@ describe('duelo de tres gestos: combates simulados', () => {
     }
   });
 
-  it('sin hundir al niño que acierta el 40 %: si lee a la criatura, gana al menos 8 de cada 10 combates normales', () => {
+  it('sin hundir al niño que acierta el 40 %: si lee a la criatura, gana al menos la mitad de los combates normales', () => {
     for (const { band, profile } of cases) {
       let won = 0;
       let battles = 0;
@@ -496,7 +496,8 @@ describe('duelo de tres gestos: combates simulados', () => {
         battles += s.battles;
       }
       // Hoy, del 84 al 95 % (con tres intentos y sin comodines, del 82 al 85 %).
-      expect(won / battles, band).toBeGreaterThanOrEqual(0.8);
+      // 10 dic: no resolver ni con Uni quita un corazón (Luis), así que baja: unos 3 de cada 4 de 5 a 8 y algo más de la mitad de 8 a 12.
+      expect(won / battles, band).toBeGreaterThanOrEqual(0.5);
     }
   });
 

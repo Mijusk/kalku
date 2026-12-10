@@ -978,6 +978,9 @@ export class BattleScene extends Phaser.Scene {
 
   private howDone(): void {
     if (!this.turn || this.busy) return;
+    // Si no sale ni con Uni, la criatura aprovecha: se pierde un corazón y toca ir a Olivia (10 dic, Luis).
+    // Nunca en una pregunta con nota del Guardián ni en una prueba de clase.
+    if (this.turn.examIndex === undefined && !this.classExamRunning()) this.creatureStrikes(DUEL.unsolvedHit, 0, 0);
     this.finishTurn(false);
   }
 

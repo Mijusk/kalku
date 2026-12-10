@@ -119,6 +119,12 @@ export function simulate(o: SimOptions): SimResult {
   let unsolved = 0;
   const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved });
 
+  /** Sin resolver ni con Uni: se pierde un corazón (10 dic, Luis), salvo en las preguntas con nota. */
+  function miss(): void {
+    unsolved += 1;
+    if (!o.queue) hearts = takeHit({ ...hearts, shield: false }, DUEL.unsolvedHit).state;
+  }
+
   /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
   function tries(): { firstTry: boolean; solved: boolean; helped: boolean } {
     for (let i = 0; i < DUEL.freeTries; i += 1) {
@@ -128,10 +134,10 @@ export function simulate(o: SimOptions): SimResult {
       wildcards = spendWildcard(wildcards);
       wildcardsUsed += 1;
       const solved = rng.chance(o.uniSuccess ?? 1);
-      if (!solved) unsolved += 1;
+      if (!solved) miss();
       return { firstTry: false, solved, helped: true };
     }
-    unsolved += 1;
+    miss();
     return { firstTry: false, solved: false, helped: true };
   }
 

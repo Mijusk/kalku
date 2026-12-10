@@ -103,6 +103,8 @@ export const DUEL = {
   },
   /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
   uniMisses: 2,
+  /** Corazones que se pierden si la cuenta no sale ni con Uni (10 dic, Luis). Nunca en una pregunta con nota. */
+  unsolvedHit: 1,
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
