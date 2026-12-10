@@ -141,6 +141,52 @@
   text-align: center;
 }
 
+/* Trono: punto débil y lo que quita el golpe fuerte, uno debajo del otro. */
+.castle-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.castle-smash {
+  font-weight: 700;
+}
+
+/* Consejo de Uni tras perder sin parar el golpe fuerte. */
+.castle-uni {
+  padding: 6px 10px;
+  border: 2px solid #7a4fa3;
+  border-radius: 8px;
+  background: #f6efff;
+}
+
+.castle-uni-art {
+  width: 56px;
+  height: 56px;
+}
+
+/* Móvil en horizontal: el consejo de Uni y el golpe fuerte caben sin desplazar. */
+@media (max-height: 480px) {
+  .castle-line {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .castle-who-art {
+    width: 56px;
+    height: 56px;
+  }
+
+  .castle-uni {
+    padding: 2px 8px;
+  }
+
+  .castle-uni-art {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .castle-best {
   margin: 0;
   font-size: 1.5rem;

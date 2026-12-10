@@ -654,6 +654,14 @@ a.btn {
   color: #f4c542;
 }
 
+/* Al subir de nivel fuera del combate se recupera 1 ♥. */
+.levelup-heal {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ff9aa8;
+}
+
 @keyframes levelup-in {
   from {
     opacity: 0;

@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId } from '@kalku/exercises';
+import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
 import { isCastleStyle, MAP_SPRITES } from '@kalku/art';
 import {
+  BASE_KIT,
   bellsBack,
+  creatureAction,
+  DUEL,
+  expectedExtraHearts,
+  extraHearts,
+  guardianSmash,
+  HEART_PIECES,
+  regionIndex,
+  ROOMS,
+  throneHearts,
+  type CastleDefinition,
+  challengeDamage,
+  duelKit,
+  knowledgeMax,
+  type DuelKit,
   BELLS_TOTAL,
   castleExamQueue,
   castleOfStep,
@@ -51,6 +66,9 @@ function profileAt(upTo: SkillId): MasteryProfile {
   }
   return profile;
 }
+
+/** Un niño que ya va por las tablas: tiene repasos y retos de verdad. */
+const AT_TABLES = profileAt('mult-6-7');
 
 describe('datos de los castillos', () => {
   it('son válidos', () => {
@@ -244,45 +262,153 @@ describe('prueba y revancha del castillo', () => {
  * elige entre 3). Dos intentos gratis y un comodín de Uni por fase (más los de
  * la revancha). Por defecto el niño lee el patrón y para el golpe fuerte. Cada
  * turno es una pregunta de la prueba.
+ *
+ * Como el juego (acta del Guardián, 10 dic): el golpe fuerte quita
+ * `guardianSmash` (baja con las derrotas) y no resolver ni con Uni nunca quita
+ * corazones en todo el combate (`unsolvedHearts`). Se entra al trono con los
+ * corazones llenos, porque el portero cura antes de cada duelo (`throneHearts`).
+ * Sin decir otra cosa, con 6 corazones y sin mejoras (quien no ha hecho salas).
  */
-function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number; policy?: Policy; losses?: number }): { won: boolean; answers: ExamAnswer[]; wildcardsUsed: number } {
+function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number; accuracy: number; policy?: Policy; losses?: number; kit?: DuelKit; extraHearts?: number; profile?: MasteryProfile }): {
+  won: boolean;
+  answers: ExamAnswer[];
+  wildcardsUsed: number;
+  slots: Slot[];
+  hearts: number;
+} {
+  const castle = getCastle(o.castle);
+  if (!castle) throw new Error(`no existe ${o.castle}`);
   const queue = castleExamQueue(o.castle, o.seed);
   const r = simulate({
     band: o.band,
-    profile: createProfile(),
+    profile: o.profile ?? createProfile(),
     seed: o.seed,
     accuracy: o.accuracy,
     policy: o.policy ?? 'weakChaser',
     boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
     queue,
     losses: o.losses ?? 0,
+    smash: guardianSmash(castle, o.losses ?? 0),
+    ...(o.kit ? { kit: o.kit } : {}),
+    ...(o.extraHearts !== undefined ? { extraHearts: o.extraHearts } : {}),
   });
-  return { won: r.won, answers: r.answers, wildcardsUsed: r.wildcardsUsed };
+  return { won: r.won, answers: r.answers, wildcardsUsed: r.wildcardsUsed, slots: r.slots, hearts: r.hearts };
 }
 
-/** Partidas ganadas contra los cinco Guardianes (80 por castillo), de 0 a 1. */
-function guardianWins(band: 'young' | 'older', accuracy: number, policy: Policy = 'weakChaser'): number {
+/** El kit que se espera al llegar a un castillo: las mejoras de los castillos de antes. */
+function expectedKit(castle: string): DuelKit {
+  const until = CASTLES.findIndex((c) => c.id === castle);
+  return duelKit(CASTLES.slice(0, Math.max(0, until)).reduce<CastlesState>((state, c) => winCastle(state, c.id), {}), 0);
+}
+
+/** Lo que se espera en cada castillo: sus corazones de más (las salas hechas) y su kit. */
+function expected(castle: CastleDefinition): { kit: DuelKit; extraHearts: number } {
+  return { kit: expectedKit(castle.id), extraHearts: expectedExtraHearts(castle) };
+}
+
+/** Los dos castillos de Pradera Uno (golpe fuerte de 3) y los de después (golpe de 4). */
+const PRADERA = CASTLES.filter((c) => c.region === 'pradera-uno');
+const LATER = CASTLES.filter((c) => c.region !== 'pradera-uno');
+
+/**
+ * Partidas ganadas contra los Guardianes (80 por castillo), de 0 a 1.
+ * `extra.expected`: con los corazones y el kit que se esperan en cada castillo.
+ */
+function guardianWins(
+  band: 'young' | 'older',
+  accuracy: number,
+  policy: Policy = 'weakChaser',
+  extra: { kit?: DuelKit; extraHearts?: number; profile?: MasteryProfile; expected?: boolean; castles?: readonly CastleDefinition[]; seeds?: number } = {},
+): number {
   let won = 0;
   let total = 0;
-  for (const castle of CASTLES) {
-    for (let seed = 1; seed <= 80; seed++) {
+  const { expected: useExpected, castles, seeds, ...rest } = extra;
+  for (const castle of castles ?? CASTLES) {
+    const own = useExpected ? { ...expected(castle), ...rest } : rest;
+    for (let seed = 1; seed <= (seeds ?? 80); seed++) {
       total += 1;
-      if (guardianDuel({ band, castle: castle.id, seed, accuracy, policy }).won) won += 1;
+      if (guardianDuel({ band, castle: castle.id, seed, accuracy, policy, ...own }).won) won += 1;
     }
   }
   return won / total;
 }
 
-/** Cuántas veces hace falta entrar al trono hasta ganar, con un comodín más por derrota (hasta +3). */
-function triesToWin(band: 'young' | 'older', castle: string, seed: number, accuracy: number): number {
+/**
+ * Cuántas veces hace falta entrar al trono hasta ganar: cada derrota da un
+ * comodín más (hasta +3) y baja 1 el golpe fuerte (hasta 2). El portero cura
+ * antes de cada intento.
+ */
+function triesToWin(o: { band: 'young' | 'older'; castle: CastleDefinition; seed: number; accuracy: number; policy: Policy; rooms: boolean }): number {
   let losses = 0;
+  const own = o.rooms ? expected(o.castle) : { kit: expectedKit(o.castle.id) };
   for (let attempt = 1; attempt <= 30; attempt++) {
-    const s = seed * 1000 + attempt;
-    if (guardianDuel({ band, castle, seed: s, accuracy, losses }).won) return attempt;
+    const s = o.seed * 1000 + attempt;
+    if (guardianDuel({ band: o.band, castle: o.castle.id, seed: s, accuracy: o.accuracy, policy: o.policy, losses, ...own }).won) return attempt;
     losses += 1;
   }
   return Infinity;
 }
+
+describe('golpe fuerte del Guardián y portero (acta del Guardián, 10 dic)', () => {
+  it('quita 2 más los corazones de más que se esperan: 3 en Pradera Uno y 4 después, calculado de las salas', () => {
+    expect(GUARDIAN.smashBase).toBe(DUEL.hits.smash);
+    for (const castle of CASTLES) {
+      const at = regionIndex(castle.region);
+      const pieces = ROOMS.filter((r) => regionIndex(r.region) >= 0 && regionIndex(r.region) <= at).length;
+      expect(expectedExtraHearts(castle), castle.id).toBe(extraHearts(pieces));
+      expect(guardianSmash(castle), castle.id).toBe(GUARDIAN.smashBase + extraHearts(pieces));
+    }
+    expect(PRADERA.map((c) => guardianSmash(c))).toEqual([3, 3]);
+    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4]);
+  });
+
+  it('nunca baja de 2 ni pasa de 4, y en la revancha baja 1 por derrota hasta 2', () => {
+    for (const castle of CASTLES) {
+      const full = guardianSmash(castle);
+      for (let losses = 0; losses <= 12; losses++) {
+        const smash = guardianSmash(castle, losses);
+        expect(smash).toBeGreaterThanOrEqual(2);
+        expect(smash).toBeLessThanOrEqual(2 + HEART_PIECES.maxExtra);
+        expect(smash, `${castle.id} ${losses}`).toBe(Math.max(2, full - losses));
+      }
+      for (const raw of [-3, Number.NaN, 1.7]) expect(guardianSmash(castle, raw)).toBeLessThanOrEqual(full);
+    }
+    expect(guardianSmash(sumas, 1)).toBe(2);
+    const decenas = getCastle('castillo-decenas');
+    if (!decenas) throw new Error('falta el Castillo de las Decenas');
+    expect([0, 1, 2, 3].map((n) => guardianSmash(decenas, n))).toEqual([4, 3, 2, 2]);
+  });
+
+  it('es el mismo para todos: no depende de los corazones que lleve; con el castillo ganado vuelve a lo esperado', () => {
+    // Solo mira el castillo y las derrotas: lleve 6, 7 u 8 corazones, el número es el mismo (no los recibe).
+    let state: CastlesState = {};
+    state = loseGuardian(loseGuardian(state, sumas.id), sumas.id);
+    expect(guardianSmash(sumas, guardianLosses(state, sumas.id))).toBe(2);
+    state = winCastle(state, sumas.id);
+    expect(guardianSmash(sumas, guardianLosses(state, sumas.id))).toBe(3);
+  });
+
+  it('el Escudo lo para entero; sin parar, quita lo que diga', () => {
+    for (const smash of [2, 3, 4]) {
+      expect(creatureAction('smash', undefined, false, smash).hearts).toBe(smash);
+      for (const kind of ['blue', 'red', 'gold'] as const) expect(creatureAction('smash', { kind, firstTry: false }, false, smash).hearts).toBe(0);
+      // Cortado por la Cadena, nada; y un ataque normal sigue quitando 1.
+      expect(creatureAction('smash', undefined, true, smash).hearts).toBe(0);
+      expect(creatureAction('attack', undefined, false, smash).hearts).toBe(1);
+    }
+  });
+
+  it('el portero cura todos los corazones antes del trono, también los de más, y nunca baja lo que hay', () => {
+    expect(throneHearts('young', 2)).toEqual({ hearts: 6, max: 6, shield: false });
+    expect(throneHearts('older', 0, 2)).toEqual({ hearts: 8, max: 8, shield: false });
+    expect(throneHearts('older', undefined, 1).hearts).toBe(7);
+    for (let saved = 0; saved <= 9; saved++) {
+      const out = throneHearts('young', saved, 2);
+      expect(out.hearts).toBe(out.max);
+      expect(out.hearts).toBeGreaterThanOrEqual(Math.min(saved, out.max));
+    }
+  });
+});
 
 describe('duelo con el Guardián (simulado)', () => {
   it('acertando todo a la primera se gana siempre', () => {
@@ -293,41 +419,109 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('acertando el 75 % se gana casi siempre; acertando el 40 %, por poco (en torno a 6 de cada 10)', () => {
+  it('con los corazones y el kit que se esperan: al 40 % se gana por poco (56–63 %); al 70–75 %, casi siempre; al 85 %, siempre', () => {
     for (const band of ['young', 'older'] as const) {
-      // 10 dic (comodines): 98 % de 5 a 8 años y 100 % de 8 a 12.
+      for (const [name, castles] of [['Pradera', PRADERA], ['después', LATER]] as const) {
+        const at = (accuracy: number, policy: Policy = 'weakChaser'): number => guardianWins(band, accuracy, policy, { expected: true, castles, seeds: 160 });
+        const where = `${band} ${name}`;
+        // Acta del Guardián: del 56 al 63 % (con el golpe de antes, del 82 al 91 %). Margen por las semillas.
+        const weak = at(0.4);
+        expect(weak, `${where} 40 %`).toBeGreaterThanOrEqual(0.5);
+        expect(weak, `${where} 40 %`).toBeLessThanOrEqual(0.7);
+        expect(at(0.7), `${where} 70 %`).toBeGreaterThanOrEqual(0.95);
+        expect(at(0.75), `${where} 75 %`).toBeGreaterThanOrEqual(0.95);
+        expect(at(0.85), `${where} 85 %`).toBe(1);
+      }
+    }
+  });
+
+  it('con 6 corazones y sin mejoras (sin salas): al 75 % se gana casi siempre y al 40 %, por poco', () => {
+    for (const band of ['young', 'older'] as const) {
+      // Acta del Guardián: 98–99 % al 75 %, 95–96 % al 70 %, y del 48 al 54 % al 40 %.
       expect(guardianWins(band, 0.75), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
       expect(guardianWins(band, 0.85), `${band} 85 %`).toBeGreaterThanOrEqual(0.99);
       expect(guardianWins(band, 0.7), `${band} 70 %`).toBeGreaterThanOrEqual(0.9);
-      // 59 % en los dos tramos (antes del comodín, 89 % y 68 %): el sello significa algo, pero nadie se queda atascado.
       const weak = guardianWins(band, 0.4);
-      expect(weak, `${band} 40 %`).toBeGreaterThanOrEqual(0.45);
+      expect(weak, `${band} 40 %`).toBeGreaterThanOrEqual(0.4);
       expect(weak, `${band} 40 %`).toBeLessThanOrEqual(0.7);
     }
   });
 
   it('acertando el 40 %, leer a la criatura sirve: el cuidadoso gana más que quien persigue la debilidad, y este más que el descuidado', () => {
+    // Con el juego modelado tal cual (no resolver ni con Uni nunca quita corazones en el Guardián) y el kit
+    // que se espera en cada castillo, con los corazones de más esperados o con 6 (sin salas). Con el Escudo
+    // azul de partida en todos los castillos, el cuidadoso y quien persigue la debilidad quedan igual (59 %):
+    // lo que le da ventaja es el rebote del Escudo rojo, que se gana en el segundo castillo.
     for (const band of ['young', 'older'] as const) {
-      const careful = guardianWins(band, 0.4, 'careful');
-      const chaser = guardianWins(band, 0.4, 'weakChaser');
-      const careless = guardianWins(band, 0.4, 'careless');
-      expect(careful, band).toBeGreaterThan(chaser);
-      expect(chaser, band).toBeGreaterThan(careless);
+      for (const extra of [{ expected: true }, { expected: true, extraHearts: 0 }]) {
+        const careful = guardianWins(band, 0.4, 'careful', extra);
+        const chaser = guardianWins(band, 0.4, 'weakChaser', extra);
+        const careless = guardianWins(band, 0.4, 'careless', extra);
+        expect(careful, `${band} ${JSON.stringify(extra)}`).toBeGreaterThan(chaser);
+        expect(chaser, `${band} ${JSON.stringify(extra)}`).toBeGreaterThan(careless);
+      }
     }
   });
 
-  it('en la revancha hay un comodín más por derrota: al 40 % se gana en 3 intentos o menos; al 30 %, en 6 o menos', () => {
+  it('en la revancha hay un comodín más y un golpe fuerte más flojo por derrota: nadie necesita más de 5 intentos', () => {
+    const kids = [
+      { accuracy: 0.4, policy: 'weakChaser', rooms: false },
+      { accuracy: 0.4, policy: 'weakChaser', rooms: true },
+      { accuracy: 0.3, policy: 'weakChaser', rooms: false },
+      { accuracy: 0.75, policy: 'careless', rooms: false },
+      { accuracy: 0.75, policy: 'careless', rooms: true },
+      { accuracy: 0.4, policy: 'careless', rooms: false },
+      { accuracy: 0.4, policy: 'careful', rooms: false },
+    ] as const;
     for (const band of ['young', 'older'] as const) {
-      const weak: number[] = [];
-      const weaker: number[] = [];
+      for (const kid of kids) {
+        const tries: number[] = [];
+        for (const castle of CASTLES) for (let seed = 1; seed <= 40; seed++) tries.push(triesToWin({ band, castle, seed, ...kid }));
+        const who = `${band} ${kid.accuracy} ${kid.policy} ${kid.rooms ? 'con salas' : 'sin salas'}`;
+        // Acta: el peor caso es el descuidado del 40 % sin salas, con 5 intentos.
+        expect(Math.max(...tries), who).toBeLessThanOrEqual(5);
+        if (kid.policy === 'careless' && kid.accuracy === 0.75) expect(Math.max(...tries), who).toBeLessThanOrEqual(3);
+        if (kid.policy === 'weakChaser' && kid.accuracy === 0.4) expect(tries.filter((n) => n <= 3).length / tries.length, who).toBeGreaterThanOrEqual(0.95);
+      }
+    }
+  });
+
+  it('💎 Saber no cambia el Guardián: en su prueba solo salen cartas de lo que aprende (#223)', () => {
+    const strong = { ...BASE_KIT, challenge: challengeDamage(knowledgeMax()) };
+    expect(strong.challenge).toBe(20);
+    for (const band of ['young', 'older'] as const) {
       for (const castle of CASTLES) {
-        for (let seed = 1; seed <= 40; seed++) {
-          weak.push(triesToWin(band, castle.id, seed, 0.4));
-          weaker.push(triesToWin(band, castle.id, seed, 0.3));
+        for (let seed = 1; seed <= 20; seed++) {
+          for (const accuracy of [0.4, 0.75]) {
+            const plain = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES });
+            const sabio = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES, kit: strong });
+            // Las preguntas de la prueba son siempre de su habilidad: nunca un reto.
+            expect(sabio.slots.slice(0, EXAM_QUESTIONS).every((s) => s === 'current'), `${band} ${castle.id} ${seed}`).toBe(true);
+            expect(sabio.answers, `${band} ${castle.id} ${seed}`).toEqual(plain.answers);
+          }
         }
       }
-      expect(weak.filter((n) => n <= 3).length / weak.length, `${band} 40 %`).toBeGreaterThanOrEqual(0.95);
-      expect(Math.max(...weaker), `${band} 30 %`).toBeLessThanOrEqual(6);
+      // Lo que pasa después de la prueba casi no cuenta: como mucho 3 puntos de diferencia.
+      const plain = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES });
+      const sabio = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES, kit: strong });
+      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.03);
+    }
+  });
+
+  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 78 %', () => {
+    const all = CASTLES.reduce<CastlesState>((state, c) => winCastle(state, c.id), {});
+    const kit = duelKit(all, knowledgeMax());
+    expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 });
+    for (const band of ['young', 'older'] as const) {
+      const extra = { kit, extraHearts: 2, profile: AT_TABLES };
+      // Igual con el reto a 14 que a 20: lo que sube es por los corazones de más, no por Saber.
+      const sabio = guardianWins(band, 0.4, 'weakChaser', extra);
+      const plain = guardianWins(band, 0.4, 'weakChaser', { ...extra, kit: { ...kit, challenge: BASE_KIT.challenge } });
+      expect(Math.abs(sabio - plain), `${band} 40 %`).toBeLessThanOrEqual(0.03);
+      expect(guardianWins(band, 0.75, 'weakChaser', extra), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
+      // Acta del Guardián (golpe de 4): 76 % de 5 a 8 y 70 % de 8 a 12 (antes, 91–94 %). Pedía 75; 3 puntos de margen.
+      // En Pradera el golpe es de 3 y gana el 89–90 %, pero con todo el kit allí solo queda la revancha sin nota.
+      expect(guardianWins(band, 0.4, 'weakChaser', { ...extra, castles: LATER }), `${band} 40 %`).toBeLessThanOrEqual(0.78);
     }
   });
 

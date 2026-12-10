@@ -21,7 +21,7 @@ import { createHeroTexture, HERO_KEY, SURPRISE_TEXTURES } from '../art/textures'
 import { tr, trf } from '../i18n';
 import { addAnswerCoins } from '../items';
 import { applyMissionEvent } from '../missions';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -183,8 +183,10 @@ export class SurpriseScene extends Phaser.Scene {
     }
     saveProgress(this.progress);
     if (levelForXp(this.progress.xp) > before) {
+      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
     }
 
     sfx('correct');

@@ -136,7 +136,18 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'scholars'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars'].sort());
+  });
+
+  it('💎 Saber guarda la mejor marca: nunca baja y cuenta lo dominado al leer (#223)', () => {
+    const p = defaultProgress();
+    for (const id of ['add-within-10', 'add-within-20-no-carry', 'sub-within-10'] as const) p.profile[id] = { mastery: 100, attempts: 20, correct: 18 };
+    // Al leer, cuenta lo dominado aunque no se hubiera guardado la marca.
+    expect(parseProgress({ ...p, knowledge: 0 }).knowledge).toBe(3);
+    // La mejor marca se queda aunque el dominio baje.
+    expect(parseProgress({ ...p, knowledge: 7 }).knowledge).toBe(7);
+    // Un dato raro no sirve.
+    expect(parseProgress({ ...p, knowledge: 'muchas' }).knowledge).toBe(3);
   });
 
   it('las sabias y sabios conocidos se guardan y se leen sin fiarse (ids que no existen, fuera)', () => {

@@ -39,6 +39,7 @@ import { sfx } from '../audio/sound';
 import { gemCanvas } from '../ui/gemCanvas';
 import { scholarCardCanvas } from '../ui/scholarCanvas';
 import { speak } from '../speech';
+import { openPowersPanel } from '../ui/PowersPanel';
 import { albumSections, firstPick, openingSection, turnPage, type AlbumSection } from '../album';
 import '../ui/medals.css';
 import '../ui/album.css';
@@ -82,8 +83,11 @@ export class CollectionScene extends Phaser.Scene {
   private stickers: Sticker[] = [];
   private slots: HTMLButtonElement[] = [];
   private picked = 0;
+  /** «Mis poderes» está abierto encima: las teclas del álbum no hacen nada. */
+  private powersOpen = false;
 
   private readonly onKey = (e: KeyboardEvent): void => {
+    if (this.powersOpen) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       // Dentro de la página, las flechas mueven entre pegatinas; en el resto, pasan página.
       const inGrid = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('album-slot');
@@ -168,15 +172,34 @@ export class CollectionScene extends Phaser.Scene {
     outfit.className = 'btn btn-small';
     outfit.textContent = tr('createChange', locale);
     outfit.addEventListener('click', () => this.scene.start('create', { fromSettings: true }));
+    // «Mis poderes» (#224): lo ganado aprendiendo, en barras. Solo se mira.
+    const powersButton = document.createElement('button');
+    powersButton.type = 'button';
+    powersButton.className = 'btn btn-small album-powers';
+    powersButton.textContent = `💪 ${tr('powersOpen', locale)}`;
+    powersButton.addEventListener('click', () => {
+      sfx('tap');
+      void this.openPowers(powersButton);
+    });
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn btn-primary btn-small album-back';
     back.textContent = tr('back', locale);
     back.addEventListener('click', () => this.scene.start('world'));
-    actions.append(outfit, back);
+    actions.append(powersButton, outfit, back);
 
     bar.append(text, actions);
     return bar;
+  }
+
+  /** Abre «Mis poderes» encima del álbum; al cerrar, el foco vuelve al botón. */
+  private async openPowers(from: HTMLButtonElement): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    this.powersOpen = true;
+    await openPowersPanel(ui, loadProgress());
+    this.powersOpen = false;
+    if (from.isConnected) from.focus();
   }
 
   /** Pestañas: una por página, con un dibujito, el nombre y cuántas lleva. */

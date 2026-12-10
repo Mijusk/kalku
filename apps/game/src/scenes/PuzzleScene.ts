@@ -36,7 +36,7 @@ import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { addAnswerCoins } from '../items';
 import { applyMissionEvent } from '../missions';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent } from '../storyFlow';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
@@ -859,8 +859,10 @@ export class PuzzleScene extends Phaser.Scene {
       if (skills) applyServerSkills(progress, skills);
     });
     if (levelForXp(this.progress.xp) > before) {
+      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
     }
 
     const filled = formatExercise(ex, String(p.answer), locale);

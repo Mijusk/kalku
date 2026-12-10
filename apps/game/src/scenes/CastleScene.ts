@@ -4,10 +4,15 @@ import {
   castleProgress,
   characterName,
   creaturesForSkill,
+  extraHearts,
   getCastle,
+  guardianLosses,
+  guardianSmash,
+  heartPieces,
   keyPicks,
   nextRoom,
   scholarOfCastle,
+  throneHearts,
   throneOpen,
   winKey,
   type CastleDefinition,
@@ -17,6 +22,7 @@ import {
 } from '@kalku/content';
 import { createRng, randomSeed, type Rng } from '@kalku/exercises';
 import type { MapSpriteId } from '@kalku/art';
+import type { SceneId } from '@kalku/content';
 import { playMusic, sfx } from '../audio/sound';
 import { castleTexture, createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
@@ -25,8 +31,9 @@ import { scholarLabel, visitScholar } from '../scholarVisit';
 import { playScenes } from '../storyFlow';
 import { banner, clearFx, confetti } from '../ui/fx';
 import { scholarPortraitCanvas } from '../ui/scholarCanvas';
-import { spriteCanvas } from '../ui/spriteCanvas';
+import { portraitCanvas, spriteCanvas } from '../ui/spriteCanvas';
 import { CASTLE_RESULT_KEY, type CastleResult, type EncounterData } from '../worldState';
+import type { RestSceneData } from './RestScene';
 import { drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 import '../ui/castle.css';
@@ -52,7 +59,10 @@ const KEY_LABEL: Readonly<Record<KeyKind, StringKey>> = {
  *
  * - La sala que toca brilla (Brote), pero se puede entrar en cualquiera.
  * - Salir a mitad no quita nada: las llaves ganadas se quedan.
- * - Con todas las llaves se abre el trono: el punto débil del Guardián está escrito al lado.
+ * - Con todas las llaves se abre el trono: el punto débil del Guardián está escrito al lado,
+ *   con lo que quita su golpe fuerte (`guardianSmash`).
+ * - Antes de cada duelo con el Guardián, el portero cura todos los corazones con
+ *   una cuenta, como Olivia (acta del Guardián, 10 dic): para las llaves no.
  * - Con el castillo ganado: revancha sin nota o repetir la prueba (nunca baja).
  * - El retrato de su sabia o sabio (docs/SABIOS.md): la primera vez que se
  *   entra se presenta sola y da su cromo; luego se vuelve a escuchar desde el
@@ -102,8 +112,7 @@ export class CastleScene extends Phaser.Scene {
 
     // Primera entrada (sin una llave o un duelo que celebrar): el retrato se presenta solo.
     const fresh = this.registry.get(CASTLE_RESULT_KEY) === undefined;
-    this.applyResult();
-    this.showPlan();
+    if (!this.applyResult()) this.showPlan();
     const scholar = scholarOfCastle(castle.id);
     if (fresh && scholar && !this.progress.scholars.includes(scholar.id)) void this.listenScholar(scholar, false);
   }
@@ -116,15 +125,24 @@ export class CastleScene extends Phaser.Scene {
     if (this.panel?.querySelector('.castle-plan')) this.showPlan();
   }
 
-  /** Lo que pasó en la última llave (combate, cuadro, puerta o sala): se apunta y se celebra. */
-  private applyResult(): void {
+  /**
+   * Lo que pasó en la última llave (combate, cuadro, puerta o sala): se apunta
+   * y se celebra. Tras perder con el Guardián se vuelve al trono (devuelve true).
+   */
+  private applyResult(): boolean {
     const result = this.registry.get(CASTLE_RESULT_KEY) as CastleResult | undefined;
     this.registry.remove(CASTLE_RESULT_KEY);
-    if (!result || result.castle !== this.castle.id || !result.room) return;
+    if (!result || result.castle !== this.castle.id) return false;
+    // Duelo con el Guardián perdido: se vuelve al trono para intentarlo enseguida (con el consejo de Uni si no paró su golpe fuerte).
+    if (!result.room) {
+      if (result.won || castleProgress(this.progress.castles, this.castle.id).won) return false;
+      this.showThrone(result.smashTaken === true);
+      return true;
+    }
     const locale = this.progress.locale;
     if (!result.won) {
       banner(tr('castleKeyFailed', locale), 'info', 2600);
-      return;
+      return false;
     }
     const before = castleProgress(this.progress.castles, this.castle.id).keys.length;
     this.progress.castles = winKey(this.progress.castles, this.castle.id, result.room);
@@ -134,6 +152,7 @@ export class CastleScene extends Phaser.Scene {
       confetti(50);
       banner(tr('castleKeyGot', locale), 'win', 2200);
     }
+    return false;
   }
 
   /** El plano: las salas con su llave, el trono y salir. */
@@ -241,21 +260,32 @@ export class CastleScene extends Phaser.Scene {
     panel.querySelector<HTMLElement>('.btn-primary')?.focus();
   }
 
-  /** El salón del trono: el punto débil del Guardián y el duelo (o, ya ganado, revancha y repetir la prueba). */
-  private showThrone(): void {
+  /**
+   * El salón del trono: el punto débil del Guardián, lo que quita su golpe
+   * fuerte y el duelo (o, ya ganado, revancha y repetir la prueba). `tip`: se
+   * acaba de perder sin parar el golpe fuerte; Uni lo recuerda.
+   */
+  private showThrone(tip = false): void {
     const panel = this.panel;
     const castle = this.castle;
     if (!panel || !throneOpen(this.progress.castles, castle)) return;
     const locale = this.progress.locale;
     const won = castleProgress(this.progress.castles, castle.id).won;
     const guardian = characterName(castle.guardian)[locale];
+    const smash = guardianSmash(castle, guardianLosses(this.progress.castles, castle.id));
     const who = el('div', 'castle-who');
-    who.append(spriteCanvas(castle.guardian as MapSpriteId, 'castle-who-art'), el('p', 'castle-line', `${tr('castleWeakness', locale)}: ${castle.weakness[locale]}`));
+    const lines = el('div', 'castle-lines');
+    lines.append(el('p', 'castle-line', `${tr('castleWeakness', locale)}: ${castle.weakness[locale]}`), el('p', 'castle-line castle-smash', trf('castleSmash', locale, { n: smash })));
+    who.append(spriteCanvas(castle.guardian as MapSpriteId, 'castle-who-art'), lines);
+    const uni = el('div', 'castle-who castle-uni');
+    uni.setAttribute('role', 'status');
+    uni.append(portraitCanvas('uni', 'castle-who-art castle-uni-art'), el('p', 'castle-line', trf('castleUniTip', locale, { n: smash })));
     const best = this.progress.exams[castle.id];
     panel.replaceChildren(
       el('p', 'panel-title', tr('castleThrone', locale)),
       who,
-      ...this.scholarTip(),
+      // Tras perder sin parar el golpe fuerte, el consejo de Uni ocupa el sitio del truco (una sola ayuda en pantalla).
+      ...(tip && !won ? [uni] : this.scholarTip()),
       ...(best ? [el('p', 'castle-best', `${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}`)] : []),
       ...(won
         ? [row(button(tr('castleRematch', locale), 'btn btn-primary', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true })))]
@@ -293,18 +323,41 @@ export class CastleScene extends Phaser.Scene {
     this.scene.start('battle', data);
   }
 
+  /**
+   * Antes de cada duelo con el Guardián (también la revancha y repetir la
+   * prueba): si falta algún corazón, el portero pide una cuenta como Olivia y
+   * cura todos, también los de más, y el duelo empieza enseguida (en
+   * `RestScene`). Con todos, «¡Suerte!» y se entra directo. Por eso entrar al
+   * trono ya no pide tener un corazón (acta del Guardián, tema 2).
+   */
   private async startGuardian(mode: { rematch?: boolean; retest?: boolean }): Promise<void> {
-    if (!this.canFightNow()) return;
     const castle = this.castle;
-    if (!mode.rematch && !mode.retest) await playScenes([castle.scenes.throne]);
+    const data = this.guardianBattle(mode);
+    const scenes: SceneId[] = !mode.rematch && !mode.retest ? [castle.scenes.throne] : [];
+    const progress = loadProgress();
+    const now = throneHearts(progress.band, progress.hearts ?? undefined, extraHearts(heartPieces(progress.roomsDone)));
+    if ((progress.hearts ?? now.max) < now.max) {
+      const doorman: RestSceneData = { doorman: { castle: castle.id, battle: data, scenes } };
+      sfx('step');
+      this.scene.start('rest', doorman);
+      return;
+    }
+    banner(tr('doormanReady', this.progress.locale), 'win', 1800);
+    if (scenes.length > 0) await playScenes(scenes);
     if (!this.scene.isActive()) return;
+    this.scene.start('battle', data);
+  }
+
+  /** El combate con el Guardián: la criatura de relleno no se ve (el Guardián la sustituye). */
+  private guardianBattle(mode: { rematch?: boolean; retest?: boolean }): EncounterData {
+    const castle = this.castle;
     const pick = keyPicks(this.progress.profile, this.rng, 1)[0] ?? { skill: castle.skills[0] ?? 'add-within-10', slot: 'current' as const };
     const data: EncounterData = {
       wandererId: -1,
       data: { creature: 'problemus-cuentin', skill: pick.skill, slot: pick.slot },
       story: { where: 'guardian', castle: castle.id, ...(mode.rematch ? { rematch: true } : {}), ...(mode.retest ? { retest: true } : {}) },
     };
-    this.scene.start('battle', data);
+    return data;
   }
 }
 

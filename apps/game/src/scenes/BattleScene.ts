@@ -45,6 +45,12 @@ import {
   canIdle,
   cardEffect,
   cardExercise,
+  challengeDamage,
+  knowledgeLevel,
+  levelUpHeal,
+  healSaved,
+  turnHeartLoss,
+  unsolvedHearts,
   chainCuts,
   chainLinks,
   chargeMeter,
@@ -107,7 +113,7 @@ import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
-import { castleExamQueue, castleProgress, getCastle, GUARDIAN, guardianLosses, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { castleExamQueue, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 
@@ -272,6 +278,8 @@ export class BattleScene extends Phaser.Scene {
   private pending: { timer: Phaser.Time.TimerEvent; run: () => void } | undefined;
   /** Si en este combate ha perdido algún corazón (para el combate perfecto: el jefe rellena corazones). */
   private lostHeart = false;
+  /** Corazones por cuentas que no salieron ni con Uni este turno: los cobra la criatura, nunca junto a su golpe. */
+  private unsolvedHit = 0;
   /** Turnos de la criatura en esta fase (el jefe sigue un patrón). */
   private intentTurn = 0;
   /** Comodines de Uni que quedan (se rellenan en cada combate y en cada fase del jefe). */
@@ -560,8 +568,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
-    // Las mejoras de los castillos ganados y el Chispómetro que quedó del combate anterior.
-    this.kit = duelKit(this.progress.castles);
+    // Las mejoras de los castillos ganados, el reto con 💎 Saber (#223) y el Chispómetro que quedó del combate anterior.
+    this.kit = duelKit(this.progress.castles, this.progress.knowledge);
     // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro.
     this.meter = this.kit.reserve ? this.progress.meter : { ...this.progress.meter, reserve: 0 };
     // Los corazones se guardan entre combates (se llenan en casa). Los trocitos de corazón (#118) suben el máximo.
@@ -578,12 +586,17 @@ export class BattleScene extends Phaser.Scene {
     this.busy = false;
     this.lostHeart = false;
     this.intentTurn = 0;
+    this.unsolvedHit = 0;
     this.chain = undefined;
     this.parry = undefined;
     this.cut = false;
     this.stunNext = false;
     this.idle = 0;
     this.healed = 0;
+    this.savedHeal = 0;
+    this.smashTaken = false;
+    // El golpe fuerte del Guardián: 2 más los corazones de más que se esperan en su castillo, y baja 1 por derrota (acta del Guardián).
+    this.smashPower = this.guardian ? guardianSmash(this.guardian, guardianLosses(this.progress.castles, this.guardian.id)) : DUEL.hits.smash;
     this.pending = undefined;
     this.startWildcards();
     this.refreshMeter();
@@ -620,7 +633,7 @@ export class BattleScene extends Phaser.Scene {
     this.refreshIntent();
     this.panel.showActions({
       choices: this.buttons.map((b) => this.choiceOf(b)),
-      intent: { title: this.intentTitle(), note: tr(INTENT_NOTE[this.intent.id], locale) },
+      intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) },
     });
     this.speakIntent();
     // El panel cambia el tamaño del combate: el bocadillo se recoloca cuando el canvas ya se ha ajustado.
@@ -687,7 +700,7 @@ export class BattleScene extends Phaser.Scene {
     const index = button === 'card0' ? 0 : 1;
     const card = this.cards[index] as Card;
     const other = this.cards[1 - index];
-    const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+    const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard }, this.kit);
     const label = tr(CARD_NAME[card.icon], locale);
     // Si las dos cartas son de lo que aprende, se dice cuál pide el resultado y cuál el número que falta.
     const twin = other !== undefined && other.slot === 'current' && card.slot === 'current';
@@ -978,6 +991,11 @@ export class BattleScene extends Phaser.Scene {
 
   private howDone(): void {
     if (!this.turn || this.busy) return;
+    // Si no sale ni con Uni, la criatura aprovecha en su turno: se pierde un corazón y toca ir a Olivia (10 dic, Luis).
+    // Nunca en todo el combate del jefe ni del Guardián (también tras la prueba y en la revancha) ni en una prueba de clase,
+    // y nunca junto a su golpe: un solo castigo por turno (`turnHeartLoss`).
+    const lost = unsolvedHearts({ boss: this.boss, exam: this.turn.examIndex !== undefined || this.classExamRunning() });
+    this.unsolvedHit = Math.max(this.unsolvedHit, lost);
     this.finishTurn(false);
   }
 
@@ -997,6 +1015,9 @@ export class BattleScene extends Phaser.Scene {
     const wasMastered = isMastered(skillBefore);
     const wardrobeBefore = wardrobeOf(this.progress);
     this.progress.profile = applyAnswer(this.progress.profile, skill, { correct, helped, slot: turn.slot });
+    // 💎 Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
+    this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
+    this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };
     const score = scoreAnswer({
       correct,
       difficulty: turn.exercise.difficulty,
@@ -1032,6 +1053,11 @@ export class BattleScene extends Phaser.Scene {
     if (levelAfter > levelBefore) {
       const ui = document.getElementById('ui');
       if (ui) showLevelUp(ui, levelAfter, locale, this.progress.settings.autoVoice);
+      // Subir de nivel cura 1 ♥ (#225): en un combate normal, dentro del tope por combate; en el jefe, el
+      // Guardián o una prueba se guarda y se da al acabar, gane o pierda (acta del Guardián, tema 3).
+      const heal = levelUpHeal(this.hearts, this.healed, { boss: this.boss, exam: this.exam !== undefined });
+      this.savedHeal += heal.saved;
+      this.applyHeal(heal);
     }
     this.reportAnswer(turn, helped);
   }
@@ -1090,7 +1116,7 @@ export class BattleScene extends Phaser.Scene {
     // Una carta: su daño contra lo que anuncia la criatura. Con pista, el mismo.
     const card = turn.card;
     if (correct && card) {
-      const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard });
+      const effect = cardEffect(card, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard }, this.kit);
       if (this.creature) {
         if (turn.strong) this.studyHits.strong = true;
         if (effect.weak && effect.damage > 0) this.studyHits.weak = true;
@@ -1177,9 +1203,14 @@ export class BattleScene extends Phaser.Scene {
   private creatureTurn(): void {
     const locale = this.progress.locale;
     const enemy = this.enemy;
-    const act = creatureAction(this.intent.id, this.parry, this.cut);
-    if (act.hearts > 0 || act.blocked) {
-      this.creatureStrikes(act.hearts, act.bounce, act.heal);
+    const act = creatureAction(this.intent.id, this.parry, this.cut, this.smashPower);
+    // Le han dado el golpe fuerte del Guardián sin parar: si pierde, Uni se lo recuerda en el trono.
+    if (this.guardian && this.intent.id === 'smash' && act.hearts > 0) this.smashTaken = true;
+    // Nunca dos castigos en un turno: si ya golpea, la cuenta sin resolver no suma otro corazón.
+    const hit = turnHeartLoss(act.hearts, this.unsolvedHit);
+    this.unsolvedHit = 0;
+    if (hit > 0 || act.blocked) {
+      this.creatureStrikes(hit, act.bounce, act.heal);
       return this.wait(PACE.creature, () => this.afterCreatureActs());
     }
     if (this.cut && chainCuts(this.intent.id)) {
@@ -1227,9 +1258,20 @@ export class BattleScene extends Phaser.Scene {
     this.showActions();
   }
 
+  /** Al acabar el jefe, el Guardián o una prueba: el corazón guardado al subir de nivel dentro, gane o pierda. */
+  private giveSavedHeal(): void {
+    const saved = this.savedHeal;
+    this.savedHeal = 0;
+    if (saved > 0) this.applyHeal(healSaved(this.hearts, saved));
+  }
+
   /** Recupera un corazón (rescatar, Escudo dorado), como mucho uno por combate. */
   private healOne(): void {
-    const out = healHeart(this.hearts, this.healed);
+    this.applyHeal(healHeart(this.hearts, this.healed));
+  }
+
+  /** Pone el corazón recuperado (si lo hay), lo guarda y lo enseña. */
+  private applyHeal(out: { state: HeartsState; healed: number }): void {
     if (out.healed === 0) return;
     this.healed += out.healed;
     this.hearts = out.state;
@@ -1527,6 +1569,7 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     this.won = won;
     if (won) this.rewardPerfect();
+    this.giveSavedHeal();
     const exam = this.finishExam();
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam);
     if (won && this.boss) return this.bossDefeated(exam);
@@ -1598,7 +1641,12 @@ export class BattleScene extends Phaser.Scene {
     }
     const castle = this.storyBattle?.castle;
     if (this.backToCastle && castle) {
-      const result: CastleResult = { castle, won: this.won, ...(this.storyBattle?.room ? { room: this.storyBattle.room } : {}) };
+      const result: CastleResult = {
+        castle,
+        won: this.won,
+        ...(this.storyBattle?.room ? { room: this.storyBattle.room } : {}),
+        ...(this.guardian && !this.won && this.smashTaken ? { smashTaken: true } : {}),
+      };
       this.registry.set(CASTLE_RESULT_KEY, result);
       this.scene.start('castle', { castle });
       return;
@@ -1615,6 +1663,12 @@ export class BattleScene extends Phaser.Scene {
   private boss = false;
   /** El castillo del Guardián, si el combate es contra él (cuenta como jefe: dos fases y prueba). */
   private guardian: CastleDefinition | undefined;
+  /** Lo que quita el golpe fuerte en este combate (el del Guardián sale de `guardianSmash`). */
+  private smashPower: number = DUEL.hits.smash;
+  /** Corazones guardados al subir de nivel en el jefe, el Guardián o una prueba: se dan al acabar. */
+  private savedHeal = 0;
+  /** El Guardián ha dado su golpe fuerte sin que se parara (para el consejo de Uni si se pierde). */
+  private smashTaken = false;
   /** Ganado el Guardián en su paso de la historia: se vuelve al mapa para ver el final. */
   private toWorld = false;
 

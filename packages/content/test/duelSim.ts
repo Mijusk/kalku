@@ -15,7 +15,9 @@ import {
   gestureGain,
   guardableOperators,
   healHeart,
+  healSaved,
   idleAfter,
+  levelUpHeal,
   linkDamage,
   meterFull,
   nextIntent,
@@ -26,6 +28,8 @@ import {
   startHearts,
   startWildcards,
   takeHit,
+  turnHeartLoss,
+  unsolvedHearts,
   weakOperator,
   wildcardsLeft,
   type Card,
@@ -53,6 +57,12 @@ import {
  * probabilidad `uniSuccess`, 1 si no se dice). Sin comodines, el turno acaba
  * sin efecto. El modelo no sabe que la pista ayuda al segundo intento: los
  * números de los niños flojos son prudentes.
+ *
+ * Juega el jefe y el Guardián como el juego (acta del Guardián, 10 dic): no
+ * resolver ni con Uni quita lo que diga `unsolvedHearts`, la misma función que
+ * usa la escena (nunca en el jefe ni el Guardián, ni en las preguntas de una
+ * prueba de clase), y el golpe fuerte quita `smash` (el del Guardián sale de
+ * `guardianSmash`).
  */
 export type Policy = 'careless' | 'careful' | 'weakChaser';
 
@@ -68,6 +78,8 @@ export interface SimOptions {
   boss?: { phases: number; phaseHp: number; friend?: number };
   /** Corazones al empezar (sin dato, llenos). */
   hearts?: number;
+  /** Corazones de más por los trocitos de las salas (0 a 2). */
+  extraHearts?: number;
   meter?: MeterState;
   kit?: DuelKit;
   /** Preguntas de la prueba (habilidad obligada, una por turno). */
@@ -78,6 +90,15 @@ export interface SimOptions {
   losses?: number;
   /** Probabilidad de sacarla con Uni (1 si no se dice). */
   uniSuccess?: number;
+  /** Lo que quita el golpe fuerte (el del Guardián, `guardianSmash`; sin dato, `DUEL.hits.smash`). */
+  smash?: number;
+  /**
+   * Subir de nivel (#225): sube cada `every` cuentas resueltas, contando las
+   * `before` de combates anteriores, y cura 1 ♥ dentro del tope por combate.
+   * En el jefe, el Guardián o una prueba se guarda y se da al acabar, gane o
+   * pierda (`levelUpHeal`, `healSaved`). Sin dato, no se sube.
+   */
+  levelUps?: { every: number; before: number };
 }
 
 export interface SimResult {
@@ -97,6 +118,8 @@ export interface SimResult {
   wildcardsUsed: number;
   /** Cuentas que se quedaron sin resolver (Uni enseñó cómo se hacía). */
   unsolved: number;
+  /** Cuentas resueltas (para contar cuándo se sube de nivel). */
+  solved: number;
 }
 
 export function simulate(o: SimOptions): SimResult {
@@ -104,7 +127,7 @@ export function simulate(o: SimOptions): SimResult {
   const kit = o.kit ?? BASE_KIT;
   const weakTo = o.creature && !o.boss ? weakOperator(o.creature) : undefined;
   const phases = o.boss?.phases ?? 1;
-  let hearts = startHearts(o.band, o.hearts);
+  let hearts = startHearts(o.band, o.hearts, o.extraHearts ?? 0);
   let meter = o.meter ?? EMPTY_METER;
   let healed = 0;
   let chains = 0;
@@ -117,21 +140,53 @@ export function simulate(o: SimOptions): SimResult {
   let wildcards = startWildcards({ band: o.band, battle, losses: o.losses ?? 0 });
   let wildcardsUsed = 0;
   let unsolved = 0;
-  const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved });
+  let solved = 0;
+  /** Corazones guardados al subir de nivel en el jefe, el Guardián o una prueba: se dan al acabar. */
+  let saved = 0;
+  /** La pregunta de este turno es de una prueba (con nota o de clase). */
+  let examTurn = false;
+  /** Corazones por cuentas sin resolver en este turno, que se cobran al actuar la criatura. */
+  let pendingUnsolved = 0;
+  const end = (won: boolean, rescued = false): SimResult => {
+    hearts = healSaved(hearts, saved).state;
+    return { won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved };
+  };
+
+  /** Una cuenta resuelta: si toca subir de nivel, cura 1 ♥ (con el tope por combate). */
+  function solve(): void {
+    solved += 1;
+    const lv = o.levelUps;
+    if (!lv || (lv.before + solved) % lv.every !== 0) return;
+    const h = levelUpHeal(hearts, healed, { boss: o.boss !== undefined, exam: o.queue !== undefined });
+    hearts = h.state;
+    healed += h.healed;
+    saved += h.saved;
+  }
+
+  /** Sin resolver ni con Uni: lo que diga `unsolvedHearts`, como en el juego (10 dic, Luis; acta del Guardián). */
+  function miss(): void {
+    unsolved += 1;
+    // Se cobra en el turno de la criatura y nunca junto a su golpe (`turnHeartLoss`).
+    pendingUnsolved = Math.max(pendingUnsolved, unsolvedHearts({ boss: o.boss !== undefined, exam: examTurn }));
+  }
 
   /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
   function tries(): { firstTry: boolean; solved: boolean; helped: boolean } {
     for (let i = 0; i < DUEL.freeTries; i += 1) {
-      if (rng.chance(o.accuracy)) return { firstTry: i === 0, solved: true, helped: i > 0 };
+      if (rng.chance(o.accuracy)) {
+        solve();
+        return { firstTry: i === 0, solved: true, helped: i > 0 };
+      }
     }
     if (wildcardsLeft(wildcards) > 0) {
       wildcards = spendWildcard(wildcards);
       wildcardsUsed += 1;
-      const solved = rng.chance(o.uniSuccess ?? 1);
-      if (!solved) unsolved += 1;
-      return { firstTry: false, solved, helped: true };
+      const ok = rng.chance(o.uniSuccess ?? 1);
+      if (ok) solve();
+      else miss();
+      return { firstTry: false, solved: ok, helped: true };
     }
-    unsolved += 1;
+    miss();
     return { firstTry: false, solved: false, helped: true };
   }
 
@@ -146,6 +201,7 @@ export function simulate(o: SimOptions): SimResult {
       turns += 1;
       if (turns > 300) return end(false);
       const forced = o.queue?.[asked];
+      examTurn = forced !== undefined;
       const guardable = guardableOperators(o.profile, forced);
       const intent: Intent = nextIntent(
         { band: o.band, who: o.boss ? 'boss' : (o.creature?.family ?? 'sumus'), previous, turn, phase, tutorial: false, guardable, weakTo, idle, stunned },
@@ -159,7 +215,7 @@ export function simulate(o: SimOptions): SimResult {
       const visible = cards.filter((_, i) => buttons.includes(`card${i}` as DuelButton));
       const best = [...visible].sort((a, b) => score(b) - score(a))[0] as Card;
       function score(c: Card): number {
-        const e = cardEffect(c, ctx);
+        const e = cardEffect(c, ctx, kit);
         return e.damage + (o.policy === 'weakChaser' && e.weak ? 100 : 0);
       }
 
@@ -204,16 +260,19 @@ export function simulate(o: SimOptions): SimResult {
             asked += 1;
           }
           if (r.solved) {
-            const dmg = cardEffect(best, ctx).damage;
+            const dmg = cardEffect(best, ctx, kit).damage;
             hp -= o.boss ? dmg : rescuableDamage(hp, maxHp, dmg);
           }
           meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'card', slot: best.slot, firstTry: r.firstTry }, kit), kit);
         }
       }
+      const unsolvedLoss = pendingUnsolved;
+      pendingUnsolved = 0;
       if (hp <= 0) break;
-      const act = creatureAction(intent.id, parry, cut);
+      const act = creatureAction(intent.id, parry, cut, o.smash);
       hp -= o.boss ? act.bounce : rescuableDamage(hp, maxHp, act.bounce);
-      if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
+      const lost = turnHeartLoss(act.hearts, unsolvedLoss);
+      if (lost > 0) hearts = takeHit(act.hearts > 0 ? hearts : { ...hearts, shield: false }, lost).state;
       if (act.heal > 0) {
         const h = healHeart(hearts, healed);
         hearts = h.state;

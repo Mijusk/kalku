@@ -48,6 +48,13 @@
   height: 80px;
 }
 
+/* Apellidos de una palabra («Casamayor», «Nightingale»): sin partirlos por la mitad. */
+.album-stickers[data-kind='scholars'] .album-slot-name {
+  font-size: 0.85rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .album-detail .scholar-card.album-detail-picture {
   width: 96px;
   height: 160px;

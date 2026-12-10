@@ -24,7 +24,7 @@ import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
 import { applyMissionEvent } from '../missions';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent, playScenes } from '../storyFlow';
 import { exerciseView, sendAnswer } from '../sync';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -303,8 +303,10 @@ export class PickScene extends Phaser.Scene {
     });
     showNewItems(earnedSince(wardrobeBefore, this.progress), this.progress);
     if (levelForXp(this.progress.xp) > before) {
+      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
     }
     sfx('correct');
     confetti(40);
