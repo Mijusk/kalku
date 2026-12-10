@@ -112,9 +112,9 @@ kalku/
 │       │   ├── summaryToken.ts Token firmado (HMAC) del enlace de baja del resumen
 │       │   ├── legal.ts        Textos legales como datos: política es/ca, versión para niños, datos del servidor, subencargados, edad de consentimiento (CONSENT_AGE) y LEGAL_DRAFT
 │       │   ├── weakness.ts     Debilidad por operación inversa (damageMultiplier ×1,5; los problemus no tienen) y contador de encuentros para el cartel
-│       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura, los botones que caben (3 o 5), dos intentos gratis y los comodines de Uni por combate
+│       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura, los botones que caben (3 o 5), dos intentos gratis, los comodines de Uni por combate y el corazón que se pierde si no sale ni con Uni (`unsolvedHearts`: nunca en el jefe, el Guardián ni una prueba)
 │       │   ├── duelUpgrades.ts Mejoras de botón de cada castillo ganado (carta estrella, Escudo rojo y dorado, reserva del ábaco, Cadena en tabla) y duelKit (con el reto de Saber)
-│       │   ├── hearts.ts       Corazones que se guardan entre combates, el escudo de un turno, curar 1 como mucho por combate y el corazón al subir de nivel (nunca en el jefe ni en una prueba)
+│       │   ├── hearts.ts       Corazones que se guardan entre combates, el escudo de un turno, curar 1 como mucho por combate y el corazón al subir de nivel (fuera del combate, al momento; en el jefe, el Guardián o una prueba, al acabar)
 │       │   ├── knowledge.ts    💎 Saber: habilidades dominadas con la mejor marca (nunca baja) y el golpe del reto (14, 16, 18, 20)
 │       │   ├── stats.ts        «Mis poderes»: las cinco filas (corazones, Escudo, Cartas, Cadena y Saber) con su barra y lo siguiente, y los comodines por combate
 │       │   ├── outfit.ts       Piezas del personaje por capa (y cómo se consigue cada una) y lectura del guardado
@@ -127,7 +127,7 @@ kalku/
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (criterios de los tres ciclos, sentido numérico de inicial y medio) y bloques de Kalku (habilidades → saberes → criterios)
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
 │       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
-│       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más por derrota), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
+│       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
 │       │   ├── quests.ts       Encargos de los personajes tras el final: plantillas, nextQuest con semilla, advanceQuest (también de llevar, contar y buscar)
@@ -206,7 +206,7 @@ kalku/
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
-            │   ├── CastleScene.ts  Un castillo por dentro: plano con salas, llaves, salón del trono, Guardián, revancha y nota de Nora
+            │   ├── CastleScene.ts  Un castillo por dentro: plano con salas, llaves, salón del trono (con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
