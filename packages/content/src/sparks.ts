@@ -3,7 +3,9 @@ import type { Point, RegionMap } from '@kalku/world';
 import { distanceToPlace, halfScreenCells, inCell, isTransitable, placeInCell, reachableFromEntrance } from './mapSpots.js';
 import { textSeed } from './missions.js';
 import { getPiece, OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
-import { REGION_STORIES } from './story/regions.js';
+import { medalsIn } from './medals.js';
+import { secretsIn } from './secrets.js';
+import { anchorPoint, REGION_STORIES, regionStory } from './story/regions.js';
 import type { Band } from './story/scenes.js';
 import { ownsPiece, type WardrobeState } from './wardrobe.js';
 
@@ -51,9 +53,10 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
   const { width, tiles } = map;
   const reach = reachableFromEntrance(map);
   const rng = createRng(textSeed(`chispitas:${regionId}`));
+  const story = storyTiles(map, regionId);
   const candidates: { p: Point; d: number; jitter: number }[] = [];
   for (let i = 0; i < tiles.length; i++) {
-    if (!reach[i] || !FREE.has(tiles[i] ?? '')) continue;
+    if (!reach[i] || !FREE.has(tiles[i] ?? '') || story.has(i)) continue;
     const p = { x: i % width, y: Math.floor(i / width) };
     const toPlace = distanceToPlace(map, p);
     const toEntrance = manhattan(p, map.entrance);
@@ -92,6 +95,25 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
     rng,
   );
   return picked.map((tile, index) => ({ id: `${regionId}:${index}`, region: regionId, index, tile, template: templates[index] as SparkTemplate }));
+}
+
+/** Casillas de las cosas de la historia de la región (personajes, carteles, piedras, secretos y medallas): ahí no va una chispita. */
+function storyTiles(map: RegionMap, regionId: string): Set<number> {
+  const story = regionStory(regionId);
+  const anchors = [
+    ...Object.values(story.npcs).flatMap((a) => (a ? [a] : [])),
+    ...story.lights,
+    ...story.paths,
+    ...(story.stoneSpots ?? []),
+    ...secretsIn(regionId).map((s) => s.anchor),
+    ...medalsIn(regionId).flatMap((m) => [m.half, m.reward.at]),
+  ];
+  const out = new Set<number>();
+  for (const a of anchors) {
+    const p = anchorPoint(map, a);
+    if (p) out.add(p.y * map.width + p.x);
+  }
+  return out;
 }
 
 /** Dificultad según el curso: 0 Infantil, 1 1.º, 2 2.º, 3 3.º–4.º y 4 5.º–6.º. */

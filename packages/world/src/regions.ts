@@ -58,6 +58,34 @@ export const PRADERA_UNO: RegionSpec = {
     // Gran hito (#120): la torre del reloj, en el centro, se ve desde casi todo el mapa.
     { piece: TORRE_RELOJ, x: 26, y: 15, landmark: 'torre-reloj' },
   ],
+  // Barrios (#232): el prado con el pueblo y la torre en el centro, los huertos abajo a la
+  // izquierda (junto al castillo de la isla) y la colina a la derecha (cueva, zarzas y jefe).
+  districts: [
+    { id: 'prado', landscape: 'prado', center: { x: 26, y: 13 }, size: 1.25, tallGrass: 0.32, flowers: 0.1, blocked: 0.5, dense: 'tree' },
+    { id: 'huertos', landscape: 'huerto', center: { x: 12, y: 31 }, tallGrass: 0.26, flowers: 0.04, blocked: 0.5, dense: 'tree', pattern: 'rows' },
+    { id: 'colina', landscape: 'colina', center: { x: 49, y: 22 }, tallGrass: 0.34, flowers: 0.04, blocked: 0.52, dense: 'tree' },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
+  // medallas partidas (#146), secretos.
+  keep: [
+    { place: 'torre-reloj', dx: 5, dy: 4 },
+    { place: 'pueblo-pradera', dx: -16, dy: -3 },
+    { entrance: true, dx: 3, dy: 16 },
+    { place: 'arena-pradera', dx: 5, dy: 7 },
+    { place: 'arena-pradera', dx: 7, dy: -2 },
+    { entrance: true, dx: 20, dy: 17 },
+    { place: 'pueblo-pradera', dx: 16, dy: -2 },
+    { place: 'pueblo-pradera', dx: 25, dy: -4 },
+  ],
+  // Borde (#229): montañas al norte, el mar al sur y bosque espeso a los lados. Se entra por el
+  // camino de casa (oeste) y por el este se va al Bosque de las Decenas.
+  border: {
+    north: 'mountain',
+    south: 'sea',
+    west: 'forest',
+    east: 'forest',
+    exits: [{ side: 'east', at: 8, to: 'bosque-decenas' }],
+  },
   wildlife: {
     max: 3,
     moveEveryMs: 700,
@@ -98,6 +126,36 @@ export const BOSQUE_DECENAS: RegionSpec = {
     // Castillo de las Decenas (hito 11), junto al Árbol Hueco de Cuco, su portero.
     { piece: castlePiece('castillo-decenas', '.'), x: 43, y: 32, castle: 'castillo-decenas' },
   ],
+  // Barrios (#232): el bosque claro de la entrada y el campamento, el bosque espeso del
+  // corazón (arriba a la derecha) y el arroyo de abajo.
+  districts: [
+    { id: 'claro', landscape: 'bosqueClaro', center: { x: 14, y: 17 }, size: 1.1, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'espeso', landscape: 'bosqueEspeso', center: { x: 44, y: 14 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.5, dense: 'tree' },
+    { id: 'arroyo', landscape: 'arroyo', center: { x: 29, y: 33 }, tallGrass: 0.32, flowers: 0.06, blocked: 0.44, dense: 'tree' },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
+  // medallas partidas (#146), secretos.
+  keep: [
+    { place: 'arena-bosque', dx: 2, dy: -14 },
+    { place: 'campamento-bosque', dx: 8, dy: -11 },
+    { entrance: true, dx: 5, dy: 8 },
+    { entrance: true, dx: 12, dy: 17 },
+    { place: 'arena-bosque', dx: 9, dy: -4 },
+    { place: 'arena-bosque', dx: -3, dy: -16 },
+    { place: 'campamento-bosque', dx: 2, dy: -12 },
+    { place: 'campamento-bosque', dx: -4, dy: 3 },
+    { place: 'campamento-bosque', dx: 3, dy: -3 },
+  ],
+  // Borde (#229): bosque espeso alrededor y montaña al este. Se vuelve a Pradera Uno por
+  // la entrada (oeste) y a los Montes se va por el este.
+  border: {
+    north: 'forest',
+    south: 'forest',
+    west: 'forest',
+    east: 'mountain',
+    entranceTo: 'pradera-uno',
+    exits: [{ side: 'east', at: 8, to: 'montes-tablas' }],
+  },
   wildlife: PRADERA_UNO.wildlife,
 };
 
@@ -134,6 +192,36 @@ export const MONTES_TABLAS: RegionSpec = {
     // Fortaleza de las Tablas (hito 11), entre la Piedra de las Tablas y la cueva del Eco.
     { piece: castlePiece('fortaleza-tablas', 'O'), x: 21, y: 21, castle: 'fortaleza-tablas' },
   ],
+  // Barrios (#232): la falda (abajo, con el refugio), el roquedal del medio y la cima nevada.
+  districts: [
+    { id: 'falda', landscape: 'falda', center: { x: 15, y: 54 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'roquedal', landscape: 'roquedal', center: { x: 15, y: 32 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+    { id: 'cima', landscape: 'cima', center: { x: 15, y: 9 }, tallGrass: 0.26, flowers: 0.0, blocked: 0.46, dense: 'rock' },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
+  // medallas partidas (#146), secretos y saltos de piedra (#140).
+  keep: [
+    { place: 'refugio-montes', dx: 16, dy: -8 },
+    { entrance: true, dx: -14, dy: -5 },
+    { zone: 'paso-cristales', dx: -1, dy: -7 },
+    { place: 'piedra-tablas', dx: 7, dy: -4 },
+    { place: 'arena-montes', dx: 17, dy: 8 },
+    { place: 'arena-montes', dx: -6, dy: 6 },
+    { place: 'refugio-montes', dx: -2, dy: 10 },
+    { place: 'refugio-montes', dx: -3, dy: 4 },
+    { place: 'refugio-montes', dx: 3, dy: -2 },
+    { place: 'refugio-montes', dx: -9, dy: -8 },
+  ],
+  // Borde (#229): montaña alrededor y bosque abajo, por donde se sube desde el Bosque. Al Lago
+  // se baja por el este, a la altura del refugio.
+  border: {
+    north: 'mountain',
+    south: 'forest',
+    west: 'mountain',
+    east: 'mountain',
+    entranceTo: 'bosque-decenas',
+    exits: [{ side: 'east', at: 51, to: 'lago-reparto' }],
+  },
   wildlife: PRADERA_UNO.wildlife,
 };
 
@@ -169,6 +257,38 @@ export const LAGO_REPARTO: RegionSpec = {
     // Palacio del Reparto (hito 11), en el agua junto al muelle de Remo, su portero.
     { piece: castlePiece('palacio-reparto', 'A'), x: 38, y: 16, castle: 'palacio-reparto' },
   ],
+  // Barrios (#232): la orilla de arriba (muelle y faro), las islas del medio (palacio y
+  // remolino), el juncal de la izquierda y la gruta de abajo a la izquierda.
+  districts: [
+    { id: 'orilla', bridges: true, landscape: 'orilla', center: { x: 32, y: 6 }, size: 1.1, tallGrass: 0.3, flowers: 0.06, blocked: 0.46, dense: 'tree' },
+    { id: 'islas', bridges: true, landscape: 'islas', center: { x: 44, y: 27 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.48, dense: 'tree' },
+    { id: 'juncal', bridges: true, landscape: 'juncal', center: { x: 9, y: 17 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.48, dense: 'tree' },
+    { id: 'gruta', bridges: true, landscape: 'gruta', center: { x: 15, y: 33 }, tallGrass: 0.3, flowers: 0.02, blocked: 0.48, dense: 'rock' },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
+  // medallas partidas (#146), secretos y compuertas.
+  keep: [
+    { place: 'muelle-lago', dx: -17, dy: 6 },
+    { entrance: true, dx: 3, dy: 4 },
+    { zone: 'cala-compuertas', dx: 3, dy: 6 },
+    { place: 'faro-lago', dx: -4, dy: 8 },
+    { place: 'arena-lago', dx: -6, dy: -4 },
+    { place: 'arena-lago', dx: 13, dy: -6 },
+    { place: 'arena-lago', dx: -2, dy: -4 },
+    // Las dos compuertas (piedras del Lago).
+    { place: 'muelle-lago', dx: -1, dy: 6 },
+    { place: 'muelle-lago', dx: 18, dy: 4 },
+  ],
+  // Borde (#229): las montañas por donde se baja de los Montes (norte), el mar al sur y al este
+  // y bosque al oeste. Por el este sale el camino al Valle del Mercado, que aún no existe.
+  border: {
+    north: 'mountain',
+    south: 'sea',
+    west: 'forest',
+    east: 'sea',
+    entranceTo: 'montes-tablas',
+    exits: [{ side: 'east', at: 26, to: 'valle-mercado' }],
+  },
   wildlife: PRADERA_UNO.wildlife,
 };
 
