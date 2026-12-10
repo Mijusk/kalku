@@ -31,6 +31,16 @@ export const DISTRICT_NAMES: Readonly<Record<string, Readonly<Record<string, Loc
   },
 };
 
+/** Id con el que se guarda una posta de Uni encendida (#235): `región:barrio` (una posta por barrio). */
+export function postId(region: string, district: string): string {
+  return `${region}:${district}`;
+}
+
+/** Las postas encendidas tras pisar una (sin repetir y sin cambiar la lista que se pasa). Solo se suman. */
+export function lightPost(lit: readonly string[], id: string): string[] {
+  return lit.includes(id) ? [...lit] : [...lit, id];
+}
+
 /** Nombre de un barrio, o undefined si no tiene. */
 export function districtName(region: string, district: string): Localized | undefined {
   return DISTRICT_NAMES[region]?.[district];

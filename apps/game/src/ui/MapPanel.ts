@@ -20,6 +20,8 @@ export interface MapView {
   /** Lugares con nombre (pueblo, gran hito…) y barrios (#232), sobre el dibujo. */
   labels: readonly { area: MapCell; text: string; kind: 'place' | 'landmark' | 'district' }[];
   heartPieces: number;
+  /** Postas de Uni (#235): a las encendidas se viaja desde aquí, gratis. */
+  posts?: readonly { at: Point; name: string; lit: boolean }[];
 }
 
 /** Color de cada casilla en el mapa pequeño (un píxel por casilla). */
@@ -37,6 +39,9 @@ const TILE_COLOR: Readonly<Record<TileKind, string>> = {
   gate: '#5b4a3a',
   chest: '#f2c14e',
   landmark: '#8c7b6b',
+  cliff: '#9b6b3f',
+  stairs: '#e1e4e8',
+  ford: '#9fd3f2',
 };
 
 /** Tono del suelo de cada paisaje para la hierba, la hierba alta y las flores (#232). */
@@ -46,26 +51,29 @@ const GROUND_SHADE: Partial<Record<TileKind, number>> = { grass: 1, tallGrass: 2
 function tileColor(map: RegionMap, i: number): string {
   const kind = map.tiles[i] ?? 'grass';
   const shade = GROUND_SHADE[kind];
-  const ground = LANDSCAPE_ART[landscapeAt(map, i)].ground;
+  const art = LANDSCAPE_ART[landscapeAt(map, i)];
+  // Lo alto de una colina (#234) tiene su propio suelo.
+  const ground = art.topGround !== undefined && (map.levels?.[i] ?? 0) > 0 ? art.topGround : art.ground;
   if (shade === undefined || ground === 'verde') return TILE_COLOR[kind];
   return `#${tone(GROUNDS[ground], shade).toString(16).padStart(6, '0')}`;
 }
 
 /**
  * Pantalla de mapa (#120): la región en pequeño, dónde está el niño, las
- * salas por colores, las chispitas que ya ha encontrado y los grandes
- * lugares con su nombre. Se cierra con «Cerrar» o Escape sin mover al personaje.
+ * salas por colores, las chispitas que ya ha encontrado, las postas de Uni y
+ * los grandes lugares con su nombre. Se cierra con «Cerrar» o Escape sin mover
+ * al personaje; tocar una posta encendida cierra y devuelve su casilla (#235).
  */
-export function openMapPanel(container: HTMLElement, view: MapView, locale: Locale): Promise<void> {
+export function openMapPanel(container: HTMLElement, view: MapView, locale: Locale): Promise<Point | undefined> {
   return new Promise((resolve) => {
     const root = el('div', 'settings map-panel');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', `${tr('mapTitle', locale)}: ${view.regionName}`);
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
-    const close = (): void => {
+    const close = (to?: Point): void => {
       document.removeEventListener('keydown', onKey, true);
       root.remove();
-      resolve();
+      resolve(to);
     };
     // Escape cierra; las flechas no llegan al mapa de detrás (no se mueve nadie).
     const onKey = (e: KeyboardEvent): void => {
@@ -118,6 +126,11 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       board.append(mark);
     }
     for (const spark of view.sparksFound) board.append(at(sparkIcon('map-spark'), spark));
+    for (const post of view.posts ?? []) {
+      const mark = at(el('span', `map-post map-post-${post.lit ? 'on' : 'off'}`), post.at);
+      mark.title = post.name;
+      board.append(mark);
+    }
     const hero = at(el('span', 'map-hero'), view.hero);
     hero.setAttribute('role', 'img');
     hero.setAttribute('aria-label', tr('mapYou', locale));
@@ -134,6 +147,25 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     item(el('span', 'map-room map-room-on'), tr('mapRoomOn', locale));
     item(el('span', 'map-room map-room-done'), tr('mapRoomDone', locale));
     item(sparkIcon('map-spark map-spark-key'), tr('mapSpark', locale));
+    if ((view.posts ?? []).length > 0) {
+      item(el('span', 'map-post map-post-on map-post-key'), tr('mapPostOn', locale));
+      item(el('span', 'map-post map-post-off map-post-key'), tr('mapPostOff', locale));
+    }
+
+    // Viajar con Uni a una posta encendida (#235): un botón grande por posta, con el nombre de su barrio.
+    const lit = (view.posts ?? []).filter((p) => p.lit);
+    const travel = el('div', 'map-travel');
+    if (lit.length > 0) {
+      travel.append(el('span', 'map-travel-title', tr('mapTravel', locale)));
+      for (const post of lit) {
+        const button = el('button', 'btn map-travel-button', post.name) as HTMLButtonElement;
+        button.type = 'button';
+        button.setAttribute('aria-label', trf('mapTravelAria', locale, { name: post.name }));
+        button.prepend(el('span', 'map-post map-post-on'));
+        button.addEventListener('click', () => close(post.at));
+        travel.append(button);
+      }
+    }
 
     const done = view.rooms.filter((r) => r.state === 'done').length;
     const stats = el('p', 'map-stats');
@@ -145,8 +177,8 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
 
     const closeButton = el('button', 'btn btn-primary', tr('mapClose', locale)) as HTMLButtonElement;
     closeButton.type = 'button';
-    closeButton.addEventListener('click', close);
-    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, closeButton);
+    closeButton.addEventListener('click', () => close());
+    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(lit.length > 0 ? [travel] : []), closeButton);
     container.append(root);
     keepLabelsInside(board, tags);
     closeButton.focus();

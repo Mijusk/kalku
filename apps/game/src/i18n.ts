@@ -1039,6 +1039,14 @@ const STRINGS = {
   landmarkStone: { es: 'Piedra de las Tablas', ca: 'Pedra de les Taules' },
   landmarkLighthouse: { es: 'Faro del lago', ca: "Far de l'estany" },
   mapHint: { es: 'Toca «Mapa» para ver toda la región.', ca: 'Toca «Mapa» per veure tota la regió.' },
+  // Río, colina y postas de Uni (#233–#235).
+  hillHint: { es: '¡Una colina! Se sube por la escalera.', ca: 'Un turó! S’hi puja per l’escala.' },
+  postLit: { es: '¡Posta de Uni encendida! Desde el «Mapa» puedes viajar aquí.', ca: 'Posta de l’Uni encesa! Des del «Mapa» pots viatjar aquí.' },
+  mapPostOn: { es: 'Posta encendida', ca: 'Posta encesa' },
+  mapPostOff: { es: 'Posta por encender', ca: 'Posta per encendre' },
+  mapTravel: { es: 'Viaja con Uni:', ca: 'Viatja amb l’Uni:' },
+  mapTravelAria: { es: 'Viajar a la posta de {name}', ca: 'Viatjar a la posta de {name}' },
+  postTravel: { es: 'Uni te lleva a {name}', ca: 'L’Uni et porta a {name}' },
   // Modo pizarra (#125): toda la clase en una pantalla.
   adultsPizarraCard: { es: 'Modo pizarra', ca: 'Mode pissarra' },
   adultsPizarraCardText: {

@@ -45,6 +45,25 @@ function bossTile(map: RegionMap): Point {
   return { x: i % map.width, y: Math.floor(i / map.width) };
 }
 
+/**
+ * Casillas donde el agua del terreno se quita a propósito: el río (#233), que
+ * se cruza con puentes puestos adrede y se lleva las charcas de su orilla, y
+ * lo alto de las colinas (#234), que no tiene charcas. Ahí el agua del terreno
+ * no cuenta para los puentes que se ponen sin querer.
+ */
+function riverBanks(map: RegionMap): Set<number> {
+  const near = new Set<number>();
+  for (const p of map.river?.cells ?? []) {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) near.add((p.y + dy) * map.width + p.x + dx);
+    }
+  }
+  map.levels?.forEach((level, i) => {
+    if (level > 0) near.add(i);
+  });
+  return near;
+}
+
 /** Casillas de cada pieza colocada, en coordenadas del mapa. */
 function pieceCells(map: RegionMap): Set<number> {
   const cells = new Set<number>();
@@ -78,13 +97,14 @@ describe('salas de una idea (#118)', () => {
     const map = generateRegion(spec, spec.seed);
     const terrain = generateTerrain(spec, spec.seed);
     const cells = pieceCells(map);
+    const banks = riverBanks(map);
     const stops = clearingStops(map);
     const inClearing = (i: number): boolean =>
       stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
-    return map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water').length;
+    return map.tiles.filter((t, i) => t === 'path' && !cells.has(i) && !banks.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water').length;
   }
 
-  it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo (salvo el Lago)', () => {
+  it('el mapa de verdad (semilla fija) no necesita ningún puente para llegar a todo (salvo el Lago y los del río)', () => {
     for (const spec of REGIONS) {
       if (spec.id === 'lago-reparto') continue;
       expect(bridgesOf(spec), spec.id).toBe(0);
@@ -184,12 +204,14 @@ describe('generateRegion: Pradera Uno', () => {
     for (const { seed, map } of maps) {
       const terrain = generateTerrain(PRADERA_UNO, seed);
       const pieces = pieceCells(map);
+      const banks = riverBanks(map);
       const stops = clearingStops(map);
       // El agua de los claros alrededor de la entrada y los enlaces se quita a propósito: no es puente.
+      // Los puentes del río (#233) tampoco: se ponen a propósito.
       const inClearing = (i: number): boolean =>
         stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
       const isBridge = (t: TileKind, i: number): boolean =>
-        t === 'path' && !pieces.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water';
+        t === 'path' && !pieces.has(i) && !banks.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water';
       if (!map.tiles.some(isBridge)) continue;
       seedsWithBridge++;
 
@@ -262,7 +284,7 @@ describe('generateRegion: regiones no válidas', () => {
         1,
       ),
     ).toThrow(/se pisa/);
-    expect(() => generateRegion({ ...base, places: [{ piece: PUEBLO_PRADERA, x: 0, y: 17 }] }, 1)).toThrow(/entrada/);
+    expect(() => generateRegion({ ...base, places: [{ piece: PUEBLO_PRADERA, x: 0, y: base.entrance.y - 2 }] }, 1)).toThrow(/entrada/);
   });
 
   it('rechaza una entrada que no está en el borde', () => {

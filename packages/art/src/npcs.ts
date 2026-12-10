@@ -51,6 +51,9 @@ export type MapSpriteId =
   | 'snowball'
   | 'shell'
   | 'gift'
+  | 'ford-stones'
+  | 'post-off'
+  | 'post-on'
   | CastleSpriteId;
 
 interface SpriteSpec {
@@ -815,6 +818,71 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       'kk............kk',
     ],
     palette: { k: K, o: '#c98a4b', d: '#8a5a2b' },
+  },
+  // Vado del río (#233): piedras planas que se pisan para cruzar, de arriba abajo (girado si se cruza de lado).
+  'ford-stones': {
+    rows: [
+      '.....kkkkk......',
+      '....kwmmmmk.....',
+      '....kmmmmdk.....',
+      '.....kkddk......',
+      '................',
+      '.........kkkkk..',
+      '........kwmmmmk.',
+      '........kmmmmdk.',
+      '.........kkddk..',
+      '...kkkkk........',
+      '..kwmmmmk.......',
+      '..kmmmmdk.......',
+      '...kkddk........',
+      '................',
+      '.......kkkkk....',
+      '......kwmmmdk...',
+    ],
+    palette: { k: K, w: '#f2f4f6', m: '#c3c9cf', d: '#8e969f' },
+  },
+  // Posta de Uni (#235): un poste de madera con un farolillo; encendida, el farolillo brilla.
+  'post-off': {
+    rows: [
+      '................',
+      '.......kk.......',
+      '......kddk......',
+      '.....kddddk.....',
+      '.....kgwggk.....',
+      '.....kggggk.....',
+      '.....kggggk.....',
+      '......kddk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '....kkkbbkkk....',
+      '...kppppppppk...',
+      '....kkkkkkkk....',
+    ],
+    palette: { k: K, d: '#4a5560', g: '#7d8a96', w: '#c9d3dc', b: '#9a6a3c', p: '#8e969f' },
+  },
+  'post-on': {
+    rows: [
+      '...o........o...',
+      '.......kk.......',
+      '..o...kddk...o..',
+      '.....kddddk.....',
+      '...o.kywyyk.o...',
+      '.....kyyyyk.....',
+      '..o..kyyyyk..o..',
+      '......kddk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '......kbbk......',
+      '....kkkbbkkk....',
+      '...kppppppppk...',
+      '....kkkkkkkk....',
+    ],
+    palette: { k: K, d: '#4a5560', y: '#ffd84d', w: '#fff6c2', o: '#fff1a6', b: '#9a6a3c', p: '#b2b8c0' },
   },
   'bridge-fixed': {
     rows: [

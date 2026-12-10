@@ -48,13 +48,18 @@ export function calculations(step: StoryStep): number {
 }
 
 /** Camino más corto (en casillas) de `from` a `to`; `to` puede ser una casilla que no se pisa (una puerta, un personaje). */
-export function walk(map: RegionMap, from: Point, to: Point): number | undefined {
+export function walk(map: RegionMap, from: Point, to: Point, trail?: Set<number>): number | undefined {
   if (from.x === to.x && from.y === to.y) return 0;
   const { width, height, tiles } = map;
   const seen = new Int32Array(tiles.length).fill(-1);
+  const parent = new Int32Array(tiles.length).fill(-1);
   const start = from.y * width + from.x;
   const goal = to.y * width + to.x;
   seen[start] = 0;
+  // Con `trail`, se apuntan las casillas del camino (para ver por dónde pasa la historia).
+  const mark = (last: number): void => {
+    for (let i = last; i !== -1 && trail; i = parent[i] as number) trail.add(i);
+  };
   const queue = [start];
   for (let head = 0; head < queue.length; head++) {
     const i = queue[head] as number;
@@ -64,9 +69,13 @@ export function walk(map: RegionMap, from: Point, to: Point): number | undefined
       if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
       const n = ny * width + nx;
       if (seen[n] !== -1) continue;
-      if (n === goal) return (seen[i] as number) + 1;
+      if (n === goal) {
+        mark(i);
+        return (seen[i] as number) + 1;
+      }
       if (!isWalkable(tiles[n])) continue;
       seen[n] = (seen[i] as number) + 1;
+      parent[n] = i;
       queue.push(n);
     }
   }
@@ -118,8 +127,8 @@ export const SECONDS_PER_TILE = 0.15;
 /** Lo que tarda una cuenta, por lo bajo (leer, pensar y contestar un niño rápido). */
 export const SECONDS_PER_CALCULATION = 5;
 
-/** Juega la región entera siguiendo la flecha y la parte en misiones. */
-export function playRegion(region: RegionStory): Mission[] {
+/** Juega la región entera siguiendo la flecha y la parte en misiones. Con `trail`, apunta las casillas por las que pasa. */
+export function playRegion(region: RegionStory, trail?: Set<number>): Mission[] {
   const spec = REGIONS.find((r) => r.id === region.id);
   if (!spec) throw new Error(`falta el mapa de ${region.id}`);
   const base = generateRegion(spec, spec.seed);
@@ -135,7 +144,7 @@ export function playRegion(region: RegionStory): Mission[] {
       if (gate) map = openGate(map, gate);
     }
     for (const target of targets(region, map, step, state)) {
-      const steps = walk(map, here, target);
+      const steps = walk(map, here, target, trail);
       expect(steps, `${region.id} ${step.id}: no se llega a (${target.x}, ${target.y})`).toBeDefined();
       walked += steps ?? 0;
       here = target;

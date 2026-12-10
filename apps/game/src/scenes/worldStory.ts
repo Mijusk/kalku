@@ -42,7 +42,7 @@ import {
   TOOLS,
 } from '@kalku/content';
 import { pickSkill, type Rng } from '@kalku/exercises';
-import type { Point, RegionMap } from '@kalku/world';
+import { waypointTo, type Point, type RegionMap } from '@kalku/world';
 import type { MapSpriteId } from '@kalku/art';
 import { mapSpriteKey, TILE_SIZE } from '../art/textures';
 import { tr, trf } from '../i18n';
@@ -123,6 +123,16 @@ export class WorldStory {
   private card: HTMLElement | undefined;
   /** Último personaje con el que se ha hablado; no repite hasta alejarse. */
   private lastTalk: MapNpc | undefined;
+  /** Adónde apunta la flecha (la escalera o el puente que toca, o el objetivo), para no recalcularlo cada fotograma. */
+  private aim: { key: string; at: Point } | undefined;
+  /** El mapa por el que se anda ahora (con las zonas ya abiertas), para la flecha. */
+  private walkMap: RegionMap | undefined;
+
+  /** El mapa cambia al abrir una zona: la flecha busca el camino por el nuevo. */
+  setWalkMap(map: RegionMap): void {
+    this.walkMap = map;
+    this.aim = undefined;
+  }
   private story: StoryState;
   /** Encargo en curso (solo después del final). */
   private quest: Quest | null = null;
@@ -463,7 +473,11 @@ export class WorldStory {
     if (target && marker) this.alert.setPosition(this.cx(target), this.cy(target) - 16);
     // Flecha alrededor del personaje, apuntando al objetivo cuando está lejos.
     if (target && dist(target, heroTile) > 3) {
-      const angle = Math.atan2(this.cy(target) - this.hero.y, this.cx(target) - this.hero.x);
+      // Si hay que subir por una escalera o cruzar el río (#233, #234), la flecha lleva primero allí.
+      const aimKey = `${key(heroTile)}>${key(target)}`;
+      if (this.aim?.key !== aimKey) this.aim = { key: aimKey, at: waypointTo(this.walkMap ?? this.region, heroTile, target) };
+      const to = this.aim.at;
+      const angle = Math.atan2(this.cy(to) - this.hero.y, this.cx(to) - this.hero.x);
       this.arrow.setVisible(true).setRotation(angle).setPosition(this.hero.x + Math.cos(angle) * 18, this.hero.y + Math.sin(angle) * 18);
     } else this.arrow.setVisible(false);
     if (this.lastTalk) {

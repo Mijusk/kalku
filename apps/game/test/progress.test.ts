@@ -136,7 +136,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts'].sort());
   });
 
   it('💎 Saber guarda la mejor marca: nunca baja y cuenta lo dominado al leer (#223)', () => {
@@ -148,6 +148,14 @@ describe('ida y vuelta con el servidor', () => {
     expect(parseProgress({ ...p, knowledge: 7 }).knowledge).toBe(7);
     // Un dato raro no sirve.
     expect(parseProgress({ ...p, knowledge: 'muchas' }).knowledge).toBe(3);
+  });
+
+  it('las postas de Uni encendidas (#235) se guardan y se leen sin fiarse', () => {
+    expect(defaultProgress().posts).toEqual([]);
+    expect(parseProgress({ version: 1, posts: ['pradera-uno:prado', 7, 'pradera-uno:prado', 'bosque-decenas:claro'] }).posts).toEqual(['pradera-uno:prado', 'bosque-decenas:claro']);
+    expect(parseProgress({ version: 1, posts: 'x' }).posts).toEqual([]);
+    const back = fromServerRows(toServerRows({ ...defaultProgress(), posts: ['lago-reparto:islas'] }).extra, []);
+    expect(back.posts).toEqual(['lago-reparto:islas']);
   });
 
   it('las sabias y sabios conocidos se guardan y se leen sin fiarse (ids que no existen, fuera)', () => {

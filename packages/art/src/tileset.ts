@@ -2,7 +2,7 @@ import { autotile, WATER_TILES_8, PATH_TILES_8, validMasks, type Landscape, type
 import { createRng } from '@kalku/exercises';
 import { getPx, type Grid, type Sheet } from './grid.js';
 import { BOULDER_TOPS, DECOR_KINDS, DEFAULT_LANDSCAPE, drawDecor, drawTreeShape, GROUND_IDS, GROUNDS, LANDSCAPE_ART, TREE_SHAPES, type GroundId } from './landscapes.js';
-import { drawBossMark, drawBoulder, drawFlowers, drawGrass, drawPath, drawTallGrass, drawWater, WATER_FRAMES } from './tiles.js';
+import { CLIFF_FOOT_VARIANTS, CLIFF_SIDES, CLIFF_VARIANTS, drawBossMark, drawBoulder, drawCliff, drawCliffFoot, drawFlowers, drawGrass, drawPath, drawStairs, drawTallGrass, drawWater, STAIRS_DOWN, WATER_FRAMES } from './tiles.js';
 
 /** Cuántas hierbas lisas distintas hay por suelo; el mapa elige una según la casilla. */
 export const GRASS_VARIANTS = 4;
@@ -26,10 +26,14 @@ const OFFSET = {
   tree: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length,
   boulder: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length + TREE_SHAPES.length,
   path: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length + TREE_SHAPES.length + BOULDER_TOPS.length,
+  // El barranco (#234), una por combinación de lados que dan a lo bajo, y la escalera, una por lado de bajada.
+  cliff: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length + TREE_SHAPES.length + BOULDER_TOPS.length + MASKS.length,
+  foot: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length + TREE_SHAPES.length + BOULDER_TOPS.length + MASKS.length + CLIFF_VARIANTS,
+  stairs: GRASS_VARIANTS + FLOWER_VARIANTS + TALL_GRASS_VARIANTS + 1 + DECOR_KINDS.length + TREE_SHAPES.length + BOULDER_TOPS.length + MASKS.length + CLIFF_VARIANTS + CLIFF_FOOT_VARIANTS,
 } as const;
 
 /** Casillas de cada suelo. */
-const PER_GROUND = OFFSET.path + MASKS.length;
+const PER_GROUND = OFFSET.stairs + STAIRS_DOWN.length;
 
 /** Casillas del suelo (todo menos el agua): no cambian con la animación. */
 export const GROUND_TILESET_SIZE = PER_GROUND * GROUND_IDS.length;
@@ -56,6 +60,9 @@ function groundGrids(id: GroundId): Grid[] {
   for (const shape of TREE_SHAPES) grids.push(drawTreeShape(shape, 140, ground));
   for (const top of BOULDER_TOPS) grids.push(drawBoulder(160, ground, top));
   for (const mask of MASKS) grids.push(drawPath(mask, ground));
+  for (let lower = 0; lower < CLIFF_VARIANTS; lower++) grids.push(drawCliff(lower, ground));
+  for (let ends = 0; ends < CLIFF_FOOT_VARIANTS; ends++) grids.push(drawCliffFoot(ends, ground));
+  for (const down of STAIRS_DOWN) grids.push(drawStairs(down, ground));
   return grids;
 }
 
@@ -102,17 +109,37 @@ export function landscapeAt(map: WorldMap & Partial<Pick<RegionMap, 'districts' 
  * (`LANDSCAPE_ART`), y las variantes, de la casilla y la semilla. Con la misma
  * semilla sale siempre lo mismo.
  */
-export function tilemapData(map: WorldMap & Partial<Pick<RegionMap, 'districts' | 'districtOf'>>, seed: number): number[][] {
-  const water = autotile(map, WATER_TILES_8);
-  const path = autotile(map, PATH_TILES_8);
+export function tilemapData(map: WorldMap & Partial<Pick<RegionMap, 'districts' | 'districtOf' | 'levels'>>, seed: number): number[][] {
+  // El vado es agua con piedras encima (las pone el juego) y, para el camino, sigue el camino; la escalera también.
+  const water = autotile({ ...map, tiles: map.tiles.map((t) => (t === 'ford' ? 'water' : t)) }, WATER_TILES_8);
+  const path = autotile({ ...map, tiles: map.tiles.map((t) => (t === 'ford' || t === 'stairs' ? 'path' : t)) }, PATH_TILES_8);
+  const level = (x: number, y: number): number => (x < 0 || y < 0 || x >= map.width || y >= map.height ? 0 : (map.levels?.[y * map.width + x] ?? 0));
 
   const frameAt = (x: number, y: number): number => {
     const i = y * map.width + x;
     const kind: TileKind = map.tiles[i] ?? 'grass';
-    if (kind === 'water') return GROUND_TILESET_SIZE + Math.max(0, water[i] ?? 0);
+    if (kind === 'water' || kind === 'ford') return GROUND_TILESET_SIZE + Math.max(0, water[i] ?? 0);
     const art = LANDSCAPE_ART[landscapeAt(map, i)];
-    const base = GROUND_IDS.indexOf(art.ground) * PER_GROUND;
+    const ground = art.topGround !== undefined && level(x, y) > 0 ? art.topGround : art.ground;
+    const base = GROUND_IDS.indexOf(ground) * PER_GROUND;
     if (kind === 'path') return base + OFFSET.path + Math.max(0, path[i] ?? 0);
+    if (kind === 'cliff' || kind === 'stairs') {
+      // Lados que dan a lo bajo (#234).
+      const here = level(x, y);
+      const lower =
+        (level(x, y - 1) < here ? CLIFF_SIDES.N : 0) |
+        (level(x + 1, y) < here ? CLIFF_SIDES.E : 0) |
+        (level(x, y + 1) < here ? CLIFF_SIDES.S : 0) |
+        (level(x - 1, y) < here ? CLIFF_SIDES.W : 0);
+      if (kind === 'cliff' && level(x, y - 1) > here) {
+        // El pie: la cara sigue; se cierra donde la de al lado ya no es pie.
+        const footAt = (fx: number): boolean => fx >= 0 && fx < map.width && map.tiles[y * map.width + fx] === 'cliff' && level(fx, y - 1) > level(fx, y);
+        return base + OFFSET.foot + (footAt(x - 1) ? 0 : 1) + (footAt(x + 1) ? 0 : 2);
+      }
+      if (kind === 'cliff') return base + OFFSET.cliff + (lower === 0 ? CLIFF_SIDES.S : lower);
+      const down = lower & CLIFF_SIDES.S ? 0 : lower & CLIFF_SIDES.E ? 1 : lower & CLIFF_SIDES.W ? 2 : lower & CLIFF_SIDES.N ? 3 : 0;
+      return base + OFFSET.stairs + down;
+    }
     const rng = createRng(Math.imul(seed ^ 0x9e3779b9, 31) + y * 7919 + x * 104729);
     switch (kind) {
       case 'tree':

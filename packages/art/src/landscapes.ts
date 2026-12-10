@@ -52,13 +52,15 @@ export interface LandscapeArt {
   /** Parte de la hierba lisa que lleva un adorno (0–1). */
   readonly decorChance: number;
   readonly boulder: BoulderTop;
+  /** Suelo de lo alto (#234), si es distinto: así la colina se ve de otro color que lo de abajo. */
+  readonly topGround?: GroundId;
 }
 
 /** El paisaje de cada barrio. */
 export const LANDSCAPE_ART: Readonly<Record<Landscape, LandscapeArt>> = {
   prado: { ground: 'verde', trees: ['round', 'round', 'round', 'fruit'], decor: ['pebble', 'clover'], decorChance: 0.05, boulder: 'bare' },
   huerto: { ground: 'seca', trees: ['fruit', 'fruit', 'bush'], decor: ['sprout', 'sprout', 'pebble'], decorChance: 0.1, boulder: 'bare' },
-  colina: { ground: 'seca', trees: ['pine', 'round', 'bush'], decor: ['tuft', 'pebble'], decorChance: 0.08, boulder: 'bare' },
+  colina: { ground: 'verde', topGround: 'seca', trees: ['pine', 'round', 'bush'], decor: ['tuft', 'pebble'], decorChance: 0.08, boulder: 'bare' },
   bosqueClaro: { ground: 'verde', trees: ['birch', 'round', 'round'], decor: ['clover', 'mushroom', 'leaves'], decorChance: 0.06, boulder: 'moss' },
   bosqueEspeso: { ground: 'oscura', trees: ['oak', 'oak', 'pine'], decor: ['mushroom', 'leaves', 'leaves'], decorChance: 0.09, boulder: 'moss' },
   arroyo: { ground: 'oscura', trees: ['willow', 'round', 'bush'], decor: ['clover', 'pebble'], decorChance: 0.06, boulder: 'moss' },

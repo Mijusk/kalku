@@ -1,4 +1,4 @@
-import { enclosedAreas, MIN_LOOP_AREA } from './report.js';
+import { enclosedAreas, isRoad, MIN_LOOP_AREA } from './report.js';
 import { cheapestRoute } from './route.js';
 import type { TileKind } from './types.js';
 
@@ -265,19 +265,19 @@ function pathDistances(tiles: readonly TileKind[], width: number, height: number
     const x = i % width;
     const y = (i - x) / width;
     const d = (dist[i] ?? 0) + 1;
-    if (y > 0 && dist[i - width] === -1 && tiles[i - width] === 'path') {
+    if (y > 0 && dist[i - width] === -1 && isRoad(tiles[i - width])) {
       dist[i - width] = d;
       queue[tail++] = i - width;
     }
-    if (y < height - 1 && dist[i + width] === -1 && tiles[i + width] === 'path') {
+    if (y < height - 1 && dist[i + width] === -1 && isRoad(tiles[i + width])) {
       dist[i + width] = d;
       queue[tail++] = i + width;
     }
-    if (x > 0 && dist[i - 1] === -1 && tiles[i - 1] === 'path') {
+    if (x > 0 && dist[i - 1] === -1 && isRoad(tiles[i - 1])) {
       dist[i - 1] = d;
       queue[tail++] = i - 1;
     }
-    if (x < width - 1 && dist[i + 1] === -1 && tiles[i + 1] === 'path') {
+    if (x < width - 1 && dist[i + 1] === -1 && isRoad(tiles[i + 1])) {
       dist[i + 1] = d;
       queue[tail++] = i + 1;
     }

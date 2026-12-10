@@ -131,3 +131,46 @@
     animation: none;
   }
 }
+
+/* Postas de Uni (#235): un rombo de piedra; encendida, dorada y con brillo. */
+.map-post {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.map-board > .map-post {
+  transform: translate(-50%, -50%) rotate(45deg);
+  z-index: 1;
+}
+
+.map-post-off { background: #a9b0b8; }
+.map-post-on { background: #ffd84d; box-shadow: 0 0 0 3px rgb(143 232 255 / 70%); }
+
+.map-legend .map-post-key {
+  width: 11px;
+  height: 11px;
+}
+
+/* Viajar a una posta: botones grandes (48 px) con el nombre del barrio. */
+.map-travel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.map-travel-title {
+  font-weight: 700;
+}
+
+.map-travel-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}

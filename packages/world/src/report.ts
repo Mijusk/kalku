@@ -12,6 +12,11 @@ export const SCREEN_TILES = { width: 30, height: 17 } as const;
  */
 export const MIN_LOOP_AREA = 12;
 
+/** Casillas del camino: el camino (y sus puentes), las escaleras y el vado (#233, #234). */
+export function isRoad(kind: TileKind | undefined): boolean {
+  return kind === 'path' || kind === 'stairs' || kind === 'ford';
+}
+
 /** Lo que se mide de un mapa (acta del debate del mapa del 10 dic, apartado 1). */
 export interface MapReport {
   readonly width: number;
@@ -66,7 +71,7 @@ export function mapReport(map: RegionMap): MapReport {
   const shares: Partial<Record<TileKind, number>> = {};
   for (const [kind, n] of Object.entries(counts) as [TileKind, number][]) shares[kind] = n / innerArea;
 
-  const isPath = (i: number): boolean => tiles[i] === 'path';
+  const isPath = (i: number): boolean => isRoad(tiles[i]);
   const pathNeighbors = (i: number): number => {
     const x = i % width;
     const y = Math.floor(i / width);
@@ -137,6 +142,8 @@ function stopCells(map: RegionMap): Set<number> {
     for (let y = p.y - 1; y <= p.y + p.height; y++) for (let x = p.x - 1; x <= p.x + p.width; x++) add(x, y);
   }
   add(map.entrance.x, map.entrance.y);
+  // Una escalera lleva a lo alto (#234): un camino que acaba en ella lleva a algún sitio.
+  for (const s of map.stairs ?? []) add(s.at.x, s.at.y);
   for (const exit of map.exits ?? []) for (const c of exit.corridor) add(c.x, c.y);
   return cells;
 }
@@ -151,7 +158,7 @@ export function enclosedAreas(map: Pick<RegionMap, 'width' | 'height' | 'tiles'>
   const seen = new Uint8Array(tiles.length);
   const areas: number[][] = [];
   for (let start = 0; start < tiles.length; start++) {
-    if (seen[start] || tiles[start] === 'path') continue;
+    if (seen[start] || isRoad(tiles[start])) continue;
     seen[start] = 1;
     const group = [start];
     let touchesEdge = false;
@@ -166,7 +173,7 @@ export function enclosedAreas(map: Pick<RegionMap, 'width' | 'height' | 'tiles'>
           const ny = y + dy;
           if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
           const n = ny * width + nx;
-          if (seen[n] || tiles[n] === 'path') continue;
+          if (seen[n] || isRoad(tiles[n])) continue;
           seen[n] = 1;
           group.push(n);
         }

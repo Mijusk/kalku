@@ -71,11 +71,14 @@ kalku/
 │   │   │   ├── border.ts       Borde natural (#229): marco de 4 casillas (bosque, mar o montaña) y caminos de salida
 │   │   │   ├── districts.ts    Barrios (#232): de quién es cada casilla, mezcla de cada barrio (espesar, hierba alta) y caminos más cortos que no se tapan
 │   │   │   ├── loops.ts        Vueltas en los caminos (#231): un tramo nuevo por barrio que deja una vuelta
+│   │   │   ├── rivers.ts       Río (#233): traceRiver (de borde a borde, con curvas y ruido) y riverCrossings (sitios rectos para un puente o el vado)
+│   │   │   ├── heights.ts      Alturas (#234): hillLevels (colina con ruido), paintCliffs (barranco con cara de dos casillas al sur), addStairs (dos o más, una a la vista)
+│   │   │   ├── posts.ts        Postas de Uni (#235): placePosts (una por barrio, a 15–30 casillas de los lugares) y walkFrom (pasos andando)
 │   │   │   ├── report.ts       mapReport (#227): pantallas, lo que se pisa, puntas del camino, vueltas por barrio, lo más lejos y el borde
 │   │   │   ├── regions.ts      Regiones como datos (con su semilla, barrios, borde y sitios de la historia que no se tapan); regionSpec(id)
 │   │   │   ├── autotile.ts     Bordes de agua y camino: máscara de vecinas → variante, con tabla (16 o 47 variantes)
 │   │   │   ├── gates.ts        Zonas cerradas: isGateClosed, openGate (sin mutar) y zoneInterior (el claro de detrás de la puerta)
-│   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step, pathTo (ir hasta donde se toca) y pathOn (lo mismo en cualquier rejilla, como el castillo por dentro)
+│   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step, pathTo (ir hasta donde se toca), pathOn (lo mismo en cualquier rejilla, como el castillo por dentro) y waypointTo (el próximo puente, vado o escalera del camino, para la flecha)
 │   │   │   └── wildlife.ts     Criaturas visibles en la hierba alta: aparecer, andar, combate al coincidir, reaparecer
 │   │   └── test/             Tests con vitest
 │   ├── art/                  @kalku/art: dibujos generados por código con reglas de estilo fijas, TypeScript puro
@@ -239,6 +242,7 @@ kalku/
             │   ├── PlacementScene.ts Prueba de nivel de la primera vez («¡Vamos a ver qué sabes!»), con «Ahora no»
             │   ├── WorldScene.ts   Mapa de Pradera Uno: tilemap con agua animada, edificios, personaje, criaturas visibles, teclado y toque, cámara; color según capítulos
             │   ├── worldStory.ts   La historia en el mapa: personajes, Uni, marca «!», flecha, tarjeta de misión, cristales y jefe
+            │   ├── worldPosts.ts   Postas de Uni (#235), piedras del vado y pie de las escaleras: encender al pisar y el aviso de la colina
             │   ├── worldRooms.ts   Salas de una idea en el mapa: portal de piedra gris, amarillo (vista) o azul (hecha); se descubren al acercarse
             │   ├── worldSparks.ts  Chispitas perdidas en el mapa: estrellitas que parpadean hasta que se recogen
             │   ├── worldMedals.ts  Medallas partidas en el mapa: mitades que brillan, media medalla sobre el vecino y el premio al encajar
@@ -263,7 +267,7 @@ kalku/
                 ├── motifHint.ts      El dibujo de la pista en un castillo (castleHintPicture), en HTML con letra clara
                 ├── scholarCanvas.ts  Retrato y cromo de una sabia o sabio en un canvas HTML (castillo y álbum)
                 ├── scholars.css      Estilos de la tarjeta del plano, el truco del trono y los cromos del álbum
-                ├── MapPanel.ts       Pantalla de mapa: la región en pequeño (hierba del color de cada barrio), dónde estás, salas por colores, chispitas encontradas y nombres de los barrios
+                ├── MapPanel.ts       Pantalla de mapa: la región en pequeño (hierba del color de cada barrio), dónde estás, salas por colores, chispitas encontradas, nombres de los barrios, postas de Uni y botones para viajar a las encendidas
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio
                 ├── fx.ts             Efectos en HTML sobre el canvas: números que saltan, carteles y confeti

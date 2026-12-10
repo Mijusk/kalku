@@ -38,11 +38,21 @@ export const PIECE_LEGEND: Readonly<Record<string, TileKind>> = {
   M: 'landmark',
 };
 
-/** Casillas por las que se puede andar. */
-const WALKABLE: ReadonlySet<TileKind> = new Set<TileKind>(['grass', 'tallGrass', 'flowers', 'path', 'boss', 'chest']);
-
+/** Casillas por las que se puede andar (un switch y no un Set: se llama muchísimas veces al generar el mapa). */
 export function isWalkable(kind: TileKind | undefined): boolean {
-  return kind !== undefined && WALKABLE.has(kind);
+  switch (kind) {
+    case 'grass':
+    case 'tallGrass':
+    case 'flowers':
+    case 'path':
+    case 'boss':
+    case 'chest':
+    case 'stairs':
+    case 'ford':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /** Tamaño de una pieza: ancho = largo de las filas, alto = número de filas. */

@@ -1013,3 +1013,14 @@ Encargo de Luis: montar los artilugios del guion («seguimos en otros hilos mont
 - **La Bici justita pasa a ser la Bici de Bruno**, regalo al ganar la Torre de las Restas (`giftFrom`); quien la compró la sigue teniendo. Bruno la trae con su escena (`bruno-bike`) la primera vez que se vuelve al mapa; en el combate o dentro del castillo espera.
 - **«¡Has conseguido…!»** con cada artilugio nuevo: al ganar al Guardián (después de los carteles), al volver al castillo o al mapa si no salió, y al encajar medallas. Como mucho 4 seguidos; lo demás, en un cartel.
 
+
+## Un mundo más grande, parte 2: río, colina, postas y Pradera de 72 × 48 (#233–#236, 2026-12-10)
+
+Actas: debate del mapa (`/mnt/project-files/debate-mapa/debate.md`), del Guardián (tema 4) y debate de la parte 2 (`debate-mapa/debate-parte-2.md`, maestra de 1.º y diseñador de niveles simulados).
+
+- **Pradera Uno mide 72 × 48 por dentro** (no 84 × 56): solo crece si el piloto muestra que los de 1.º no se pierden. La isla del castillo sube un poco para que ningún tramo pase de 15 s.
+- **Un río por región** (en los Montes, un arroyo de una casilla), con 2 puentes puestos a propósito lejos de los otros cruces y un vado de piedras. Los puentes y el vado se ponen solo donde sus dos orillas se unen al camino por tierra, para no crear puentes sin querer. El río se lleva las charcas de su orilla.
+- **Una sola colina, solo en la Pradera**, con un nivel: barranco con cara de dos casillas al sur, suelo seco arriba, y como poco dos escaleras, con una siempre a media pantalla (15 × 8) de cualquier casilla de lo alto. Uni lo explica una vez por partida. Los demás tendrán alturas cuando crezcan.
+- **Postas de Uni**, una por barrio, en un trozo recto del camino: se encienden al pisarlas (se guardan en `posts`) y desde la pantalla de mapa se viaja gratis a las encendidas. A 15–30 casillas andando del lugar más cercano (en las regiones que aún no han crecido, lo más lejos posible sin pasar de 30) y elegidas para que la hierba alta quede cerca de una posta o de la casa del corazón (60 casillas en los mapas de verdad).
+- **Andar la historia:** 15 s por tramo para todos y 3 min por región como mucho. El «1,5 min como poco» del acta se cambia por «la historia pasa por todos los barrios, cruza el río y sube la colina»: no se alarga nada a propósito (test en `walking.test.ts`).
+- La flecha apunta primero al puente, al vado o a la escalera del camino. Una posta cuenta como «algo que descubrir» en su media pantalla; si una media pantalla no tiene hierba corta, la chispita puede ir en hierba alta.

@@ -35,13 +35,13 @@ function isolated(map: WorldMap, kind: TileKind): number[] {
 }
 
 describe('generateTerrain', () => {
-  it('Pradera Uno mide 60×40 casillas', () => {
-    expect(PRADERA_UNO.width).toBe(60);
-    expect(PRADERA_UNO.height).toBe(40);
+  it('Pradera Uno mide 72×48 casillas por dentro (#236)', () => {
+    expect(PRADERA_UNO.width).toBe(72);
+    expect(PRADERA_UNO.height).toBe(48);
     const map = generateTerrain(PRADERA_UNO, 42);
-    expect(map.width).toBe(60);
-    expect(map.height).toBe(40);
-    expect(map.tiles).toHaveLength(60 * 40);
+    expect(map.width).toBe(72);
+    expect(map.height).toBe(48);
+    expect(map.tiles).toHaveLength(72 * 48);
   });
 
   it('con la misma semilla y región sale exactamente el mismo mapa', () => {
@@ -156,10 +156,10 @@ describe('tileAt y neighbors', () => {
   const map = generateTerrain(PRADERA_UNO, 42);
 
   it('tileAt lee por filas y devuelve undefined fuera del mapa', () => {
-    expect(tileAt(map, 3, 2)).toBe(map.tiles[2 * 60 + 3]);
+    expect(tileAt(map, 3, 2)).toBe(map.tiles[2 * map.width + 3]);
     expect(tileAt(map, -1, 0)).toBeUndefined();
-    expect(tileAt(map, 60, 0)).toBeUndefined();
-    expect(tileAt(map, 0, 40)).toBeUndefined();
+    expect(tileAt(map, map.width, 0)).toBeUndefined();
+    expect(tileAt(map, 0, map.height)).toBeUndefined();
     expect(tileAt(map, 1.5, 0)).toBeUndefined();
   });
 
