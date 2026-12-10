@@ -342,9 +342,9 @@
     box-shadow: 0 3px 0 var(--ink);
   }
 
+  /* En el móvil no caben: «Escuchar», abajo, lo lee todo. */
   .power .power-speak {
-    grid-column: 2;
-    justify-self: end;
+    display: none;
   }
 
   .power-icon {
@@ -511,6 +511,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(0, 1fr);
     gap: 6px;
+  }
+
+  .power .power-speak {
+    display: none;
   }
 
   /* Saber, la quinta, ocupa las dos columnas: tiene una casilla por habilidad. */
