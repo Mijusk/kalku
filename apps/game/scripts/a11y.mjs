@@ -39,7 +39,8 @@ const screens = [
     name: 'Combate: ejercicio y teclado',
     go: async () => {
       await startBattle();
-      await page.locator('.btn-spell').first().click({ force: true });
+      // La primera carta (lo que aprende) se escribe con el teclado; el Escudo se elige entre 3.
+      await page.locator('.btn-spell:not([class*="btn-face-shield"]):not(.btn-face-chain):not(.btn-rescue)').first().click({ force: true });
     },
     ready: '.keypad',
   },
