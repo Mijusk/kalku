@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
-import { bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
   findCollision,
-  generateRegion,
   openGate,
   pathTo,
   regionSpec,
@@ -70,10 +69,12 @@ const PLACE_LABELS: Readonly<Record<string, StringKey>> = {
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
 import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory';
-import { CREATURE_FRAMES, findBuildings, isLandmarkKind, tilemapData, type LandmarkKind } from '@kalku/art';
+import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
+import { regionMap } from '../regionMaps';
+import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
 import { openWardrobe } from '../ui/WardrobePanel';
@@ -165,6 +166,7 @@ export class WorldScene extends Phaser.Scene {
   private signZone: string | undefined;
   private signTimer: Phaser.Time.TimerEvent | undefined;
   private story!: WorldStory;
+  private exits!: WorldExits;
   /** Filtro gris del mundo: se va quitando capítulo a capítulo. */
   private grey: Phaser.FX.ColorMatrix | undefined;
   private greyLevel = 0;
@@ -205,8 +207,10 @@ export class WorldScene extends Phaser.Scene {
     ensureFxTextures(this);
     this.storyBusy = false;
     this.spec = regionSpec(loadProgress().at);
-    this.region = generateRegion(this.spec, this.spec.seed);
-    this.createGround();
+    // El mapa se genera una vez por región y sesión (#227): al volver de un combate sale de la memoria.
+    const cached = regionMap(this.spec);
+    this.region = cached.map;
+    this.createGround(cached.ground);
     this.createBuildings();
     this.createZones();
     this.createSurprise();
@@ -246,6 +250,7 @@ export class WorldScene extends Phaser.Scene {
     camera.startFollow(this.hero, true);
     camera.setRoundPixels(true);
     this.story = new WorldStory(this, this.region, this.hero);
+    this.exits = new WorldExits(this, this.region);
     this.medals = new WorldMedals(this, this.story, this.spec.id);
     this.questThings = new WorldQuestThings(this, this.story);
     this.favors = new WorldFavors(this, this.story, this.spec.id);
@@ -495,11 +500,25 @@ export class WorldScene extends Phaser.Scene {
   private handleStory(): boolean {
     if (this.storyBusy || this.encounterStarted) return false;
     const action = this.story.arrive(this.tile, this.state.rng);
-    if (!action) return false;
+    if (!action) return this.handleExit();
     // Pasar por encima del cartel de camino a otra región no cuenta: hay que pararse en él.
     if (action.type === 'travel' && this.route.length > 0) return false;
     void this.runStory(action);
     return true;
+  }
+
+  /** Al pararse en el cartel del final de un camino del borde (#229): se viaja o se dice que aún está cerrado. */
+  private handleExit(): boolean {
+    if (this.route.length > 0) return false;
+    const progress = loadProgress();
+    const exit = this.exits.at(this.tile, this.spec.id, progress.story, progress.locale);
+    if (!exit) return false;
+    if (exit.type === 'travel') {
+      void this.goTo(exit.to);
+      return true;
+    }
+    this.showMessage(exit.text);
+    return false;
   }
 
   private async runStory(action: StoryAction): Promise<void> {
@@ -701,20 +720,19 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * El suelo: un tilemap por fotograma del agua (mismos datos, otro tileset)
-   * y solo se ve uno. Cambiar cuál se ve cada rato anima el agua sin tocar
-   * ninguna casilla. Con «reducir movimiento» el agua se queda quieta.
+   * El suelo (#228): una sola capa con dos tilesets, el del suelo y el del
+   * agua (sus fotogramas van detrás de los del suelo). El agua se anima
+   * cambiando la imagen de su tileset, sin tocar ninguna casilla ni copiar el
+   * mapa. Con «reducir movimiento» el agua se queda quieta.
    */
-  private createGround(): void {
-    const data = tilemapData(this.region, this.spec.seed);
-    const layers = TILESET_KEYS.map((key, i) => {
-      const tilemap = this.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
-      const tileset = tilemap.addTilesetImage(key, key, TILE_SIZE, TILE_SIZE, 0, 0);
-      if (tileset === null) throw new Error('No se pudo crear el tileset del mapa');
-      const layer = tilemap.createLayer(0, tileset, 0, 0);
-      if (layer === null) throw new Error('No se pudo crear la capa del mapa');
-      return layer.setVisible(i === 0);
-    });
+  private createGround(ground: readonly (readonly number[])[]): void {
+    const tilemap = this.make.tilemap({ data: ground.map((row) => [...row]), tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
+    const firstWater = WATER_TILESET_KEYS[0] ?? GROUND_TILESET_KEY;
+    const groundSet = tilemap.addTilesetImage(GROUND_TILESET_KEY, GROUND_TILESET_KEY, TILE_SIZE, TILE_SIZE, 0, 0, 0);
+    const waterSet = tilemap.addTilesetImage(firstWater, firstWater, TILE_SIZE, TILE_SIZE, 0, 0, GROUND_TILESET_SIZE);
+    if (groundSet === null || waterSet === null) throw new Error('No se pudo crear el tileset del mapa');
+    const layer = tilemap.createLayer(0, [groundSet, waterSet], 0, 0);
+    if (layer === null) throw new Error('No se pudo crear la capa del mapa');
     this.drawWalkways();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let shown = 0;
@@ -722,9 +740,8 @@ export class WorldScene extends Phaser.Scene {
       delay: ANIMATION_MS * 2,
       loop: true,
       callback: () => {
-        layers[shown]?.setVisible(false);
-        shown = (shown + 1) % layers.length;
-        layers[shown]?.setVisible(true);
+        shown = (shown + 1) % WATER_TILESET_KEYS.length;
+        waterSet.setImage(this.textures.get(WATER_TILESET_KEYS[shown] ?? firstWater));
       },
     });
   }
@@ -1293,6 +1310,12 @@ export class WorldScene extends Phaser.Scene {
     const labels: MapView['labels'][number][] = [];
     const landmark = this.landmark();
     if (landmark) labels.push({ area: landmark.area, text: tr(LANDMARK_LABELS[landmark.kind], locale), kind: 'landmark' });
+    // Los barrios (#232), con su nombre en el centro; los lugares van después, encima.
+    (this.region.districts ?? []).forEach((d, k) => {
+      const name = districtName(this.spec.id, d.id)?.[locale];
+      const spot = districtLabelSpot(this.region, k) ?? d.center;
+      if (name) labels.push({ area: { x: spot.x, y: spot.y, width: 1, height: 1 }, text: name, kind: 'district' });
+    });
     for (const p of this.region.places) {
       const key = PLACE_LABELS[p.id];
       const name = key === undefined ? undefined : tr(key, locale);

@@ -1,5 +1,6 @@
 import type { Locale } from '@kalku/exercises';
 import type { MapCell } from '@kalku/content';
+import { GROUNDS, LANDSCAPE_ART, landscapeAt, tone } from '@kalku/art';
 import type { Point, RegionMap, TileKind } from '@kalku/world';
 import { tr, trf } from '../i18n';
 import { sparkIcon } from './SparkPanel';
@@ -16,8 +17,8 @@ export interface MapView {
   /** Chispitas ya recogidas en esta región (las que faltan no se ven: hay que buscarlas). */
   sparksFound: readonly Point[];
   sparks: { found: number; total: number };
-  /** Lugares con nombre (pueblo, gran hito…), sobre el dibujo. */
-  labels: readonly { area: MapCell; text: string; kind: 'place' | 'landmark' }[];
+  /** Lugares con nombre (pueblo, gran hito…) y barrios (#232), sobre el dibujo. */
+  labels: readonly { area: MapCell; text: string; kind: 'place' | 'landmark' | 'district' }[];
   heartPieces: number;
 }
 
@@ -37,6 +38,18 @@ const TILE_COLOR: Readonly<Record<TileKind, string>> = {
   chest: '#f2c14e',
   landmark: '#8c7b6b',
 };
+
+/** Tono del suelo de cada paisaje para la hierba, la hierba alta y las flores (#232). */
+const GROUND_SHADE: Partial<Record<TileKind, number>> = { grass: 1, tallGrass: 2, flowers: 0 };
+
+/** Color de una casilla: la hierba toma el color del suelo de su barrio (la verde, el de siempre). */
+function tileColor(map: RegionMap, i: number): string {
+  const kind = map.tiles[i] ?? 'grass';
+  const shade = GROUND_SHADE[kind];
+  const ground = LANDSCAPE_ART[landscapeAt(map, i)].ground;
+  if (shade === undefined || ground === 'verde') return TILE_COLOR[kind];
+  return `#${tone(GROUNDS[ground], shade).toString(16).padStart(6, '0')}`;
+}
 
 /**
  * Pantalla de mapa (#120): la región en pequeño, dónde está el niño, las
@@ -79,7 +92,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     if (ctx) {
       for (let y = 0; y < map.height; y++) {
         for (let x = 0; x < map.width; x++) {
-          ctx.fillStyle = TILE_COLOR[map.tiles[y * map.width + x] ?? 'grass'];
+          ctx.fillStyle = tileColor(map, y * map.width + x);
           ctx.fillRect(x, y, 1, 1);
         }
       }
