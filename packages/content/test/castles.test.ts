@@ -261,7 +261,9 @@ describe('duelo con el Guardián (simulado)', () => {
           if (guardianDuel({ band, castle: castle.id, seed, accuracy: 0.4 }).won) weakWon += 1;
         }
       }
-      expect(won / total, `${band} 75 %`).toBeGreaterThan(0.8);
+      expect(won / total, `${band} 75 %`).toBeGreaterThan(band === 'young' ? 0.9 : 0.8);
+      // 10 dic: de 5 a 8 años el Guardián ya no se gana acertando solo el 40 % (antes, el 89 %).
+      if (band === 'young') expect(weakWon / total, 'young 40 %').toBeLessThanOrEqual(0.7);
       // Acertando poco, el Guardián gana más a menudo: el sello significa algo.
       expect(weakWon / total, `${band} 40 %`).toBeLessThan(won / total);
     }

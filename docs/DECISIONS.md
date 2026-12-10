@@ -27,7 +27,11 @@ Registro de decisiones del proyecto: qué se decidió, por qué y qué alternati
   - Guardián (leyendo el patrón y parando el golpe fuerte): con un 75 % se gana siempre; con un 40 %, el 93 % de 5 a 8 años y el 70 % de 8 a 12 (antes, 41 %), porque la pista ya no deja el golpe a medias. La nota del sello no cambia.
 - **Textos:** los porteros y la ficha del castillo decían que el golpe fuerte «rebota» en el escudo; ahora dicen que lo paras (con el azul no rebota). Las misiones y la ficha de estudio dicen «reto» en vez de «Rayo».
 - **Sigue igual:** el primer combate (ataca y descansa, nunca baja de 1 corazón), el rescate con la cuenta de la criatura, la pizarra (no usa el duelo) y nada de esto toca Cifras, XP ni dominio salvo lo dicho del Escudo.
-- **Pendiente para Luis:** si elegir entre 3 debe contar como «con ayuda» o de otra forma; si el Chispómetro debe pasar entero al combate siguiente o solo la mitad (el debate temía que empuje a buscar criaturas fáciles); y si el Guardián se ha quedado blando de 5 a 8 años.
+- **Dudas cerradas el 10 dic** tras el debate de una maestra y un diseñador de juegos (acta en la carpeta del proyecto, `debate-comodines-stats/debate.md`), como pidió Luis:
+  - (a) Elegir entre 3 sigue contando como «con ayuda» (+5). El cuidadoso gana menos por pregunta, pero hace muchas más de lo que aprende y acaba con más dominio en 10 minutos.
+  - (b) El Chispómetro pasa entero: buscar criaturas fáciles no da más Cadenas, y pasar la mitad la dejaría casi sin salir de 8 a 12.
+  - (c) El jefe de 5 a 8 años ataca dos veces cada cinco turnos (antes una cada cuatro). Al 40 % de aciertos gana el Guardián en torno a la mitad de las veces (antes el 89 %); al 75 %, más del 90 %. Lo demás llega con los comodines por combate que pidió Luis (issue aparte).
+  - (d) Ir a Olivia cada unos 5 combates si no te proteges (unas 3 veces cada 10 minutos) se queda así.
 
 ## 2026-12-03 · Cómo funcionan los castillos por dentro (hito 11, #195–#208)
 

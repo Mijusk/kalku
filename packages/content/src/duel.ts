@@ -420,10 +420,13 @@ const BEHAVIOUR: Record<Band, Partial<Record<CreatureFamily, Partial<Record<Inte
  * El golpe fuerte va siempre detrás de cargar.
  */
 const BOSS_PATTERNS: Record<Band, readonly (readonly IntentId[])[]> = {
+  // 10 dic 2026 (debate de comodines y stats): de 5 a 8 años el jefe atacaba
+  // una vez cada cuatro turnos y un niño que acierta el 40 % le ganaba el 89 %
+  // de las veces. Ahora son dos ataques cada cinco turnos, como de 8 a 12.
   young: [
-    ['attack', 'rest', 'charge', 'smash'],
-    ['charge', 'smash', 'rest', 'attack'],
-    ['attack', 'charge', 'smash', 'rest'],
+    ['attack', 'attack', 'charge', 'smash', 'rest'],
+    ['charge', 'smash', 'attack', 'attack', 'rest'],
+    ['attack', 'charge', 'smash', 'attack', 'rest'],
   ],
   older: [
     ['attack', 'charge', 'smash', 'rest'],
