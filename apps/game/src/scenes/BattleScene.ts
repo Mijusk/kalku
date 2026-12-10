@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { castleHintPicture } from '../ui/motifHint';
 import { showGemCelebration } from '../ui/gemCelebration';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
@@ -1124,7 +1125,9 @@ export class BattleScene extends Phaser.Scene {
     if (next !== undefined) {
       turn.hintLevel = next;
       const hint = getHint(turn.exercise, next, this.progress.locale).text;
-      this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+      // En un castillo (llave o Guardián), la pista dibuja su cosa contable (acta del 10 dic, punto 6).
+      const picture = castleHintPicture(this.storyBattle?.castle, turn.exercise, next, this.progress.band, this.progress.locale);
+      this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info', picture);
     } else if (prefix) {
       this.panel.showFeedback(prefix, 'bad');
     }

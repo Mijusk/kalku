@@ -4,6 +4,154 @@
   overflow-y: auto;
 }
 
+/* Mientras se anda por dentro, el panel no se ve y el castillo ocupa toda la pantalla
+   (también en horizontal, donde el panel iría a la derecha). */
+.castle-panel[hidden] {
+  display: none;
+}
+
+#ui:has(> .castle-panel[hidden]) {
+  width: auto;
+  overflow: visible;
+}
+
+/* Arriba a la izquierda: el nombre del castillo y sus llaves (se anda por dentro, debate del 10 dic). */
+.castle-hud {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: rgb(27 42 31 / 0.78);
+  color: #fff;
+}
+
+.castle-hud-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.castle-hud-keys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* Las cerraduras del trono en cuadrado, como un dado (acta del debate, punto 7). */
+.castle-dice {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+
+/* Lo que cuentan las cerraduras encendidas, en letra clara y grande. */
+.castle-count {
+  min-width: 1.5em;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.castle-key-new,
+.castle-count-new {
+  animation: castle-pop 0.5s ease-out;
+}
+
+@keyframes castle-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* «Ir» (los dos tramos, acta punto 4): 64 px, abajo a la derecha, siempre a la vista mientras se anda. */
+.castle-go-button {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0 16px;
+  font-size: 1.25rem;
+}
+
+.castle-go-button[hidden] {
+  display: none;
+}
+
+/* Con un panel abierto, «Ir», «Plano» y «Salir» no tapan sus tarjetas ni sus botones
+   (el panel ya trae «Volver» y «Salir al mapa»). */
+#ui:has(> .castle-panel:not([hidden])) > .castle-go-button,
+#ui:has(> .castle-panel:not([hidden])) > .world-button {
+  display: none;
+}
+
+/* El globo pequeño al chocar con alguien o tocar la cosa contable: no tapa nada y se va solo. */
+.castle-bubble {
+  position: absolute;
+  z-index: 3;
+  max-width: min(60vw, 320px);
+  padding: 4px 10px;
+  border: 2px solid var(--ink, #24212a);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink, #24212a);
+  font-size: clamp(14px, 2.2vw, 18px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+/* El candado con el símbolo de su llave, en el plano: se lee sin leer. */
+.castle-room-lock {
+  width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .castle-key-new,
+  .castle-count-new {
+    animation: none;
+  }
+}
+
+.castle-hud-keys .castle-key {
+  filter: grayscale(1) opacity(0.45);
+}
+
+.castle-hud-keys .castle-key-on {
+  filter: none;
+}
+
+.world-button.castle-exit-button {
+  top: 64px;
+}
+
+/* Lo que aún no se puede abrir, en el plano: con su candado. */
+.castle-room-locked {
+  background: #e4e1ea;
+  opacity: 0.8;
+}
+
 .castle-keys {
   margin: 0;
   font-size: 1.125rem;

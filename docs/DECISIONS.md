@@ -2,6 +2,19 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-10 · Castillos que se andan por dentro
+
+- **Contexto:** idea de Luis: «un mapa dentro de los castillos, ir consiguiendo las llaves y que se abran puertas que desbloquean secciones». Pidió un debate de una profesional de videojuegos, un profesional de educación y una persona creativa (subagentes Opus 5.5 high, dos rondas, con un prototipo de cinco planos). Acta en la carpeta del proyecto (`debate-castillo-dentro/debate.md`). Decidido en modo autónomo tras el debate; el detalle está en [CASTILLOS.md](CASTILLOS.md).
+- **Sí al castillo que se anda, con una crítica dura:** los cinco planos del prototipo eran el mismo castillo con otra ropa. Ahora cada castillo tiene su forma y su verbo de abrir: anillo con puertas (Sumas), torre con rastrillos (Restas), galería de columnas con puentes (Decenas), terrazas en zigzag con escalas (Tablas) e islas con compuertas (Reparto).
+- **Siempre se lee igual:** la primera llave a la izquierda de la entrada y las demás como las agujas del reloj alrededor del trono; en la torre y las terrazas, cada llave más arriba. Una alfombra va de la entrada al trono. Un niño de 6 años no tiene que orientarse: la dificultad está en pensar (regla del hito 11).
+- **Lo que duerme se ve:** la manta gris del Borrón respira y lo que duerme lleva «Zz». Cada llave abre la sección siguiente en **un solo momento** (1,5 s la primera de un castillo, 1 s las demás, se salta con un toque) y lo de dentro recupera color y números.
+- **Una cosa contable por sección** (ramos, escalones, cajas de diez, bancales, canales) que despierta con su número y **sale dibujada en la pista** del castillo: en Brote desde la primera pista y en Aventura desde la segunda, solo si la cuenta es de su tipo y se pide el resultado. El dibujo nunca enseña la respuesta.
+- **Andar poco y nunca perderse:** botón «Ir» de 64 px para todas las edades, con Uni volando delante; como mucho 20 casillas por tramo y menos de 20 s todo el castillo; al volver otro día, «Lo que llevas despertado» (menos de 2 s) y se aparece al principio de la sección que toca.
+- **Cerraduras del trono como un dado** que cuentan al encenderse (1-2-3-4, 3-2-1-0, 10-20-30-40, 3-6-9-12). En el trono, quienes dieron las llaves miran al Guardián: **nunca reaccionan a un fallo**, solo celebran al ganar.
+- **Para clase:** el panel solo se abre con quien lleva el «!» o al tocar; zona de toque de 3 × 3; un globo pequeño al chocar; candados con su símbolo en el plano. Una llave cabe en una sesión (12 cuentas como mucho, con test).
+- **Descartado:** bloques que se empujan, palancas, laberintos, oscuridad, carteles que hay que leer, monedas por el suelo y un «Ir» solo para pequeños. **Para después:** el Tachón que huye, huellas de Nora, la torre con pisos de verdad y castillos con dos alas.
+- **Ojo:** el profesional de educación del debate es simulado. Antes de dar por buena la versión de Brote, que la vea una maestra de 1.º de verdad (el piloto con Paula).
+
 ## 2026-12-10 · Un mundo más grande, primera parte: borde, barrios, vueltas, paisajes, una capa de suelo y mapa guardado (#227–#232)
 
 - **Contexto:** acta del debate del mapa del 10 dic (`debate-mapa/debate.md`, apartados 3 a 6, en la carpeta del proyecto). Se hacen #227 a #232; el río, las alturas, las postas de Uni, cambiar el tamaño de las regiones, los atajos, los túneles y las criaturas por barrio (#233–#242) quedan para después, pero los datos ya tienen sitio para ellos (capas en `generateRegion`, barrios con id y paisaje).

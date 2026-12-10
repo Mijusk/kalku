@@ -330,11 +330,14 @@ export class ExercisePanel {
     if (this.root.dataset.state === 'casting') this.callbacks.onSkip?.();
   };
 
-  showFeedback(text: string, kind: 'good' | 'bad' | 'info'): void {
+  /** `picture`: el dibujo de la pista (la cosa contable del castillo), debajo de la frase; sin él, se quita el que hubiera. */
+  showFeedback(text: string, kind: 'good' | 'bad' | 'info', picture?: HTMLElement): void {
     const feedback = this.root.querySelector<HTMLElement>('.panel-feedback');
     if (!feedback) return;
     feedback.textContent = text;
     feedback.dataset.kind = kind;
+    this.root.querySelector('.motif-hint')?.remove();
+    if (picture) feedback.after(picture);
   }
 
   clearAnswer(): void {
