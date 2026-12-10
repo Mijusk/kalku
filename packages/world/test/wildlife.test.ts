@@ -6,6 +6,7 @@ import {
   findCollision,
   generateRegion,
   PRADERA_UNO,
+  REGIONS,
   tickWildlife,
   type Point,
   type WildlifeState,
@@ -47,6 +48,27 @@ describe('criaturas visibles', () => {
       const keys = state.wanderers.map((w) => `${w.tile.x},${w.tile.y}`);
       expect(new Set(keys).size).toBe(keys.length);
       if (i % 500 === 499 && state.wanderers[0]) state = endEncounter(spec, state, state.wanderers[0].id);
+    }
+  });
+
+  it('como mucho 6 a la vez en el mapa y 3 en un mismo barrio, en todas las regiones (#242)', () => {
+    for (const region of REGIONS) {
+      expect(region.wildlife.max, region.id).toBe(6);
+      expect(region.wildlife.perDistrict, region.id).toBe(3);
+      const m = generateRegion(region, region.seed);
+      const district = (p: Point): number => m.districtOf?.[p.y * m.width + p.x] ?? -1;
+      const rng = createRng(11);
+      let state = createWildlife(m, region.wildlife, m.entrance, rng, assign);
+      for (let i = 0; i < 1500; i++) {
+        state = tickWildlife(m, region.wildlife, state, 100, m.entrance, rng, assign);
+        expect(state.wanderers.length, region.id).toBeLessThanOrEqual(6);
+        const count = new Map<number, number>();
+        for (const w of state.wanderers) count.set(district(w.tile), (count.get(district(w.tile)) ?? 0) + 1);
+        for (const n of count.values()) expect(n, region.id).toBeLessThanOrEqual(3);
+        if (i % 300 === 299 && state.wanderers[0]) state = endEncounter(region.wildlife, state, state.wanderers[0].id);
+      }
+      // Con dos barrios o más (y hierba alta en ellos), salen las 6.
+      expect(createWildlife(m, region.wildlife, m.entrance, createRng(5), assign).wanderers, region.id).toHaveLength(6);
     }
   });
 
@@ -106,7 +128,7 @@ describe('criaturas visibles', () => {
     expect(state.wanderers).toHaveLength(spec.max - 1);
     state = tickWildlife(map, spec, state, 1, near, rng, assign);
     expect(state.wanderers).toHaveLength(spec.max);
-    const born = state.wanderers.find((o) => o.id > 3);
+    const born = state.wanderers.find((o) => o.id > spec.max);
     if (!born) throw new Error('no ha salido otra');
     expect(Math.abs(born.tile.x - near.x) + Math.abs(born.tile.y - near.y)).toBeGreaterThanOrEqual(spec.minSpawnDistance);
     expect(kindAt(born.tile)).toBe('tallGrass');

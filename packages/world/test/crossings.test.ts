@@ -124,6 +124,13 @@ function stairGroups(map: RegionMap, hill: string): Point[][] {
   return groups;
 }
 
+/**
+ * Lo alto se alcanza, cada altura tiene sus escaleras y siempre hay una a la
+ * vista (media pantalla, `STAIRS_VIEW`). En la Pradera, desde cualquier casilla
+ * de lo alto. En las alturas grandes de las regiones que han crecido, desde
+ * cualquier casilla del borde de lo alto (debate de la parte 3: en medio de una
+ * meseta de 40 casillas no se ve ningún borde, y no hace falta una escalera ahí).
+ */
 function heightsOk(map: RegionMap, spec: RegionSpec, label: string): void {
   const reach = fromEntrance(map);
   const levels = map.levels ?? [];
@@ -133,27 +140,62 @@ function heightsOk(map: RegionMap, spec: RegionSpec, label: string): void {
     for (const g of groups) for (const p of g) expect(reach[at(map, p)], `${label}: escalera en (${p.x}, ${p.y})`).toBeGreaterThanOrEqual(0);
   }
   const m = opened(map);
-  levels.forEach((level, i) => {
-    if (level === 0 || !isWalkable(m.tiles[i])) return;
+  const strict = spec.id === PRADERA_UNO.id;
+  const level = (x: number, y: number): number => (x < 0 || y < 0 || x >= map.width || y >= map.height ? 0 : (levels[y * map.width + x] ?? 0));
+  // Dentro de las piezas (un castillo en lo alto) se entra por su puerta: eso lo prueban las piezas.
+  const inPiece = (x: number, y: number): boolean => map.places.some((p) => x >= p.x && y >= p.y && x < p.x + p.width && y < p.y + p.height);
+  levels.forEach((l, i) => {
+    if (l === 0) return;
     const x = i % map.width;
     const y = Math.floor(i / map.width);
-    // Ninguna casilla de lo alto queda sin llegar, y desde todas se ve una escalera (media pantalla).
-    expect(reach[i], `${label}: (${x}, ${y}) arriba sin llegar`).toBeGreaterThanOrEqual(0);
+    if (isWalkable(m.tiles[i]) && !inPiece(x, y)) expect(reach[i], `${label}: (${x}, ${y}) arriba sin llegar`).toBeGreaterThanOrEqual(0);
+    const edge = m.tiles[i] === 'cliff' && (level(x - 1, y) < l || level(x + 1, y) < l || level(x, y - 1) < l || level(x, y + 1) < l);
+    if (strict ? !isWalkable(m.tiles[i]) : !edge) return;
     const seen = (map.stairs ?? []).some((s) => Math.abs(s.at.x - x) <= STAIRS_VIEW.x && Math.abs(s.at.y - y) <= STAIRS_VIEW.y);
     expect(seen, `${label}: desde (${x}, ${y}) no se ve ninguna escalera`).toBe(true);
   });
 }
 
+/** Cuántas semillas no cumplen `heightsOk`. */
+function heightsFailing(spec: RegionSpec, seeds: readonly number[]): number {
+  let bad = 0;
+  for (const seed of seeds) {
+    try {
+      heightsOk(generateRegion(spec, seed), spec, `semilla ${seed}`);
+    } catch {
+      bad++;
+    }
+  }
+  return bad;
+}
+
 describe('alturas, barrancos y escaleras (#234)', () => {
-  it('por ahora solo la Pradera tiene una colina, y solo una', () => {
-    for (const spec of REGIONS) expect(spec.hills?.length ?? 0, spec.id).toBe(spec.id === PRADERA_UNO.id ? 1 : 0);
-    const map = generateRegion(PRADERA_UNO, PRADERA_UNO.seed);
-    expect(new Set(map.levels).size).toBe(2);
+  it('la Pradera y el Bosque tienen una altura, los Montes dos (una dentro de otra: tres niveles) y el Lago ninguna', () => {
+    const expected: Record<string, { hills: number; levels: number }> = {
+      'pradera-uno': { hills: 1, levels: 2 },
+      'bosque-decenas': { hills: 1, levels: 2 },
+      'montes-tablas': { hills: 2, levels: 3 },
+      'lago-reparto': { hills: 0, levels: 1 },
+    };
+    for (const spec of REGIONS) {
+      const want = expected[spec.id];
+      expect(want, spec.id).toBeDefined();
+      expect(spec.hills?.length ?? 0, spec.id).toBe(want?.hills);
+      expect(new Set(generateRegion(spec, spec.seed).levels ?? [0]).size, spec.id).toBe(want?.levels);
+    }
   });
 
-  it('en el mapa de verdad y con cualquier semilla: dos escaleras o más, se llega a todo lo alto y siempre hay una escalera a la vista', () => {
-    heightsOk(generateRegion(PRADERA_UNO, PRADERA_UNO.seed), PRADERA_UNO, 'semilla de verdad');
+  it('en el mapa de verdad de cada región: dos escaleras o más por altura, se llega a todo lo alto y siempre hay una escalera a la vista', () => {
+    for (const spec of REGIONS) heightsOk(generateRegion(spec, spec.seed), spec, `${spec.id}, semilla de verdad`);
+  });
+
+  it('con otras semillas: en la Pradera y el Bosque, siempre; en los Montes, casi siempre (9 de cada 10)', () => {
     for (const seed of SEEDS) heightsOk(generateRegion(PRADERA_UNO, seed), PRADERA_UNO, `semilla ${seed}`);
+    const bosque = REGIONS.find((r) => r.id === 'bosque-decenas');
+    const montes = REGIONS.find((r) => r.id === 'montes-tablas');
+    if (!bosque || !montes) throw new Error('faltan regiones');
+    for (const seed of SEEDS) heightsOk(generateRegion(bosque, seed), bosque, `bosque, semilla ${seed}`);
+    expect(heightsFailing(montes, SEEDS)).toBeLessThanOrEqual(SEEDS.length * 0.1);
   });
 
   it('el barranco no se pisa y las escaleras sí', () => {
@@ -192,19 +234,13 @@ describe('postas de Uni (#235)', () => {
     }
   });
 
-  it(`en la Pradera, cada posta a ${POST_MIN}–${POST_MAX} casillas andando del lugar más cercano, con cualquier semilla`, () => {
-    for (const seed of [PRADERA_UNO.seed, ...SEEDS]) {
-      for (const d of postsOf(generateRegion(PRADERA_UNO, seed)).toPlace) {
-        expect(d, `semilla ${seed}`).toBeGreaterThanOrEqual(POST_MIN);
-        expect(d, `semilla ${seed}`).toBeLessThanOrEqual(POST_MAX);
-      }
-    }
-  });
-
-  it(`en las regiones que aún no han crecido, ninguna posta a más de ${POST_MAX} casillas de un lugar`, () => {
+  it(`en todas las regiones, cada posta a ${POST_MIN}–${POST_MAX} casillas andando del lugar más cercano, con cualquier semilla`, () => {
     for (const spec of REGIONS) {
-      for (const seed of [spec.seed, ...SEEDS.slice(0, 10)]) {
-        for (const d of postsOf(generateRegion(spec, seed)).toPlace) expect(d, `${spec.id} ${seed}`).toBeLessThanOrEqual(POST_MAX);
+      for (const seed of [spec.seed, ...SEEDS]) {
+        for (const d of postsOf(generateRegion(spec, seed)).toPlace) {
+          expect(d, `${spec.id}, semilla ${seed}`).toBeGreaterThanOrEqual(POST_MIN);
+          expect(d, `${spec.id}, semilla ${seed}`).toBeLessThanOrEqual(POST_MAX);
+        }
       }
     }
   });

@@ -71,6 +71,21 @@ export const PRADERA_UNO: RegionSpec = {
   river: { from: { x: 17, y: 0 }, to: { x: 6, y: 47 }, bridges: 2 },
   // Una sola colina (#234; acta del Guardián, tema 4 b): la cueva, la Torre de las Restas y el jefe, arriba.
   hills: [{ id: 'colina', center: { x: 57, y: 28 }, radius: { x: 11, y: 11 } }],
+  // Atajos con sello (#237): los tablones del Sello de la Suma cruzan el río (de la región) y las piedras de
+  // saltar de las botas de los Montes lo cruzan por otro sitio (de más adelante). El generador elige dónde:
+  // la fila de agua que más acorta entre dos sitios (al menos un 30 %). Ninguno hace falta para acabar.
+  // La colina no tiene atajo de cuerda: sus escaleras ya están tan cerca que ninguno acortaba un 30 %.
+  shortcuts: [
+    { id: 'atajo-pradera-tablones', barrier: 'water' },
+    { id: 'atajo-pradera-piedras', barrier: 'water', ford: true },
+  ],
+  // Secretos escondidos (#238), en las afueras: el árbol hueco en el bosque de abajo a la derecha, la
+  // cascada junto al río del norte y la madriguera (un túnel entre los árboles) del bosque de abajo.
+  hidden: [
+    { id: 'escondido-pradera-arbol', kind: 'hollowTree', near: { x: 60, y: 44 } },
+    { id: 'escondido-pradera-cascada', kind: 'waterfall', near: { x: 38, y: 4 } },
+    { id: 'escondido-pradera-tunel', kind: 'tunnel', near: { x: 30, y: 40 } },
+  ],
   keep: [
     { place: 'torre-reloj', dx: 5, dy: 4 },
     { place: 'pueblo-pradera', dx: -16, dy: -3 },
@@ -90,8 +105,10 @@ export const PRADERA_UNO: RegionSpec = {
     east: 'forest',
     exits: [{ side: 'east', at: 8, to: 'bosque-decenas' }],
   },
+  // Criaturas (#242; acta del debate del mapa): como mucho 6 a la vez en el mapa y 3 en un mismo barrio.
   wildlife: {
-    max: 3,
+    max: 6,
+    perDistrict: 3,
     moveEveryMs: 700,
     respawnMs: 6000,
     graceMs: 2000,
@@ -107,38 +124,53 @@ export const PRADERA_UNO: RegionSpec = {
 export const BOSQUE_DECENAS: RegionSpec = {
   id: 'bosque-decenas',
   seed: 1010,
-  width: 60,
-  height: 40,
+  // Hito 13 (#239): 96 × 60 por dentro (11,3 pantallas), como dice el acta del mapa.
+  width: 96,
+  height: 60,
   proportions: {
     water: 0.04,
     tree: 0.3,
     tallGrass: 0.22,
     flowers: 0.03,
   },
-  entrance: { x: 0, y: 20 },
+  entrance: { x: 0, y: 30 },
   places: [
-    { piece: CAMPAMENTO_BOSQUE, x: 14, y: 14 },
-    { piece: ARENA_BOSQUE, x: 48, y: 24 },
-    { piece: ZONA_CLARO, x: 30, y: 6, zone: 'claro-farolillos' },
-    { piece: ZONA_ARBOL, x: 34, y: 30, zone: 'arbol-hueco' },
-    { piece: roomPiece('sala-vagoneta'), x: 2, y: 4, room: 'sala-vagoneta' },
-    { piece: roomPiece('sala-puente-largo'), x: 44, y: 1, room: 'sala-puente-largo' },
-    { piece: roomPiece('sala-gran-balanza'), x: 52, y: 14, room: 'sala-gran-balanza' },
-    { piece: roomPiece('sala-tres-retos'), x: 4, y: 32, room: 'sala-tres-retos' },
+    { piece: CAMPAMENTO_BOSQUE, x: 16, y: 25 },
+    { piece: ARENA_BOSQUE, x: 78, y: 22 },
+    { piece: ZONA_CLARO, x: 40, y: 12, zone: 'claro-farolillos' },
+    { piece: ZONA_ARBOL, x: 52, y: 40, zone: 'arbol-hueco' },
+    { piece: roomPiece('sala-vagoneta'), x: 4, y: 6, room: 'sala-vagoneta' },
+    { piece: roomPiece('sala-puente-largo'), x: 62, y: 3, room: 'sala-puente-largo' },
+    { piece: roomPiece('sala-gran-balanza'), x: 88, y: 10, room: 'sala-gran-balanza' },
+    { piece: roomPiece('sala-tres-retos'), x: 8, y: 52, room: 'sala-tres-retos' },
     // Gran hito (#120): el árbol gigante, en mitad del bosque.
-    { piece: ARBOL_GIGANTE, x: 24, y: 20, landmark: 'arbol-gigante' },
+    { piece: ARBOL_GIGANTE, x: 30, y: 36, landmark: 'arbol-gigante' },
     // Castillo de las Decenas (hito 11), junto al Árbol Hueco de Cuco, su portero.
-    { piece: castlePiece('castillo-decenas', '.'), x: 43, y: 32, castle: 'castillo-decenas' },
+    { piece: castlePiece('castillo-decenas', '.'), x: 66, y: 44, castle: 'castillo-decenas' },
   ],
   // Barrios (#232): el bosque claro de la entrada y el campamento, el bosque espeso del
-  // corazón (arriba a la derecha) y el arroyo de abajo.
+  // corazón (arriba a la derecha, en lo alto) y el arroyo de abajo.
   districts: [
-    { id: 'claro', landscape: 'bosqueClaro', center: { x: 14, y: 17 }, size: 1.1, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
-    { id: 'espeso', landscape: 'bosqueEspeso', center: { x: 44, y: 14 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.5, dense: 'tree' },
-    { id: 'arroyo', landscape: 'arroyo', center: { x: 29, y: 33 }, tallGrass: 0.32, flowers: 0.06, blocked: 0.44, dense: 'tree' },
+    { id: 'claro', landscape: 'bosqueClaro', center: { x: 22, y: 26 }, size: 1.1, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'espeso', landscape: 'bosqueEspeso', center: { x: 74, y: 18 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.5, dense: 'tree' },
+    { id: 'arroyo', landscape: 'arroyo', center: { x: 50, y: 48 }, tallGrass: 0.32, flowers: 0.06, blocked: 0.44, dense: 'tree' },
   ],
   // Río (#233): baja del bosque del norte, cruza por en medio y se pierde en el bosque del sur, junto al arroyo.
-  river: { from: { x: 40, y: 0 }, to: { x: 26, y: 39 }, bridges: 2 },
+  river: { from: { x: 60, y: 0 }, to: { x: 38, y: 59 }, bridges: 2 },
+  // Una altura (#239): el corazón del bosque espeso, con el claro del Gran Enredo arriba.
+  hills: [{ id: 'corazon', center: { x: 80, y: 20 }, radius: { x: 13, y: 11 } }],
+  // Atajos con sello (#237): la cuerda de nudos del Sello de las Decenas sube al corazón del bosque (de la
+  // región) y las piedras de saltar de las botas de los Montes cruzan el río (de más adelante).
+  shortcuts: [
+    { id: 'atajo-bosque-cuerda', barrier: 'cliff' },
+    { id: 'atajo-bosque-piedras', barrier: 'water', ford: true },
+  ],
+  // Secretos escondidos (#238): el árbol hueco del bosque del oeste, el mirador del norte y el túnel del corazón.
+  hidden: [
+    { id: 'escondido-bosque-arbol', kind: 'hollowTree', near: { x: 10, y: 44 } },
+    { id: 'escondido-bosque-mirador', kind: 'lookout', near: { x: 30, y: 3 } },
+    { id: 'escondido-bosque-tunel', kind: 'tunnel', near: { x: 66, y: 22 } },
+  ],
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos.
   keep: [
@@ -173,8 +205,9 @@ export const BOSQUE_DECENAS: RegionSpec = {
 export const MONTES_TABLAS: RegionSpec = {
   id: 'montes-tablas',
   seed: 3030,
-  width: 30,
-  height: 64,
+  // Hito 13 (#240): 48 × 96 por dentro (9 pantallas), como dice el acta del mapa.
+  width: 48,
+  height: 96,
   proportions: {
     water: 0.03,
     tree: 0.1,
@@ -182,30 +215,48 @@ export const MONTES_TABLAS: RegionSpec = {
     tallGrass: 0.2,
     flowers: 0.03,
   },
-  entrance: { x: 15, y: 63 },
+  entrance: { x: 24, y: 95 },
   places: [
-    { piece: REFUGIO_MONTES, x: 11, y: 48 },
+    { piece: REFUGIO_MONTES, x: 19, y: 74 },
     // Del refugio salen el paso de los cristales, la Piedra de las Tablas y dos salas.
-    { piece: ZONA_PASO, x: 3, y: 30, zone: 'paso-cristales' },
-    { piece: PIEDRA_TABLAS, x: 19, y: 33, landmark: 'piedra-tablas' },
-    { piece: roomPiece('sala-saltos'), x: 2, y: 56, room: 'sala-saltos' },
-    { piece: roomPiece('sala-filas'), x: 24, y: 44, room: 'sala-filas' },
-    { piece: ARENA_MONTES, x: 11, y: 1 },
+    { piece: ZONA_PASO, x: 6, y: 38, zone: 'paso-cristales' },
+    { piece: PIEDRA_TABLAS, x: 6, y: 52, landmark: 'piedra-tablas' },
+    { piece: roomPiece('sala-saltos'), x: 4, y: 86, room: 'sala-saltos' },
+    { piece: roomPiece('sala-filas'), x: 40, y: 64, room: 'sala-filas' },
+    { piece: ARENA_MONTES, x: 19, y: 2 },
     // Cerca de la cima, la cueva del Eco y otras dos salas.
-    { piece: ZONA_ECO, x: 20, y: 14, zone: 'cueva-eco' },
-    { piece: roomPiece('sala-pesas'), x: 2, y: 18, room: 'sala-pesas' },
-    { piece: roomPiece('sala-tres-cimas'), x: 23, y: 3, room: 'sala-tres-cimas' },
+    { piece: ZONA_ECO, x: 30, y: 20, zone: 'cueva-eco' },
+    { piece: roomPiece('sala-pesas'), x: 3, y: 22, room: 'sala-pesas' },
+    { piece: roomPiece('sala-tres-cimas'), x: 40, y: 4, room: 'sala-tres-cimas' },
     // Fortaleza de las Tablas (hito 11), entre la Piedra de las Tablas y la cueva del Eco.
-    { piece: castlePiece('fortaleza-tablas', 'O'), x: 21, y: 21, castle: 'fortaleza-tablas' },
+    { piece: castlePiece('fortaleza-tablas', 'O'), x: 30, y: 44, castle: 'fortaleza-tablas' },
   ],
   // Barrios (#232): la falda (abajo, con el refugio), el roquedal del medio y la cima nevada.
   districts: [
-    { id: 'falda', landscape: 'falda', center: { x: 15, y: 54 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
-    { id: 'roquedal', landscape: 'roquedal', center: { x: 15, y: 32 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
-    { id: 'cima', landscape: 'cima', center: { x: 15, y: 9 }, tallGrass: 0.26, flowers: 0.0, blocked: 0.46, dense: 'rock' },
+    { id: 'falda', landscape: 'falda', center: { x: 24, y: 80 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'roquedal', landscape: 'roquedal', center: { x: 24, y: 48 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+    { id: 'cima', landscape: 'cima', center: { x: 24, y: 15 }, tallGrass: 0.26, flowers: 0.0, blocked: 0.46, dense: 'rock' },
   ],
-  // Arroyo (#233): baja de la montaña del oeste y cruza la falda hacia el este.
-  river: { from: { x: 0, y: 40 }, to: { x: 29, y: 36 }, bridges: 2, width: 1 },
+  // Arroyo (#233): baja de la montaña del oeste y cruza la falda hacia el este, por encima del refugio.
+  river: { from: { x: 0, y: 70 }, to: { x: 47, y: 68 }, bridges: 2, width: 1 },
+  // Tres alturas (#240): la falda abajo, el roquedal encima y la cima, una altura dentro de la otra.
+  hills: [
+    { id: 'roquedal', center: { x: 24, y: 34 }, radius: { x: 20, y: 25 } },
+    { id: 'cima', center: { x: 24, y: 13 }, radius: { x: 16, y: 11 } },
+  ],
+  // Atajos con sello (#237): las botas de saltos de la Fortaleza de las Tablas cruzan el arroyo por unas
+  // piedras (de la región) y la cesta del Palacio del Reparto abre una compuerta en él (de más adelante).
+  shortcuts: [
+    { id: 'atajo-montes-saltos', barrier: 'water', ford: true },
+    { id: 'atajo-montes-compuerta', barrier: 'water' },
+  ],
+  // Secretos escondidos (#238): el mirador de la cima, el pino hueco de la falda y el túnel del roquedal
+  // (en los Montes no hay bosque ni roquedal macizo junto al agua para una cascada).
+  hidden: [
+    { id: 'escondido-montes-mirador', kind: 'lookout', near: { x: 6, y: 8 } },
+    { id: 'escondido-montes-pino', kind: 'hollowTree', near: { x: 38, y: 90 } },
+    { id: 'escondido-montes-tunel', kind: 'tunnel', near: { x: 40, y: 40 } },
+  ],
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y saltos de piedra (#140).
   keep: [
@@ -228,7 +279,7 @@ export const MONTES_TABLAS: RegionSpec = {
     west: 'mountain',
     east: 'mountain',
     entranceTo: 'bosque-decenas',
-    exits: [{ side: 'east', at: 51, to: 'lago-reparto' }],
+    exits: [{ side: 'east', at: 79, to: 'lago-reparto' }],
   },
   wildlife: PRADERA_UNO.wildlife,
 };
@@ -241,40 +292,53 @@ export const MONTES_TABLAS: RegionSpec = {
 export const LAGO_REPARTO: RegionSpec = {
   id: 'lago-reparto',
   seed: 4040,
-  width: 60,
-  height: 40,
+  // Hito 13 (#241): 96 × 64 por dentro (12 pantallas), como dice el acta del mapa.
+  width: 96,
+  height: 64,
   proportions: {
     water: 0.3,
     tree: 0.08,
     tallGrass: 0.2,
     flowers: 0.04,
   },
-  entrance: { x: 30, y: 0 },
+  entrance: { x: 48, y: 0 },
   places: [
-    { piece: MUELLE_LAGO, x: 26, y: 8 },
+    { piece: MUELLE_LAGO, x: 42, y: 8 },
     // Del muelle salen la cala, el faro y dos salas.
-    { piece: ZONA_CALA, x: 6, y: 6, zone: 'cala-compuertas' },
-    { piece: FARO_LAGO, x: 46, y: 4, landmark: 'faro-lago' },
-    { piece: roomPiece('sala-cestas'), x: 2, y: 18, room: 'sala-cestas' },
-    { piece: roomPiece('sala-muelle'), x: 52, y: 16, room: 'sala-muelle' },
-    { piece: ARENA_LAGO, x: 34, y: 31 },
+    { piece: ZONA_CALA, x: 12, y: 10, zone: 'cala-compuertas' },
+    { piece: FARO_LAGO, x: 74, y: 5, landmark: 'faro-lago' },
+    { piece: roomPiece('sala-cestas'), x: 3, y: 30, room: 'sala-cestas' },
+    { piece: roomPiece('sala-muelle'), x: 86, y: 26, room: 'sala-muelle' },
+    { piece: ARENA_LAGO, x: 48, y: 47 },
     // Cerca del remolino, la gruta de Nácar y otras dos salas.
-    { piece: ZONA_GRUTA, x: 14, y: 30, zone: 'gruta-nacar' },
-    { piece: roomPiece('sala-redes'), x: 4, y: 34, room: 'sala-redes' },
-    { piece: roomPiece('sala-tres-orillas'), x: 52, y: 34, room: 'sala-tres-orillas' },
+    { piece: ZONA_GRUTA, x: 26, y: 42, zone: 'gruta-nacar' },
+    { piece: roomPiece('sala-redes'), x: 6, y: 57, room: 'sala-redes' },
+    { piece: roomPiece('sala-tres-orillas'), x: 84, y: 56, room: 'sala-tres-orillas' },
     // Palacio del Reparto (hito 11), en el agua junto al muelle de Remo, su portero.
-    { piece: castlePiece('palacio-reparto', 'A'), x: 38, y: 16, castle: 'palacio-reparto' },
+    { piece: castlePiece('palacio-reparto', 'A'), x: 60, y: 22, castle: 'palacio-reparto' },
   ],
   // Barrios (#232): la orilla de arriba (muelle y faro), las islas del medio (palacio y
   // remolino), el juncal de la izquierda y la gruta de abajo a la izquierda.
   districts: [
-    { id: 'orilla', bridges: true, landscape: 'orilla', center: { x: 32, y: 6 }, size: 1.1, tallGrass: 0.3, flowers: 0.06, blocked: 0.46, dense: 'tree' },
-    { id: 'islas', bridges: true, landscape: 'islas', center: { x: 44, y: 27 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.48, dense: 'tree' },
-    { id: 'juncal', bridges: true, landscape: 'juncal', center: { x: 9, y: 17 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.48, dense: 'tree' },
-    { id: 'gruta', bridges: true, landscape: 'gruta', center: { x: 15, y: 33 }, tallGrass: 0.3, flowers: 0.02, blocked: 0.48, dense: 'rock' },
+    { id: 'orilla', bridges: true, landscape: 'orilla', center: { x: 52, y: 9 }, size: 1.1, tallGrass: 0.3, flowers: 0.06, blocked: 0.44, dense: 'tree' },
+    { id: 'islas', bridges: true, landscape: 'islas', center: { x: 70, y: 42 }, tallGrass: 0.34, flowers: 0.05, blocked: 0.46, dense: 'tree' },
+    { id: 'juncal', bridges: true, landscape: 'juncal', center: { x: 15, y: 25 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.46, dense: 'tree' },
+    { id: 'gruta', bridges: true, landscape: 'gruta', center: { x: 24, y: 52 }, tallGrass: 0.3, flowers: 0.02, blocked: 0.46, dense: 'rock' },
   ],
   // Río (#233): baja de las montañas del norte junto a la entrada, cruza entre el juncal y las islas y llega al mar del sur.
-  river: { from: { x: 24, y: 0 }, to: { x: 22, y: 39 }, bridges: 2 },
+  river: { from: { x: 38, y: 0 }, to: { x: 36, y: 63 }, bridges: 2 },
+  // Atajos con sello (#237): la cesta del Palacio del Reparto abre una compuerta en el lago (de la región).
+  // Aún no hay sellos de más adelante: el otro es de antes, los tablones del Sello de la Suma (debate de la parte 3).
+  shortcuts: [
+    { id: 'atajo-lago-compuerta', barrier: 'water' },
+    { id: 'atajo-lago-tablones', barrier: 'water' },
+  ],
+  // Secretos escondidos (#238): la cascada de las islas, el árbol hueco de la orilla y el túnel de la gruta.
+  hidden: [
+    { id: 'escondido-lago-cascada', kind: 'waterfall', near: { x: 59, y: 33 } },
+    { id: 'escondido-lago-arbol', kind: 'hollowTree', near: { x: 86, y: 12 } },
+    { id: 'escondido-lago-tunel', kind: 'tunnel', near: { x: 14, y: 50 } },
+  ],
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y compuertas.
   keep: [
@@ -297,7 +361,7 @@ export const LAGO_REPARTO: RegionSpec = {
     west: 'forest',
     east: 'sea',
     entranceTo: 'montes-tablas',
-    exits: [{ side: 'east', at: 26, to: 'valle-mercado' }],
+    exits: [{ side: 'east', at: 40, to: 'valle-mercado' }],
   },
   wildlife: PRADERA_UNO.wildlife,
 };

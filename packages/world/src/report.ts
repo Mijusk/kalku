@@ -142,8 +142,14 @@ function stopCells(map: RegionMap): Set<number> {
     for (let y = p.y - 1; y <= p.y + p.height; y++) for (let x = p.x - 1; x <= p.x + p.width; x++) add(x, y);
   }
   add(map.entrance.x, map.entrance.y);
-  // Una escalera lleva a lo alto (#234): un camino que acaba en ella lleva a algún sitio.
-  for (const s of map.stairs ?? []) add(s.at.x, s.at.y);
+  // Una escalera lleva a lo alto (#234): un camino que acaba en ella, o en su rellano, lleva a algún sitio.
+  for (const s of map.stairs ?? []) {
+    add(s.at.x, s.at.y);
+    add(s.at.x + 1, s.at.y);
+    add(s.at.x - 1, s.at.y);
+    add(s.at.x, s.at.y + 1);
+    add(s.at.x, s.at.y - 1);
+  }
   for (const exit of map.exits ?? []) for (const c of exit.corridor) add(c.x, c.y);
   return cells;
 }

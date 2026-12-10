@@ -15,3 +15,5 @@ export * from './loops.js';
 export * from './heights.js';
 export * from './rivers.js';
 export * from './posts.js';
+export * from './shortcuts.js';
+export * from './hidden.js';
