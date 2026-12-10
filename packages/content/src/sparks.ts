@@ -47,21 +47,26 @@ const FREE: ReadonlySet<string> = new Set(['grass', 'flowers']);
  * pantalla transitable que no tiene nada (regla de «algo cada media
  * pantalla», #120); las demás se reparten lo más lejos posible unas de otras,
  * de la entrada y de los lugares hechos a mano. Siempre en hierba o flores a
- * las que se llega andando desde la entrada sin abrir zonas.
+ * las que se llega andando desde la entrada sin abrir zonas (en hierba alta
+ * solo si una media pantalla no tiene otro sitio).
  */
 export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
   const { width, tiles } = map;
   const reach = reachableFromEntrance(map);
   const rng = createRng(textSeed(`chispitas:${regionId}`));
   const story = storyTiles(map, regionId);
-  const candidates: { p: Point; d: number; jitter: number }[] = [];
+  const candidates: { p: Point; d: number; jitter: number; tall?: true }[] = [];
   for (let i = 0; i < tiles.length; i++) {
-    if (!reach[i] || !FREE.has(tiles[i] ?? '') || story.has(i)) continue;
+    const tall = tiles[i] === 'tallGrass';
+    if (!reach[i] || (!FREE.has(tiles[i] ?? '') && !tall) || story.has(i)) continue;
     const p = { x: i % width, y: Math.floor(i / width) };
     const toPlace = distanceToPlace(map, p);
     const toEntrance = manhattan(p, map.entrance);
     if (toPlace < SPARKS.placeMargin || toEntrance < SPARKS.minFromEntrance) continue;
-    candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: rng.next() });
+    // La hierba alta solo vale si en una media pantalla no hay otra cosa (mapas grandes, #236);
+    // no gasta números de la semilla, así las demás chispitas siguen en su sitio.
+    if (tall) candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: 0, tall: true });
+    else candidates.push({ p, d: Math.min(toPlace, toEntrance), jitter: rng.next() });
   }
   const picked: Point[] = [];
   const take = (i: number): void => {
@@ -71,11 +76,11 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
     for (const c of candidates) c.d = Math.min(c.d, manhattan(c.p, chosen.p));
   };
   /** La candidata más apartada de todo (de las que cumplen `ok`), o -1. */
-  const best = (ok: (p: Point) => boolean): number => {
+  const best = (ok: (p: Point) => boolean, tall = false): number => {
     let found = -1;
     candidates.forEach((c, i) => {
       const b = candidates[found];
-      if (ok(c.p) && (!b || c.d + c.jitter > b.d + b.jitter)) found = i;
+      if ((c.tall === true) === tall && ok(c.p) && (!b || c.d + c.jitter > b.d + b.jitter)) found = i;
     });
     return found;
   };
@@ -85,10 +90,11 @@ export function sparkSpots(map: RegionMap, regionId: string): SparkSpot[] {
     if (picked.length >= SPARKS.perRegion) break;
     if (!isTransitable(map, reach, cell) || placeInCell(map, cell) || picked.some((p) => inCell(cell, p))) continue;
     const i = best((p) => inCell(cell, p));
-    if (i >= 0) take(i);
+    const j = i >= 0 ? i : best((p) => inCell(cell, p), true);
+    if (j >= 0) take(j);
   }
-  // El resto, lo más repartidas posible.
-  while (picked.length < SPARKS.perRegion && candidates.length > 0) take(best(() => true));
+  // El resto, lo más repartidas posible (en hierba o flores).
+  for (let i = best(() => true); picked.length < SPARKS.perRegion && i >= 0; i = best(() => true)) take(i);
   // Las plantillas, repartidas: cada una sale al menos dos veces.
   const templates = shuffle(
     picked.map((_, i) => SPARK_TEMPLATES[i % SPARK_TEMPLATES.length] as SparkTemplate),

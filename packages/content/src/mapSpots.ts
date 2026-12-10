@@ -1,7 +1,7 @@
 import type { Point, RegionMap } from '@kalku/world';
 
 /** Casillas por las que se anda (sin abrir zonas: las puertas cerradas no lo son). */
-const WALK: ReadonlySet<string> = new Set(['grass', 'tallGrass', 'flowers', 'path', 'chest', 'boss']);
+const WALK: ReadonlySet<string> = new Set(['grass', 'tallGrass', 'flowers', 'path', 'chest', 'boss', 'stairs', 'ford']);
 
 /** ¿Se anda por esta casilla? (sin abrir zonas). */
 export function isWalkTile(kind: string | undefined): boolean {
@@ -84,8 +84,12 @@ export function isTransitable(map: RegionMap, reach: Uint8Array, cell: MapCell):
   return walk >= cell.width * cell.height * MIN_WALKABLE_SHARE;
 }
 
-/** ¿Algún lugar hecho a mano (pueblo, zona, sala, gran hito…) asoma en esta media pantalla? */
+/**
+ * ¿Algún lugar hecho a mano (pueblo, zona, sala, gran hito…) asoma en esta
+ * media pantalla? Una posta de Uni (#235) también cuenta: se descubre y se enciende.
+ */
 export function placeInCell(map: RegionMap, cell: MapCell): boolean {
+  if ((map.posts ?? []).some((post) => inCell(cell, post.at))) return true;
   return map.places.some((p) => p.x < cell.x + cell.width && p.x + p.width > cell.x && p.y < cell.y + cell.height && p.y + p.height > cell.y);
 }
 
