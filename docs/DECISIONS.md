@@ -2,6 +2,33 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-10 · Duelo de tres gestos: Escudo, cartas y Cadena (#210, #211, #212, #214)
+
+- **Contexto:** el debate del duelo (9 dic) y el guion de 3.º («El combate y los artilugios»). Sustituye al duelo de operaciones del 1 dic: fuera la recarga, el ⚡ Rayo como hechizo aparte y la bombilla de 5 a 8 años que decidía por el niño. Las reglas están en `packages/content/src/duel.ts` y `duelUpgrades.ts`, con tests que simulan combates y sesiones de 10 minutos (`test/duelSim.ts`).
+- **Tres gestos por turno:** 🛡️ Escudo, una de dos cartas o ⚡ Cadena (si el Chispómetro está lleno), más «Rescatar» cuando toca. De 5 a 8 años se ven como mucho 3 botones (Escudo, la carta de lo que aprende y uno más: rescatar, la Cadena o la segunda carta, por ese orden); de 8 a 12, como mucho 5.
+- **Cartas:** las reparte el motor en cada turno. La primera es siempre de lo que aprende; la segunda sale de la mezcla 60/25/15 y, si la mezcla dice «lo que aprende», es la misma habilidad con el otro formato (resultado o número que falta), para que siga habiendo algo que elegir. Daño: lo que aprende 10, repaso 8, reto 14. **Debilidad ×1,5** (antes ×2; `WEAKNESS_MULTIPLIER` solo lo usa el duelo). **La pista ya no quita daño.** Cada carta trae su semilla: el servidor regenera la misma cuenta.
+- **Escudo:** una cuenta de lo que aprende eligiendo entre 3 (la respuesta, ±1, ±10…). Si falla eligiendo, desaparecen las opciones y la escribe (no se adivina probando las tres). Para el golpe anunciado **de ese turno** si sale, con pista o escribiendo; si no sale tras 3 intentos, no para. El Escudo azul de partida no devuelve nada.
+  - **Elegir entre 3 cuenta para el dominio, las Cifras y la XP como «con ayuda»** (+5 en vez de +8). Así elegir nunca cuenta igual que escribir (debate, «Qué NO hacer», 11). Para el Chispómetro sí cuenta como «a la primera».
+  - En las pruebas con nota (jefe, Guardián, prueba de clase) y el rato de clase, el Escudo **se escribe**, hay una sola carta de la habilidad obligada y no hay Cadena: la nota sigue contando solo el primer intento sin pista.
+- **Corazones (#211):** solo se pierden si la criatura ataca y no se ha parado (1, o 2 con el golpe fuerte). Fallar una cuenta nunca quita corazones, tampoco en una pregunta con nota del Guardián. **Rescatar da +1 ♥** y el Escudo dorado cura 1 al parar a la primera un golpe fuerte; entre los dos, **como mucho 1 corazón recuperado por combate** (`HEARTS.healPerBattle`).
+- **Chispómetro y Cadena (#212):** 3 casillas de 5 a 8 años y 4 de 8 a 12; +1 por gesto (Escudo o carta) acertado a la primera y sin pista. **Nunca baja y se guarda entre combates** (`progress.meter`), como en el debate («la carga pasa al siguiente»). Lleno, la Cadena son 3 cuentas seguidas: lo que aprende, otra que empieza por ese resultado cuando se encuentra (lo que aprende o un repaso) y un reto; pegan 6, 8 y 16. Si falla un eslabón, pista y sigue: pega la mitad con ayuda y nada si no sale. Corta la carga (cargar o el golpe fuerte de ese turno se quedan en nada) y aturde a la criatura el turno siguiente. **Tope:** nunca pasa más de 2 turnos seguidos sin actuar (descansar o aturdida).
+- **Mejoras de botón (#214)**, como datos en `duelUpgrades.ts` y calculadas desde los castillos ganados, así que un guardado viejo las recibe solas (`withCastlesSoFar`):
+  - Castillo de las Sumas → **carta estrella:** el reto acertado a la primera llena 2 casillas (la carta lleva ⭐).
+  - Torre de las Restas → **Escudo rojo:** al parar a la primera devuelve 4 (10 si era golpe fuerte).
+  - Castillo de las Cifras → **reserva:** con el Chispómetro lleno, los aciertos van al ábaco (1 de 5 a 8, 2 de 8 a 12) y al gastar la Cadena rellenan casillas, hasta la mitad como mucho.
+  - Fortaleza de las Tablas → **Cadena en tabla:** 6, 12 y 18.
+  - Palacio del Reparto → **Escudo dorado:** como el rojo y, además, parar a la primera un golpe fuerte cura 1 ♥ (dentro del tope).
+  - Se ve en la cara del botón (escudo azul, rojo o dorado; la estrella; los números de la Cadena; las bolitas del ábaco) y al ganar al Guardián sale «¡Mejora nueva!».
+- **Ritmo (#210):** el turno de la criatura dura unos 0,65 s y se salta tocando la pantalla o el panel; los números (vida, corazones) se ponen antes de la animación, así que saltar solo adelanta lo que se ve. Después de acertar sale «¡Bien! +N Cifras», sin frases sobre la debilidad ni la pista. Con la voz automática, lo que anuncia la criatura se dice en voz alta.
+- **Familias:** descansan menos (de 5 a 8 años, 1 de cada 10 turnos; de 8 a 12, de 10 a 15 de cada 100), para que el que va a lo loco note los golpes.
+- **Simulaciones** (acertando el 75–80 %, 10 minutos seguidos con los corazones y el Chispómetro del combate anterior):
+  - Persiguiendo siempre la debilidad: del 67 al 79 % de las cuentas son de lo que aprende y del 19 al 22 % de reto (el test pide al menos 55 % y 10 %).
+  - El cuidadoso (para cada golpe anunciado) casi nunca va a la casa del corazón (0 a 0,03 veces cada 10 minutos). El descuidado va cada 4,5 combates de 8 a 12 años y cada 5 de 5 a 8, contando el que pierde (el objetivo era 3–4; los pequeños luchan contra criaturas de menos vida). Se afina con los pesos de `BEHAVIOUR` en `duel.ts`.
+  - Guardián (leyendo el patrón y parando el golpe fuerte): con un 75 % se gana siempre; con un 40 %, el 93 % de 5 a 8 años y el 70 % de 8 a 12 (antes, 41 %), porque la pista ya no deja el golpe a medias. La nota del sello no cambia.
+- **Textos:** los porteros y la ficha del castillo decían que el golpe fuerte «rebota» en el escudo; ahora dicen que lo paras (con el azul no rebota). Las misiones y la ficha de estudio dicen «reto» en vez de «Rayo».
+- **Sigue igual:** el primer combate (ataca y descansa, nunca baja de 1 corazón), el rescate con la cuenta de la criatura, la pizarra (no usa el duelo) y nada de esto toca Cifras, XP ni dominio salvo lo dicho del Escudo.
+- **Pendiente para Luis:** si elegir entre 3 debe contar como «con ayuda» o de otra forma; si el Chispómetro debe pasar entero al combate siguiente o solo la mitad (el debate temía que empuje a buscar criaturas fáciles); y si el Guardián se ha quedado blando de 5 a 8 años.
+
 ## 2026-12-03 · Cómo funcionan los castillos por dentro (hito 11, #195–#208)
 
 - **Contexto:** construir el hito 11 sin parar (modo autónomo de Luis). Decide Claude; aquí lo que se eligió y por qué.
