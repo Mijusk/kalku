@@ -1,4 +1,4 @@
-import { knowledgeLevel, parseKnowledge, parseMeter, type MeterState, parseCastles, withCastlesSoFar, type CastlesState, parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
+import { extraHearts, heartPieces, levelUpHeal, startHearts, knowledgeLevel, parseKnowledge, parseMeter, type MeterState, parseCastles, withCastlesSoFar, type CastlesState, parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
 
@@ -301,6 +301,21 @@ export function writeLocalProgress(progress: PlayerProgress): void {
 export function saveProgress(progress: PlayerProgress): void {
   writeLocalProgress(progress);
   saveListener?.(progress);
+}
+
+/**
+ * Subir de nivel fuera del combate (puzles, salas, acertijos, cofre, encargos)
+ * cura 1 ♥ al momento, sin tope y sin pasar del máximo con los trocitos (acta
+ * del Guardián, 10 dic, tema 3; `levelUpHeal`). Lo guarda y dice si ha curado,
+ * para enseñar «+1 ♥» con la celebración del nivel.
+ */
+export function healOnLevelUp(progress: PlayerProgress): boolean {
+  const now = startHearts(progress.band, progress.hearts ?? undefined, extraHearts(heartPieces(progress.roomsDone)));
+  const out = levelUpHeal(now, 0, { boss: false, exam: false, world: true });
+  if (out.healed === 0) return false;
+  progress.hearts = out.state.hearts;
+  saveProgress(progress);
+  return true;
 }
 
 /**

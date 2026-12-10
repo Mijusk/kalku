@@ -109,7 +109,36 @@ const screens = [
   { name: 'Baja del resumen', go: () => page.goto(`${base}/baja`), ready: 'main, body' },
   { name: 'Accesibilidad', go: () => page.goto(`${base}/accesibilidad`), ready: 'main, body' },
   { name: 'Pizarra', go: () => page.goto(`${base}/?pizarra`), ready: 'button' },
+  // Al final: cambian la partida guardada (llaves del Castillo de las Sumas, 2 corazones y una derrota).
+  { name: 'Castillo: salón del trono con el consejo de Uni', go: () => startCastle({ castle: 'castillo-sumas', won: false, smashTaken: true }), ready: '.castle-uni' },
+  {
+    name: 'Castillo: el portero cura antes del Guardián',
+    go: async () => {
+      await startCastle();
+      await page.locator('.castle-throne').click({ force: true });
+      await page.locator('.castle-panel .btn-primary').first().click({ force: true });
+    },
+    ready: '.keypad',
+  },
 ];
+
+/** Abre el Castillo de las Sumas con el trono abierto, 2 corazones y una derrota con Aina (`result`: lo que pasó al volver). */
+async function startCastle(result) {
+  await page.goto(`${base}/?prueba`);
+  await page.evaluate(() => {
+    const keys = ['patio', 'galeria', 'biblioteca', 'puerta-que-habla'];
+    localStorage.setItem('kalku:progress', JSON.stringify({ version: 1, locale: 'es', placementDone: true, hearts: 2, castles: { 'castillo-sumas': { keys, won: false, losses: 1 } } }));
+  });
+  await page.goto(`${base}/?prueba`);
+  await page.waitForFunction(() => 'kalkuGame' in window);
+  await page.evaluate((r) => {
+    const game = /** @type {any} */ (window).kalkuGame;
+    for (const s of game.scene.getScenes(true)) s.scene.stop();
+    if (r) game.registry.set('castleResult', r);
+    game.scene.start('castle', { castle: 'castillo-sumas' });
+  }, result);
+  await page.waitForSelector('.castle-panel .panel-title');
+}
 
 let failures = 0;
 /** Pasa axe a la página tal como está y cuenta los problemas graves. */

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { extraHearts, getFurniture, heartPieces, HOME, maxHearts, outfitPieces, type Outfit } from '@kalku/content';
-import { TILE_PX } from '@kalku/art';
+import { characterName, extraHearts, getCastle, getFurniture, heartPieces, HOME, maxHearts, outfitPieces, type CastleDefinition, type Outfit, type SceneId } from '@kalku/content';
+import { TILE_PX, type MapSpriteId } from '@kalku/art';
 import {
   applyAnswer,
   checkAnswer,
@@ -16,15 +16,27 @@ import {
   type Slot,
 } from '@kalku/exercises';
 import { playMusic, sfx } from '../audio/sound';
-import { characterTexture, createHeroTexture, furnitureTexture, HERO_KEY, HOME_MARK_TEXTURE, roomTexture } from '../art/textures';
+import { characterTexture, createHeroTexture, furnitureTexture, HERO_KEY, HOME_MARK_TEXTURE, mapSpriteKey, roomTexture } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
 import { showLevelUp } from '../ui/LevelUp';
-import { burst, ensureFxTextures } from './battleFx';
+import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
+import { playScenes } from '../storyFlow';
+import type { EncounterData } from '../worldState';
+
+/**
+ * Con `doorman`, la cura es la del portero de un castillo antes del duelo con
+ * el Guardián (acta del Guardián, 10 dic, tema 2): la misma cuenta y la misma
+ * animación que Olivia, y al acabar empieza el duelo (`battle`), después de los
+ * diálogos del trono (`scenes`). No se puede salir curado sin entrar al trono.
+ */
+export interface RestSceneData {
+  doorman?: { castle: string; battle: EncounterData; scenes: readonly SceneId[] };
+}
 
 /** Intentos antes de enseñar la respuesta y poner otra cuenta (no se pierde nada). */
 const MAX_TRIES = 3;
@@ -50,6 +62,8 @@ const NURSE_OUTFIT: Outfit = {
  * se llega andando, la enfermera pide una cuenta y, al acertarla, cura todos
  * los corazones con una animación. Fallar da pista y otra oportunidad; tras
  * tres intentos se enseña la respuesta y sale otra, sin perder nada.
+ *
+ * También la usa el portero del castillo antes del Guardián (`RestSceneData`).
  */
 export class RestScene extends Phaser.Scene {
   private progress!: PlayerProgress;
@@ -64,20 +78,25 @@ export class RestScene extends Phaser.Scene {
   private hintLevel: 0 | Hint['level'] = 0;
   private busy = false;
   private max = 6;
+  /** El portero del castillo y el duelo que empieza después (sin dato, la casa de Olivia). */
+  private doorman: { castle: CastleDefinition; battle: EncounterData; scenes: readonly SceneId[] } | undefined;
 
   constructor() {
     super('rest');
   }
 
-  create(): void {
+  create(data: RestSceneData = {}): void {
     this.progress = loadProgress();
     applySettings(this.progress.settings);
     this.busy = false;
     this.max = maxHearts(this.progress.band, extraHearts(heartPieces(this.progress.roomsDone)));
+    const castle = data.doorman ? getCastle(data.doorman.castle) : undefined;
+    this.doorman = castle && data.doorman ? { castle, battle: data.doorman.battle, scenes: data.doorman.scenes } : undefined;
     ensureFxTextures(this);
-    playMusic('world');
+    playMusic(this.doorman ? 'story' : 'world');
     clearFx();
-    this.drawRoom();
+    if (this.doorman) this.drawDoor(this.doorman.castle);
+    else this.drawRoom();
 
     const ui = document.getElementById('ui');
     if (!ui) throw new Error('Falta el contenedor #ui');
@@ -93,12 +112,16 @@ export class RestScene extends Phaser.Scene {
     this.panel.setAutoVoice(this.progress.settings.autoVoice);
     this.heartsBox = document.createElement('div');
     this.heartsBox.className = 'world-hearts rest-hearts';
+    // Un div solo puede llevar aria-label con un rol: se lee como una imagen («♥ 2 de 7»).
+    this.heartsBox.setAttribute('role', 'img');
     ui.append(this.heartsBox);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.panel.destroy();
       this.heartsBox?.remove();
     });
     this.drawHearts(this.left());
+    // Con todos los corazones el portero no pide nada (el castillo ya lo mira antes): directo al duelo.
+    if (this.doorman && this.left() >= this.max) return void this.startDuel();
     if (this.left() >= this.max) {
       const locale = this.progress.locale;
       this.panel.showResult(tr('restTitle', locale), tr('restFull', locale), tr('restEnter', locale));
@@ -131,6 +154,17 @@ export class RestScene extends Phaser.Scene {
     if (!reducedMotion()) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
+  /** La puerta del salón del trono, con el portero del castillo y el niño. */
+  private drawDoor(castle: CastleDefinition): void {
+    drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT, 'cave');
+    const floorY = GAME_HEIGHT - 70;
+    this.nurse = this.add.image(GAME_WIDTH / 2 + 70, floorY, mapSpriteKey(castle.doorman as MapSpriteId)).setScale(4).setDepth(50);
+    createHeroTexture(this, this.progress.outfit);
+    this.hero = this.add.image(GAME_WIDTH / 2 - 90, floorY, HERO_KEY, 0).setScale(5).setDepth(50);
+    const mark = this.add.image(this.nurse.x, this.nurse.y - 55, HOME_MARK_TEXTURE).setScale(3).setDepth(51);
+    if (!reducedMotion()) this.tweens.add({ targets: mark, y: mark.y - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   /** Corazones que tiene ahora (`null` en la partida = llenos). */
   private left(): number {
     return Math.min(this.max, this.progress.hearts ?? this.max);
@@ -152,11 +186,12 @@ export class RestScene extends Phaser.Scene {
     this.hintLevel = 0;
     this.busy = false;
     const locale = this.progress.locale;
+    const doorman = this.doorman;
     this.panel.showExercise(this.exercise, undefined, {
-      title: tr('restTitle', locale),
-      progressLabel: tr('restAsk', locale),
+      title: doorman ? doorman.castle.name[locale] : tr('restTitle', locale),
+      progressLabel: doorman ? trf('doormanAsk', locale, { name: characterName(doorman.castle.doorman)[locale] }) : tr('restAsk', locale),
       progress: this.left() / this.max,
-      skipLabel: tr('restLeave', locale),
+      skipLabel: tr(doorman ? 'back' : 'restLeave', locale),
       onSkip: () => this.leave(),
     });
   }
@@ -226,7 +261,8 @@ export class RestScene extends Phaser.Scene {
     const from = this.left();
     const before = levelForXp(this.progress.xp);
     this.progress.xp += xpForAnswer({ correct: true, difficulty: ex.difficulty, helped });
-    this.progress.hearts = null;
+    // El portero cura justo al empezar el duelo (`startDuel`): no se sale del castillo curado sin entrar al trono.
+    if (!this.doorman) this.progress.hearts = null;
     this.record(ex, true, given);
     if (levelForXp(this.progress.xp) > before) {
       const ui = document.getElementById('ui');
@@ -265,12 +301,29 @@ export class RestScene extends Phaser.Scene {
         confetti(40);
         this.tweens.add({ targets: this.hero, y: this.hero.y - 16, duration: 160, yoyo: true, repeat: 1 });
       }
+      if (this.doorman) {
+        banner(tr('doormanReady', locale), 'win', 1800);
+        this.time.delayedCall(still ? 600 : 1400, () => void this.startDuel());
+        return;
+      }
       banner(tr('heartsRested', locale), 'win', 1800);
       this.panel.showResult(tr('heartsRested', locale), tr('restDone', locale), tr('restEnter', locale));
     });
   }
 
+  /** Tras el portero: todos los corazones, los diálogos del trono (la primera vez) y el duelo con el Guardián. */
+  private async startDuel(): Promise<void> {
+    const doorman = this.doorman;
+    if (!doorman || !this.scene.isActive()) return;
+    this.progress.hearts = null;
+    saveProgress(this.progress);
+    if (doorman.scenes.length > 0) await playScenes(doorman.scenes);
+    if (!this.scene.isActive()) return;
+    this.scene.start('battle', doorman.battle);
+  }
+
   private leave(): void {
-    this.scene.start('world');
+    if (this.doorman) this.scene.start('castle', { castle: this.doorman.castle.id });
+    else this.scene.start('world');
   }
 }
