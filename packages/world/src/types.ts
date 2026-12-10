@@ -18,7 +18,13 @@ export type TileKind =
   | 'boss'
   | 'gate'
   | 'chest'
-  | 'landmark';
+  | 'landmark'
+  /** Cara de un barranco (#234): el borde de lo alto. No se pisa. */
+  | 'cliff'
+  /** Escalera de un barranco (#234): se pisa y une lo bajo con lo alto. */
+  | 'stairs'
+  /** Vado del río (#233): piedras planas para cruzar el agua. Se pisa. */
+  | 'ford';
 
 /** Casillas que una región reparte por proporción. La hierba es lo que sobra. */
 export type FeatureKind = 'water' | 'tree' | 'rock' | 'tallGrass' | 'flowers';
@@ -143,6 +149,36 @@ export interface DistrictSpec {
   readonly bridges?: boolean;
 }
 
+/**
+ * El río de una región (#233), como datos: dónde nace y dónde desemboca, en
+ * casillas de la parte de dentro (en su borde). El código lo traza con ruido
+ * para que serpentee, sin pasar por los lugares ni por lo alto, y lo alarga
+ * por el borde natural hasta el final del mapa. Los puentes salen donde los
+ * caminos lo cruzan (y, si faltan, donde más lejos quedan de los otros); el
+ * vado, en el trozo más largo sin puente.
+ */
+export interface RiverSpec {
+  readonly from: Point;
+  readonly to: Point;
+  /** Puentes que tiene que haber como mínimo (2 o 3). */
+  readonly bridges: number;
+  /** Ancho en casillas: 2 un río, 1 un arroyo (los Montes). Por defecto, 2. */
+  readonly width?: 1 | 2;
+}
+
+/**
+ * Una altura de la región (#234): un trozo más alto que lo de alrededor, con
+ * el borde (el barranco) que no se pisa y escaleras para subir. Es una mancha
+ * redondeada con ruido alrededor de `center`, en casillas de la parte de dentro.
+ * Una altura dentro de otra sube otro nivel (los Montes, más adelante).
+ */
+export interface HillSpec {
+  readonly id: string;
+  readonly center: Point;
+  /** Medio ancho y medio alto de la mancha, en casillas. */
+  readonly radius: Point;
+}
+
 /** Un sitio que no se tapa (ver `RegionSpec.keep`): un lugar, una zona, la puerta de una zona o la entrada, más el desplazamiento. */
 export interface KeepSpot {
   readonly place?: string;
@@ -230,6 +266,10 @@ export interface RegionSpec extends TerrainSpec {
    * casillas de la parte de dentro (sin contar el borde).
    */
   readonly border?: BorderSpec;
+  /** Río con puentes y vado (#233). */
+  readonly river?: RiverSpec;
+  /** Alturas con barrancos y escaleras (#234). */
+  readonly hills?: readonly HillSpec[];
 }
 
 /**
@@ -293,4 +333,38 @@ export interface RegionMap extends WorldMap {
   readonly districts?: readonly PlacedDistrict[];
   /** Barrio de cada casilla (índice en `districts`), por filas. El borde va con el barrio más cercano. */
   readonly districtOf?: readonly number[];
+  /** El río ya trazado (#233). */
+  readonly river?: PlacedRiver;
+  /** Altura de cada casilla (0 = lo bajo), por filas (#234). Sin alturas, no está. */
+  readonly levels?: readonly number[];
+  /** Escaleras de los barrancos (#234). */
+  readonly stairs?: readonly PlacedStairs[];
+  /** Postas de Uni (#235): una por barrio. */
+  readonly posts?: readonly MapPost[];
+}
+
+/** El río ya trazado (#233). */
+export interface PlacedRiver {
+  /** Casillas del río (agua, puentes y vado), de la fuente a la desembocadura. */
+  readonly cells: readonly Point[];
+  /** Cada puente: sus casillas de camino sobre el agua, de una orilla a la otra. */
+  readonly bridges: readonly (readonly Point[])[];
+  /** Casillas del vado (piedras), de una orilla a la otra. */
+  readonly ford: readonly Point[];
+}
+
+/** Una escalera de un barranco (#234). */
+export interface PlacedStairs {
+  /** Id de la altura (`HillSpec.id`). */
+  readonly hill: string;
+  readonly at: Point;
+  /** Hacia dónde se baja: allí está lo bajo. */
+  readonly down: Side;
+}
+
+/** Una posta de Uni (#235): se enciende al pisarla y desde la pantalla de mapa se viaja a ella. */
+export interface MapPost {
+  /** Id del barrio en el que está (una por barrio). */
+  readonly district: string;
+  readonly at: Point;
 }

@@ -66,3 +66,20 @@ export function pathTo(map: WorldMap, from: Point, target: Point): Point[] {
   return route.reverse();
 }
 
+
+/**
+ * Adónde apuntar la flecha para ir de `from` a `target` andando (#233, #234):
+ * si el camino más corto cruza el barranco por una escalera o el río por un
+ * puente o el vado, a la primera de esas casillas que falte por pisar; si no,
+ * al objetivo. Así la flecha lleva siempre por la escalera o el puente, y no
+ * apunta en línea recta a algo que está al otro lado.
+ */
+export function waypointTo(map: WorldMap & { readonly river?: { readonly cells: readonly Point[] } }, from: Point, target: Point): Point {
+  const route = pathTo(map, from, target);
+  const river = new Set((map.river?.cells ?? []).map((p) => p.y * map.width + p.x));
+  for (const p of route) {
+    const kind = map.tiles[p.y * map.width + p.x];
+    if (kind === 'stairs' || kind === 'ford' || (kind === 'path' && river.has(p.y * map.width + p.x))) return p;
+  }
+  return target;
+}

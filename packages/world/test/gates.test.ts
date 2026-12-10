@@ -90,7 +90,7 @@ describe('zonas cerradas', () => {
   it('añadir una zona solo toca datos: un lugar más con `zone` y aparece en el mapa', () => {
     const extra: RegionSpec = {
       ...PRADERA_UNO,
-      places: [...PRADERA_UNO.places, { piece: { ...ZONA_CUEVA, id: 'zona-nueva' }, x: 8, y: 4, zone: 'nueva' }],
+      places: [...PRADERA_UNO.places, { piece: { ...ZONA_CUEVA, id: 'zona-nueva' }, x: 40, y: 2, zone: 'nueva' }],
     };
     const map = generateRegion(extra, 7);
     const nueva = map.places.find((p) => p.zone === 'nueva');

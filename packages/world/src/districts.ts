@@ -53,8 +53,10 @@ export interface MixGuard {
   readonly width: number;
   readonly height: number;
   readonly interior: Rect;
-  /** Casillas fijas (piezas, borde, salidas): no se tocan. */
+  /** Casillas fijas (piezas, borde, salidas, río, barranco): no se tocan. */
   readonly locked: Uint8Array;
+  /** Las piezas (y el borde): a su lado no se espesa. Sin él, todo lo de `locked`. */
+  readonly pieces?: Uint8Array;
   /** La entrada: a su alrededor no se espesa. */
   readonly entrance: Point;
   /** Sitios de la historia (`RegionSpec.keep`): ni ellos ni sus vecinas se espesan. */
@@ -92,8 +94,9 @@ export function applyDistrictMix(
   const nearPath = pathDistanceAtMost(tiles, width, height, DENSE_PATH_MARGIN);
   const nearPiece = new Uint8Array(tiles.length);
   // Al lado de una pieza (y de los sitios de la historia) no se espesa: ahí viven personajes, carteles y luces.
+  const pieces = guard.pieces ?? locked;
   for (let i = 0; i < tiles.length; i++) {
-    if (!locked[i] || !inside(i)) continue;
+    if (!pieces[i] || !inside(i)) continue;
     const x = i % width;
     const y = (i - x) / width;
     for (let dy = -2; dy <= 2; dy++) {
@@ -184,23 +187,27 @@ export function shortestWalks(tiles: readonly TileKind[], width: number, height:
   const marked = new Uint8Array(tiles.length);
   const parent = new Int32Array(tiles.length);
   const queue = new Int32Array(tiles.length);
-  const passable = (i: number): boolean => isWalkable(tiles[i]) || tiles[i] === 'gate';
+  const passable = new Uint8Array(tiles.length);
+  for (let i = 0; i < tiles.length; i++) passable[i] = isWalkable(tiles[i]) || tiles[i] === 'gate' ? 1 : 0;
   const ids = stops.map((p) => p.y * width + p.x);
   ids.forEach((from, k) => {
     parent.fill(-1);
     parent[from] = from;
     queue[0] = from;
     let tail = 1;
+    // Sin listas por casilla: esto se repite una vez por parada en cada mapa.
+    const visit = (n: number, i: number): void => {
+      if (parent[n] !== -1 || passable[n] !== 1) return;
+      parent[n] = i;
+      queue[tail++] = n;
+    };
     for (let head = 0; head < tail; head++) {
       const i = queue[head] ?? 0;
       const x = i % width;
-      const y = (i - x) / width;
-      const next = [y > 0 ? i - width : -1, y < height - 1 ? i + width : -1, x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1];
-      for (const n of next) {
-        if (n < 0 || parent[n] !== -1 || !passable(n)) continue;
-        parent[n] = i;
-        queue[tail++] = n;
-      }
+      if (i >= width) visit(i - width, i);
+      if (i < (height - 1) * width) visit(i + width, i);
+      if (x > 0) visit(i - 1, i);
+      if (x < width - 1) visit(i + 1, i);
     }
     for (const to of ids.slice(k + 1)) {
       if (parent[to] === -1) continue;

@@ -33,40 +33,44 @@ import type { RegionSpec } from './types.js';
 export const PRADERA_UNO: RegionSpec = {
   id: 'pradera-uno',
   seed: 42,
-  width: 60,
-  height: 40,
+  // Hito 13 (#236): 72 × 48 por dentro (6,8 pantallas), no 84 × 56: acta del Guardián, tema 4 a.
+  width: 72,
+  height: 48,
   proportions: {
-    water: 0.08,
+    water: 0.06,
     tree: 0.15,
     tallGrass: 0.2,
     flowers: 0.05,
   },
-  entrance: { x: 0, y: 20 },
+  entrance: { x: 0, y: 24 },
   places: [
-    { piece: PUEBLO_PRADERA, x: 22, y: 6 },
-    { piece: ARENA_PRADERA, x: 50, y: 26 },
+    { piece: PUEBLO_PRADERA, x: 25, y: 8 },
+    { piece: ARENA_PRADERA, x: 55, y: 32 },
     // Zonas cerradas: las abre la historia (`opensZone`, @kalku/content). Dos llevan castillo (hito 11):
-    // la isla del Castillo de las Sumas, detrás del puente, y la Torre de las Restas, detrás de las zarzas.
-    { piece: ZONA_PUENTE, x: 6, y: 28, zone: 'puente-roto', castle: 'castillo-sumas' },
-    { piece: ZONA_CUEVA, x: 42, y: 8, zone: 'cueva' },
-    { piece: ZONA_ZARZAS, x: 50, y: 13, zone: 'muralla-zarzas', castle: 'torre-restas' },
+    // la isla del Castillo de las Sumas, en el río y detrás del puente roto, y la Torre de las Restas,
+    // detrás de las zarzas, en lo alto de la colina.
+    { piece: ZONA_PUENTE, x: 10, y: 30, zone: 'puente-roto', castle: 'castillo-sumas' },
+    { piece: ZONA_CUEVA, x: 49, y: 15, zone: 'cueva' },
+    { piece: ZONA_ZARZAS, x: 58, y: 18, zone: 'muralla-zarzas', castle: 'torre-restas' },
     // Salas de una idea (#118): ids en `ROOMS`, @kalku/content. Una en cada rincón del mapa.
-    { piece: roomPiece('sala-tablones'), x: 15, y: 2, room: 'sala-tablones' },
-    { piece: roomPiece('sala-balanza'), x: 52, y: 2, room: 'sala-balanza' },
-    { piece: roomPiece('sala-rana'), x: 12, y: 22, room: 'sala-rana' },
-    { piece: roomPiece('sala-tres-pruebas'), x: 38, y: 22, room: 'sala-tres-pruebas' },
+    { piece: roomPiece('sala-tablones'), x: 7, y: 4, room: 'sala-tablones' },
+    { piece: roomPiece('sala-balanza'), x: 63, y: 4, room: 'sala-balanza' },
+    { piece: roomPiece('sala-rana'), x: 2, y: 34, room: 'sala-rana' },
+    { piece: roomPiece('sala-tres-pruebas'), x: 38, y: 38, room: 'sala-tres-pruebas' },
     // Gran hito (#120): la torre del reloj, en el centro, se ve desde casi todo el mapa.
-    { piece: TORRE_RELOJ, x: 26, y: 15, landmark: 'torre-reloj' },
+    { piece: TORRE_RELOJ, x: 31, y: 20, landmark: 'torre-reloj' },
   ],
   // Barrios (#232): el prado con el pueblo y la torre en el centro, los huertos abajo a la
-  // izquierda (junto al castillo de la isla) y la colina a la derecha (cueva, zarzas y jefe).
+  // izquierda (con el río y el castillo de la isla) y la colina a la derecha (cueva, zarzas y jefe).
   districts: [
-    { id: 'prado', landscape: 'prado', center: { x: 26, y: 13 }, size: 1.25, tallGrass: 0.32, flowers: 0.1, blocked: 0.5, dense: 'tree' },
-    { id: 'huertos', landscape: 'huerto', center: { x: 12, y: 31 }, tallGrass: 0.26, flowers: 0.04, blocked: 0.5, dense: 'tree', pattern: 'rows' },
-    { id: 'colina', landscape: 'colina', center: { x: 49, y: 22 }, tallGrass: 0.34, flowers: 0.04, blocked: 0.52, dense: 'tree' },
+    { id: 'prado', landscape: 'prado', center: { x: 31, y: 16 }, size: 1.25, tallGrass: 0.32, flowers: 0.1, blocked: 0.5, dense: 'tree' },
+    { id: 'huertos', landscape: 'huerto', center: { x: 13, y: 36 }, tallGrass: 0.26, flowers: 0.04, blocked: 0.5, dense: 'tree', pattern: 'rows' },
+    { id: 'colina', landscape: 'colina', center: { x: 58, y: 27 }, tallGrass: 0.34, flowers: 0.04, blocked: 0.52, dense: 'tree' },
   ],
-  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
-  // medallas partidas (#146), secretos.
+  // Río (#233): baja de las montañas del norte, rodea la isla del castillo y sale al mar.
+  river: { from: { x: 17, y: 0 }, to: { x: 6, y: 47 }, bridges: 2 },
+  // Una sola colina (#234; acta del Guardián, tema 4 b): la cueva, la Torre de las Restas y el jefe, arriba.
+  hills: [{ id: 'colina', center: { x: 57, y: 28 }, radius: { x: 11, y: 11 } }],
   keep: [
     { place: 'torre-reloj', dx: 5, dy: 4 },
     { place: 'pueblo-pradera', dx: -16, dy: -3 },
@@ -133,6 +137,8 @@ export const BOSQUE_DECENAS: RegionSpec = {
     { id: 'espeso', landscape: 'bosqueEspeso', center: { x: 44, y: 14 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.5, dense: 'tree' },
     { id: 'arroyo', landscape: 'arroyo', center: { x: 29, y: 33 }, tallGrass: 0.32, flowers: 0.06, blocked: 0.44, dense: 'tree' },
   ],
+  // Río (#233): baja del bosque del norte, cruza por en medio y se pierde en el bosque del sur, junto al arroyo.
+  river: { from: { x: 40, y: 0 }, to: { x: 26, y: 39 }, bridges: 2 },
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos.
   keep: [
@@ -198,6 +204,8 @@ export const MONTES_TABLAS: RegionSpec = {
     { id: 'roquedal', landscape: 'roquedal', center: { x: 15, y: 32 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
     { id: 'cima', landscape: 'cima', center: { x: 15, y: 9 }, tallGrass: 0.26, flowers: 0.0, blocked: 0.46, dense: 'rock' },
   ],
+  // Arroyo (#233): baja de la montaña del oeste y cruza la falda hacia el este.
+  river: { from: { x: 0, y: 40 }, to: { x: 29, y: 36 }, bridges: 2, width: 1 },
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y saltos de piedra (#140).
   keep: [
@@ -265,6 +273,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { id: 'juncal', bridges: true, landscape: 'juncal', center: { x: 9, y: 17 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.48, dense: 'tree' },
     { id: 'gruta', bridges: true, landscape: 'gruta', center: { x: 15, y: 33 }, tallGrass: 0.3, flowers: 0.02, blocked: 0.48, dense: 'rock' },
   ],
+  // Río (#233): baja de las montañas del norte, pasa junto al faro y llega al mar por el este.
+  river: { from: { x: 42, y: 0 }, to: { x: 59, y: 20 }, bridges: 2 },
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y compuertas.
   keep: [
