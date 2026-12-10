@@ -273,8 +273,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { id: 'juncal', bridges: true, landscape: 'juncal', center: { x: 9, y: 17 }, tallGrass: 0.4, flowers: 0.02, blocked: 0.48, dense: 'tree' },
     { id: 'gruta', bridges: true, landscape: 'gruta', center: { x: 15, y: 33 }, tallGrass: 0.3, flowers: 0.02, blocked: 0.48, dense: 'rock' },
   ],
-  // Río (#233): baja de las montañas del norte, pasa junto al faro y llega al mar por el este.
-  river: { from: { x: 42, y: 0 }, to: { x: 59, y: 20 }, bridges: 2 },
+  // Río (#233): baja de las montañas del norte junto a la entrada, cruza entre el juncal y las islas y llega al mar del sur.
+  river: { from: { x: 24, y: 0 }, to: { x: 22, y: 39 }, bridges: 2 },
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y compuertas.
   keep: [
