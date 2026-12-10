@@ -37,6 +37,7 @@ import {
   startHearts,
   startWildcards,
   UNI_ANSWER,
+  unsolvedHearts,
   WEAKNESS_MULTIPLIER,
   wildcardsLeft,
   type Intent,
@@ -192,6 +193,25 @@ describe('duelo de tres gestos: el Escudo', () => {
     expect(creatureAction('smash', { kind: 'blue', firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
     // Si no ataca, no hay nada que parar.
     expect(creatureAction('rest', { kind: 'red', firstTry: true }).blocked).toBe(false);
+  });
+
+  it('el golpe fuerte puede quitar más en un combate (el del Guardián) y el Escudo lo para entero', () => {
+    expect(creatureAction('smash', undefined, false, 4).hearts).toBe(4);
+    expect(creatureAction('smash', undefined, false, Number.NaN).hearts).toBe(DUEL.hits.smash);
+    expect(creatureAction('smash', undefined, false, 0).hearts).toBe(1);
+    expect(creatureAction('smash', { kind: 'red', firstTry: true }, false, 4)).toEqual({ hearts: 0, blocked: true, bounce: DUEL.bounce.smash, heal: 0 });
+    // Solo cambia el golpe fuerte: atacar sigue quitando 1.
+    expect(creatureAction('attack', undefined, false, 4).hearts).toBe(1);
+  });
+
+  it('no resolver ni con Uni quita un corazón solo en un combate normal: nunca en el jefe ni el Guardián (en todo el combate) ni en una prueba', () => {
+    expect(unsolvedHearts({ boss: false, exam: false })).toBe(DUEL.unsolvedHit);
+    expect(DUEL.unsolvedHit).toBe(1);
+    // Jefe de región o Guardián: también después de las preguntas de la prueba y en la revancha.
+    expect(unsolvedHearts({ boss: true, exam: false })).toBe(0);
+    expect(unsolvedHearts({ boss: true, exam: true })).toBe(0);
+    // Pregunta de una prueba de clase.
+    expect(unsolvedHearts({ boss: false, exam: true })).toBe(0);
   });
 
   it('rescatar o el Escudo dorado curan, como mucho 1 corazón por combate y nunca por encima del máximo', () => {
@@ -546,7 +566,8 @@ describe('duelo de tres gestos: combates simulados', () => {
         battles += s.battles;
       }
       // Hoy, del 84 al 95 % (con tres intentos y sin comodines, del 82 al 85 %).
-      // 10 dic: no resolver ni con Uni quita un corazón (Luis), así que baja: unos 3 de cada 4 de 5 a 8 y algo más de la mitad de 8 a 12.
+      // 10 dic: no resolver ni con Uni quita un corazón (Luis), así que baja: del 77 al 82 % de 5 a 8 y del 60 al 69 % de 8 a 12
+      // (menos que el descuidado, 74–75 %: ver «nunca dos castigos en un turno» en docs/DECISIONS.md).
       expect(won / battles, band).toBeGreaterThanOrEqual(0.5);
     }
   });

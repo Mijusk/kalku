@@ -11,6 +11,7 @@ import {
   KNOWLEDGE,
   knowledgeLevel,
   knowledgeMax,
+  healSaved,
   levelUpHeal,
   nextKnowledgeStep,
   parseKnowledge,
@@ -151,23 +152,50 @@ describe('«Mis poderes» (#224)', () => {
   });
 });
 
-describe('subir de nivel cura 1 ♥ (#225)', () => {
+describe('subir de nivel cura 1 ♥ (#225, acta del Guardián)', () => {
   const hurt = takeHit(startHearts('young', 6), 2).state;
+  const battle = { boss: false, exam: false };
 
-  it('en un combate normal cura 1', () => {
-    expect(levelUpHeal(hurt, 0, { boss: false, exam: false })).toEqual({ state: { ...hurt, hearts: 5 }, healed: 1 });
+  it('en un combate normal cura 1 al momento', () => {
+    expect(levelUpHeal(hurt, 0, battle)).toEqual({ state: { ...hurt, hearts: 5 }, healed: 1, saved: 0 });
   });
 
-  it('nunca dentro del jefe, del Guardián ni de una prueba', () => {
-    expect(levelUpHeal(hurt, 0, { boss: true, exam: false }).healed).toBe(0);
-    expect(levelUpHeal(hurt, 0, { boss: false, exam: true }).healed).toBe(0);
-    expect(levelUpHeal(hurt, 0, { boss: true, exam: true }).state).toBe(hurt);
+  it('en el jefe, el Guardián o una prueba no cura dentro: deja 1 guardado para el final', () => {
+    for (const place of [{ boss: true, exam: false }, { boss: false, exam: true }, { boss: true, exam: true }]) {
+      const out = levelUpHeal(hurt, 0, place);
+      expect(out.state).toBe(hurt);
+      expect(out.healed).toBe(0);
+      expect(out.saved).toBe(1);
+    }
   });
 
-  it('dentro del tope de 1 recuperado por combate, y nunca por encima del máximo', () => {
+  it('al acabar el combate se suma lo guardado, sin pasar del máximo, gane o pierda', () => {
+    expect(healSaved(hurt, 1)).toEqual({ state: { ...hurt, hearts: 5 }, healed: 1 });
+    const empty = { ...hurt, hearts: 0 };
+    expect(healSaved(empty, 1).state.hearts).toBe(1);
+    const full = startHearts('young', undefined, 2);
+    expect(healSaved(full, 1)).toEqual({ state: full, healed: 0 });
+    expect(healSaved({ ...full, hearts: full.max - 1 }, 3).state.hearts).toBe(full.max);
+    expect(healSaved(hurt, 0)).toEqual({ state: hurt, healed: 0 });
+    expect(healSaved(hurt, Number.NaN)).toEqual({ state: hurt, healed: 0 });
+  });
+
+  it('fuera del combate (puzles, acertijos, cofre) cura 1 al momento, sin tope por combate', () => {
+    const world = { boss: false, exam: false, world: true };
+    expect(levelUpHeal(hurt, 0, world)).toEqual({ state: { ...hurt, hearts: 5 }, healed: 1, saved: 0 });
+    // El tope de 1 por combate no cuenta fuera: aunque ya se curara antes, cura otra vez.
+    expect(levelUpHeal(hurt, 5, world).healed).toBe(1);
+    // También los corazones de más de los trocitos, pero nunca por encima del máximo.
+    const extra = startHearts('older', 7, 2);
+    expect(levelUpHeal(extra, 0, world).state.hearts).toBe(8);
+    const full = startHearts('older', undefined, 2);
+    expect(levelUpHeal(full, 0, world)).toEqual({ state: full, healed: 0, saved: 0 });
+  });
+
+  it('en un combate normal, dentro del tope de 1 recuperado por combate, y nunca por encima del máximo', () => {
     expect(HEARTS.healPerBattle).toBe(1);
-    expect(levelUpHeal(hurt, 1, { boss: false, exam: false }).healed).toBe(0);
+    expect(levelUpHeal(hurt, 1, battle).healed).toBe(0);
     const full = startHearts('young', undefined);
-    expect(levelUpHeal(full, 0, { boss: false, exam: false })).toEqual({ state: full, healed: 0 });
+    expect(levelUpHeal(full, 0, battle)).toEqual({ state: full, healed: 0, saved: 0 });
   });
 });

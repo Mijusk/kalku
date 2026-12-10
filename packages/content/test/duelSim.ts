@@ -15,6 +15,7 @@ import {
   gestureGain,
   guardableOperators,
   healHeart,
+  healSaved,
   idleAfter,
   levelUpHeal,
   linkDamage,
@@ -27,6 +28,7 @@ import {
   startHearts,
   startWildcards,
   takeHit,
+  unsolvedHearts,
   weakOperator,
   wildcardsLeft,
   type Card,
@@ -54,6 +56,12 @@ import {
  * probabilidad `uniSuccess`, 1 si no se dice). Sin comodines, el turno acaba
  * sin efecto. El modelo no sabe que la pista ayuda al segundo intento: los
  * números de los niños flojos son prudentes.
+ *
+ * Juega el jefe y el Guardián como el juego (acta del Guardián, 10 dic): no
+ * resolver ni con Uni quita lo que diga `unsolvedHearts`, la misma función que
+ * usa la escena (nunca en el jefe ni el Guardián, ni en las preguntas de una
+ * prueba de clase), y el golpe fuerte quita `smash` (el del Guardián sale de
+ * `guardianSmash`).
  */
 export type Policy = 'careless' | 'careful' | 'weakChaser';
 
@@ -81,10 +89,13 @@ export interface SimOptions {
   losses?: number;
   /** Probabilidad de sacarla con Uni (1 si no se dice). */
   uniSuccess?: number;
+  /** Lo que quita el golpe fuerte (el del Guardián, `guardianSmash`; sin dato, `DUEL.hits.smash`). */
+  smash?: number;
   /**
    * Subir de nivel (#225): sube cada `every` cuentas resueltas, contando las
-   * `before` de combates anteriores, y cura 1 ♥ dentro del tope por combate
-   * (nunca en el jefe ni en una prueba). Sin dato, no se sube.
+   * `before` de combates anteriores, y cura 1 ♥ dentro del tope por combate.
+   * En el jefe, el Guardián o una prueba se guarda y se da al acabar, gane o
+   * pierda (`levelUpHeal`, `healSaved`). Sin dato, no se sube.
    */
   levelUps?: { every: number; before: number };
 }
@@ -129,7 +140,14 @@ export function simulate(o: SimOptions): SimResult {
   let wildcardsUsed = 0;
   let unsolved = 0;
   let solved = 0;
-  const end = (won: boolean, rescued = false): SimResult => ({ won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved });
+  /** Corazones guardados al subir de nivel en el jefe, el Guardián o una prueba: se dan al acabar. */
+  let saved = 0;
+  /** La pregunta de este turno es de una prueba (con nota o de clase). */
+  let examTurn = false;
+  const end = (won: boolean, rescued = false): SimResult => {
+    hearts = healSaved(hearts, saved).state;
+    return { won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved };
+  };
 
   /** Una cuenta resuelta: si toca subir de nivel, cura 1 ♥ (con el tope por combate). */
   function solve(): void {
@@ -139,12 +157,14 @@ export function simulate(o: SimOptions): SimResult {
     const h = levelUpHeal(hearts, healed, { boss: o.boss !== undefined, exam: o.queue !== undefined });
     hearts = h.state;
     healed += h.healed;
+    saved += h.saved;
   }
 
-  /** Sin resolver ni con Uni: se pierde un corazón (10 dic, Luis), salvo en las preguntas con nota. */
+  /** Sin resolver ni con Uni: lo que diga `unsolvedHearts`, como en el juego (10 dic, Luis; acta del Guardián). */
   function miss(): void {
     unsolved += 1;
-    if (!o.queue) hearts = takeHit({ ...hearts, shield: false }, DUEL.unsolvedHit).state;
+    const lost = unsolvedHearts({ boss: o.boss !== undefined, exam: examTurn });
+    if (lost > 0) hearts = takeHit({ ...hearts, shield: false }, lost).state;
   }
 
   /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
@@ -178,6 +198,7 @@ export function simulate(o: SimOptions): SimResult {
       turns += 1;
       if (turns > 300) return end(false);
       const forced = o.queue?.[asked];
+      examTurn = forced !== undefined;
       const guardable = guardableOperators(o.profile, forced);
       const intent: Intent = nextIntent(
         { band: o.band, who: o.boss ? 'boss' : (o.creature?.family ?? 'sumus'), previous, turn, phase, tutorial: false, guardable, weakTo, idle, stunned },
@@ -243,7 +264,7 @@ export function simulate(o: SimOptions): SimResult {
         }
       }
       if (hp <= 0) break;
-      const act = creatureAction(intent.id, parry, cut);
+      const act = creatureAction(intent.id, parry, cut, o.smash);
       hp -= o.boss ? act.bounce : rescuableDamage(hp, maxHp, act.bounce);
       if (act.hearts > 0) hearts = takeHit(hearts, act.hearts).state;
       if (act.heal > 0) {
