@@ -131,6 +131,11 @@ const screens = [
   // Al final: cambian la partida guardada (llaves del Castillo de las Sumas, 2 corazones y una derrota).
   { name: 'Castillo: salón del trono con el consejo de Uni', go: () => startCastle({ castle: 'castillo-sumas', won: false, smashTaken: true }), ready: '.castle-uni' },
   {
+    name: 'Castillo: la sabia se presenta la primera vez',
+    go: () => startCastle(undefined, false),
+    ready: '.dialog',
+  },
+  {
     name: 'Castillo: el portero cura antes del Guardián',
     go: async () => {
       await startCastle();
@@ -141,13 +146,16 @@ const screens = [
   },
 ];
 
-/** Abre el Castillo de las Sumas con el trono abierto, 2 corazones y una derrota con Aina (`result`: lo que pasó al volver). */
-async function startCastle(result) {
+/**
+ * Abre el Castillo de las Sumas con el trono abierto, 2 corazones y una derrota con Aina (`result`: lo que pasó al volver).
+ * `met`: Casamayor ya conocida; si no, su retrato se presenta solo al entrar y tapa el castillo.
+ */
+async function startCastle(result, met = true) {
   await page.goto(`${base}/?prueba`);
-  await page.evaluate(() => {
+  await page.evaluate((met) => {
     const keys = ['patio', 'galeria', 'biblioteca', 'puerta-que-habla'];
-    localStorage.setItem('kalku:progress', JSON.stringify({ version: 1, locale: 'es', placementDone: true, hearts: 2, castles: { 'castillo-sumas': { keys, won: false, losses: 1 } } }));
-  });
+    localStorage.setItem('kalku:progress', JSON.stringify({ version: 1, locale: 'es', placementDone: true, hearts: 2, castles: { 'castillo-sumas': { keys, won: false, losses: 1 } }, scholars: met ? ['casamayor'] : [] }));
+  }, met);
   await page.goto(`${base}/?prueba`);
   await page.waitForFunction(() => 'kalkuGame' in window);
   await page.evaluate((r) => {
