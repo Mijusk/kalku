@@ -1,7 +1,6 @@
-import type { PortraitId } from '@kalku/art';
 import { portraitCanvas } from './spriteCanvas';
 import { characterName, fillText, PORTRAITS_BY_CHARACTER, type DialogLine } from '@kalku/content';
-import type { Locale } from '@kalku/exercises';
+import type { Locale, Localized } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr } from '../i18n';
 import { speak, stopSpeaking } from '../speech';
@@ -29,12 +28,35 @@ export function dialogOpen(): boolean {
 }
 
 /**
+ * Un globo con quien habla ya resuelto: su id (para el estilo), su nombre y su
+ * retrato. Sirve para quien no es un personaje de la historia (las sabias y
+ * sabios de los castillos).
+ */
+export interface SpokenLine {
+  who: string;
+  name: Localized;
+  portrait?: () => HTMLCanvasElement;
+  text: Localized;
+}
+
+/**
  * Enseña los globos de una escena uno detrás de otro, abajo de la pantalla,
  * con el retrato y el nombre de quien habla, en letra clara. El texto sale
  * letra a letra; un toque (o Enter o espacio) lo completa y otro pasa al
  * siguiente. Se resuelve al terminar (o al tocar «Saltar»).
  */
 export function playDialog(lines: readonly DialogLine[], options: DialogOptions): Promise<void> {
+  return playLines(
+    lines.map((line) => {
+      const pid = PORTRAITS_BY_CHARACTER[line.who];
+      return { who: line.who, name: characterName(line.who), text: line.text, ...(pid ? { portrait: () => portraitCanvas(pid, 'dialog-portrait') } : {}) };
+    }),
+    options,
+  );
+}
+
+/** Como `playDialog`, con quien habla ya resuelto (`SpokenLine`). */
+export function playLines(lines: readonly SpokenLine[], options: DialogOptions): Promise<void> {
   open?.remove();
   return new Promise((resolve) => {
     if (lines.length === 0) {
@@ -87,13 +109,12 @@ export function playDialog(lines: readonly DialogLine[], options: DialogOptions)
       const line = lines[index];
       if (!line) return finish();
       full = fillText(line.text[locale], options.nickname, locale);
-      const who = characterName(line.who)[locale];
+      const who = line.name[locale];
       name.textContent = who;
       name.hidden = who === '';
       root.dataset.who = line.who;
-      const pid = PORTRAITS_BY_CHARACTER[line.who];
-      portrait.replaceChildren(...(pid ? [portraitCanvas(pid, 'dialog-portrait')] : []));
-      portrait.hidden = !pid;
+      portrait.replaceChildren(...(line.portrait ? [line.portrait()] : []));
+      portrait.hidden = !line.portrait;
       next.textContent = index === lines.length - 1 ? tr('dialogDone', locale) : tr('dialogNext', locale);
       options.onLine?.(index);
       if (options.voice) speak(full, locale);

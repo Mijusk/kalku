@@ -139,6 +139,8 @@ En cada castillo vive un matemático de la historia como «investigador del cast
 
 Reparto provisional: Fibonacci (sumas y restas), Gerberto de Aurillac (cifras; aprendió las cifras en Ripoll), Pitágoras (tablas), Brahmagupta (reparto), Ahmes (fracciones), Arquímedes (balanza y medida), Hipatia (geometría), Florence Nightingale (datos), Ada Lovelace (Sala de los Autómatas), Huygens (Torre del Reloj). Para equilibrar, entran también Sophie Germain y Maria Gaetana Agnesi.
 
+**(10 dic) Sustituido:** la lista que se usa ya es la de `docs/SABIOS.md` (once personas, siete mujeres, con fuentes) y está en el juego.
+
 ## El combate y los artilugios (9 dic)
 
 ### El duelo: tres gestos por turno
