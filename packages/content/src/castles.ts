@@ -39,6 +39,18 @@ export type KeyKind = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
 
 export const KEY_KINDS: readonly KeyKind[] = ['rescue', 'painting', 'room', 'choice', 'lookout'];
 
+/**
+ * Cuántas cuentas pide cada llave que no es un combate: el cuadro, una
+ * pregunta; la puerta que habla, tres; la sala, sus tres puzles. Con los
+ * combates (rescate, vigía o el duelo de la puerta), cada llave cabe en una
+ * sesión de clase (acta del debate del 10 dic, punto 9; test en
+ * `castleInside.test.ts`).
+ */
+export const KEY_EXERCISES = { painting: 1, choice: 3, room: 3 } as const;
+
+/** Como mucho, cuentas por llave: unos 15 minutos de clase. */
+export const KEY_SESSION_MAX = 12;
+
 /** Una sala del castillo con su llave. */
 export interface CastleRoom {
   id: string;

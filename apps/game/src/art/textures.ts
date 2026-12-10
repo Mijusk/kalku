@@ -4,7 +4,23 @@ import {
   drawBuilding,
   drawLandmark,
   drawCastle,
+  drawCastleInside,
+  drawInsideMotif,
+  drawSleepZ,
+  drawFlyingKey,
+  drawFramedPortrait,
+  drawInsideDoor,
+  drawNoraNote,
+  drawScholarPortrait,
+  drawThrone,
+  drawThroneDoor,
+  greyedTiles,
   type CastleStyle,
+  type InsideTile,
+  type InsideOpener,
+  type LockSymbol,
+  type MotifKind,
+  type ScholarId,
   type LandmarkKind,
   drawFurniture,
   drawRoom,
@@ -172,5 +188,65 @@ export function furnitureTexture(scene: Phaser.Scene, piece: Pick<FurniturePiece
 export function roomTexture(scene: Phaser.Scene, floorW: number, floorH: number, wallRows: number): string {
   const key = `room-${floorW}x${floorH}-${wallRows}`;
   if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawRoom(floorW, floorH, wallRows)]));
+  return key;
+}
+
+// ---------------------------------------------------------------- castillos por dentro
+
+/**
+ * El fondo de un castillo por dentro (`drawCastleInside`) y, si se pide
+ * `grey`, la capa gris de las casillas de esa sección (se quita al abrirse).
+ * Se crean la primera vez que se piden.
+ */
+export function castleInsideTexture(scene: Phaser.Scene, castle: string, style: CastleStyle, inside: { width: number; height: number; tiles: readonly InsideTile[]; sections: readonly number[] }, grey?: number): string {
+  const key = grey === undefined ? `inside-${castle}` : `inside-${castle}-grey-${grey}`;
+  if (scene.textures.exists(key)) return key;
+  const base = drawCastleInside(style, inside.width, inside.height, inside.tiles);
+  const grid = grey === undefined ? base : greyedTiles(base, (tx, ty) => inside.sections[ty * inside.width + tx] === grey);
+  addSheet(scene, key, toSheet([grid]));
+  return key;
+}
+
+/** Lo que cierra una sección (puerta, rastrillo, puente, escala o compuerta): cerrado (con la cerradura de su llave) o abierto. */
+export function insideDoorTexture(scene: Phaser.Scene, style: CastleStyle, symbol: LockSymbol, side: boolean, open: boolean, opener: InsideOpener = 'door'): string {
+  const key = `inside-door-${style}-${opener}-${symbol}-${side ? 'side' : 'front'}-${open ? 'open' : 'closed'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideDoor(style, symbol, side, open, opener)]));
+  return key;
+}
+
+/** La puerta del trono con `lit` cerraduras encendidas de `total` (o abierta), con el dibujo de la cosa contable del castillo. */
+export function throneDoorTexture(scene: Phaser.Scene, style: CastleStyle, lit: number, total: number, open: boolean, lock: MotifKind = 'bunch'): string {
+  const key = `throne-door-${style}-${lock}-${open ? 'open' : `${lit}-${total}`}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThroneDoor(style, lit, total, open, lock)]));
+  return key;
+}
+
+/** La cosa contable de una sección, dormida o despierta. */
+export function motifTexture(scene: Phaser.Scene, kind: MotifKind, n: number, per: number, asleep: boolean): string {
+  const key = `inside-motif-${kind}-${n}-${per}-${asleep ? 'asleep' : 'awake'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawInsideMotif(kind, n, per, asleep)]));
+  return key;
+}
+
+/** El «Zz» de lo que duerme bajo la manta del Borrón. */
+export function sleepTexture(scene: Phaser.Scene): string {
+  const key = 'inside-zz';
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawSleepZ()]));
+  return key;
+}
+
+/** El trono del Guardián. */
+export function throneTexture(scene: Phaser.Scene, style: CastleStyle): string {
+  const key = `throne-${style}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawThrone(style)]));
+  return key;
+}
+
+/** La llave que vuela, la nota de Nora y el cuadro de una sabia o un sabio. */
+export function insideThingTexture(scene: Phaser.Scene, thing: 'key' | 'note' | { scholar: ScholarId }): string {
+  const key = typeof thing === 'string' ? `inside-${thing}` : `inside-scholar-${thing.scholar}`;
+  if (scene.textures.exists(key)) return key;
+  const grid = thing === 'key' ? drawFlyingKey() : thing === 'note' ? drawNoraNote() : drawFramedPortrait(drawScholarPortrait(thing.scholar));
+  addSheet(scene, key, toSheet([grid]));
   return key;
 }
