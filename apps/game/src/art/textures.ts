@@ -41,9 +41,11 @@ import {
   drawGate,
   drawHomeMark,
   TILE_PX,
-  tilesetGrids,
+  groundTilesetGrids,
   toSheet,
+  toTileSheet,
   WATER_FRAMES,
+  waterTilesetGrids,
   type Building,
   type Sheet,
 } from '@kalku/art';
@@ -53,8 +55,13 @@ import { loadProgress } from '../progress';
 /** Tamaño de una casilla en pantalla, en píxeles del juego: los dibujos son de 16 px y se ven a tamaño real. */
 export const TILE_SIZE = TILE_PX;
 
-/** Claves de los tilesets: el mismo mapa con cada fotograma de la animación del agua. */
-export const TILESET_KEYS: readonly string[] = Array.from({ length: WATER_FRAMES }, (_, f) => `tileset-${f}`);
+/**
+ * Tileset del suelo (#228): todas las casillas que no son agua, de todos los
+ * paisajes, en una rejilla. No se anima.
+ */
+export const GROUND_TILESET_KEY = 'tileset-ground';
+/** Tilesets del agua: uno por fotograma de su animación; el mapa cambia de uno a otro. */
+export const WATER_TILESET_KEYS: readonly string[] = Array.from({ length: WATER_FRAMES }, (_, f) => `tileset-water-${f}`);
 
 /** Texturas de la puerta de las zonas y del cofre (cerrado y abierto). */
 export const GATE_TEXTURE = 'zone-gate';
@@ -70,6 +77,12 @@ export const ANIMATION_MS = 170;
 
 /** Una tira de dibujos como textura de Phaser, con un fotograma por dibujo (0, 1, 2…). */
 function addSheet(scene: Phaser.Scene, key: string, sheet: Sheet): void {
+  const texture = addImage(scene, key, sheet);
+  for (let i = 0; i < sheet.width / sheet.cell; i++) texture.add(i, 0, i * sheet.cell, 0, sheet.cell, sheet.height);
+}
+
+/** Una imagen entera como textura, sin fotogramas (los tilesets del mapa se cortan solos). */
+function addImage(scene: Phaser.Scene, key: string, sheet: Sheet): Phaser.Textures.CanvasTexture {
   const texture = scene.textures.createCanvas(key, sheet.width, sheet.height);
   if (texture === null) throw new Error(`No se pudo crear la textura ${key}`);
   const ctx = texture.getContext();
@@ -77,7 +90,7 @@ function addSheet(scene: Phaser.Scene, key: string, sheet: Sheet): void {
   image.data.set(sheet.rgba);
   ctx.putImageData(image, 0, 0);
   texture.refresh();
-  for (let i = 0; i < sheet.width / sheet.cell; i++) texture.add(i, 0, i * sheet.cell, 0, sheet.cell, sheet.height);
+  return texture;
 }
 
 /** Clave de la textura del personaje: una tira con sus fotogramas (parado, paso, parado, paso). */
@@ -119,7 +132,8 @@ function createRiderTexture(scene: Phaser.Scene, art: readonly PieceArt[], gear:
 
 /** Genera todas las texturas del mundo y las criaturas a partir de los datos. */
 export function createArtTextures(scene: Phaser.Scene): void {
-  TILESET_KEYS.forEach((key, frame) => addSheet(scene, key, toSheet(tilesetGrids(frame))));
+  addImage(scene, GROUND_TILESET_KEY, toTileSheet(groundTilesetGrids()));
+  WATER_TILESET_KEYS.forEach((key, frame) => addImage(scene, key, toTileSheet(waterTilesetGrids(frame))));
   addSheet(scene, GATE_TEXTURE, toSheet([drawGate()]));
   addSheet(scene, CHEST_TEXTURES.closed, toSheet([drawChest(false)]));
   addSheet(scene, CHEST_TEXTURES.open, toSheet([drawChest(true)]));

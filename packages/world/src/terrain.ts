@@ -1,5 +1,6 @@
 import { createRng } from '@kalku/exercises';
 import { valueNoise } from './noise.js';
+import { MinHeap } from './route.js';
 import type { FeatureKind, TerrainSpec, TileKind, WorldMap } from './types.js';
 
 interface Layer {
@@ -50,7 +51,7 @@ export function generateTerrain(region: TerrainSpec, seed: number): WorldMap {
     const noise = valueNoise(width, height, layer.cellSize, layer.octaves, createRng(layerSeed));
 
     const free = byNoiseDesc(noise).filter((i) => tiles[i] === 'grass');
-    for (const i of free.slice(0, target)) tiles[i] = layer.kind;
+    for (const i of free.subarray(0, target)) tiles[i] = layer.kind;
 
     if (layer.clustered) {
       enforceClusters(tiles, width, height, layer.kind, Math.min(target, free.length), noise);
@@ -116,9 +117,31 @@ function layerTargets(region: TerrainSpec, total: number): number[] {
   return targets;
 }
 
-/** Índices ordenados de mayor a menor ruido; en empate, el índice menor primero. */
-function byNoiseDesc(noise: Float64Array): number[] {
-  return Array.from(noise.keys()).sort((a, b) => (noise[b] ?? 0) - (noise[a] ?? 0) || a - b);
+/**
+ * Índices ordenados de mayor a menor ruido; en empate, el índice menor primero.
+ * Para ir rápido (#228) cada casilla se guarda como un solo número, ruido y
+ * luego índice, y se ordena la lista de números sin comparador: el ruido se
+ * redondea a 2^-38 (en un mapa de hasta 16.384 casillas), muy por debajo de
+ * lo que separa dos casillas, así que el orden es el mismo que comparando.
+ */
+export function byNoiseDesc(noise: Float64Array): Int32Array {
+  return sortByNoiseDesc(Int32Array.from(noise.keys()), noise);
+}
+
+/** Las casillas de `cells`, ordenadas de mayor a menor ruido (en empate, el índice menor), como `byNoiseDesc`. */
+export function sortByNoiseDesc(cells: ArrayLike<number>, noise: Float64Array): Int32Array {
+  const bits = Math.max(1, Math.ceil(Math.log2(noise.length + 1)));
+  const slots = 2 ** bits;
+  const scale = 2 ** (52 - bits);
+  const keys = new Float64Array(cells.length);
+  for (let k = 0; k < cells.length; k++) {
+    const i = cells[k] ?? 0;
+    keys[k] = Math.floor((1 - (noise[i] ?? 0)) * scale) * slots + i;
+  }
+  keys.sort();
+  const out = new Int32Array(cells.length);
+  for (let k = 0; k < keys.length; k++) out[k] = (keys[k] ?? 0) % slots;
+  return out;
 }
 
 /**
@@ -165,15 +188,24 @@ function enforceClusters(
     }
   }
 
-  while (count > 0 && count < target) {
-    let best = -1;
-    for (let i = 0; i < tiles.length; i++) {
-      if (tiles[i] !== 'grass' || !hasSameNeighbor(i)) continue;
-      if (higher(i, best)) best = i;
+  // Se va poniendo la hierba pegada a un grupo con más ruido. Las candidatas van en un montículo
+  // (más ruido primero; en empate, el índice menor): una hierba pegada a un grupo lo sigue estando.
+  if (count > 0 && count < target) {
+    const heap = new MinHeap();
+    const queued = new Uint8Array(tiles.length);
+    const offer = (i: number): void => {
+      if (queued[i] || tiles[i] !== 'grass') return;
+      queued[i] = 1;
+      heap.push(-(noise[i] ?? 0), i);
+    };
+    for (let i = 0; i < tiles.length; i++) if (tiles[i] === 'grass' && hasSameNeighbor(i)) offer(i);
+    while (count < target && heap.size > 0) {
+      const [best] = heap.pop();
+      if (tiles[best] !== 'grass') continue;
+      tiles[best] = kind;
+      count++;
+      for (const n of neighbors(best, width, height)) offer(n);
     }
-    if (best === -1) break;
-    tiles[best] = kind;
-    count++;
   }
 
   // Por si no quedaba sitio para completar algún grupo.

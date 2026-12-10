@@ -62,12 +62,17 @@ kalku/
 │   ├── world/                @kalku/world: mundo generado por código con semilla, TypeScript puro
 │   │   ├── src/
 │   │   │   ├── index.ts        Exporta todo el paquete
-│   │   │   ├── types.ts        Tipos: TileKind, WorldMap, TerrainSpec, RegionSpec, PieceSpec
+│   │   │   ├── types.ts        Tipos: TileKind, WorldMap, TerrainSpec, RegionSpec (barrios, `keep`, borde), PieceSpec, RegionMap (parte de dentro, salidas, barrios)
 │   │   │   ├── noise.ts        Ruido de valor con semilla (hecho a mano, sin dependencias)
 │   │   │   ├── terrain.ts      generateTerrain: reparte casillas por proporción y agrupa agua y árboles
 │   │   │   ├── pieces.ts       Lugares hechos a mano como texto (leyenda, pueblo y arena provisionales); roomPiece(id) para las salas (entrada `R`); TORRE_RELOJ y ARBOL_GIGANTE (casillas `M`)
-│   │   │   ├── layout.ts       generateRegion: coloca las piezas y traza el camino; isReachable
-│   │   │   ├── regions.ts      Regiones como datos (con su semilla): Pradera Uno y Bosque de las Decenas; regionSpec(id)
+│   │   │   ├── layout.ts       generateRegion por capas: terreno, borde, piezas, caminos, salidas, barrios con vueltas y mezcla, limpieza; isReachable, keepPoint
+│   │   │   ├── route.ts        cheapestRoute (camino más barato, Dijkstra) y MinHeap con arrays tipados
+│   │   │   ├── border.ts       Borde natural (#229): marco de 4 casillas (bosque, mar o montaña) y caminos de salida
+│   │   │   ├── districts.ts    Barrios (#232): de quién es cada casilla, mezcla de cada barrio (espesar, hierba alta) y caminos más cortos que no se tapan
+│   │   │   ├── loops.ts        Vueltas en los caminos (#231): un tramo nuevo por barrio que deja una vuelta
+│   │   │   ├── report.ts       mapReport (#227): pantallas, lo que se pisa, puntas del camino, vueltas por barrio, lo más lejos y el borde
+│   │   │   ├── regions.ts      Regiones como datos (con su semilla, barrios, borde y sitios de la historia que no se tapan); regionSpec(id)
 │   │   │   ├── autotile.ts     Bordes de agua y camino: máscara de vecinas → variante, con tabla (16 o 47 variantes)
 │   │   │   ├── gates.ts        Zonas cerradas: isGateClosed, openGate (sin mutar) y zoneInterior (el claro de detrás de la puerta)
 │   │   │   ├── movement.ts     Andar casilla a casilla: canWalk, step, pathTo (ir hasta donde se toca) y pathOn (lo mismo en cualquier rejilla, como el castillo por dentro)
@@ -79,7 +84,8 @@ kalku/
 │   │   │   ├── grid.ts         Rejilla de píxeles, contorno, luz desde arriba a la izquierda, paso a RGBA y tiras
 │   │   │   ├── palette.ts      Escalas de color por material y por criatura (datos)
 │   │   │   ├── tiles.ts        Casillas de 16 px: hierba, flores, hierba alta, piedra, árbol, jefe, agua animada y camino
-│   │   │   ├── tileset.ts      Orden del tileset y fotograma de cada casilla del mapa (con autotile de 47 variantes)
+│   │   │   ├── tileset.ts      Tileset del suelo (todos los paisajes) y del agua (al final, animado); fotograma de cada casilla del mapa (autotile de 47 variantes) y toTileSheet
+│   │   │   ├── landscapes.ts   Paisajes de los barrios (#230) como datos: suelo, formas de árbol, adornos y piedras de cada uno
 │   │   │   ├── buildings.ts    findBuildings (agrupa casillas) y drawBuilding: casa y tienda de cualquier tamaño
 │   │   │   ├── landmarks.ts    drawLandmark: los grandes hitos (torre del reloj con sus 5 campanas, árbol gigante), del tamaño de sus casillas
 │   │   │   ├── castles.ts      drawCastle: fachada de cada castillo (muralla, torres, campanario con su campana) por estilo, del tamaño de sus casillas
@@ -110,6 +116,7 @@ kalku/
 │       │   ├── classSession.ts Rato de clase con aparatos: vida del jefe por niños y minutos, qué habilidad juega cada niño (la del docente o la suya) y lectura de lo que da el servidor
 │       │   ├── weeklyChallenge.ts Reto de clase de la semana: objetivo por alumnos, lo que queda, el jefe de cada semana y lectura de lo que da el servidor
 │       │   ├── mapSpots.ts     Casillas a las que se llega desde la entrada, distancia a los lugares y medias pantallas (regla de «algo cada media pantalla»)
+│       │   ├── districts.ts    Nombres es/ca de los barrios y de las regiones a las que llevan los caminos del borde; dónde va el nombre de cada barrio en la pantalla de mapa
 │       │   ├── creatures.ts    Familias (sumus, restus, problemus) y criaturas de Pradera Uno con sus piezas (`look`); creaturesForSkill; validateCreatures
 │       │   ├── collection.ts   Rescate y colección: canRescue (25 % de vida, nunca jefes), addToCollection sin mutar, parseCollection, collectionStatus
 │       │   ├── classCodes.ts   Códigos de alumno «LUNA-47» (lista de palabras propia), 6 animales secretos y generateStudentCode sin repetir
@@ -161,7 +168,7 @@ kalku/
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego
-│       └── test/             Tests con vitest
+│       └── test/             Tests con vitest (storyWalk.ts: el jugador que sigue la flecha, para walking y el informe del mapa)
 │
 └── apps/
     └── game/                 @kalku/game: el juego, web instalable (PWA)
@@ -170,6 +177,7 @@ kalku/
         ├── baja.html           Página /baja: darse de baja del resumen semanal desde el enlace del correo (entrada aparte, sin Phaser)
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -192,6 +200,7 @@ kalku/
             ├── privacyLocale.ts Elige el idioma de /privacidad: ?lang=, ajuste guardado o navegador
             ├── nickname.ts     Apodos propuestos (es/ca) y validación (1–30 caracteres; avisa si parece nombre y apellido)
             ├── worldState.ts   Estado del mapa que sobrevive al combate (posición y criaturas) y resultado de la historia al volver
+            ├── regionMaps.ts   Mapa de cada región generado una vez por sesión (#227), con los fotogramas del suelo
             ├── storyFlow.ts    Avanzar la historia y guardarla, reproducir diálogos, ir a la escena que toca
             ├── scholarVisit.ts La sabia o el sabio del castillo habla (globos con voz y «Saltar») y, la primera vez, da su cromo
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
@@ -210,7 +219,7 @@ kalku/
             ├── audio/
             │   └── sound.ts    Sonido por código (Web Audio): efectos y melodías como notas, ajustes de sonido y música
             ├── art/
-            │   └── textures.ts Pasa los dibujos de @kalku/art a texturas de Phaser: tilesets, criaturas, edificios, personaje, retratos y personajes del mapa
+            │   └── textures.ts Pasa los dibujos de @kalku/art a texturas de Phaser: tileset del suelo y del agua, criaturas, edificios, personaje, retratos y personajes del mapa
             ├── scenes/         Escenas de Phaser
             │   ├── BootScene.ts    Genera las texturas y va a la pantalla de inicio (o a la clase con ?clase, al modo pizarra con ?pizarra, o combate con ?combate)
             │   ├── TitleScene.ts   Pantalla de inicio: fondo animado, «Empezar/Seguir jugando», «Entro con mi clase», idioma y «Familias y docentes»
@@ -235,6 +244,7 @@ kalku/
             │   ├── worldMedals.ts  Medallas partidas en el mapa: mitades que brillan, media medalla sobre el vecino y el premio al encajar
             │   ├── worldQuests.ts  Lo que se cuenta en los encargos de contar: se marca al pisarlo
             │   ├── worldFavors.ts  Cadena de favores en el mapa: regalito sobre el vecino de ahora y cuándo se le ayuda
+            │   ├── worldExits.ts   Caminos del borde (#229): cartel al final; lleva a la región de al lado o dice que aún está cerrada
             │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
@@ -253,7 +263,7 @@ kalku/
                 ├── motifHint.ts      El dibujo de la pista en un castillo (castleHintPicture), en HTML con letra clara
                 ├── scholarCanvas.ts  Retrato y cromo de una sabia o sabio en un canvas HTML (castillo y álbum)
                 ├── scholars.css      Estilos de la tarjeta del plano, el truco del trono y los cromos del álbum
-                ├── MapPanel.ts       Pantalla de mapa: la región en pequeño, dónde estás, salas por colores y chispitas encontradas
+                ├── MapPanel.ts       Pantalla de mapa: la región en pequeño (hierba del color de cada barrio), dónde estás, salas por colores, chispitas encontradas y nombres de los barrios
                 ├── canvasTags.ts     Números en HTML colocados sobre puntos del dibujo (se recolocan solos)
                 ├── Hud.ts            Cifras, gemas y dominio
                 ├── fx.ts             Efectos en HTML sobre el canvas: números que saltan, carteles y confeti

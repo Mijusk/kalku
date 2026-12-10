@@ -74,6 +74,19 @@
   background: #fff3b0;
 }
 
+/* Nombre de un barrio (#232): más discreto que los lugares, para que no los tape. */
+.map-label-district {
+  border-width: 0;
+  background: rgb(31 42 33 / 82%);
+  color: #fff;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.map-board > .map-label-district {
+  z-index: 0;
+}
+
 .map-legend {
   display: flex;
   flex-wrap: wrap;

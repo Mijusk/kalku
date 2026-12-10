@@ -1031,6 +1031,8 @@ const STRINGS = {
   mapCamp: { es: 'Campamento', ca: 'Campament' },
   mapRefuge: { es: 'Refugio', ca: 'Refugi' },
   mapDock: { es: 'Muelle', ca: 'Moll' },
+  // Cartel al final de un camino del borde que lleva a una región aún cerrada (#229).
+  exitClosed: { es: 'Aún está cerrado.', ca: 'Encara és tancat.' },
   mapArena: { es: '¡Peligro!', ca: 'Perill!' },
   landmarkTower: { es: 'Torre del reloj', ca: 'Torre del rellotge' },
   landmarkTree: { es: 'Árbol gigante', ca: 'Arbre gegant' },

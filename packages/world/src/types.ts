@@ -92,6 +92,119 @@ export interface PlaceSpec {
 }
 
 /**
+ * Paisaje de un barrio (#232): decide su mezcla de casillas y, en
+ * `@kalku/art`, la forma de sus árboles, sus adornos y sus colores.
+ */
+export type Landscape =
+  | 'prado'
+  | 'huerto'
+  | 'colina'
+  | 'bosqueClaro'
+  | 'bosqueEspeso'
+  | 'arroyo'
+  | 'falda'
+  | 'roquedal'
+  | 'cima'
+  | 'orilla'
+  | 'islas'
+  | 'juncal'
+  | 'gruta';
+
+/**
+ * Un barrio de la región (#232), como datos: dónde está su centro y qué
+ * paisaje tiene. Cada casilla es del barrio con el centro más cercano (con
+ * un borde irregular hecho con ruido). El terreno de la región se genera
+ * igual que siempre y luego cada barrio cambia su mezcla: cuánta hierba alta
+ * y cuántas flores hay en lo que se pisa y cuánto ocupa lo que no se pisa.
+ */
+export interface DistrictSpec {
+  /** Id del barrio dentro de la región (su nombre en es/ca está en `@kalku/content`). */
+  readonly id: string;
+  readonly landscape: Landscape;
+  /** Centro del barrio, en casillas de la parte de dentro (como los lugares). */
+  readonly center: Point;
+  /** Lo grande que sale frente a los demás (1 = igual; 1,3 = algo más grande). */
+  readonly size?: number;
+  /** Parte de lo que se pisa (sin camino) que es hierba alta (0–1). */
+  readonly tallGrass: number;
+  /** Parte de lo que se pisa (sin camino) que son flores (0–1). */
+  readonly flowers: number;
+  /**
+   * Parte del barrio que no se pisa al final (árboles, rocas, agua…), 0–1.
+   * Si el terreno deja menos, se espesa con `dense` lejos de caminos y lugares;
+   * si deja más, se queda como está.
+   */
+  readonly blocked: number;
+  /** Con qué se espesa: bosque o rocas. */
+  readonly dense: 'tree' | 'rock';
+  /** `rows`: lo espeso va en filas con pasillos entre ellas (los huertos). Sin él, en manchas. */
+  readonly pattern?: 'rows';
+  /** true si las vueltas del camino pueden cruzar el agua con pasarelas (el Lago, #166). */
+  readonly bridges?: boolean;
+}
+
+/** Un sitio que no se tapa (ver `RegionSpec.keep`): un lugar, una zona, la puerta de una zona o la entrada, más el desplazamiento. */
+export interface KeepSpot {
+  readonly place?: string;
+  readonly zone?: string;
+  readonly gate?: string;
+  readonly entrance?: boolean;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** Lado del mapa. */
+export type Side = 'north' | 'south' | 'east' | 'west';
+
+/** De qué está hecho el borde natural de un lado (#229): no se pisa. */
+export type BorderKind = 'forest' | 'sea' | 'mountain';
+
+/** Una salida por el borde hacia otra región (#229). */
+export interface ExitSpec {
+  readonly side: Side;
+  /** Casilla del lado (columna en norte y sur, fila en este y oeste), en la parte de dentro. */
+  readonly at: number;
+  /** Id de la región a la que se va. */
+  readonly to: string;
+}
+
+/**
+ * Borde natural del mapa (#229): un marco de `BORDER_TILES` casillas
+ * alrededor de la parte de dentro, con mar, bosque espeso o montaña. Solo se
+ * cruza por la entrada y por las salidas, como caminos que se van del mapa.
+ */
+export interface BorderSpec {
+  readonly north: BorderKind;
+  readonly south: BorderKind;
+  readonly east: BorderKind;
+  readonly west: BorderKind;
+  /** Región a la que lleva el camino de la entrada (la de antes), si lleva a alguna. */
+  readonly entranceTo?: string;
+  readonly exits: readonly ExitSpec[];
+}
+
+/** Un camino que se va del mapa por el borde, ya trazado. */
+export interface MapExit {
+  readonly side: Side;
+  /** Región a la que lleva (sin ella, no lleva a ninguna: el camino de casa en Pradera Uno). */
+  readonly to?: string;
+  /** true si es el camino de la entrada. */
+  readonly entrance: boolean;
+  /** Casilla de la parte de dentro donde empieza (en la entrada, la entrada). */
+  readonly start: Point;
+  /** Casillas del camino por el borde, de dentro hacia fuera; la última toca el borde del mapa. */
+  readonly corridor: readonly Point[];
+}
+
+/** Un barrio ya colocado en el mapa. */
+export interface PlacedDistrict {
+  readonly id: string;
+  readonly landscape: Landscape;
+  /** Centro, en coordenadas del mapa. */
+  readonly center: Point;
+}
+
+/**
  * Región completa: terreno, entrada (en el borde del mapa) y lugares.
  * El camino va de la entrada al primer lugar, del primero al segundo… en
  * el orden de `places`. En Pradera Uno: entrada → pueblo → jefe.
@@ -102,6 +215,21 @@ export interface RegionSpec extends TerrainSpec {
   readonly entrance: Point;
   readonly places: readonly PlaceSpec[];
   readonly wildlife: WildlifeSpec;
+  /** Barrios (#232). Sin barrios, la región es un solo paisaje: la pradera. */
+  readonly districts?: readonly DistrictSpec[];
+  /**
+   * Sitios de la historia lejos de los lugares (medallas, secretos…) que el
+   * espesado de los barrios no puede tapar: se quedan pisables y se llega a
+   * ellos. Se escriben como las anclas de `@kalku/content`: respecto a la
+   * esquina de un lugar, de una zona, a la puerta de una zona o a la entrada.
+   */
+  readonly keep?: readonly KeepSpot[];
+  /**
+   * Borde natural (#229). Con borde, el mapa mide `BORDER_TILES` casillas más
+   * por cada lado y la entrada, los lugares y los barrios se escriben en
+   * casillas de la parte de dentro (sin contar el borde).
+   */
+  readonly border?: BorderSpec;
 }
 
 /**
@@ -145,8 +273,24 @@ export interface PlacedPiece {
   readonly castle?: string;
 }
 
+/** Un rectángulo de casillas: esquina de arriba a la izquierda y tamaño. */
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** Mapa de una región con su entrada y sus lugares. */
 export interface RegionMap extends WorldMap {
   readonly entrance: Point;
   readonly places: readonly PlacedPiece[];
+  /** La parte de dentro (sin el borde natural), en coordenadas del mapa. Sin borde, no está. */
+  readonly interior?: Rect;
+  /** Caminos que salen del mapa por el borde: la entrada y las salidas a otras regiones. */
+  readonly exits?: readonly MapExit[];
+  /** Barrios de la región, en el orden de los datos. */
+  readonly districts?: readonly PlacedDistrict[];
+  /** Barrio de cada casilla (índice en `districts`), por filas. El borde va con el barrio más cercano. */
+  readonly districtOf?: readonly number[];
 }

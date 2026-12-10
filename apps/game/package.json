@@ -11,7 +11,9 @@
     "test": "vitest run",
     "a11y": "node scripts/a11y.mjs",
     "jugador": "node scripts/jugador-simulado.mjs",
-    "jugadores": "node scripts/prueba-jugadores.mjs"
+    "jugadores": "node scripts/prueba-jugadores.mjs",
+    "capturas-mapa": "node scripts/capturas-mapa.mjs",
+    "rendimiento-mapa": "node scripts/rendimiento-mapa.mjs"
   },
   "dependencies": {
     "@kalku/art": "0.1.0",
