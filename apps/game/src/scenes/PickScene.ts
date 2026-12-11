@@ -35,6 +35,7 @@ import { PENDING_OUTCOME_KEY } from '../worldState';
 import { expectAnswer } from '../testHook';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
+import { voiceOn } from '../ownPace';
 
 /**
  * Para qué es el puzle de elegir piezas (#197): el paso `pick` de la historia
@@ -311,7 +312,7 @@ export class PickScene extends Phaser.Scene {
       // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
     sfx('correct');
     confetti(40);

@@ -22,7 +22,8 @@ function toScreen(gameX: number, gameY: number, gameWidth: number): { x: number;
   return { x: rect.left - hostRect.left + gameX * scale, y: rect.top - hostRect.top + gameY * scale };
 }
 
-export type FloatKind = 'damage' | 'big' | 'heal' | 'info' | 'coins';
+/** `gold`: el golpe a la primera (#213), dorado y grande. */
+export type FloatKind = 'damage' | 'big' | 'heal' | 'info' | 'coins' | 'gold';
 
 /** Texto que salta y sube desde un punto del juego y se quita solo. */
 export function floatText(gameX: number, gameY: number, text: string, kind: FloatKind, gameWidth: number): void {

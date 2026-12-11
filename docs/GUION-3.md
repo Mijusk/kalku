@@ -32,7 +32,7 @@ Cada castillo es una parte del temario de 3.º, y su Guardián es la prueba con 
 | 4. Fortaleza de las Tablas | Montes de las Tablas | Tablas del 1 al 10; multiplicar por una cifra; doble y triple | Numérico | Casi todo hecho |
 | 5. Palacio del Reparto | Lago del Reparto | Repartir; división exacta y con resto; dividir es lo contrario de multiplicar | Numérico | Casi todo hecho |
 | 6. Molino de los Trozos | Lago del Reparto | Fracciones: mitad, tercio, cuarto… hasta décimos; comparar trozos | Numérico | Nuevo |
-| 7. Castillo de la Balanza | Valle del Mercado (nueva) | Medir longitud, peso y capacidad; euros hasta 100 €; la balanza como igualdad | Medida y algebraico | Nuevo |
+| 7. Castillo del Mercado | Valle del Mercado (nueva) | Medir longitud, peso y capacidad; euros hasta 100 €; la balanza como igualdad | Medida y algebraico | Nuevo |
 | 8. Castillo de los Espejos | Costa de los Espejos (nueva) | Figuras y cuerpos; simetría; ángulo recto; moverse por una cuadrícula | Espacial | Nuevo |
 | 9. Observatorio de las Nubes | Cumbres del Viento (nueva) | Tablas de datos, pictogramas y barras; seguro, posible o imposible | Estadístico | Nuevo |
 | Final. Torre del Reloj | El pueblo | La hora (reloj de agujas y digital), cuánto dura algo, el calendario; repaso de todo | Medida | Nuevo |
@@ -105,7 +105,7 @@ Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los c
 - **Sala de la Balanza:** «La mitad de algo es 8. ¿Qué era?».
 - **Te llevas:** el Sello de los Trozos (partir: abre en dos las rocas grandes), las **medias casillas** y el **Anillo de la Mitad**.
 
-### 7 · Castillo de la Balanza (Valle del Mercado, nueva)
+### 7 · Castillo del Mercado (Valle del Mercado, nueva)
 
 - **Llegas ayudando a** la tendera del mercado: el Borrón le ha borrado las pesas y las etiquetas. Pesas fruta, mides telas y das el cambio (hasta 100 €).
 - **Dentro:** un Guardián comerciante que solo acepta medidas justas. El giro: elegir la unidad (¿una piscina se mide en litros o en mililitros?).
@@ -128,7 +128,7 @@ Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los c
 
 ### Final · La Torre del Reloj (el pueblo, unas 3 horas)
 
-- **Llegas ayudando a** todo el pueblo: con nueve campanas el reloj se mueve, pero va mal. Hay que ponerlo en hora. Aquí se aprende la hora, cuánto dura algo y el calendario.
+- **Llegas ayudando a** todo el pueblo: con nueve campanas el reloj se mueve, pero va mal. Hay que ponerlo en hora. Aquí se aprende la hora, cuánto dura algo y el calendario. En catalán, la hora va con *quarts* («un quart de deu», «dos quarts de deu»), con `clockPhrase`.
 - **Dentro:** la torre tiene un piso por castillo, cada uno con una sala que mezcla lo de ese castillo con lo anterior.
 - **Arriba:** la revancha contra el Gran Borrón, con todo mezclado. Es la prueba final del curso, con nota para el docente y la familia.
 - **Te llevas:** la décima campana, el pueblo entero en color, la **Campanada** de la Cadena, el **Reloj de Bolsillo** y el título de **Trotamundos de Kalku**.
@@ -306,7 +306,7 @@ Al cruzar los saberes del decreto con el guion faltan estas cosas. Ninguna cambi
 - **Números (Castillo de las Cifras).** Estimar y aproximar, la recta numérica hasta 9.999 y los signos <, > y ≠.
 - **Fracciones (Molino).** La mitad, un tercio o tres cuartos de una colección («¿cuántos son la mitad de 12 peces?»).
 - **Dinero (Valle del Mercado).** Euros y céntimos, y un encargo de ahorro: la tendera gana, gasta y quiere ahorrar para algo.
-- **Medida (Castillo de la Balanza).** Además de longitud, peso y capacidad: km y mm, pasar de una unidad a otra, superficie contando cuadritos y volumen contando cubos.
+- **Medida (Castillo del Mercado).** Además de longitud, peso y capacidad: km y mm, pasar de una unidad a otra, superficie contando cuadritos y volumen contando cubos.
 - **Geometría (Castillo de los Espejos).** Perímetro, rectas paralelas y perpendiculares, traslaciones, giros, ampliaciones, y seguir un itinerario en un plano.
 - **Tiempo (Torre del Reloj).** Año, mes, semana y día además de horas y minutos.
 - **Datos (Observatorio).** Recoger datos uno mismo (contar las criaturas de su álbum), frecuencia y moda, histogramas, y comparar qué es más probable entre dos cosas.
@@ -342,14 +342,14 @@ Más o menos un tercio está hecho: la forma de los castillos, cuatro regiones, 
 - La historia Aventura, que es la que juega un niño de 3.º, con Nora de rival.
 - Temario del centro, informe por criterio y prueba de clase del docente.
 - Corazones, álbum, ropa, casa y misiones del día.
-- El duelo de tres gestos (Escudo, dos cartas y Chispómetro con Cadena) y las mejoras de botón de los cinco castillos que ya existen (10 dic, #210–#212, #214). Faltan las manías y el rescate exacto.
+- El duelo de tres gestos (Escudo, dos cartas y Chispómetro con Cadena) y las mejoras de botón de los cinco castillos que ya existen (10 dic, #210–#212, #214). Las manías de cada familia, el rescate exacto con piedras, el Guardián que ataca con su prueba y el golpe que se siente (11 dic, #213, #215–#218). Los artilugios marrones y verdes (manías y rescate) siguen siendo solo datos.
 - La mochila y los artilugios (10 dic, debate en `debate-mochila/debate.md`): los 10 grandes, 34 pequeños y 9 combos están como datos con su dibujo; se pueden ganar ya los 5 grandes de los castillos que existen (Varita, Goma, Lupa, Tambor y Paraguas), 13 pequeños y 3 combos (Borrón y Cuenta Nueva, Pizarra Llena y Aguacero). Mochila con huecos (1 + 1; 2 + 2 de 8 a 12 tras la Fortaleza de las Tablas), cuaderno de trucos con pistas de los personajes y de Uni, nivel reluciente, «¡Has conseguido…!» y la Bici de Bruno como regalo de la Torre de las Restas. El resto llega con cada castillo y con las manías y el rescate exacto.
 - Las misiones con historia de Pradera, Bosque, Montes y Lago (10 dic): cada misión dice para quién es («🙋 Olma · ¿por qué?»), el reloj parado en las doce y las pistas del Cero en Aventura. La historia del resto del curso, misión a misión, está en [MISIONES-3.md](MISIONES-3.md).
 
 **Lo que falta, en el orden en que lo haría:**
 
 1. **Números y ecuaciones de 3.º:** hasta 9.999, redondear, el número que falta, series, multiplicar por una cifra. Subir el Castillo de las Cifras y añadir la Sala de la Balanza a todos los castillos.
-2. **Manías y rescate exacto:** lo que falta del duelo; con ellos llegan los pequeños marrones y verdes que hoy solo son datos.
+2. **Artilugios de las manías y el rescate:** las manías y el rescate exacto ya están (11 dic); faltan los pequeños marrones y verdes que hoy solo son datos.
 3. **Fracciones:** ejercicios con dibujo y el Molino de los Trozos.
 4. **Medida:** longitud, peso, capacidad, euros hasta 100 € y la región del Valle del Mercado.
 5. **Geometría:** figuras, cuerpos, simetría y cuadrícula, y la Costa de los Espejos.

@@ -1,6 +1,6 @@
 import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
 import type { CastleStyle, MapSpriteId } from '@kalku/art';
-import { EXAM_QUESTIONS, type ExamBest } from './bossExam.js';
+import { EXAM_QUESTIONS, queueOf, skillsAtLevel, type ExamBest } from './bossExam.js';
 import { CURRICULUM_BLOCKS } from './curriculum.js';
 import { startHearts, type HeartsState } from './hearts.js';
 import { extraHearts, ROOM_STEPS, ROOMS } from './rooms.js';
@@ -350,8 +350,12 @@ export function castleOfStep(region: string, step: StepId): CastleDefinition | u
  */
 export const GUARDIAN = {
   phases: 2,
-  /** Vida de cada fase. Con 10 por acierto, unas 4 cuentas buenas por fase. */
-  phaseHp: 36,
+  /**
+   * Vida de cada fase. Con el Guardián que pregunta (#217) se le pega en los
+   * turnos libres y con las paradas perfectas (6 cada una), así que sube de 36
+   * a 48 para que el niño del 40 % no lo gane casi siempre (debate del remate).
+   */
+  phaseHp: 48,
   /** Preguntas de la revancha (sin nota): todo lo de los castillos ganados, mezclado. */
   rematchQuestions: 8,
   /**
@@ -596,6 +600,11 @@ export function castleExamQueue(castleId: string, seed: number): SkillId[] {
     [queue[i], queue[j]] = [queue[j] as SkillId, queue[i] as SkillId];
   }
   return queue;
+}
+
+/** La prueba del castillo a su nivel («a mi ritmo», #262): de sus habilidades, las que ya practica. */
+export function castleExamQueueAtLevel(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
+  return queueOf(skillsAtLevel(getCastle(castleId)?.skills ?? [], profile), seed);
 }
 
 /**

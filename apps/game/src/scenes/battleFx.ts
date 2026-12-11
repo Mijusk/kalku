@@ -50,7 +50,13 @@ export function ensureFxTextures(scene: Phaser.Scene): void {
  * Escenario del combate: cielo en franjas, colinas lejanas, nubes, suelo y
  * dos tarimas de hierba donde se ponen el personaje y la criatura.
  */
-export function drawBattleBackground(scene: Phaser.Scene, width: number, height: number, mood: 'day' | 'dusk' | 'cave' = 'day'): Phaser.GameObjects.Graphics {
+export function drawBattleBackground(
+  scene: Phaser.Scene,
+  width: number,
+  height: number,
+  mood: 'day' | 'dusk' | 'cave' = 'day',
+  horizon: number = Math.round(height * 0.58),
+): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(-10);
   const skies: Record<typeof mood, number[]> = {
     day: [0x7cc8f2, 0x8fd3f5, 0xa6dcf7, 0xbfe6f9, 0xd6effb],
@@ -58,10 +64,10 @@ export function drawBattleBackground(scene: Phaser.Scene, width: number, height:
     cave: [0x14121c, 0x1b1826, 0x221f30, 0x2a263b, 0x322d45],
   };
   const sky = skies[mood];
-  const band = Math.ceil((height * 0.62) / sky.length);
+  // El cielo llega un poco por debajo del horizonte (las colinas lo tapan). Con un combate más alto (#265), el horizonte baja.
+  const band = Math.ceil((horizon + height * 0.04) / sky.length);
   sky.forEach((c, i) => g.fillStyle(c).fillRect(0, i * band, width, band + 1));
 
-  const horizon = Math.round(height * 0.58);
   if (mood !== 'cave') {
     // Nubes de bloques.
     const cloud = (x: number, y: number, s: number): void => {

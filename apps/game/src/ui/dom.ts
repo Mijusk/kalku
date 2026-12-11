@@ -74,6 +74,29 @@ export function choiceCard(title: string, detail: string, onClick: () => void, a
   return b;
 }
 
+/**
+ * Interruptor de sí/no (botón con `role=switch`, 48 px como poco): dice su
+ * estado con texto, no solo con color.
+ */
+export function switchButton(label: string, on: boolean, texts: { on: string; off: string }, onToggle: (next: boolean) => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn btn-small btn-switch';
+  b.setAttribute('role', 'switch');
+  const paint = (value: boolean): void => {
+    b.setAttribute('aria-checked', String(value));
+    b.dataset.on = String(value);
+    b.textContent = `${label}: ${value ? texts.on : texts.off}`;
+  };
+  paint(on);
+  b.addEventListener('click', () => {
+    const next = b.getAttribute('aria-checked') !== 'true';
+    paint(next);
+    onToggle(next);
+  });
+  return b;
+}
+
 /** Pasos numerados (1, 2, 3…) para explicar qué hacer, en frases cortas. */
 export function stepList(items: readonly string[]): HTMLOListElement {
   const ol = document.createElement('ol');

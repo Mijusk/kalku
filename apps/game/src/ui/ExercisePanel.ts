@@ -24,6 +24,62 @@ export interface PanelCallbacks {
   onShowHow?(): void;
   /** Visto cómo se hace: sigue el combate. */
   onHowDone?(): void;
+  /** Cada toque del teclado de números (para el detector de toques al azar, #263). */
+  onTap?(): void;
+  /** Una opción de la manía (su valor, como texto). */
+  onManiaPick?(value: string): void;
+  /** Tocar una piedra del rescate (su posición). */
+  onStone?(index: number): void;
+  /** Comprobar las piedras tocadas. */
+  onStonesCheck?(): void;
+}
+
+/**
+ * La manía de la criatura tal como se pinta (#216). `figure` es lo que se ve
+ * encima de los botones: la recta de Sumus, la serie de Multiplus, los trozos
+ * de Repartus o la historia de Problemus. Con `typed`, en vez de opciones va
+ * el teclado (tras fallar eligiendo un número: no se adivina probando).
+ */
+export interface ManiaView {
+  title: string;
+  ask: string;
+  figure?: ManiaFigure;
+  /** Cómo van los botones: en la recta, nubes 2×2, en fila u operaciones. */
+  layout: 'line' | 'clouds' | 'row' | 'ops';
+  options: ManiaOption[];
+  typed: boolean;
+  feedback?: { text: string; kind: 'bad' | 'info' };
+}
+
+export type ManiaFigure =
+  | { kind: 'series'; numbers: number[] }
+  | { kind: 'pieces'; whole: number; parts: number }
+  | { kind: 'story'; text: string };
+
+export interface ManiaOption {
+  label: string;
+  value: string;
+  /** Una opción ya descartada (se ve tachada y no se puede tocar). */
+  off?: boolean;
+  /** Ya tocada en su orden (Tachones). */
+  done?: boolean;
+  /** Número pequeño encima (el nombre de la operación, por ejemplo). */
+  small?: string;
+  aria?: string;
+}
+
+/** El rescate exacto (#215): la chispa justa y las piedras para tocar. */
+export interface StonesView {
+  title: string;
+  ask: string;
+  stones: { label: string; picked: boolean; glow: boolean }[];
+  /** Lo que llevan las piedras tocadas («8 + 5 = 13»), o vacío. */
+  sum: string;
+  feedback?: { text: string; kind: 'bad' | 'info' | 'good' };
+  /** Botón de Uni (desde el segundo fallo, si quedan comodines). */
+  uni?: UniView;
+  /** «Ver cómo se hace» (desde el segundo fallo). */
+  how: boolean;
 }
 
 /** Comodines de Uni que quedan, para los puntos del botón (●●○ = quedan 2 de 3). */
@@ -67,6 +123,8 @@ export interface ActionsView {
   tag?: string;
   /** Lo que anuncia la criatura, repetido en el panel: qué hará y qué significa, en corto. */
   intent?: { title: string; note: string };
+  /** Solo los botones, sin «¿Qué haces?» (de 5 a 8 años, #260). */
+  plain?: boolean;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -88,6 +146,8 @@ export class ExercisePanel {
   private locale: Locale = 'es';
   private autoVoice = false;
   private stopWatchingVoices: (() => void) | undefined;
+  /** De dónde sale el número que vuela hasta la criatura (la respuesta o el botón tocado, #213). */
+  private fromRect: DOMRect | undefined;
 
   constructor(container: HTMLElement, private readonly callbacks: PanelCallbacks) {
     this.root = document.createElement('div');
@@ -132,7 +192,7 @@ export class ExercisePanel {
     }
     this.root.replaceChildren(
       ...(options.intent ? [intentLine(options.intent)] : []),
-      el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale)),
+      ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
@@ -151,7 +211,13 @@ export class ExercisePanel {
     this.root.dataset.state = 'choice';
     const line = this.exerciseLine(exercise);
     const row3 = el('div', 'choice-row');
-    for (const n of choices) row3.append(button(String(n), 'btn btn-choice', () => this.callbacks.onSubmit(String(n))));
+    for (const n of choices) {
+      const node = button(String(n), 'btn btn-choice', () => {
+        this.fromRect = node.getBoundingClientRect();
+        this.callbacks.onSubmit(String(n));
+      });
+      row3.append(node);
+    }
     this.root.replaceChildren(
       tag ? el('p', 'panel-tag', tag) : el('span'),
       line,
@@ -313,15 +379,104 @@ export class ExercisePanel {
   }
 
   /**
+   * De dónde sale el número que vuela (lo último que se contestó), y se
+   * olvida. Hay que pedirlo antes de `showCasting`, que quita el teclado.
+   */
+  takeAnswerRect(): DOMRect | undefined {
+    const rect = this.fromRect;
+    this.fromRect = undefined;
+    return rect && rect.width > 0 ? rect : undefined;
+  }
+
+  /**
+   * La manía de la criatura (#216): su pregunta, lo que se ve (recta, serie,
+   * trozos o historia) y los botones; o el teclado, si ya se escribe.
+   */
+  showMania(view: ManiaView): void {
+    this.answer = '';
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = view.typed ? 'exercise' : 'mania';
+    const head = el('p', 'panel-tag mania-title', view.title);
+    const ask = el('p', 'mania-ask', view.ask);
+    const parts: HTMLElement[] = [head];
+    if (view.figure) parts.push(maniaFigure(view.figure));
+    parts.push(ask);
+    if (view.typed) {
+      parts.push(el('p', 'answer', ''));
+    } else {
+      const grid = el('div', `mania-options mania-${view.layout}`);
+      grid.dataset.count = String(view.options.length);
+      for (const o of view.options) {
+        const node = button('', `btn mania-option${o.off ? ' mania-off' : ''}${o.done ? ' mania-done' : ''}`, () => {
+          this.fromRect = node.getBoundingClientRect();
+          this.callbacks.onManiaPick?.(o.value);
+        }, o.aria ?? o.label);
+        if (o.small) {
+          const small = el('small', '', o.small);
+          small.setAttribute('aria-hidden', 'true');
+          node.append(small);
+        }
+        const big = el('span', 'mania-big', o.label);
+        big.setAttribute('aria-hidden', 'true');
+        node.append(big);
+        node.disabled = o.off === true || o.done === true;
+        grid.append(node);
+      }
+      parts.push(grid);
+    }
+    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? '');
+    if (view.feedback) feedback.dataset.kind = view.feedback.kind;
+    parts.push(feedback);
+    if (view.typed) parts.push(this.keypad(), this.helpRow({ hint: false }));
+    this.root.replaceChildren(...parts);
+    this.renderAnswer();
+    if (this.autoVoice && hasVoice(this.locale)) speak(view.figure?.kind === 'story' ? `${view.figure.text} ${view.ask}` : view.ask, this.locale);
+  }
+
+  /**
+   * El rescate exacto (#215): la chispa justa y las piedras. Tocar una piedra
+   * la coge o la suelta; «Comprobar» mira si da justo.
+   */
+  showStones(view: StonesView): void {
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    this.root.dataset.state = 'stones';
+    expectAnswer(undefined);
+    const stones = el('div', 'spark-stones');
+    stones.dataset.count = String(view.stones.length);
+    view.stones.forEach((s, i) => {
+      const node = button(s.label, `btn spark-stone${s.picked ? ' spark-picked' : ''}${s.glow ? ' spark-glow' : ''}`, () => {
+        this.fromRect = node.getBoundingClientRect();
+        this.callbacks.onStone?.(i);
+      }, `${trf('stoneAria', this.locale, { n: i + 1 })}: ${s.label}`);
+      node.setAttribute('aria-pressed', String(s.picked));
+      stones.append(node);
+    });
+    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? view.ask);
+    feedback.dataset.kind = view.feedback?.kind ?? 'info';
+    const sum = el('p', 'spark-sum', view.sum || ' ');
+    sum.setAttribute('aria-live', 'polite');
+    const help = row(
+      ...(view.uni ? [this.uniButton(view.uni, tr('uniButton', this.locale), 'btn btn-small btn-uni')] : []),
+      ...(view.how ? [button(tr('showHow', this.locale), 'btn btn-small', () => this.callbacks.onShowHow?.())] : []),
+      button(tr('check', this.locale), 'btn btn-primary', () => this.callbacks.onStonesCheck?.()),
+    );
+    help.classList.add('panel-help');
+    this.root.replaceChildren(el('p', 'panel-tag spark-title', view.title), stones, sum, feedback, help);
+    if (this.autoVoice && hasVoice(this.locale)) speak(`${view.title}. ${view.ask}`, this.locale);
+  }
+
+  /**
    * Tras acertar: quita el teclado y deja solo el mensaje, para que el combate
    * se vea grande mientras sale el hechizo.
    */
-  showCasting(text: string): void {
+  showCasting(text: string, kind: 'good' | 'info' = 'good'): void {
     this.root.dataset.state = 'casting';
     this.stopWatchingVoices?.();
     stopSpeaking();
     const feedback = el('p', 'panel-feedback panel-feedback-big', text);
-    feedback.dataset.kind = 'good';
+    feedback.dataset.kind = kind;
     this.root.replaceChildren(feedback);
   }
 
@@ -346,20 +501,45 @@ export class ExercisePanel {
   }
 
   /** `exam`: estrellas de la prueba del jefe y un ánimo (#136), en su propia línea. */
-  showResult(title: string, detail: string, buttonLabel: string = tr('nextBattle', this.locale), exam?: { stars: string; note: string }): void {
+  showResult(title: string, detail: string, buttonLabel: string = tr('nextBattle', this.locale), exam?: { stars: string; note: string }, summary?: string): void {
     this.root.dataset.state = 'result';
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.replaceChildren(
       el('p', 'panel-title', title),
+      ...(summary ? [this.summaryLine(summary)] : []),
       el('p', 'panel-feedback', detail),
       ...(exam ? [el('p', 'exam-stars', exam.stars), el('p', 'panel-feedback exam-note', exam.note)] : []),
       button(buttonLabel, 'btn btn-primary', () => this.callbacks.onNext()),
     );
   }
 
+  /** El resumen del combate (#213), con el altavoz si hay voz: Uni lo lee. */
+  private summaryLine(summary: string): HTMLElement {
+    const line = el('p', 'panel-summary');
+    line.append(el('span', '', summary));
+    if (hasVoice(this.locale)) line.append(button('🔊', 'btn-speaker', () => speak(summary, this.locale), tr('summaryListen', this.locale)));
+    return line;
+  }
+
+  /**
+   * Una pregunta corta con dos o tres botones grandes (por ejemplo, descansar
+   * a mitad de la prueba «a mi ritmo», #262). El primero es el principal.
+   */
+  showOffer(title: string, note: string, options: readonly { label: string; onPick(): void }[]): void {
+    this.root.dataset.state = 'offer';
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    const row = el('div', 'panel-offer');
+    options.forEach((o, i) => row.append(button(o.label, i === 0 ? 'btn btn-primary' : 'btn', () => o.onPick())));
+    this.root.replaceChildren(el('p', 'panel-title', title), ...(note ? [el('p', 'panel-feedback', note)] : []), row);
+    if (this.autoVoice && hasVoice(this.locale)) speak(`${title}. ${note}`, this.locale);
+  }
+
   private type(digit: string): void {
-    if (this.root.dataset.state !== 'exercise' || this.answer.length >= 3) return;
+    if (this.root.dataset.state !== 'exercise') return;
+    this.callbacks.onTap?.();
+    if (this.answer.length >= 3) return;
     this.answer += digit;
     this.renderAnswer();
   }
@@ -371,6 +551,7 @@ export class ExercisePanel {
 
   private submit(): void {
     if (this.root.dataset.state !== 'exercise') return;
+    this.fromRect = this.root.querySelector('.answer')?.getBoundingClientRect();
     this.callbacks.onSubmit(this.answer);
   }
 
@@ -457,6 +638,24 @@ function uniPicture(p: UniPicture): HTMLElement {
     for (let i = 0; i < p.each; i += 1) group.append(el('span', 'uni-dot'));
     node.append(group);
   }
+  return node;
+}
+
+/** Lo que se ve de la manía encima de los botones: la serie, los trozos iguales o la historia. */
+function maniaFigure(f: ManiaFigure): HTMLElement {
+  if (f.kind === 'story') return el('p', 'mania-story', f.text);
+  if (f.kind === 'series') {
+    const node = el('p', 'mania-series');
+    for (const n of f.numbers) node.append(el('span', 'mania-term', String(n)));
+    node.append(el('span', 'mania-term mania-ask-term', '?'));
+    return node;
+  }
+  const node = el('div', 'mania-pieces');
+  node.setAttribute('aria-hidden', 'true');
+  const whole = el('span', 'mania-whole', String(f.whole));
+  const bar = el('div', 'mania-bar');
+  for (let i = 0; i < f.parts; i += 1) bar.append(el('span', 'mania-piece', '?'));
+  node.append(whole, bar);
   return node;
 }
 

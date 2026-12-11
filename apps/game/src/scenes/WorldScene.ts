@@ -80,8 +80,10 @@ import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
-import { announceGadgets } from '../gadgetNews';
+import { announceGadgets, homeNewsWaiting } from '../gadgetNews';
+import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
+import { voiceOn } from '../ownPace';
 
 /**
  * Tamaño de las criaturas en el mapa: se dibujan a 32 px para el combate y
@@ -323,6 +325,11 @@ export class WorldScene extends Phaser.Scene {
     applyQuestEvent(undefined);
     this.story.refresh();
     this.greetEvent();
+    // Uni en un buen sitio (#263): la campana de parar y, tras un combate, «¿Cómo vas?». Se mira cada pocos segundos
+    // y solo cuando el mapa está tranquilo (sin historia, combate, diálogo ni panel abierto).
+    const lastBattle = this.registry.get(BATTLE_RESULT_KEY) as BattleResult | undefined;
+    this.carePending = { battle: lastBattle !== undefined, escaped: lastBattle !== undefined && !lastBattle.won };
+    this.time.addEvent({ delay: 2500, loop: true, callback: () => this.careCheck() });
     // Artilugios nuevos que no salieron en el combate (medallas, o quien vuelve de otra versión). Si hay historia, al final de ella.
     // Antes, a quien jugaba con el mapa de antes, una sola vez: «¡El mapa ha crecido!» (#252).
     this.time.delayedCall(1400, () => {
@@ -353,7 +360,7 @@ export class WorldScene extends Phaser.Scene {
     await playDialog([{ who: 'uni', text: both('mapNewsGrew') }, { who: 'uni', text: both('mapNewsMap') }], {
       locale: progress.locale,
       nickname: nickname(),
-      voice: progress.settings.autoVoice,
+      voice: voiceOn(progress),
     });
     if (this.scene.isActive()) document.querySelector('.world-button-map')?.classList.add('world-button-new');
   }
@@ -450,6 +457,18 @@ export class WorldScene extends Phaser.Scene {
     if (outcome.changed) void this.showOutcome(outcome);
   }
 
+  /** Lo que queda por preguntar del último combate (#263). */
+  private carePending = { battle: false, escaped: false };
+
+  /** Uni habla en un buen sitio: el mapa quieto y nada abierto. */
+  private careCheck(): void {
+    if (this.storyBusy || this.encounterStarted || this.moving || dialogOpen() || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+    if (!careDue(this.carePending)) return;
+    const after = this.carePending;
+    this.carePending = { battle: false, escaped: false };
+    void this.tell(() => careAtGoodPlace(this, after).then(() => undefined));
+  }
+
   /** Bloquea el mapa mientras dura `run`. */
   private async tell(run: () => Promise<void>): Promise<void> {
     this.storyBusy = true;
@@ -513,7 +532,7 @@ export class WorldScene extends Phaser.Scene {
       playDialog([{ who: npc, text: { es: ask('es'), ca: ask('ca') } }], {
         locale: progress.locale,
         nickname: nickname(),
-        voice: progress.settings.autoVoice,
+        voice: voiceOn(progress),
       }),
     );
     sfx('quest');
@@ -538,7 +557,7 @@ export class WorldScene extends Phaser.Scene {
       // En uno de llevar, da las gracias quien lo recibe. `{n}`: cuántas eran (contar).
       const who = done.kind === 'deliver' && template.to ? template.to : done.npc;
       const thanks = { es: questText(template.thanks, done.need, 'es'), ca: questText(template.thanks, done.need, 'ca') };
-      await playDialog([{ who, text: thanks }], { locale: progress.locale, nickname: nickname(), voice: progress.settings.autoVoice });
+      await playDialog([{ who, text: thanks }], { locale: progress.locale, nickname: nickname(), voice: voiceOn(progress) });
     });
     this.story.refresh();
   }
@@ -729,6 +748,11 @@ export class WorldScene extends Phaser.Scene {
     home.textContent = tr('homeButton', loadProgress().locale);
     home.addEventListener('pointerdown', (e) => e.stopPropagation());
     home.addEventListener('click', () => this.enterHome());
+    // Brote (#260): lo nuevo espera en casa, y el botón brilla para que se note.
+    if (homeNewsWaiting(loadProgress())) {
+      home.classList.add('world-button-new');
+      home.setAttribute('aria-label', tr('homeHasNews', loadProgress().locale));
+    }
     const map = document.createElement('button');
     map.type = 'button';
     map.className = 'btn btn-small world-button world-button-map';

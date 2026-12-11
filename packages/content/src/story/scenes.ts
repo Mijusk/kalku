@@ -204,13 +204,13 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     ),
     l(
       'narrator',
-      'Una noche llegó el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
-      'Una nit va arribar el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
+      'Una noche pasó volando el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
+      'Una nit va passar volant el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
     ),
     l(
       'narrator',
-      'Se comió los números del puente y se llevó las campanas del reloj. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
-      "Es va menjar els números del pont i es va endur les campanes del rellotge. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
+      'Se comió los números del puente, se llevó las campanas del reloj y se fue muy lejos. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
+      "Es va menjar els números del pont, es va endur les campanes del rellotge i se'n va anar molt lluny. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
     ),
     l(
       'narrator',
@@ -244,7 +244,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Mira, ya recupera el color! Sigue así.', 'Mira, ja recupera el color! Continua així.'),
   ],
   'first-battle-rescue': [
-    l('uni', '¡Ya casi brilla! Toca «Rescatar», resuelve la cuenta y se vendrá con nosotros.', 'Ja gairebé brilla! Toca «Rescatar», resol el compte i vindrà amb nosaltres.'),
+    l('uni', '¡Ya casi brilla! Toca «Rescatar» y junta dos piedras que hagan su chispa justa.', 'Ja gairebé brilla! Toca «Rescatar» i ajunta dues pedres que facin la seva espurna justa.'),
   ],
   'first-rescue-done': [
     l('uni', '¡Lo has conseguido! Ya tenemos un amigo más.', 'Ho has aconseguit! Ja tenim un amic més.'),

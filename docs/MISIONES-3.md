@@ -28,7 +28,7 @@ En los datos, cada misión de ayudar a alguien (puzles, objetos, luces y saltos)
 - **Aventura (8–12 años, el tono de 3.º):** la Liga de Calculistas. Frases secas, humor y misterio. Como mucho una pista del Cero por región, y nunca hace falta para seguir.
 - **El catalán no es una traducción:** se escribe como lo diría un niño de aquí («anem a buscar», no «a per»).
 - **Cada personaje suena a sí mismo**, también cuando da el truco del escudo: Pedrolo gruñe, Cuco ulula, Cima habla de montaña, Remo de barcas.
-- **Personas reales, solo por su nombre.** Los matemáticos no tienen frases en la historia. Lo suyo (quién es, su anécdota, sus frases) vive en `scholars.ts` con sus reglas ([SABIOS.md](SABIOS.md)). Ids de los castillos que faltan, para que cada uno tenga su sabio: `molino-trozos`, `castillo-balanza`, `castillo-espejos`, `observatorio-nubes`, `sala-automatas` y `torre-reloj`.
+- **Personas reales, solo por su nombre.** Los matemáticos no tienen frases en la historia. Lo suyo (quién es, su anécdota, sus frases) vive en `scholars.ts` con sus reglas ([SABIOS.md](SABIOS.md)). Ids de los castillos que faltan, para que cada uno tenga su sabio: `molino-trozos`, `castillo-mercado`, `castillo-espejos`, `observatorio-nubes`, `sala-automatas` y `torre-reloj`.
 
 ## El hilo de todo el curso
 
@@ -73,7 +73,7 @@ Otra aprendiz de la Liga, un castillo por delante. Tiene **prisa**.
 | Bosque | Cuco: «Entró ayer y todavía no ha salido». |
 | Montes | Cima: «Si la ves, dile que me devuelva el mapa». |
 | Lago | Remo: «Salió de ahí empapada. No preguntes». |
-| Castillo de la Balanza | Se ha atascado: llena la balanza a toda prisa y nunca se equilibra. **El niño la ayuda.** Desde aquí, es amiga. |
+| Castillo del Mercado | Se ha atascado: llena la balanza a toda prisa y nunca se equilibra. **El niño la ayuda.** Desde aquí, es amiga. |
 | Torre del Reloj | Te guarda la puerta, «esta vez sin prisas», y te devuelve el mapa de Cima para que se lo des. |
 | Después del final | Te reta a una carrera por los castillos. |
 
@@ -240,7 +240,7 @@ Se abre después del Palacio del Reparto. Fracciones.
 - **Pista del Cero (Aventura):** Uni: «Un cero dibujado con cuidado. Como si quisiera que lo vieran.» / «Un zero dibuixat amb cura. Com si volgués que el veiessin.»
 - **Encargos:** los patos de la orilla quieren medio panecillo cada uno; Rizo reparte una tarta en tercios para tres amigos.
 
-## 7 · Castillo de la Balanza (Valle del Mercado)
+## 7 · Castillo del Mercado (Valle del Mercado)
 
 Región nueva. Medida, dinero y la balanza como igualdad. Aquí cambia la historia de Nora.
 
@@ -310,6 +310,7 @@ Se abre con las nueve campanas. La hora, cuánto dura algo, el calendario y repa
 ### Los pasos
 
 1. **La plaza.** Tecla: el reloj va mal. Los vecinos te piden la hora: el panadero abre a las 8:30, la escuela empieza a las 9, ¿cuánto falta para la merienda? Encargos cortos con reloj de agujas y digital.
+   - **La hora en catalán, con *quarts*** (corrección 10 del debate de cuatro): el panadero abre a «dos quarts de nou», nunca «les vuit i mitja». Los textos salen de `clockPhrase` (`@kalku/exercises`), que ya lo hace bien en es y ca.
 2. **El Borroncito no está.** Bruno lo buscó por todas partes. Hay huellas redondas hacia la torre.
 3. **La puerta (Aventura):** Nora te guarda la puerta. «Esta vez sin prisas. Y toma: el mapa de Cima. Dáselo tú, que a mí me da vergüenza.»
 4. **Los pisos.** Uno por castillo, cada uno con una sala que mezcla lo de ese castillo con lo anterior. En uno está el retrato de Huygens (lo lleva el hilo de matemáticos).

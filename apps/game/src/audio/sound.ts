@@ -262,6 +262,19 @@ export function sfx(id: SfxId): void {
   }
 }
 
+/**
+ * Una nota suelta, `semitones` por encima de Do 5: la del golpe a la
+ * primera, que sube con la racha (ver `streakNote` en @kalku/content).
+ */
+export function sfxNote(semitones: number): void {
+  if (!sfxOn) return;
+  const c = audio();
+  if (!c || c.state !== 'running') return;
+  const at = c.currentTime + 0.005;
+  tone(c, { wave: 'triangle', volume: 0.13 }, st(3 + semitones), at, 0.09);
+  tone(c, { wave: 'triangle', volume: 0.1 }, st(3 + semitones + 7), at + 0.09, 0.16);
+}
+
 /** Cambia la música de fondo (o la para con `undefined`). */
 export function playMusic(id: TuneId | undefined): void {
   if (id === currentTune) return;

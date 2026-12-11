@@ -18,6 +18,7 @@ import {
 import { CREATURE_FRAMES, TILE_PX } from '@kalku/art';
 import { playMusic, sfx } from '../audio/sound';
 import { gotFurniture, showItemGet } from '../ui/itemToast';
+import { announceHomeNews } from '../gadgetNews';
 import { ANIMATION_MS, createHeroTexture, furnitureTexture, HERO_KEY, roomTexture } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { furnitureCanvas, lockText, wardrobeOf } from '../items';
@@ -81,6 +82,10 @@ export class HomeScene extends Phaser.Scene {
 
     this.buildPanel();
     this.remind();
+    // Brote (#260): lo que se ganó por ahí (artilugios, mejoras del castillo y sus estrellas) se enseña aquí, con calma.
+    this.time.delayedCall(this.progress.hearts === null ? 600 : 3400, () => {
+      if (this.scene.isActive()) void announceHomeNews(this.progress);
+    });
   }
 
   /** En casa se decora, pero no se cura: eso es en la casa del corazón (ver `RestScene`). */

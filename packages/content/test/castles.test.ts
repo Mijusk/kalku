@@ -265,7 +265,7 @@ describe('prueba y revancha del castillo', () => {
  *
  * Como el juego (acta del Guardián, 10 dic): el golpe fuerte quita
  * `guardianSmash` (baja con las derrotas) y no resolver ni con Uni nunca quita
- * corazones en todo el combate (`unsolvedHearts`). Se entra al trono con los
+ * corazones (solo se pierden por no parar el golpe). Se entra al trono con los
  * corazones llenos, porque el portero cura antes de cada duelo (`throneHearts`).
  * Sin decir otra cosa, con 6 corazones y sin mejoras (quien no ha hecho salas).
  */
@@ -287,6 +287,7 @@ function guardianDuel(o: { band: 'young' | 'older'; castle: string; seed: number
     policy: o.policy ?? 'weakChaser',
     boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
     queue,
+    guardian: true,
     losses: o.losses ?? 0,
     smash: guardianSmash(castle, o.losses ?? 0),
     ...(o.kit ? { kit: o.kit } : {}),
@@ -419,15 +420,16 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('con los corazones y el kit que se esperan: al 40 % se gana por poco (56–63 %); al 70–75 %, casi siempre; al 85 %, siempre', () => {
+  it('con los corazones y el kit que se esperan: al 40 % se gana a menudo pero no siempre; al 70–75 %, casi siempre; al 85 %, siempre', () => {
     for (const band of ['young', 'older'] as const) {
       for (const [name, castles] of [['Pradera', PRADERA], ['después', LATER]] as const) {
         const at = (accuracy: number, policy: Policy = 'weakChaser'): number => guardianWins(band, accuracy, policy, { expected: true, castles, seeds: 160 });
         const where = `${band} ${name}`;
-        // Acta del Guardián: del 56 al 63 % (con el golpe de antes, del 82 al 91 %). Margen por las semillas.
+        // Con el Guardián que pregunta (#217, debate del remate del 11 dic): del 76 al 85 %. Antes, cuando cada
+        // gesto era la pregunta y fallarla dejaba pegar al Guardián, del 56 al 63 % (acta del Guardián).
         const weak = at(0.4);
-        expect(weak, `${where} 40 %`).toBeGreaterThanOrEqual(0.5);
-        expect(weak, `${where} 40 %`).toBeLessThanOrEqual(0.7);
+        expect(weak, `${where} 40 %`).toBeGreaterThanOrEqual(0.6);
+        expect(weak, `${where} 40 %`).toBeLessThanOrEqual(0.9);
         expect(at(0.7), `${where} 70 %`).toBeGreaterThanOrEqual(0.95);
         expect(at(0.75), `${where} 75 %`).toBeGreaterThanOrEqual(0.95);
         expect(at(0.85), `${where} 85 %`).toBe(1);
@@ -437,13 +439,13 @@ describe('duelo con el Guardián (simulado)', () => {
 
   it('con 6 corazones y sin mejoras (sin salas): al 75 % se gana casi siempre y al 40 %, por poco', () => {
     for (const band of ['young', 'older'] as const) {
-      // Acta del Guardián: 98–99 % al 75 %, 95–96 % al 70 %, y del 48 al 54 % al 40 %.
+      // Con el Guardián que pregunta: 99 % al 75 %, 98–99 % al 70 %, y del 60 al 70 % al 40 % (antes, del 48 al 54 %).
       expect(guardianWins(band, 0.75), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
       expect(guardianWins(band, 0.85), `${band} 85 %`).toBeGreaterThanOrEqual(0.99);
       expect(guardianWins(band, 0.7), `${band} 70 %`).toBeGreaterThanOrEqual(0.9);
       const weak = guardianWins(band, 0.4);
-      expect(weak, `${band} 40 %`).toBeGreaterThanOrEqual(0.4);
-      expect(weak, `${band} 40 %`).toBeLessThanOrEqual(0.7);
+      expect(weak, `${band} 40 %`).toBeGreaterThanOrEqual(0.5);
+      expect(weak, `${band} 40 %`).toBeLessThanOrEqual(0.8);
     }
   });
 
@@ -463,7 +465,7 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('en la revancha hay un comodín más y un golpe fuerte más flojo por derrota: nadie necesita más de 5 intentos', () => {
+  it('en la revancha hay un comodín más y un golpe fuerte más flojo por derrota: nadie necesita más de 6 intentos', () => {
     const kids = [
       { accuracy: 0.4, policy: 'weakChaser', rooms: false },
       { accuracy: 0.4, policy: 'weakChaser', rooms: true },
@@ -478,15 +480,16 @@ describe('duelo con el Guardián (simulado)', () => {
         const tries: number[] = [];
         for (const castle of CASTLES) for (let seed = 1; seed <= 40; seed++) tries.push(triesToWin({ band, castle, seed, ...kid }));
         const who = `${band} ${kid.accuracy} ${kid.policy} ${kid.rooms ? 'con salas' : 'sin salas'}`;
-        // Acta: el peor caso es el descuidado del 40 % sin salas, con 5 intentos.
-        expect(Math.max(...tries), who).toBeLessThanOrEqual(5);
+        // Acta: el peor caso era el descuidado del 40 % sin salas, con 5 intentos. Con el Guardián que pregunta
+        // (#217) el peor es el del 30 % que persigue la debilidad, con 6 de 8 a 12 (todos los demás, 5 o menos).
+        expect(Math.max(...tries), who).toBeLessThanOrEqual(kid.accuracy < 0.4 ? 6 : 5);
         if (kid.policy === 'careless' && kid.accuracy === 0.75) expect(Math.max(...tries), who).toBeLessThanOrEqual(3);
         if (kid.policy === 'weakChaser' && kid.accuracy === 0.4) expect(tries.filter((n) => n <= 3).length / tries.length, who).toBeGreaterThanOrEqual(0.95);
       }
     }
   });
 
-  it('💎 Saber no cambia el Guardián: en su prueba solo salen cartas de lo que aprende (#223)', () => {
+  it('💎 Saber no cambia el Guardián: sus preguntas son siempre las de la prueba, y la nota no cambia (#223)', () => {
     const strong = { ...BASE_KIT, challenge: challengeDamage(knowledgeMax()) };
     expect(strong.challenge).toBe(20);
     for (const band of ['young', 'older'] as const) {
@@ -495,9 +498,10 @@ describe('duelo con el Guardián (simulado)', () => {
           for (const accuracy of [0.4, 0.75]) {
             const plain = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES });
             const sabio = guardianDuel({ band, castle: castle.id, seed, accuracy, profile: AT_TABLES, kit: strong });
-            // Las preguntas de la prueba son siempre de su habilidad: nunca un reto.
-            expect(sabio.slots.slice(0, EXAM_QUESTIONS).every((s) => s === 'current'), `${band} ${castle.id} ${seed}`).toBe(true);
-            expect(sabio.answers, `${band} ${castle.id} ${seed}`).toEqual(plain.answers);
+            // Las preguntas de la prueba son siempre las de la cola, en orden (los turnos libres van aparte, sin nota).
+            const queue = castleExamQueue(castle.id, seed);
+            expect(sabio.answers.map((a) => a.skill), `${band} ${castle.id} ${seed}`).toEqual(queue.slice(0, sabio.answers.length));
+            expect(plain.answers.map((a) => a.skill), `${band} ${castle.id} ${seed}`).toEqual(queue.slice(0, plain.answers.length));
           }
         }
       }
@@ -508,7 +512,7 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 78 %', () => {
+  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 92 %', () => {
     const all = CASTLES.reduce<CastlesState>((state, c) => winCastle(state, c.id), {});
     const kit = duelKit(all, knowledgeMax());
     expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 });
@@ -519,9 +523,9 @@ describe('duelo con el Guardián (simulado)', () => {
       const plain = guardianWins(band, 0.4, 'weakChaser', { ...extra, kit: { ...kit, challenge: BASE_KIT.challenge } });
       expect(Math.abs(sabio - plain), `${band} 40 %`).toBeLessThanOrEqual(0.03);
       expect(guardianWins(band, 0.75, 'weakChaser', extra), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
-      // Acta del Guardián (golpe de 4): 76 % de 5 a 8 y 70 % de 8 a 12 (antes, 91–94 %). Pedía 75; 3 puntos de margen.
-      // En Pradera el golpe es de 3 y gana el 89–90 %, pero con todo el kit allí solo queda la revancha sin nota.
-      expect(guardianWins(band, 0.4, 'weakChaser', { ...extra, castles: LATER }), `${band} 40 %`).toBeLessThanOrEqual(0.78);
+      // Acta del Guardián (golpe de 4): 76 % de 5 a 8 y 70 % de 8 a 12. Con el Guardián que pregunta (#217), del
+      // 81 al 89 %: fallar una pregunta ya no le deja pegar. Lo que se mira es que el kit no lo regale.
+      expect(guardianWins(band, 0.4, 'weakChaser', { ...extra, castles: LATER }), `${band} 40 %`).toBeLessThanOrEqual(0.92);
     }
   });
 

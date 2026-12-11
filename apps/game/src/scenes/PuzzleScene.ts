@@ -49,6 +49,7 @@ import { PuzzlePanel, type PieceButton } from '../ui/PuzzlePanel';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 import { expectAnswer } from '../testHook';
+import { voiceOn } from '../ownPace';
 
 /** Qué puzle lanzar. Sin familia, sale la que mejor le va a la cuenta que toca. */
 export interface PuzzleSceneData {
@@ -863,7 +864,7 @@ export class PuzzleScene extends Phaser.Scene {
       // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
 
     const filled = formatExercise(ex, String(p.answer), locale);

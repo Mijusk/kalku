@@ -75,7 +75,7 @@ export interface ScholarDefinition {
 /** Sitios del curso de 3.º que aún no están en el juego: sus sabios salen solos cuando se construyan. */
 export const PLANNED_PLACES: Readonly<Record<string, Localized>> = {
   'molino-trozos': { es: 'Molino de los Trozos', ca: 'Molí dels Trossos' },
-  'castillo-balanza': { es: 'Castillo de la Balanza', ca: 'Castell de la Balança' },
+  'castillo-mercado': { es: 'Castillo del Mercado', ca: 'Castell del Mercat' },
   'castillo-espejos': { es: 'Castillo de los Espejos', ca: 'Castell dels Miralls' },
   'observatorio-nubes': { es: 'Observatorio de las Nubes', ca: 'Observatori dels Núvols' },
   'sala-automatas': { es: 'Sala de los Autómatas', ca: 'Sala dels Autòmats' },
@@ -224,7 +224,7 @@ export const SCHOLARS: readonly ScholarDefinition[] = [
   },
   {
     id: 'hipatia',
-    place: 'castillo-balanza',
+    place: 'castillo-mercado',
     name: L('Hipatia', 'Hipàtia'),
     short: L('Hipatia', 'Hipàtia'),
     woman: true,
@@ -324,7 +324,7 @@ export const SCHOLARS: readonly ScholarDefinition[] = [
       self('Solo se desviaba unos 15 segundos al día. Los relojes de antes fallaban unos 15 minutos.', 'Només es desviava uns 15 segons al dia. Els rellotges d’abans fallaven uns 15 minuts.'),
       self('Un día, enfermo en la cama, vi que dos relojes de péndulo colgados juntos acababan moviéndose a la vez. Lo llamé «una extraña simpatía».', 'Un dia, malalt al llit, vaig veure que dos rellotges de pèndol penjats junts acabaven movent-se alhora. Ho vaig anomenar «una estranya simpatia».', true),
     ],
-    tip: L('La aguja corta dice la hora y la larga los minutos. Cada número que pasa la larga son 5 minutos: en el 3 son y cuarto, y en el 6, y media.', "L'agulla curta diu l'hora i la llarga els minuts. Cada número que passa la llarga són 5 minuts: al 3 és i quart, i al 6, i mitja."),
+    tip: L('La aguja corta dice la hora y la larga los minutos. Cada número que pasa la larga son 5 minutos: en el 3 son y cuarto, y en el 6, y media.', "L'agulla curta diu l'hora i la llarga els minuts. Cada número que passa la llarga són 5 minuts: al 3 és un quart de l'hora que ve, i al 6, dos quarts."),
     sources: [
       { name: L('APS News (Sociedad Americana de Física)', 'APS News (Societat Americana de Física)'), url: 'https://www.aps.org/apsnews/2017/06/huygens-patents-first-pendulum-clock' },
       { name: L('Su carta de 1665, en sus obras completas (DBNL)', 'La seva carta de 1665, a les seves obres completes (DBNL)'), url: 'https://dbnl.org/tekst/huyg003oeuv05_01/huyg003oeuv05_01_0138.php' },

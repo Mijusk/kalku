@@ -51,6 +51,10 @@ body {
   position: relative;
 }
 
+.hud[hidden] {
+  display: none;
+}
+
 .hud {
   position: fixed;
   top: 8px;
@@ -138,6 +142,18 @@ body {
   min-height: 1.4em;
   font-size: 1.125rem;
   text-align: center;
+}
+
+.panel-offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.panel-offer .btn {
+  min-height: 56px;
+  min-width: 9rem;
 }
 
 .panel-feedback[data-kind='good'] {
@@ -1992,6 +2008,14 @@ textarea:focus-visible,
   display: none;
 }
 
+/* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1 ♥»). */
+.battle-intent-cost {
+  display: block;
+  color: var(--bad);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
 .panel-intent span {
   font-weight: 600;
 }
@@ -2679,4 +2703,310 @@ textarea:focus-visible,
   font-size: 0.85rem;
   font-weight: 800;
   white-space: nowrap;
+}
+
+/* Interruptor de sí/no (role=switch): el estado se lee en el texto y también en el color. */
+.btn-switch[data-on='true'] {
+  background: #d8f0d2;
+  border-color: var(--good);
+}
+
+/* ---------- Duelo: manías, rescate exacto, el Guardián que pregunta y sentir el golpe (#213, #215–#217) ---------- */
+
+.btn-face-mania {
+  background: linear-gradient(180deg, #c9f2d0, #8fd6a0);
+  color: var(--ink);
+}
+
+.battle-intent[data-intent='mania'] {
+  background: #e3f7e6;
+  border-color: #2f8a3e;
+}
+
+.battle-intent[data-intent='question'],
+.battle-intent[data-intent='finisher'] {
+  background: #fff3c4;
+  border-color: #b8860b;
+}
+
+.mania-title {
+  background: #22662e;
+}
+
+.mania-ask {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.mania-story {
+  margin: 0;
+  max-width: 34ch;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fffaf0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Multiplus crece: la serie en grande, con «?» en el que viene. */
+.mania-series {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.mania-term:not(:last-child)::after {
+  content: ',';
+}
+
+.mania-ask-term {
+  color: var(--good);
+}
+
+/* Repartus se parte: el número entero y la barra en trozos iguales. */
+.mania-pieces {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(320px, 100%);
+}
+
+.mania-whole {
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+.mania-bar {
+  display: flex;
+  width: 100%;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #ffe7a3;
+}
+
+.mania-piece {
+  flex: 1;
+  padding: 4px 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.mania-piece + .mania-piece {
+  border-left: 3px dashed var(--ink);
+}
+
+.mania-options {
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+}
+
+.mania-row,
+.mania-ops {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+
+.mania-clouds {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Sumus salta por la recta: las marcas en orden sobre una línea. */
+.mania-line {
+  position: relative;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mania-line::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  border-top: 4px solid var(--ink);
+  z-index: 0;
+}
+
+.mania-option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  min-width: 48px;
+  padding: 4px;
+  background: #fffaf0;
+  line-height: 1.1;
+}
+
+.mania-big {
+  font-size: 1.625rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.mania-option small {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.mania-clouds .mania-option {
+  min-height: 64px;
+  border-radius: 28px;
+  background: #eef4ff;
+}
+
+.mania-clouds .mania-big {
+  font-size: 1.375rem;
+  white-space: nowrap;
+}
+
+.mania-line .mania-big {
+  font-size: 1.25rem;
+}
+
+.mania-ops .mania-big {
+  font-size: 2rem;
+}
+
+.mania-option:disabled {
+  cursor: default;
+  box-shadow: none;
+  transform: translateY(3px);
+}
+
+.mania-off {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+.mania-done {
+  background: #c9f2d0;
+}
+
+/* El rescate exacto: piedras grandes para tocar; las tocadas, doradas. */
+.spark-title {
+  background: #8a5a00;
+}
+
+.spark-stones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 10px;
+  width: min(360px, 100%);
+}
+
+.spark-stone {
+  min-height: 64px;
+  padding: 0 6px;
+  border-radius: 50% 50% 44% 44%;
+  background: #d9d4c7;
+  font-size: 1.75rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.spark-stone.spark-picked[aria-pressed='true'] {
+  background: #f4c542;
+  color: var(--ink);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink), 0 0 0 4px #fff3b0;
+}
+
+.spark-glow {
+  outline: 4px dashed #2f8a3e;
+  outline-offset: 2px;
+}
+
+.spark-sum {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 1.75rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El resumen del combate, con el altavoz al lado. */
+.panel-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* El número que vuela del panel a la criatura (#213). */
+.fx-fly {
+  position: fixed;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 2.25rem;
+  color: #fff;
+  -webkit-text-stroke: 2px #1b2a1f;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1b2a1f;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-fly-gold,
+.fx-gold {
+  color: #ffd84a;
+  text-shadow: 0 3px 0 #1b2a1f, 0 0 14px #fff3b0;
+}
+
+.fx-gold {
+  font-size: 3rem;
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .mania-ask {
+    font-size: 1rem;
+  }
+
+  .mania-story {
+    font-size: 0.95rem;
+    padding: 4px 8px;
+  }
+
+  .mania-option,
+  .spark-stone {
+    min-height: 48px;
+  }
+
+  .spark-sum {
+    font-size: 1.375rem;
+  }
+}
+
+/* El punto de salida de Sumus en la recta: se ve entero, no tachado. */
+.mania-option.mania-done:disabled {
+  background: #c9f2d0;
+  color: var(--ink);
+  opacity: 1;
+}
+
+/* En vertical con el teclado abierto el combate es bajito (#265): solo los corazones, sin tapar al personaje. */
+#game.battle-short .battle-meter,
+#game.battle-short .creature-name,
+#game.battle-short .creature-weakness {
+  display: none;
 }

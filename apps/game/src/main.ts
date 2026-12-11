@@ -24,6 +24,7 @@ import { mountOfflineNotice } from './ui/OfflineNotice';
 import { startClassSessionWatch } from './classSessionWatch';
 import { installAudioUnlock, setAudioPrefs, sfx } from './audio/sound';
 import { loadProgress } from './progress';
+import { addPlayedMs, startPlayClock } from './session';
 import { getAdultSupabase } from './supabase';
 import './ui/styles.css';
 
@@ -31,6 +32,8 @@ import './ui/styles.css';
 getAdultSupabase();
 
 mountOfflineNotice();
+// El rato de juego de hoy, solo en memoria: para la campana de parar y las caritas de Uni (#263).
+startPlayClock();
 // Aparato de clase (#127): mira si el docente ha empezado un rato de clase.
 startClassSessionWatch();
 
@@ -57,7 +60,7 @@ const game = new Phaser.Game({
 });
 // Para probar la historia entera con Playwright (en local y en la web con ?prueba). No da ventajas:
 // las respuestas que cuentan las vuelve a comprobar el servidor.
-if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('prueba')) Object.assign(window, { kalkuGame: game });
+if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('prueba')) Object.assign(window, { kalkuGame: game, kalkuSession: { addPlayedMs } });
 
 // Panel de desarrollo para Luis: solo en local y en las vistas previas, nunca en la web publicada.
 if (__DEV_TOOLS__) void import('./dev/devTools').then((m) => m.mountDevTools(game));

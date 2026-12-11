@@ -25,6 +25,8 @@ export interface StudentInfo {
   /** Pista del código (sus dos primeras letras): el código entero no se puede volver a ver. */
   hint: string;
   animal: string;
+  /** «A mi ritmo» (#262): solo un sí/no, sin motivo. */
+  ownPace: boolean;
 }
 
 /** Lo que hay que imprimir en una tarjeta. */
@@ -41,6 +43,8 @@ export interface ClassBackend {
   addStudent(classId: string, nickname: string, codeHash: string, hint: string, animal: string): Promise<string>;
   regenerateCode(studentId: string, codeHash: string, hint: string, animal: string): Promise<void>;
   removeStudent(studentId: string): Promise<void>;
+  /** Enciende o apaga «a mi ritmo» de un alumno (#262). */
+  setOwnPace(studentId: string, on: boolean): Promise<void>;
 }
 
 /** Hash que guarda el servidor: sha-256 de «<id de la clase>:<CÓDIGO>». Lleva la clase para que no se pueda tabular una vez para todas. */
@@ -141,11 +145,11 @@ export function supabaseClassBackend(adult: SupabaseClient): ClassBackend {
     async listStudents(classId) {
       const { data, error } = await adult
         .from('class_students')
-        .select('id, nickname, code_hint, animal')
+        .select('id, nickname, code_hint, animal, own_pace')
         .eq('class_id', classId)
         .order('created_at');
       if (error) throw toTeacherError(error);
-      return (data ?? []).map((s) => ({ id: String(s.id), nickname: String(s.nickname), hint: String(s.code_hint), animal: String(s.animal) }));
+      return (data ?? []).map((s) => ({ id: String(s.id), nickname: String(s.nickname), hint: String(s.code_hint), animal: String(s.animal), ownPace: s.own_pace === true }));
     },
     async addStudent(classId, nickname, codeHash, hint, animal) {
       const { data, error } = await adult.rpc('add_student', {
@@ -164,6 +168,10 @@ export function supabaseClassBackend(adult: SupabaseClient): ClassBackend {
     },
     async removeStudent(studentId) {
       const { error } = await adult.rpc('remove_student', { p_student: studentId });
+      if (error) throw toTeacherError(error);
+    },
+    async setOwnPace(studentId, on) {
+      const { error } = await adult.rpc('set_student_own_pace', { p_student: studentId, p_on: on });
       if (error) throw toTeacherError(error);
     },
   };

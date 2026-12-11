@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validateNicknameWords } from '@kalku/content';
 import { checkNickname, NICKNAMES, NICKNAME_MAX } from '../src/nickname';
 
 describe('apodo', () => {
@@ -32,5 +33,9 @@ describe('apodo', () => {
         expect(c.ok && !c.looksLikeName).toBe(true);
       }
     }
+  });
+
+  it('ningún apodo propuesto es un insulto en el patio (#264)', () => {
+    expect(validateNicknameWords(NICKNAMES.flatMap((n) => [n.es, n.ca]))).toEqual([]);
   });
 });

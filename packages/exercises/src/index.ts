@@ -14,3 +14,4 @@ export * from './levels.js';
 export * from './coinCap.js';
 export * from './puzzles.js';
 export * from './pick.js';
+export * from './clock.js';

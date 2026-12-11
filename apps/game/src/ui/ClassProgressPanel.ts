@@ -10,6 +10,8 @@ export interface ClassProgressPanelOptions {
   backend: ClassProgressBackend;
   classId: string;
   className: string;
+  /** Alumnos con «a mi ritmo» (#262): sus pruebas son a su nivel y el informe lo dice. */
+  ownPace?: ReadonlySet<string>;
   onClose(): void;
 }
 
@@ -125,6 +127,13 @@ export class ClassProgressPanel {
       const name = document.createElement('th');
       name.scope = 'row';
       name.textContent = s.nickname;
+      // «A mi ritmo» (#262): sus pruebas son a su nivel, y el informe lo dice.
+      if (this.options.ownPace?.has(s.studentId)) {
+        const tag = document.createElement('span');
+        tag.className = 'progress-seal';
+        tag.textContent = tr('ownPaceReport', locale);
+        name.append(tag);
+      }
       row.append(name);
       for (const b of blocks) {
         const result = s.blocks.get(b.id);
@@ -200,6 +209,7 @@ export class ClassProgressPanel {
     const { locale } = this;
     const nodes: HTMLElement[] = [text('panel-title', s.nickname)];
     if (s.flagged) nodes.push(text('panel-feedback', tr('progressFlag', locale)));
+    if (this.options.ownPace?.has(s.studentId)) nodes.push(text('panel-feedback', tr('ownPaceReport', locale)));
     if (s.cells.size === 0 && s.days.length === 0) nodes.push(text('panel-feedback', tr('progressNotStarted', locale)));
 
     nodes.push(text('panel-feedback', tr('progressInProgress', locale)));
