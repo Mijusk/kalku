@@ -1,5 +1,5 @@
 import { SKILLS, type Locale, type SkillId } from '@kalku/exercises';
-import { BOSS_EXAM_SKILLS, CURRICULA, REGION_STORIES, type CurriculumId, blockCriteriaCodes, blockResultLabel, blockSealLabels, buildClassProgress, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
+import { BOSS_EXAM_SKILLS, CURRICULA, ESFERA_ORDER, REGION_STORIES, type CurriculumId, blockCriteriaCodes, buildClassProgress, esferaTable, officialGrade, officialResultLabel, officialSealLabels, tableToTsv, buildExamReport, cellLabel, classSkills, masteryLevel, reportBlocks, skillsInProgress, uncoveredSabers, type StudentProgress } from '@kalku/content';
 import { tr, trf } from '../i18n';
 import type { ClassProgressBackend } from '../classProgress';
 import { toTeacherError } from '../teacher';
@@ -139,9 +139,10 @@ export class ClassProgressPanel {
         const result = s.blocks.get(b.id);
         const cell = row.insertCell();
         cell.className = `progress-cell exam-${result?.kind === 'done' ? result.level : 'notPractised'}`;
-        cell.textContent = blockResultLabel(result, locale);
+        // Palabras oficiales de Esfer@ (#267): «AN · Assoliment notable · 75 % (9/12)».
+        cell.textContent = officialResultLabel(result, locale);
         // Los sellos de los castillos de ese bloque, con su nota (#201): «Sello de la Suma: Notable».
-        for (const seal of blockSealLabels(s, b.id, locale)) {
+        for (const seal of officialSealLabels(s, b.id, locale)) {
           const line = document.createElement('span');
           line.className = 'progress-seal';
           line.textContent = `🏰 ${seal}`;
@@ -153,9 +154,9 @@ export class ClassProgressPanel {
     wrap.className = 'progress-scroll';
     wrap.append(table);
     const missing = uncoveredSabers('inicial', curriculum).map((x) => x.text[locale]);
-    const nodes: HTMLElement[] = [title, feedback, text('panel-feedback', trf('curriculumIntro', locale, { law }))];
+    const nodes: HTMLElement[] = [title, feedback, text('panel-feedback', trf('curriculumIntro', locale, { law })), this.gradeLegend()];
     if (report.length === 0) nodes.push(text('panel-feedback', tr('progressEmpty', locale)));
-    else nodes.push(wrap);
+    else nodes.push(wrap, ...this.esferaBox(report));
     nodes.push(
       text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${[...missing, tr('curriculumOtherSenses', locale)].join(' · ')}`),
       ...this.examLauncher(),
@@ -164,6 +165,56 @@ export class ClassProgressPanel {
       button('btn btn-small', tr('progressBackToTable', locale), () => void this.showTable()),
     );
     show(this.root, ...nodes);
+  }
+
+  /** La leyenda de las palabras oficiales, en el orden de Esfer@ (AE, AN, AS, NA), y lo que es «—». */
+  private gradeLegend(): HTMLElement {
+    const { locale } = this;
+    const box = document.createElement('div');
+    box.className = 'grade-legend';
+    const list = document.createElement('ul');
+    for (const level of [...ESFERA_ORDER.map((l) => officialGrade(l, locale)), tr('esferaNoCode', locale)]) {
+      const li = document.createElement('li');
+      li.textContent = level;
+      list.append(li);
+    }
+    box.append(text('panel-feedback', tr('esferaLegend', locale)), list);
+    return box;
+  }
+
+  /**
+   * La tabla «Para Esfer@» (#267): solo los códigos, en el orden de los criterios,
+   * y un botón para copiarla (en el portapapeles de este aparato; no se envía a nadie).
+   */
+  private esferaBox(report: ReturnType<typeof buildExamReport>): HTMLElement[] {
+    const { locale } = this;
+    const ownPace = this.options.ownPace ?? new Set<string>();
+    const rows = esferaTable(report, locale, ownPace);
+    const table = document.createElement('table');
+    table.className = 'progress-table esfera-table';
+    rows.forEach((row, i) => {
+      const tr2 = i === 0 ? table.createTHead().insertRow() : (table.tBodies[0] ?? table.createTBody()).insertRow();
+      row.forEach((cell, j) => {
+        const node = document.createElement(i === 0 || j === 0 ? 'th' : 'td');
+        if (i === 0) node.setAttribute('scope', 'col');
+        else if (j === 0) node.setAttribute('scope', 'row');
+        node.textContent = cell;
+        tr2.append(node);
+      });
+    });
+    const wrap = document.createElement('div');
+    wrap.className = 'progress-scroll';
+    wrap.append(table);
+    const copied = status('', 'info');
+    const copy = button('btn btn-small no-print', tr('esferaCopy', locale), () => {
+      const done = (ok: boolean): void => say(copied, tr(ok ? 'esferaCopied' : 'esferaCopyFailed', locale), ok ? 'good' : 'bad');
+      if (!navigator.clipboard) return done(false);
+      navigator.clipboard.writeText(tableToTsv(rows)).then(() => done(true), () => done(false));
+    });
+    const nodes: HTMLElement[] = [text('panel-subtitle', tr('esferaTitle', locale)), text('panel-feedback', tr('esferaHelp', locale)), wrap];
+    if (rows.some((r) => r[0]?.endsWith(' *'))) nodes.push(text('panel-feedback', tr('esferaOwnPace', locale)));
+    nodes.push(copy, copied);
+    return nodes;
   }
 
   /**

@@ -255,3 +255,7 @@ body.teacher #ui:has(.progress-table) {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Palabras oficiales y tabla «Para Esfer@» (#267). */
+.grade-legend ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
+.esfera-table td { text-align: center; font-weight: 700; }
