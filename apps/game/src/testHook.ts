@@ -10,3 +10,12 @@ export function expectAnswer(answer: number | undefined): void {
   if (!import.meta.env.DEV) return;
   Object.assign(window, { kalkuRespuesta: answer });
 }
+
+/**
+ * Lo mismo para las pantallas de elegir (las manías, #216): el texto del botón
+ * correcto (su `aria-label` o lo que pone). Solo en desarrollo.
+ */
+export function expectChoice(label: string | undefined): void {
+  if (!import.meta.env.DEV) return;
+  Object.assign(window, { kalkuEleccion: label });
+}

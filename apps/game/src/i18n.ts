@@ -808,13 +808,13 @@ export const STRINGS = {
   familyCurriculum: { es: 'Currículo', ca: 'Currículum' },
   familyCurriculumTitle: { es: 'Currículo de {name} ({law})', ca: 'Currículum de {name} ({law})' },
   familyCurriculumIntro: {
-    es: 'Resultado de la última prueba de cada región (la del jefe o la de clase), por bloque y con los criterios de evaluación del ciclo inicial ({law}). Solo cuenta acertar a la primera y sin pista; el tiempo no cuenta. Es orientativo: no compara con nadie y no es la nota del colegio.',
-    ca: "Resultat de l'última prova de cada regió (la del cap o la de classe), per bloc i amb els criteris d'avaluació del cicle inicial ({law}). Només compta encertar a la primera i sense pista; el temps no compta. És orientatiu: no compara amb ningú i no és la nota de l'escola.",
+    es: 'Resultado de la última prueba de cada región (la del jefe o la de clase), por bloque y con los criterios de evaluación oficiales del ciclo de cada bloque ({law}). Solo cuenta acertar a la primera y sin pista; el tiempo no cuenta. Es orientativo: no compara con nadie y no es la nota del colegio.',
+    ca: "Resultat de l'última prova de cada regió (la del cap o la de classe), per bloc i amb els criteris d'avaluació oficials del cicle de cada bloc ({law}). Només compta encertar a la primera i sense pista; el temps no compta. És orientatiu: no compara amb ningú i no és la nota de l'escola.",
   },
   curriculumSwitch: { es: 'Ver con el currículo {name} ({law})', ca: 'Veure amb el currículum {name} ({law})' },
   curriculumIntro: {
-    es: 'Resultado de la última prueba (del jefe o de clase) de cada región, por bloque y con los criterios de evaluación del ciclo inicial ({law}). Cuenta solo lo acertado a la primera y sin pista; el tiempo no cuenta. Es orientativo: la nota la pone el docente.',
-    ca: "Resultat de l'última prova (del cap o de classe) de cada regió, per bloc i amb els criteris d'avaluació del cicle inicial ({law}). Només compta l'encertat al primer intent i sense pista; el temps no compta. És orientatiu: la nota la posa el docent.",
+    es: 'Resultado de la última prueba (del jefe o de clase) de cada región, por bloque y con los criterios de evaluación oficiales del ciclo de cada bloque ({law}). Cuenta solo lo acertado a la primera y sin pista; el tiempo no cuenta. Es orientativo: la nota la pone el docente.',
+    ca: "Resultat de l'última prova (del cap o de classe) de cada regió, per bloc i amb els criteris d'avaluació oficials del cicle de cada bloc ({law}). Només compta l'encertat al primer intent i sense pista; el temps no compta. És orientatiu: la nota la posa el docent.",
   },
   curriculumNotCovered: { es: 'Kalku aún no trabaja:', ca: 'Kalku encara no treballa:' },
   curriculumOtherSenses: {

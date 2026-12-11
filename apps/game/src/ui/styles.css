@@ -859,6 +859,24 @@ a.btn {
   top: 22%;
 }
 
+/* Aviso de paso (comodines, último corazón…): arriba y más pequeño, para no
+   tapar a la criatura ni su bocadillo de «Va a atacar». */
+.fx-banner-tip {
+  top: max(8px, env(safe-area-inset-top));
+  padding: 8px 16px;
+  border-width: 2px;
+  border-radius: 18px;
+  font-size: clamp(0.95rem, 4vw, 1.1rem);
+  font-weight: 800;
+  z-index: 7;
+  animation-name: fx-pop-tip;
+}
+
+@keyframes fx-pop-tip {
+  from { transform: translate(-50%, -12px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
 @keyframes fx-pop {
   from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
   to { transform: translate(-50%, -50%) scale(1); opacity: 1; }

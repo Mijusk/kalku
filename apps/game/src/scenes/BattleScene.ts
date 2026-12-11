@@ -777,9 +777,9 @@ export class BattleScene extends Phaser.Scene {
     this.enemy.bar.setVisible(true);
     this.enemy.maxHp = this.guardian ? GUARDIAN.phaseHp : this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
-    if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'info', 2600);
-    if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'info', 2400);
-    if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
+    if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'tip', 2600);
+    if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'tip', 2400);
+    if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'tip', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
     // Las mejoras de los castillos ganados, el reto con 💎 Saber (#223) y el Chispómetro que quedó del combate anterior.
@@ -1409,7 +1409,7 @@ export class BattleScene extends Phaser.Scene {
 
   private sayWildcards(text: string): void {
     if (!this.scene.isActive()) return;
-    banner(`🤝 ${text}`, 'info', 2200);
+    banner(`🤝 ${text}`, 'tip', 2200);
     if (voiceOn(this.progress) && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
   }
 
@@ -1479,7 +1479,7 @@ export class BattleScene extends Phaser.Scene {
     // De 5 a 8 años (#260), nada de Cifras en mitad del combate: el tope ni se dice y las misiones se cuentan al salir.
     if (earned.capped && !this.capNoticeShown && !this.young) {
       this.capNoticeShown = true;
-      banner(tr('coinCapReached', this.progress.locale), 'info', 2600);
+      banner(tr('coinCapReached', this.progress.locale), 'tip', 2600);
     }
     // Misiones del día: acertar (fallar no cuenta ni resta).
     const missionsDone = applyMissionEvent(this.progress, { type: 'answer', correct, operator: turn.exercise.operator, strong: turn.strong });
@@ -1862,6 +1862,9 @@ export class BattleScene extends Phaser.Scene {
         view = { ...base, ask: tr('maniaOrderAsk', locale), layout: 'row', options: c.numbers.map((n) => pick(n, { done: m.tapped.includes(n) })) };
         break;
     }
+    // Para los jugadores simulados (solo en desarrollo): cuál es la buena; en Tachones, la siguiente.
+    const right = c.kind === 'order' ? c.answer[m.tapped.length] : c.answer;
+    if (right !== undefined) view.right = String(right);
     this.panel.showMania(view);
   }
 
@@ -2514,7 +2517,7 @@ export class BattleScene extends Phaser.Scene {
       const gadgets = afterHeartsLost(this.gadgets, this.gear, before.hearts - this.hearts.hearts);
       if (gadgets.goma === 'armed' && this.gadgets.goma !== 'armed') {
         this.gomaFresh = true;
-        this.time.delayedCall(900, () => banner(tr('gomaReady', locale), 'info', 1800));
+        this.time.delayedCall(900, () => banner(tr('gomaReady', locale), 'tip', 1800));
       }
       this.gadgets = gadgets;
       // Se guardan al momento: cerrar el juego a mitad de combate no los devuelve.
@@ -2543,7 +2546,7 @@ export class BattleScene extends Phaser.Scene {
       }
       this.refreshHearts();
       if (lost) this.pulseLostHeart();
-      if (lost && this.hearts.hearts === 1) banner(tr('lastHeart', locale), 'info', 1600);
+      if (lost && this.hearts.hearts === 1) banner(tr('lastHeart', locale), 'tip', 1600);
     };
     const enemy = this.enemy.sprite;
     if (reducedMotion()) return land();
@@ -2885,7 +2888,7 @@ export class BattleScene extends Phaser.Scene {
     const friend = ALL_CREATURES.find((c) => c.id === ids[(this.bossPhase - 1) % Math.max(1, ids.length)]);
     if (!friend) return Promise.resolve();
     const locale = this.progress.locale;
-    banner(`${friend.name[locale]} ${tr('friendHelps', locale)}`, 'info', 1600);
+    banner(`${friend.name[locale]} ${tr('friendHelps', locale)}`, 'tip', 1600);
     const own = this.buddy;
     const sprite = own ?? this.add.image(this.player.home.x - 60, this.player.home.y + 10, friend.sprite, 0).setScale(2);
     return new Promise((resolve) => {

@@ -73,6 +73,9 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  /* Si no caben todas, la última se difumina: así se ve que hay más al deslizar. */
+  padding-right: 32px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .album-tabs::-webkit-scrollbar {
@@ -411,6 +414,19 @@
 
   .album-top .study-rank {
     font-size: 0.85rem;
+  }
+
+  /* En el móvil en vertical los cuatro botones no caben en una fila y
+     «Volver» se salía de la pantalla: dos filas de dos, siempre a la vista. */
+  .album-top-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .album-top-actions .btn {
+    width: 100%;
   }
 
   .album-book[data-detail='open'] .album-detail {
