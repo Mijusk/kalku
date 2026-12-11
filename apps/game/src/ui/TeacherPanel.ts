@@ -48,7 +48,7 @@ export class TeacherPanel {
     const { backend } = this.options;
     if (!backend) {
       const again = (): void => void this.start();
-      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.pizarraCard(), this.docsCard(again), ...this.quoteCard(again), this.backButton());
+      show(this.root, text('panel-title', tr('teacherTitle', this.locale)), status(tr('teacherUnavailable', this.locale), 'bad'), this.pizarraCard(), this.papersCard(), this.docsCard(again), ...this.quoteCard(again), this.backButton());
       return;
     }
     try {
@@ -97,6 +97,12 @@ export class TeacherPanel {
   private pizarraCard(): HTMLButtonElement {
     const { locale } = this;
     return choiceCard(tr('adultsPizarraCard', locale), tr('teacherPizarraText', locale), () => window.location.assign(`/?pizarra&lang=${locale}`), 'gold');
+  }
+
+  /** Papeles para el aula (#266, #268, #269): Guardián en papel, carta a casa y camino de clase. Sin cuenta. */
+  private papersCard(): HTMLButtonElement {
+    const { locale } = this;
+    return choiceCard(tr('teacherPapersCard', locale), tr('teacherPapersText', locale), () => window.location.assign(`/papel.html?lang=${locale}`), 'gold');
   }
 
   /** Papeles para centros públicos (#155): sin cuenta, para que la dirección y el DPD los vean antes. */
@@ -186,7 +192,7 @@ export class TeacherPanel {
       invalidText: tr('teacherEmailInvalid', locale),
       send: (email) => backend.sendLoginLink(email, `${window.location.origin}${window.location.pathname}`),
       errorText: (e) => this.errorText(e),
-      extra: [...this.providerButtons(backend), this.pizarraCard(), this.docsCard(() => this.showLogin(backend)), ...this.quoteCard(() => this.showLogin(backend))],
+      extra: [...this.providerButtons(backend), this.pizarraCard(), this.papersCard(), this.docsCard(() => this.showLogin(backend)), ...this.quoteCard(() => this.showLogin(backend))],
       back: this.backButton(),
     });
   }
@@ -222,7 +228,7 @@ export class TeacherPanel {
           new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, dataBackend: this.options.dataBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
       );
     }
-    nodes.push(this.pizarraCard(), this.signOutButton(backend), this.backButton());
+    nodes.push(this.pizarraCard(), this.papersCard(), this.signOutButton(backend), this.backButton());
     show(this.root, ...nodes);
   }
 
@@ -290,7 +296,7 @@ export class TeacherPanel {
     if (newCode) nodes.push(box(text('big-code', formatSchoolCode(newCode)), text('panel-note', tr('teacherCodeOnce', locale))));
     const classes = this.classesButton(() => this.showSchool(backend, school));
     if (classes) nodes.push(classes);
-    nodes.push(this.pizarraCard(), this.docsCard(() => this.showSchool(backend, school)), ...this.quoteCard(() => this.showSchool(backend, school)));
+    nodes.push(this.pizarraCard(), this.papersCard(), this.docsCard(() => this.showSchool(backend, school)), ...this.quoteCard(() => this.showSchool(backend, school)));
     nodes.push(button('btn btn-small', tr('teacherMore', locale), () => this.showSchoolOptions(backend, school)), this.backButton());
     show(this.root, ...nodes);
   }
