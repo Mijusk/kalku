@@ -958,6 +958,12 @@ export class BattleScene extends Phaser.Scene {
     return tr(INTENT_TEXT[intent.id], locale);
   }
 
+  private clearIntent(): void {
+    if (!this.intentLabel) return;
+    this.intentLabel.textContent = '';
+    this.intentLabel.removeAttribute('aria-label');
+  }
+
   /** Lo que quita el anuncio si no se para, en corto («−1 ♥»), o nada si este turno no ataca. */
   private intentCost(): string | undefined {
     const id = this.intent.id;
@@ -1667,6 +1673,7 @@ export class BattleScene extends Phaser.Scene {
     saveProgress(this.progress);
     this.exam = undefined;
     this.rested = true;
+    this.clearIntent();
     this.won = false;
     const locale = this.progress.locale;
     this.panel.showResult(tr('ownPaceHalfRest', locale), tr('ownPaceHalfSaved', locale), tr('castleBackToCastle', locale));
@@ -2028,6 +2035,8 @@ export class BattleScene extends Phaser.Scene {
   private endBattle(won: boolean): void {
     const locale = this.progress.locale;
     this.won = won;
+    // Acabado el combate, la criatura ya no anuncia nada: fuera el bocadillo.
+    this.clearIntent();
     if (won) this.rewardPerfect();
     this.giveSavedHeal();
     this.endGadgets(won);
