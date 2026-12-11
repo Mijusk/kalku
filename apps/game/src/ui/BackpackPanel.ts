@@ -30,6 +30,7 @@ import { tr, trf, type StringKey } from '../i18n';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import './backpack.css';
+import { leave } from './transitions';
 
 /**
  * 🎒 La mochila (debate de la mochila, 10 dic): lo que lleva puesto (los
@@ -130,7 +131,7 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
     const done = (): void => {
       stopSpeaking();
       window.removeEventListener('keydown', onKey, true);
-      root.remove();
+      leave(root);
       resolve();
     };
     const onKey = (e: KeyboardEvent): void => {

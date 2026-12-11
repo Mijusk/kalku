@@ -6,6 +6,7 @@ import { heroCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
 import { sparkIcon } from './SparkPanel';
 import './sparks.css';
+import { leave } from './transitions';
 
 /**
  * El cambio de la abuela Tecla (#119): las chispitas perdidas por objetos que
@@ -82,7 +83,7 @@ export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit
       bye.className = 'btn btn-primary';
       bye.textContent = tr('teclaBye', locale);
       bye.addEventListener('click', () => {
-        root.remove();
+        leave(root);
         resolve();
       });
       root.replaceChildren(el('p', 'panel-title', tr('teclaTitle', locale)), hello, have, found, items, bye);

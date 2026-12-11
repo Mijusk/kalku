@@ -517,6 +517,7 @@ export const STRINGS = {
   textSize: { es: 'Tamaño del texto', ca: 'Mida del text' },
   listen: { es: 'Escuchar el ejercicio', ca: 'Escoltar l’exercici' },
   autoVoice: { es: 'Voz automática', ca: 'Veu automàtica' },
+  lessMotion: { es: 'Menos movimiento', ca: 'Menys moviment' },
   on: { es: 'Sí', ca: 'Sí' },
   off: { es: 'No', ca: 'No' },
   normal: { es: 'Normal', ca: 'Normal' },

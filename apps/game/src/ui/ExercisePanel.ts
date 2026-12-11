@@ -4,6 +4,7 @@ import { tr, trf } from '../i18n';
 import { portraitCanvas } from './spriteCanvas';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
 import { expectAnswer, expectChoice } from '../testHook';
+import { leave } from './transitions';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -167,7 +168,7 @@ export class ExercisePanel {
     this.root.removeEventListener('pointerdown', this.skipListener);
     this.stopWatchingVoices?.();
     stopSpeaking();
-    this.root.remove();
+    leave(this.root);
   }
 
   setLocale(locale: Locale): void {

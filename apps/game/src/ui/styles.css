@@ -3028,3 +3028,90 @@ textarea:focus-visible,
 #game.battle-short .creature-weakness {
   display: none;
 }
+
+/* ---------- Transiciones entre pantallas (debate del 11 dic 2026, ui/transitions.ts) ---------- */
+/* Cortina verde oscuro que tapa canvas y panel a la vez mientras cambia la escena.
+   Se traga los toques: un doble toque en «Seguir» no pulsa nada de la pantalla nueva. */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.curtain.curtain-on {
+  display: flex;
+}
+
+/* Al entrar en un combate, un círculo se cierra sobre el personaje (y se abre al volver). */
+.curtain.curtain-iris {
+  -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--iris), #000 calc(var(--iris) + 1px));
+  mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--iris), #000 calc(var(--iris) + 1px));
+}
+
+/* Si la pantalla nueva tarda más de 0,4 s en montarse, tres puntos vivos: el juego no se ha colgado. */
+.curtain-alive {
+  display: flex;
+  gap: 10px;
+  opacity: 0;
+}
+
+.curtain-closed .curtain-alive {
+  animation: curtain-alive-show 0.2s ease-out 0.4s forwards;
+}
+
+.curtain-alive span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f4c542;
+  animation: curtain-dot 0.9s ease-in-out infinite;
+}
+
+.curtain-alive span:nth-child(2) {
+  background: #8fd3ff;
+  animation-delay: 0.15s;
+}
+
+.curtain-alive span:nth-child(3) {
+  background: #5fd35f;
+  animation-delay: 0.3s;
+}
+
+@keyframes curtain-alive-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes curtain-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain-alive span {
+    animation: curtain-dot-fade 1.2s ease-in-out infinite;
+  }
+}
+
+html[data-motion='less'] .curtain-alive span {
+  animation: curtain-dot-fade 1.2s ease-in-out infinite;
+}
+
+@keyframes curtain-dot-fade {
+  50% {
+    opacity: 0.35;
+  }
+}
