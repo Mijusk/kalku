@@ -2995,23 +2995,36 @@ textarea:focus-visible,
   font-size: 3rem;
 }
 
-@media (orientation: landscape) and (max-height: 480px) {
-  .mania-ask {
-    font-size: 1rem;
-  }
+/* Golpe a su debilidad (#178): el signo y «×1,5», en azul, con su propio salto. */
+.fx-weak {
+  color: #8fd3ff;
+  font-size: 1.9rem;
+  text-shadow: 0 3px 0 #1b2a1f, 0 0 12px #d8f1ff;
+  animation-name: fx-weak-pop;
+}
 
-  .mania-story {
-    font-size: 0.95rem;
-    padding: 4px 8px;
+@keyframes fx-weak-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.4) rotate(-12deg);
   }
-
-  .mania-option,
-  .spark-stone {
-    min-height: 48px;
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.25) rotate(6deg);
   }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -34px) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50px) scale(1) rotate(0deg);
+  }
+}
 
-  .spark-sum {
-    font-size: 1.375rem;
+@media (prefers-reduced-motion: reduce) {
+  .fx-weak {
+    animation: none;
   }
 }
 
