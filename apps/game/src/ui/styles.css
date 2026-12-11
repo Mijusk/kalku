@@ -1958,33 +1958,6 @@ textarea:focus-visible,
   outline-offset: 3px;
 }
 
-/* Aviso de girar el móvil: solo en vertical y estrecho, donde el mapa queda en una franja. */
-.rotate-hint {
-  display: none;
-}
-
-@media (orientation: portrait) and (max-width: 700px) {
-  .rotate-hint {
-    position: fixed;
-    left: 50%;
-    /* Por encima de la barra de «Correr» y del botón DEV. */
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    z-index: 4;
-    display: block;
-    width: max-content;
-    max-width: calc(100vw - 32px);
-    min-height: 48px;
-    padding: 8px 16px;
-    border: 3px solid var(--ink);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--ink);
-    font: 700 1rem/1.3 system-ui, sans-serif;
-    translate: -50% 0;
-    cursor: pointer;
-  }
-}
-
 /* ---------- Duelo de operaciones: lo que anuncia la criatura y los hechizos ---------- */
 .battle-intent {
   position: absolute;
@@ -2367,6 +2340,35 @@ textarea:focus-visible,
     font-size: 1rem;
   }
 
+}
+
+/* Columna de arriba a la izquierda del mapa (#253): la tarjeta del encargo y, debajo, los corazones.
+   Van en la misma columna para que la tarjeta, mida lo que mida, nunca tape los corazones. */
+.world-hud-left {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(320px, calc(100vw - 150px));
+  pointer-events: none;
+}
+
+.world-hud-left > * {
+  pointer-events: auto;
+}
+
+.world-hud-left > .quest-card,
+.world-hud-left > .world-hearts {
+  position: static;
+}
+
+.world-hud-left > .quest-card {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Corazones en el mapa, debajo del objetivo: se guardan entre combates y se llenan en casa. */

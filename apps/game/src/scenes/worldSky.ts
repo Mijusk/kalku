@@ -38,8 +38,10 @@ export function createSky(scene: Phaser.Scene, weather: Weather, time: DayTime, 
   const { width, height } = scene.scale;
   const veil = (color: number, alpha: number): void => {
     if (alpha <= 0) return;
-    // Grande y centrado: con zoom de cámara sigue cubriendo toda la pantalla.
-    scene.add.rectangle(width / 2, height / 2, width * 4, height * 4, color, alpha).setScrollFactor(0).setDepth(SKY_DEPTH);
+    // Grande y centrado: con zoom de cámara, al girar el móvil (el mapa cambia de forma, #253) o en la foto
+    // del mapa entero sigue cubriendo toda la pantalla.
+    const size = Math.max(width, height) * 8;
+    scene.add.rectangle(width / 2, height / 2, size, size, color, alpha).setScrollFactor(0).setDepth(SKY_DEPTH);
   };
   const light = DAY_LIGHT[time];
   veil(light.color, light.alpha);

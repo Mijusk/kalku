@@ -42,6 +42,7 @@ import { WorldHidden } from './worldHidden';
 import { WorldShortcuts, type ShortcutSpot } from './worldShortcuts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
+import { fitWorldView } from './worldViewport';
 import { currentDayTime, currentWeather } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
@@ -51,8 +52,6 @@ const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
-/** Ya ha cerrado el aviso de girar el móvil (sessionStorage: vuelve a salir en otra sesión). */
-const ROTATE_HINT_KEY = 'kalku:gira-visto';
 
 /** Nombre de cada gran hito en el mapa. */
 const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
@@ -218,6 +217,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    // El mapa llena su hueco de la pantalla, también con el móvil en vertical (#253).
+    fitWorldView(this, document.getElementById('game'));
     // El mapa solo usa la interfaz HTML para el botón de la colección.
     this.createCollectionButton();
 
@@ -724,21 +725,12 @@ export class WorldScene extends Phaser.Scene {
     hearts.addEventListener('click', () => this.showMessage(heartsText()));
     // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.
     if (left <= 2) hearts.classList.add('world-button-alert');
-    ui.replaceChildren(button, missions, wardrobe, home, map, hearts);
-    // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
-    // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
-    if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
-      const rotate = document.createElement('button');
-      rotate.type = 'button';
-      rotate.className = 'rotate-hint';
-      rotate.textContent = `📱↻ ${tr('rotateHint', loadProgress().locale)}`;
-      rotate.addEventListener('pointerdown', (e) => e.stopPropagation());
-      rotate.addEventListener('click', () => {
-        sessionStorage.setItem(ROTATE_HINT_KEY, '1');
-        rotate.remove();
-      });
-      ui.append(rotate);
-    }
+    // La tarjeta del encargo (`WorldStory`) va encima de los corazones, en la misma columna: así nunca los tapa (#253).
+    const column = document.createElement('div');
+    column.className = 'world-hud-left';
+    column.append(hearts);
+    ui.replaceChildren(button, missions, wardrobe, home, map, column);
+    // El mapa llena la pantalla también con el móvil en vertical (#253): ya no hace falta pedir que se gire.
     // En un aparato de clase (#53), «Salir» deja el aparato limpio para el siguiente alumno.
     if (activeClassId(sessionStorage) !== null) {
       const leave = document.createElement('button');

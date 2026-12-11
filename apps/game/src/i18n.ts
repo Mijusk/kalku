@@ -815,7 +815,6 @@ const STRINGS = {
   guestHint: { es: 'Viene en', ca: 'Ve per' },
   // Álbum como libro de pegatinas a pantalla completa.
   albumPages: { es: 'Páginas del álbum', ca: "Pàgines de l'àlbum" },
-  rotateHint: { es: 'Gira el móvil para ver el mapa en grande', ca: 'Gira el mòbil per veure el mapa en gran' },
   albumPrev: { es: 'Página anterior', ca: 'Pàgina anterior' },
   albumNext: { es: 'Página siguiente', ca: 'Pàgina següent' },
   gemEarned: { es: '¡Gema conseguida! Ya dominas esta habilidad.', ca: 'Gemma aconseguida! Ja domines aquesta habilitat.' },
