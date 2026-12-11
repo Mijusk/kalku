@@ -151,6 +151,9 @@ body.teacher #ui:has(.progress-table) {
 
 .progress-scroll {
   overflow-x: auto;
+  /* Sin esto, una tabla ancha se centraba y la columna de los apodos quedaba fuera, sin poder llegar a ella. */
+  align-self: stretch;
+  max-width: 100%;
 }
 
 .progress-table {
