@@ -37,7 +37,12 @@ export function fitWorldView(scene: Phaser.Scene, parent: HTMLElement | null): v
   const fit = (): void => {
     const box = parent?.getBoundingClientRect();
     const size = worldGameSize(box?.width ?? window.innerWidth, box?.height ?? window.innerHeight);
+    // Phaser mira el tamaño del hueco cada medio segundo: si acaba de cambiar (al volver
+    // de una pantalla con un panel debajo, como la casa o el combate), aún tiene el viejo
+    // y el mapa se quedaba pequeño en el centro. Se le hace mirar ahora y recolocar.
+    scene.scale.getParentBounds();
     if (scene.scale.width !== size.width || scene.scale.height !== size.height) scene.scale.setGameSize(size.width, size.height);
+    scene.scale.refresh();
     // La cámara no siempre se entera sola (solo si medía lo de antes): se le dice.
     camera.setSize(size.width, size.height);
   };
