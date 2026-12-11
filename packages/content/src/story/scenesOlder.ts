@@ -55,7 +55,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'first-battle-hit': [l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.')],
   'first-battle-rescue': [
-    l('uni', 'Ya casi brilla. «Rescatar», una cuenta más, y tenemos testigo.', 'Ja gairebé brilla. «Rescatar», un compte més, i tenim testimoni.'),
+    l('uni', 'Ya casi brilla. «Rescatar»: junta las piedras que hacen su chispa justa y tenemos testigo.', 'Ja gairebé brilla. «Rescatar»: ajunta les pedres que fan la seva espurna justa i tenim testimoni.'),
   ],
   'first-rescue-done': [
     l('uni', 'Testigo a salvo. Dice que vio una nube gris enorme… que hacía «ñam».', 'Testimoni a salvo. Diu que va veure un núvol gris enorme… que feia «nyam».'),
