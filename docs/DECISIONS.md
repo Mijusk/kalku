@@ -2,6 +2,14 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+
+## 2026-12-11 · Los corazones solo se pierden por no parar el golpe
+
+- **Decidido por Luis** el 10 dic por la noche, en la tarjeta «¿Cambiamos cuándo se pierde un corazón en el combate?» (chat del proyecto, `cmsg_0169JnDFtssE6LSgXpBw9Jow4LxF1EuSHUEi1FJY44LumM`, desde el hilo del debate de cuatro `cmsg_0169JnDFtssE6LSgXpBw9JowQRBaEsjakPnS8iprgeV95G`; eligió «Solo si no paras el golpe»). Sustituye a «si no sale ni con Uni, se pierde un corazón» y a «nunca dos castigos en un turno», del mismo día (entradas de abajo).
+- **Por qué** (acta `debate-historia-online/debate.md`, corrección 12): perder justo después de que Uni te enseñe fabrica indefensión («haga lo que haga, pierdo») y choca con «fallar nunca quita nada». Un castigo funciona cuando lo ves venir y pudiste evitarlo, y el golpe anunciado lo cumple. Si un niño acierta poco, lo arregla el motor bajando la dificultad.
+- **Cómo:** fuera `DUEL.unsolvedHit`, `unsolvedHearts` y `turnHeartLoss`. Sin resolver ni con Uni, Uni enseña cómo se hace y el turno sigue sin perder nada. Lo demás de los corazones no cambia: Olivia cura, el portero cura antes del Guardián, subir de nivel cura 1.
+- **Números:** quien acierta el 40 % y lee a la criatura vuelve a ganar del 84 al 95 % de los combates normales (con la regla anterior, del 60 al 69 % de 8 a 12). El test vuelve a pedir el 80 %. El jefe y el Guardián no cambian, porque ahí la regla ya no se aplicaba.
+
 ## 2026-12-11 · Pulido del mapa grande: aviso, móvil en vertical, rincones y jugador simulado (#252–#255)
 
 Debate del pulido (`/mnt/project-files/debate-mapa/debate-pulido.md`, maestra de 1.º y diseñador de niveles simulados). Cierra tres preguntas abiertas de la parte 3.

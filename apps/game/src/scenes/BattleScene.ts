@@ -50,8 +50,6 @@ import {
   knowledgeLevel,
   levelUpHeal,
   healSaved,
-  turnHeartLoss,
-  unsolvedHearts,
   chainCuts,
   chainLinks,
   chargeMeter,
@@ -345,8 +343,6 @@ export class BattleScene extends Phaser.Scene {
   private pending: { timer: Phaser.Time.TimerEvent; run: () => void } | undefined;
   /** Si en este combate ha perdido algún corazón (para el combate perfecto: el jefe rellena corazones). */
   private lostHeart = false;
-  /** Corazones por cuentas que no salieron ni con Uni este turno: los cobra la criatura, nunca junto a su golpe. */
-  private unsolvedHit = 0;
   /** Turnos de la criatura en esta fase (el jefe sigue un patrón). */
   private intentTurn = 0;
   /** Comodines de Uni que quedan (se rellenan en cada combate y en cada fase del jefe). */
@@ -669,7 +665,6 @@ export class BattleScene extends Phaser.Scene {
     this.busy = false;
     this.lostHeart = false;
     this.intentTurn = 0;
-    this.unsolvedHit = 0;
     this.chain = undefined;
     this.parry = undefined;
     this.cut = false;
@@ -1183,11 +1178,7 @@ export class BattleScene extends Phaser.Scene {
 
   private howDone(): void {
     if (!this.turn || this.busy) return;
-    // Si no sale ni con Uni, la criatura aprovecha en su turno: se pierde un corazón y toca ir a Olivia (10 dic, Luis).
-    // Nunca en todo el combate del jefe ni del Guardián (también tras la prueba y en la revancha) ni en una prueba de clase,
-    // y nunca junto a su golpe: un solo castigo por turno (`turnHeartLoss`).
-    const lost = unsolvedHearts({ boss: this.boss, exam: this.turn.examIndex !== undefined || this.classExamRunning() });
-    this.unsolvedHit = Math.max(this.unsolvedHit, lost);
+    // Sin resolver ni con Uni no se pierde nada: los corazones solo se pierden por no parar el golpe (10 dic, Luis).
     this.finishTurn(false);
   }
 
@@ -1434,11 +1425,8 @@ export class BattleScene extends Phaser.Scene {
     const button = buttonHeal(this.gear, { hearts: this.hearts.hearts, firstTry: this.parry?.firstTry === true, blocked: act.blocked }) ? 1 : 0;
     // Le han dado el golpe fuerte del Guardián sin parar: si pierde, Uni se lo recuerda en el trono.
     if (this.guardian && this.intent.id === 'smash' && act.hearts > 0) this.smashTaken = true;
-    // Nunca dos castigos en un turno: si ya golpea, la cuenta sin resolver no suma otro corazón.
-    const hit = turnHeartLoss(act.hearts, this.unsolvedHit);
-    this.unsolvedHit = 0;
-    if (hit > 0 || act.blocked) {
-      this.creatureStrikes(hit, act.bounce, act.heal + button);
+    if (act.hearts > 0 || act.blocked) {
+      this.creatureStrikes(act.hearts, act.bounce, act.heal + button);
       return this.wait(PACE.creature, () => this.afterCreatureActs());
     }
     if (this.cut && chainCuts(this.intent.id)) {

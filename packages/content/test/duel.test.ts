@@ -37,8 +37,6 @@ import {
   startHearts,
   startWildcards,
   UNI_ANSWER,
-  turnHeartLoss,
-  unsolvedHearts,
   WEAKNESS_MULTIPLIER,
   wildcardsLeft,
   type Intent,
@@ -205,24 +203,18 @@ describe('duelo de tres gestos: el Escudo', () => {
     expect(creatureAction('attack', undefined, false, 4).hearts).toBe(1);
   });
 
-  it('no resolver ni con Uni quita un corazón solo en un combate normal: nunca en el jefe ni el Guardián (en todo el combate) ni en una prueba', () => {
-    expect(unsolvedHearts({ boss: false, exam: false })).toBe(DUEL.unsolvedHit);
-    expect(DUEL.unsolvedHit).toBe(1);
-    // Jefe de región o Guardián: también después de las preguntas de la prueba y en la revancha.
-    expect(unsolvedHearts({ boss: true, exam: false })).toBe(0);
-    expect(unsolvedHearts({ boss: true, exam: true })).toBe(0);
-    // Pregunta de una prueba de clase.
-    expect(unsolvedHearts({ boss: false, exam: true })).toBe(0);
-  });
-
-  it('nunca dos castigos en un turno: si la criatura ya quita corazones, la cuenta sin resolver no suma otro', () => {
-    // Golpea: solo cuenta su golpe.
-    expect(turnHeartLoss(1, 1)).toBe(1);
-    expect(turnHeartLoss(3, 1)).toBe(3);
-    // No ataca (descansa, carga, aturdida, parada): aprovecha la cuenta sin resolver.
-    expect(turnHeartLoss(0, 1)).toBe(1);
-    expect(turnHeartLoss(0, 0)).toBe(0);
-    expect(turnHeartLoss(1, 0)).toBe(1);
+  it('los corazones solo se pierden por no parar el golpe: no resolver ni con Uni no quita nada (Luis, 10 dic)', () => {
+    expect(Object.keys(DUEL)).not.toContain('unsolvedHit');
+    // Quien nunca acierta y nunca para: solo pierde lo que quitan los golpes de la criatura.
+    for (const { band, profile } of cases) {
+      for (const creature of WILD) {
+        const r = simulate({ band, creature, profile, seed: 5, accuracy: 0, policy: 'careless', uniSuccess: 0 });
+        const blows = r.intents.reduce((sum, i) => sum + DUEL.hits[i], 0);
+        const start = startHearts(band).hearts;
+        expect(r.unsolved, `${band} ${creature.id}`).toBeGreaterThan(0);
+        expect(start - r.hearts, `${band} ${creature.id}`).toBe(Math.min(start, blows));
+      }
+    }
   });
 
   it('rescatar o el Escudo dorado curan, como mucho 1 corazón por combate y nunca por encima del máximo', () => {
@@ -567,7 +559,7 @@ describe('duelo de tres gestos: combates simulados', () => {
     }
   });
 
-  it('sin hundir al niño que acierta el 40 %: si lee a la criatura, gana al menos la mitad de los combates normales', () => {
+  it('sin hundir al niño que acierta el 40 %: si lee a la criatura, gana al menos 8 de cada 10 combates normales', () => {
     for (const { band, profile } of cases) {
       let won = 0;
       let battles = 0;
@@ -576,10 +568,9 @@ describe('duelo de tres gestos: combates simulados', () => {
         won += s.won;
         battles += s.battles;
       }
-      // Hoy, del 84 al 95 % (con tres intentos y sin comodines, del 82 al 85 %).
-      // 10 dic: no resolver ni con Uni quita un corazón (Luis), así que baja: del 77 al 82 % de 5 a 8 y del 60 al 69 % de 8 a 12
-      // (menos que el descuidado, 74–75 %: ver «nunca dos castigos en un turno» en docs/DECISIONS.md).
-      expect(won / battles, band).toBeGreaterThanOrEqual(0.5);
+      // Hoy, del 84 al 95 %: no resolver ni con Uni ya no quita corazones (Luis, 10 dic por la noche).
+      // Con aquella regla bajaba al 60–69 % de 8 a 12, menos que el descuidado.
+      expect(won / battles, band).toBeGreaterThanOrEqual(0.8);
     }
   });
 

@@ -265,7 +265,7 @@ describe('prueba y revancha del castillo', () => {
  *
  * Como el juego (acta del Guardián, 10 dic): el golpe fuerte quita
  * `guardianSmash` (baja con las derrotas) y no resolver ni con Uni nunca quita
- * corazones en todo el combate (`unsolvedHearts`). Se entra al trono con los
+ * corazones (solo se pierden por no parar el golpe). Se entra al trono con los
  * corazones llenos, porque el portero cura antes de cada duelo (`throneHearts`).
  * Sin decir otra cosa, con 6 corazones y sin mejoras (quien no ha hecho salas).
  */

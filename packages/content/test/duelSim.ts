@@ -28,8 +28,6 @@ import {
   startHearts,
   startWildcards,
   takeHit,
-  turnHeartLoss,
-  unsolvedHearts,
   weakOperator,
   wildcardsLeft,
   type Card,
@@ -87,11 +85,9 @@ import {
  * sin efecto. El modelo no sabe que la pista ayuda al segundo intento: los
  * números de los niños flojos son prudentes.
  *
- * Juega el jefe y el Guardián como el juego (acta del Guardián, 10 dic): no
- * resolver ni con Uni quita lo que diga `unsolvedHearts`, la misma función que
- * usa la escena (nunca en el jefe ni el Guardián, ni en las preguntas de una
- * prueba de clase), y el golpe fuerte quita `smash` (el del Guardián sale de
- * `guardianSmash`).
+ * Juega como el juego: los corazones solo se pierden por no parar el golpe
+ * anunciado (no resolver ni con Uni nunca quita, Luis 10 dic) y el golpe
+ * fuerte quita `smash` (el del Guardián sale de `guardianSmash`).
  */
 export type Policy = 'careless' | 'careful' | 'weakChaser';
 
@@ -195,8 +191,6 @@ export function simulate(o: SimOptions): SimResult {
   let saved = 0;
   /** La pregunta de este turno es de una prueba (con nota o de clase). */
   let examTurn = false;
-  /** Corazones por cuentas sin resolver en este turno, que se cobran al actuar la criatura. */
-  let pendingUnsolved = 0;
   const end = (won: boolean, rescued = false): SimResult => {
     hearts = healSaved(hearts, saved).state;
     const after = endBattleGear(g, gear, { won, lostHeart: lostHeart });
@@ -222,11 +216,9 @@ export function simulate(o: SimOptions): SimResult {
     saved += h.saved;
   }
 
-  /** Sin resolver ni con Uni: lo que diga `unsolvedHearts`, como en el juego (10 dic, Luis; acta del Guardián). */
+  /** Sin resolver ni con Uni: Uni enseña cómo se hace y no se pierde nada (10 dic, Luis). */
   function miss(): void {
     unsolved += 1;
-    // Se cobra en el turno de la criatura y nunca junto a su golpe (`turnHeartLoss`).
-    pendingUnsolved = Math.max(pendingUnsolved, unsolvedHearts({ boss: o.boss !== undefined, exam: examTurn }));
   }
 
   /** Una cuenta: dos intentos gratis y, si no sale, Uni mientras queden comodines. */
@@ -378,17 +370,14 @@ export function simulate(o: SimOptions): SimResult {
           meter = chargeMeter(meter, o.band, gestureGain({ gesture: 'card', slot: best.slot, firstTry: r.firstTry }, kit), kit);
         }
       }
-      const unsolvedLoss = pendingUnsolved;
-      pendingUnsolved = 0;
       if (hp <= 0) break;
       const raw = creatureAction(intent.id, parry, cut, o.smash);
       const bounced = gearBounce(raw, g, gear);
       g = bounced.state;
       hurt(raw.bounce, bounced.bounce - raw.bounce);
       const button = buttonHeal(gear, { hearts: hearts.hearts, firstTry: parry?.firstTry === true, blocked: raw.blocked });
-      const lost = turnHeartLoss(raw.hearts, unsolvedLoss);
       const heartsBefore = hearts.hearts;
-      if (lost > 0) hearts = takeHit(raw.hearts > 0 ? hearts : { ...hearts, shield: false }, lost).state;
+      if (raw.hearts > 0) hearts = takeHit(hearts, raw.hearts).state;
       if (raw.heal > 0 || button) heal();
       if (hearts.hearts < heartsBefore) {
         lostHeart = true;

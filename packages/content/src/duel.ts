@@ -105,12 +105,6 @@ export const DUEL = {
   },
   /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
   uniMisses: 2,
-  /**
-   * Corazones que se pierden si la cuenta no sale ni con Uni (10 dic, Luis).
-   * Nunca en el jefe de región ni en el Guardián (en todo el combate) ni en
-   * una prueba de clase: ver `unsolvedHearts`.
-   */
-  unsolvedHit: 1,
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
@@ -308,40 +302,11 @@ export function creatureAction(intent: IntentId, parry: Parry | undefined, cut =
   return { hearts: 0, blocked: true, bounce, heal };
 }
 
-/** Dónde se queda una cuenta sin resolver: en qué combate y si es una pregunta con nota. */
-export interface UnsolvedPlace {
-  /** Jefe de región o Guardián de un castillo (también su revancha y repetir la prueba). */
-  boss: boolean;
-  /** Pregunta de una prueba con nota o prueba de clase en marcha. */
-  exam: boolean;
-}
-
-/**
- * Corazones que se pierden cuando la cuenta no sale ni con Uni (o ya no
- * quedan comodines y Uni enseña cómo se hace): `DUEL.unsolvedHit` (10 dic,
- * Luis: «pierdes vida y tienes que ir a recuperarlas»).
- *
- * **Nunca en todo el combate del jefe de región ni del Guardián** (también
- * después de las preguntas de la prueba y en la revancha) ni en una prueba de
- * clase (acta del Guardián, 10 dic, tema 5): ahí ya mide la nota, y antes el
- * niño que se protege, que tarda más turnos, era el que más corazones perdía.
- * Es la misma lista que la de subir de nivel (`levelUpHeal`). La usan el
- * juego y el jugador simulado.
+/*
+ * Corazones: solo se pierden por no parar el golpe anunciado (Luis, 10 dic
+ * por la noche, tras el debate de cuatro). No resolver una cuenta, ni con Uni,
+ * nunca quita corazones: Uni enseña cómo se hace y el turno sigue.
  */
-export function unsolvedHearts(place: UnsolvedPlace): number {
-  return place.boss || place.exam ? 0 : DUEL.unsolvedHit;
-}
-
-/**
- * Corazones que se pierden en un turno: **nunca dos castigos en el mismo
- * turno** (10 dic, Luis). Si la criatura ya quita corazones con su golpe, la
- * cuenta sin resolver no suma otro; si no ataca (descansa, carga, está
- * aturdida), aprovecha y quita el de la cuenta. Con la criatura derrotada en
- * ese turno no se pierde nada.
- */
-export function turnHeartLoss(creatureHit: number, unsolved: number): number {
-  return creatureHit > 0 ? creatureHit : unsolved;
-}
 
 // ---------------------------------------------------------------- Chispómetro y Cadena
 
