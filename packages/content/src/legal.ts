@@ -7,7 +7,7 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.9';
+export const PRIVACY_VERSION = '0.10';
 export const PRIVACY_DATE = '2026-12-11';
 
 /**
@@ -373,6 +373,10 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
       {
         es: 'Esto es todo lo que guarda nuestro servidor. Una parte del progreso también se guarda en el propio dispositivo, para poder jugar sin conexión.',
         ca: 'Això és tot el que guarda el nostre servidor. Una part del progrés també es guarda al mateix dispositiu, per poder jugar sense connexió.',
+      },
+      {
+        es: 'Jugar en pareja en el mismo aparato: si dos juegan juntos, el segundo puede guardar en ese aparato un perfil con un apodo de la lista del juego (nunca uno escrito), su curso, su experiencia y cómo va con cada habilidad. Como mucho tres perfiles. Se quedan solo en ese aparato: nunca se envían a nuestro servidor ni a nadie. En los aparatos de clase no se guardan. Un adulto los puede borrar en Ajustes → Para adultos.',
+        ca: 'Jugar en parella al mateix aparell: si dos juguen junts, el segon pot guardar en aquest aparell un perfil amb un malnom de la llista del joc (mai un d’escrit), el seu curs, la seva experiència i com va amb cada habilitat. Com a molt tres perfils. Es queden només en aquest aparell: mai s’envien al nostre servidor ni a ningú. Als aparells de classe no es guarden. Un adult els pot esborrar a Ajustos → Per a adults.',
       },
     ],
     table: 'data',

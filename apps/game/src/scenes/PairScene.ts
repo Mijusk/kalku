@@ -1,0 +1,642 @@
+import Phaser from 'phaser';
+import {
+  BASE_KIT,
+  cardEffect,
+  cardExercise,
+  chainLinks,
+  dealCards,
+  DEFAULT_OUTFIT,
+  DUEL,
+  gradeStartProfile,
+  hitPairBoss,
+  linkDamage,
+  outfitPieces,
+  PAIR,
+  pairAnswer,
+  pairBoss,
+  pairChainReady,
+  pairCreatureTurn,
+  pairIntent,
+  shieldChoices,
+  chargePair,
+  spendPairChain,
+  startPair,
+  type Card,
+  type CardIcon,
+  type ChainLink,
+  type CreatureDefinition,
+  type DuelButton,
+  type Intent,
+  type IntentId,
+  type PairPlayer,
+  type PairState,
+  type Parry,
+  type Seat,
+} from '@kalku/content';
+import { checkAnswer, createRng, currentSkill, generateExercise, getHint, levelForXp, randomSeed, uniGuide, xpForAnswer, type Exercise, type Rng, type Slot } from '@kalku/exercises';
+import { sfx } from '../audio/sound';
+import { characterTexture, HERO_KEY } from '../art/textures';
+import { isClassDevice } from '../classDevice';
+import { tr, trf, type StringKey } from '../i18n';
+import { NICKNAMES } from '../nickname';
+import { addPairProfile, loadPairProfiles, savePairProfile, type PairProfile } from '../pairProfiles';
+import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { exerciseView, NICKNAME_KEY, sendAnswer } from '../sync';
+import { ExercisePanel, type DuelChoice } from '../ui/ExercisePanel';
+import { banner, clearFx, confetti, floatText } from '../ui/fx';
+import { burst, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
+import { battleGameSize, battleLayout, fitGameView } from './battleLayout';
+import { GRADE_NAMES } from './GradeScene';
+import '../ui/pair.css';
+
+/** El compañero: un perfil guardado en el aparato o un invitado (no se guarda nada). */
+type Partner = { kind: 'saved'; saved: PairProfile } | { kind: 'guest'; nick: number; grade: number };
+
+/** Un gesto en curso: la cuenta, cuántos fallos lleva, si eligió entre 3, si llamó a Uni. */
+interface PairTurn {
+  gesture: 'shield' | 'card' | 'chain';
+  exercise: Exercise;
+  seed: number;
+  slot: Slot;
+  card?: Card;
+  choices?: number[];
+  chose: boolean;
+  tries: number;
+  hintLevel: 0 | 1 | 2;
+  uni: boolean;
+  uniMisses: number;
+  given?: number;
+}
+
+const INTENT_TEXT: Record<Exclude<IntentId, 'guard' | 'mania'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest', stun: 'intentStun' };
+const CARD_NAME: Record<CardIcon, StringKey> = { add: 'spellAdd', sub: 'spellSub', mult: 'spellMult', div: 'spellDiv', think: 'spellThink', chalk: 'spellChalk', lens: 'spellLens', drum: 'spellDrum' };
+/** Colores de cada lado (el panel se tiñe con el de quien tiene el turno). */
+const SEAT_CLASS = ['pair-seat-a', 'pair-seat-b'] as const;
+/** El compañero se dibuja con otro atuendo, para distinguirlos de un vistazo. */
+const PARTNER_OUTFIT = { ...DEFAULT_OUTFIT, body: 'piel-3', hair: 'pelo-largo', clothes: 'ropa-verde' };
+const PARTNER_KEY = 'pair-partner';
+const PACE = 650;
+
+/**
+ * Dos jugadores en el mismo aparato (#182; acta del 11 dic): primero se elige
+ * con quién se juega y luego, por turnos completos, los dos contra un jefe de
+ * pareja. Las reglas están en `pairDuel.ts`; aquí solo se pinta y se cuenta.
+ * Nada de la historia, del álbum ni de las Cifras: cada uno se lleva su
+ * dominio y su XP. Lo del compañero nunca va al servidor.
+ */
+export class PairScene extends Phaser.Scene {
+  private progress!: PlayerProgress;
+  private partner: Partner | undefined;
+  private players!: [PairPlayer, PairPlayer];
+  private names!: [string, string];
+  private state!: PairState;
+  private intent: Intent = { id: 'attack' };
+  private rng: Rng = createRng(1);
+  private boss!: CreatureDefinition;
+  private cards: Card[] = [];
+  private turn: PairTurn | undefined;
+  private chain: { links: ChainLink[]; index: number } | undefined;
+  private parry: Parry | undefined;
+  private cut = false;
+  private busy = false;
+  /** Comodines de Uni de cada uno: los del jefe, uno por fase. */
+  private uni: [number, number] = [1, 1];
+  private xp: [number, number] = [0, 0];
+  private panel: ExercisePanel | undefined;
+  private heroes: Phaser.GameObjects.Image[] = [];
+  private enemy: Phaser.GameObjects.Image | undefined;
+  private backdrop: Phaser.GameObjects.Graphics | undefined;
+  private platforms: Phaser.GameObjects.Graphics[] = [];
+  private labels: { hearts?: HTMLElement; boss?: HTMLElement; intent?: HTMLElement; meter?: HTMLElement; turn?: HTMLElement; hint?: HTMLButtonElement } = {};
+
+  constructor() {
+    super('pair');
+  }
+
+  create(): void {
+    this.progress = loadProgress();
+    applySettings(this.progress.settings);
+    this.partner = undefined;
+    this.turn = undefined;
+    this.chain = undefined;
+    this.busy = false;
+    this.cameras.main.setBackgroundColor('#1b2a1f');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      clearFx();
+      this.panel?.destroy();
+      this.panel = undefined;
+      for (const el of Object.values(this.labels)) el?.remove();
+      this.labels = {};
+      document.getElementById('game')?.classList.remove('pair-game');
+    });
+    this.showSetup();
+  }
+
+  private get locale(): 'es' | 'ca' {
+    return this.progress.locale;
+  }
+
+  // ——— Elegir con quién se juega ———
+
+  private showSetup(): void {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    ui.replaceChildren();
+    const locale = this.locale;
+    const root = document.createElement('div');
+    root.className = 'settings pair-setup';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-labelledby', 'pair-title');
+    const title = el('h1', 'panel-title', tr('pairTitle', locale));
+    title.id = 'pair-title';
+    const intro = el('p', 'pair-intro', tr('pairIntro', locale));
+    const who = el('h2', 'pair-who', tr('pairWho', locale));
+    const list = el('div', 'pair-list');
+    const classDevice = isClassDevice(window.location.search, sessionStorage);
+    const saved = classDevice ? [] : loadPairProfiles();
+    for (const p of saved) {
+      const b = button(`${NICKNAMES[p.nick]?.[locale] ?? '?'} · ${GRADE_NAMES[locale][p.grade] ?? ''}`, 'btn pair-partner', () => {
+        this.partner = { kind: 'saved', saved: p };
+        this.startDuel();
+      });
+      list.append(b);
+    }
+    const note = el('p', 'pair-note', classDevice ? tr('pairClassDevice', locale) : saved.length >= PAIR.maxProfiles ? tr('pairFull', locale) : '');
+    if (!classDevice && saved.length < PAIR.maxProfiles) list.append(button(tr('pairNew', locale), 'btn btn-primary pair-new', () => this.pickNew(root, false)));
+    list.append(button(tr('pairGuest', locale), 'btn pair-guest', () => this.pickNew(root, true)));
+    const back = button(tr('pairBack', locale), 'btn', () => this.scene.start('home'));
+    root.append(title, intro, who, list, note, back);
+    ui.append(root);
+    (list.querySelector('button') as HTMLButtonElement | null)?.focus();
+  }
+
+  /** Alguien nuevo: apodo de la lista (nunca escrito) y curso. El invitado solo elige curso. */
+  private pickNew(root: HTMLElement, guest: boolean): void {
+    const locale = this.locale;
+    let nick: number | undefined = guest ? this.freeNick() : undefined;
+    const render = (): void => {
+      root.replaceChildren();
+      const title = el('h1', 'panel-title', tr('pairTitle', locale));
+      if (nick === undefined) {
+        const grid = el('div', 'pair-grid');
+        NICKNAMES.forEach((n, i) => {
+          if (i === this.mainNickIndex()) return;
+          grid.append(
+            button(n[locale], 'btn pair-nick', () => {
+              nick = i;
+              render();
+            }),
+          );
+        });
+        root.append(title, el('h2', 'pair-who', tr('pairPickName', locale)), grid, button(tr('pairBack', locale), 'btn', () => this.showSetup()));
+        return;
+      }
+      const grid = el('div', 'pair-grid');
+      GRADE_NAMES[locale].forEach((name, grade) => {
+        grid.append(
+          button(name, 'btn pair-grade', () => {
+            const chosen = nick ?? 0;
+            if (guest) this.partner = { kind: 'guest', nick: chosen, grade };
+            else {
+              const made = addPairProfile({ nick: chosen, grade, profile: gradeStartProfile(grade) });
+              this.partner = made ? { kind: 'saved', saved: made } : { kind: 'guest', nick: chosen, grade };
+            }
+            this.startDuel();
+          }),
+        );
+      });
+      root.append(title, el('h2', 'pair-who', tr('pairPickGrade', locale)), grid, button(tr('pairBack', locale), 'btn', () => this.showSetup()));
+    };
+    render();
+  }
+
+  /** El apodo del dueño de la partida, si es uno de la lista (para no repetirlo). */
+  private mainNickIndex(): number {
+    const own = this.mainNick();
+    return NICKNAMES.findIndex((n) => n.es === own || n.ca === own);
+  }
+
+  /** El apodo del dueño de la partida (se guarda en el aparato al crear la cuenta). */
+  private mainNick(): string {
+    try {
+      return localStorage.getItem(NICKNAME_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private freeNick(): number {
+    const own = this.mainNickIndex();
+    return own === 0 ? 1 : 0;
+  }
+
+  // ——— El combate ———
+
+  private startDuel(): void {
+    const partner = this.partner;
+    if (!partner) return;
+    const locale = this.locale;
+    const grade = this.progress.grade ?? (this.progress.band === 'young' ? 1 : 3);
+    const partnerGrade = partner.kind === 'saved' ? partner.saved.grade : partner.grade;
+    const partnerProfile = partner.kind === 'saved' ? partner.saved.profile : gradeStartProfile(partner.grade);
+    const nick = partner.kind === 'saved' ? partner.saved.nick : partner.nick;
+    this.players = [
+      { grade, profile: this.progress.profile },
+      { grade: partnerGrade, profile: partnerProfile },
+    ];
+    this.names = [this.mainNick() || '★', NICKNAMES[nick]?.[locale] ?? '?'];
+    this.state = startPair(this.players);
+    this.rng = createRng(randomSeed());
+    this.boss = pairBoss(randomSeed());
+    this.uni = [1, 1];
+    this.xp = [0, 0];
+    sfx('quest');
+    this.buildStage();
+    this.nextTurn();
+  }
+
+  private buildStage(): void {
+    ensureFxTextures(this);
+    const ui = document.getElementById('ui');
+    const game = document.getElementById('game');
+    if (!ui || !game) return;
+    ui.replaceChildren();
+    game.classList.add('pair-game');
+    characterTexture(this, PARTNER_KEY, outfitPieces(PARTNER_OUTFIT).map((p) => p.art));
+    this.heroes = [this.add.image(0, 0, HERO_KEY, 0).setScale(4), this.add.image(0, 0, PARTNER_KEY, 0).setScale(4)];
+    this.enemy = this.add.image(0, 0, this.boss.sprite, 0).setScale(5.5);
+    this.tweens.add({ targets: this.enemy, y: '-=4', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const label = (cls: string): HTMLElement => {
+      const e = document.createElement('div');
+      e.className = cls;
+      game.append(e);
+      return e;
+    };
+    for (const e of Object.values(this.labels)) e?.remove();
+    this.labels = { hearts: label('battle-hearts pair-hearts'), boss: label('creature-name pair-boss'), intent: label('battle-intent'), meter: label('pair-meter'), turn: label('pair-turn') };
+    this.labels.intent?.setAttribute('aria-live', 'polite');
+    this.labels.turn?.setAttribute('aria-live', 'polite');
+    const hint = document.createElement('button');
+    hint.type = 'button';
+    hint.className = 'btn btn-small pair-hint';
+    hint.addEventListener('click', () => this.giveHint());
+    game.append(hint);
+    this.labels.hint = hint;
+    const rotate = label('pair-rotate');
+    rotate.textContent = tr('pairRotate', this.locale);
+    this.labels = { ...this.labels, ...{ rotate } };
+    this.panel = new ExercisePanel(ui, {
+      onAction: (a) => this.startGesture(a),
+      onSubmit: (answer) => this.submit(answer),
+      onHint: () => this.nextHint(),
+      onNext: () => this.scene.restart(),
+      onOpenSettings: () => this.stop(),
+      onUni: () => this.callUni(),
+      onShowHow: () => this.showHow(),
+      onHowDone: () => this.endGesture(false),
+    });
+    this.panel.setLocale(this.locale);
+    fitGameView(this, game, () => this.relayout(), (w, h) => battleGameSize(w, h, window.innerWidth < window.innerHeight));
+  }
+
+  private relayout(): void {
+    const size = { width: this.scale.width, height: this.scale.height };
+    const l = battleLayout(size);
+    this.backdrop?.destroy();
+    for (const p of this.platforms) p.destroy();
+    this.backdrop = drawBattleBackground(this, size.width, size.height, 'day', l.horizon);
+    this.platforms = [drawPlatform(this, l.hero.x, l.hero.y + 30, l.heroPlatform + 40), drawPlatform(this, l.enemy.x, l.enemy.y + 70, l.enemyPlatform)];
+    this.heroes[0]?.setPosition(l.hero.x - 30, l.hero.y);
+    this.heroes[1]?.setPosition(l.hero.x + 34, l.hero.y + 6);
+    this.enemy?.setPosition(l.enemy.x, l.enemy.y);
+    this.placeIntent();
+  }
+
+  private placeIntent(): void {
+    const label = this.labels.intent;
+    const box = label?.parentElement;
+    if (!label || !box || !this.enemy) return;
+    const c = this.game.canvas.getBoundingClientRect();
+    const g = box.getBoundingClientRect();
+    label.style.left = `${Math.round(c.left - g.left + (this.enemy.x / this.scale.width) * c.width)}px`;
+    label.style.top = `${Math.round(Math.max(48, c.top - g.top + ((this.enemy.y - 84) / this.scale.height) * c.height))}px`;
+  }
+
+  /** Empieza el turno de quien toque: el jefe anuncia, se reparten sus cartas y se pintan sus botones. */
+  private nextTurn(): void {
+    if (this.state.done) return this.finish();
+    const seat = this.state.seat;
+    const player = this.players[seat];
+    this.intent = pairIntent(this.state, this.players, this.rng);
+    this.cards = dealCards(player.profile, this.rng);
+    this.parry = undefined;
+    this.cut = false;
+    this.turn = undefined;
+    this.chain = undefined;
+    this.refreshLabels();
+    for (const [i, h] of this.heroes.entries()) h.setAlpha(i === seat ? 1 : 0.75);
+    if (this.enemy) this.tweens.add({ targets: this.heroes[seat], y: '-=8', duration: 140, yoyo: true });
+    const locale = this.locale;
+    const buttons: DuelButton[] = ['shield', 'card0', 'card1', ...(pairChainReady(this.state) ? (['chain'] as const) : [])];
+    this.panel?.showActions({
+      choices: buttons.map((b) => this.choiceOf(b)),
+      intent: { title: this.intentTitle(), note: trf(DUEL.hits[this.intent.id] > 0 ? 'intentAttackNote' : 'intentRestNote', locale, { n: DUEL.hits[this.intent.id] }) },
+      menuLabel: tr('pairStop', locale),
+    });
+    document.querySelector('#ui .panel')?.classList.remove(...SEAT_CLASS);
+    document.querySelector('#ui .panel')?.classList.add(SEAT_CLASS[seat]);
+    requestAnimationFrame(() => this.placeIntent());
+  }
+
+  private intentTitle(): string {
+    const id = this.intent.id;
+    return tr(id === 'guard' || id === 'mania' ? 'intentAttack' : INTENT_TEXT[id], this.locale);
+  }
+
+  private choiceOf(b: DuelButton): DuelChoice {
+    const locale = this.locale;
+    if (b === 'shield') {
+      const hits = DUEL.hits[this.intent.id] > 0;
+      const label = tr('shieldSpell', locale);
+      const detail = hits ? tr('shieldBlocks', locale) : tr('shieldIdle', locale);
+      return { id: b, icon: '🛡️', label, detail, face: 'shield-blue', aria: `${label} (${detail})` };
+    }
+    if (b === 'chain') {
+      const label = tr('chainSpell', locale);
+      const detail = BASE_KIT.chain.join(' · ');
+      return { id: b, icon: '⚡', label, detail, face: 'chain', aria: `${label} (${detail})` };
+    }
+    const card = this.cards[b === 'card0' ? 0 : 1] as Card;
+    const effect = cardEffect(card, { weakTo: undefined, intent: this.intent.id, guard: undefined }, BASE_KIT);
+    const label = tr(CARD_NAME[card.icon], locale);
+    const detail = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale);
+    return { id: b, icon: card.operator ? '' : '🤔', label, big: String(effect.damage), detail, face: `card-${card.icon}`, aria: `${label}: ${effect.damage} (${detail})` };
+  }
+
+  private refreshLabels(): void {
+    const locale = this.locale;
+    const s = this.state;
+    const { hearts, boss, intent, meter, turn, hint } = this.labels;
+    if (hearts) {
+      hearts.replaceChildren(...Array.from({ length: PAIR.hearts }, (_, i) => el('span', i < s.hearts ? 'heart' : 'heart heart-empty', '♥')));
+      hearts.setAttribute('role', 'img');
+      hearts.setAttribute('aria-label', trf('pairHearts', locale, { n: s.hearts, max: PAIR.hearts }));
+    }
+    if (boss) boss.textContent = `${trf('pairBossName', locale, { name: this.boss.name[locale] })} · ${trf('pairPhase', locale, { n: s.phase + 1, max: PAIR.phases })} · ${s.hp}/${PAIR.phaseHp}`;
+    if (intent) intent.textContent = this.intentTitle();
+    if (meter) meter.textContent = `⚡ ${'■'.repeat(s.meter.sparks)}${'□'.repeat(Math.max(0, 3 - s.meter.sparks))}`;
+    if (turn) {
+      turn.textContent = trf('pairTurn', locale, { name: this.names[s.seat] });
+      turn.className = `pair-turn ${SEAT_CLASS[s.seat]}`;
+    }
+    if (hint) {
+      const other = s.seat === 0 ? 1 : 0;
+      hint.textContent = trf('pairGiveHint', locale, { name: this.names[other] });
+      hint.className = `btn btn-small pair-hint ${SEAT_CLASS[other]}`;
+      hint.hidden = this.turn === undefined;
+    }
+  }
+
+  // ——— Gestos ———
+
+  private startGesture(action: DuelButton): void {
+    if (this.busy || this.turn) return;
+    const profile = this.players[this.state.seat].profile;
+    if (action === 'chain') {
+      if (!pairChainReady(this.state)) return;
+      this.state = spendPairChain(this.state);
+      this.chain = { links: chainLinks(profile, this.rng, BASE_KIT), index: 0 };
+      this.cut = this.intent.id === 'charge' || this.intent.id === 'smash';
+      return this.askLink();
+    }
+    if (action === 'shield') {
+      const skill = currentSkill(profile);
+      const seed = randomSeed();
+      const exercise = generateExercise(skill, createRng(seed));
+      const choices = shieldChoices(exercise.answer, this.rng);
+      this.turn = { gesture: 'shield', exercise, seed, slot: 'current', choices, chose: true, tries: 0, hintLevel: 0, uni: false, uniMisses: 0 };
+      this.panel?.showChoices(exercise, choices);
+    } else {
+      const card = this.cards[action === 'card0' ? 0 : 1];
+      if (!card) return;
+      const exercise = cardExercise(card);
+      this.turn = { gesture: 'card', exercise, seed: card.seed, slot: card.slot, card, chose: false, tries: 0, hintLevel: 0, uni: false, uniMisses: 0 };
+      this.panel?.showExercise(exercise, card.slot === 'challenge' ? tr('challenge', this.locale) : undefined);
+    }
+    this.refreshLabels();
+  }
+
+  private askLink(): void {
+    const chain = this.chain;
+    const link = chain?.links[chain.index];
+    if (!chain || !link) return this.creatureActs();
+    const exercise = cardExercise(link);
+    this.turn = { gesture: 'chain', exercise, seed: link.seed, slot: link.slot, chose: false, tries: 0, hintLevel: 0, uni: false, uniMisses: 0 };
+    this.panel?.showExercise(exercise, `⚡ ${chain.index + 1}/${chain.links.length}`);
+    this.refreshLabels();
+  }
+
+  private submit(answer: string): void {
+    const turn = this.turn;
+    if (!turn || this.busy) return;
+    const result = checkAnswer(turn.exercise, answer);
+    if (result.status === 'invalid') return this.panel?.showFeedback(tr('invalid', this.locale), 'info');
+    turn.given = result.value;
+    if (result.status === 'correct') return this.endGesture(true);
+    turn.tries += 1;
+    sfx('wrong');
+    this.panel?.clearAnswer();
+    if (turn.uni) {
+      turn.uniMisses += 1;
+      if (turn.uniMisses >= DUEL.uniMisses) return this.showHow();
+      return this.panel?.showFeedback(tr('uniMiss', this.locale), 'bad');
+    }
+    if (turn.tries >= DUEL.freeTries) {
+      // En la Cadena no hay Uni: el eslabón se queda sin golpe y sigue el siguiente.
+      if (turn.gesture === 'chain') return this.endGesture(false);
+      const left = this.uni[this.state.seat];
+      if (left > 0) return this.panel?.showStuck(turn.exercise, { left, max: 1 });
+      return this.showHow();
+    }
+    if (turn.choices) {
+      turn.choices = undefined;
+      this.panel?.showExercise(turn.exercise);
+    }
+    this.nextHint(tr('wrong', this.locale));
+  }
+
+  private nextHint(prefix?: string): void {
+    const turn = this.turn;
+    if (!turn || turn.uni) return;
+    turn.hintLevel = turn.hintLevel === 0 ? 1 : 2;
+    const hint = getHint(turn.exercise, turn.hintLevel, this.locale).text;
+    this.panel?.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
+  }
+
+  /** «Dar una pista» del que espera: la pista oficial del juego, nunca la respuesta. */
+  private giveHint(): void {
+    if (!this.turn || this.busy) return;
+    sfx('tap');
+    this.nextHint();
+  }
+
+  private callUni(): void {
+    const turn = this.turn;
+    const seat = this.state.seat;
+    if (!turn || this.uni[seat] <= 0) return;
+    this.uni[seat] -= 1;
+    turn.uni = true;
+    turn.choices = undefined;
+    sfx('quest');
+    this.panel?.showUni(turn.exercise, uniGuide(turn.exercise, this.locale));
+  }
+
+  private showHow(): void {
+    const turn = this.turn;
+    if (!turn) return;
+    this.panel?.showHow(turn.exercise, uniGuide(turn.exercise, this.locale));
+  }
+
+  /** Acaba la cuenta: cuenta solo para quien la ha hecho y hace su efecto. */
+  private endGesture(correct: boolean): void {
+    const turn = this.turn;
+    if (!turn || this.busy) return;
+    const seat = this.state.seat;
+    const helped = turn.tries > 0 || turn.hintLevel > 0 || turn.chose || turn.uni;
+    const firstTry = correct && turn.tries === 0 && turn.hintLevel === 0 && !turn.uni;
+    this.record(seat, turn, correct, helped);
+    if (correct) sfx('correct');
+    this.turn = undefined;
+    this.refreshLabels();
+    if (turn.gesture === 'shield') {
+      if (correct) this.parry = { kind: 'blue', firstTry };
+      this.state = chargePair(this.state, firstTry);
+      if (correct) this.panel?.showCasting(tr('shieldSpell', this.locale));
+      return this.later(() => this.creatureActs());
+    }
+    if (turn.gesture === 'card') {
+      const damage = correct && turn.card ? cardEffect(turn.card, { weakTo: undefined, intent: this.intent.id, guard: undefined }, BASE_KIT).damage : 0;
+      this.state = chargePair(this.state, firstTry);
+      this.strike(damage);
+      return this.later(() => this.creatureActs());
+    }
+    const chain = this.chain;
+    const link = chain?.links[chain.index];
+    if (chain && link) {
+      this.strike(linkDamage(link, { solved: correct, helped }));
+      chain.index += 1;
+    }
+    this.later(() => (this.state.done ? this.finish() : this.askLink()));
+  }
+
+  /** Dominio y XP de quien ha contestado. El primero, además, como siempre (y al servidor); el compañero, solo en el aparato. */
+  private record(seat: Seat, turn: PairTurn, correct: boolean, helped: boolean): void {
+    const skill = turn.exercise.skill;
+    this.players = pairAnswer(this.players, seat, skill, { correct, helped, slot: turn.slot });
+    const xp = xpForAnswer({ correct, difficulty: turn.exercise.difficulty, helped });
+    this.xp[seat] += xp;
+    if (seat === 0) {
+      const progress = loadProgress();
+      progress.profile = this.players[0].profile;
+      progress.xp += xp;
+      saveProgress(progress);
+      this.progress = progress;
+      if (turn.given !== undefined) {
+        void sendAnswer(progress, { kind: 'answer', skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, slot: turn.slot, hintsUsed: turn.uni ? 3 : turn.hintLevel });
+      }
+    } else if (this.partner?.kind === 'saved') {
+      const saved = { ...this.partner.saved, profile: this.players[1].profile, xp: this.partner.saved.xp + xp };
+      this.partner = { kind: 'saved', saved };
+      savePairProfile(saved);
+    }
+  }
+
+  private strike(damage: number): void {
+    if (damage <= 0 || !this.enemy) return;
+    this.state = hitPairBoss(this.state, damage);
+    burst(this, this.enemy.x, this.enemy.y, 'spark');
+    floatText(this.enemy.x, this.enemy.y - 40, `−${damage}`, 'damage', this.scale.width);
+    this.tweens.add({ targets: this.enemy, x: '+=8', duration: 60, yoyo: true, repeat: 2 });
+    this.refreshLabels();
+  }
+
+  private later(fn: () => void): void {
+    this.busy = true;
+    this.time.delayedCall(PACE, () => {
+      this.busy = false;
+      if (this.scene.isActive()) fn();
+    });
+  }
+
+  /** El jefe hace lo que anunció; el Escudo lo para. Luego, el turno del otro. */
+  private creatureActs(): void {
+    if (this.state.done) return this.finish();
+    const phase = this.state.phase;
+    const before = this.state.hearts;
+    const out = pairCreatureTurn(this.state, this.intent, this.parry, this.cut);
+    this.state = out.state;
+    if (out.state.phase !== phase) this.uni = [1, 1];
+    if (out.action.blocked) {
+      sfx('tap');
+      banner('🛡️', 'tip', 700);
+    } else if (out.state.hearts < before) {
+      sfx('wrong');
+      this.cameras.main.shake(160, 0.006);
+    }
+    this.refreshLabels();
+    this.later(() => this.nextTurn());
+  }
+
+  private finish(): void {
+    const locale = this.locale;
+    this.turn = undefined;
+    if (this.labels.hint) this.labels.hint.hidden = true;
+    const won = this.state.done === 'won';
+    if (won) {
+      sfx('win');
+      confetti(70);
+      this.enemy?.setAlpha(0.4);
+    }
+    // Nivel del dueño de la partida, por si ha subido (sin números de nadie en pantalla).
+    void levelForXp(this.progress.xp);
+    this.panel?.showOffer(won ? tr('pairWon', locale) : tr('pairRest', locale), won ? tr('pairWonNote', locale) : tr('pairRestNote', locale), [
+      { label: tr('pairAgain', locale), onPick: () => this.restartSame() },
+      { label: tr('pairHome', locale), onPick: () => this.scene.start('home') },
+    ]);
+  }
+
+  /** Otra vez con el mismo compañero (y su dominio de ahora). */
+  private restartSame(): void {
+    const partner = this.partner;
+    if (partner?.kind === 'saved') this.partner = { kind: 'saved', saved: loadPairProfiles().find((p) => p.id === partner.saved.id) ?? partner.saved };
+    this.progress = loadProgress();
+    this.children.removeAll(true);
+    this.backdrop = undefined;
+    this.platforms = [];
+    this.startDuel();
+  }
+
+  /** «Parar» en cualquier momento: no se pierde nada (el dominio ya se ha guardado en cada respuesta). */
+  private stop(): void {
+    this.scene.start('home');
+  }
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  e.className = className;
+  e.textContent = text;
+  return e;
+}
+
+function button(text: string, className: string, onClick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = className;
+  b.textContent = text;
+  b.addEventListener('click', () => {
+    sfx('tap');
+    onClick();
+  });
+  return b;
+}
