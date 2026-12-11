@@ -159,6 +159,21 @@ const screens = [
   { name: 'Baja del resumen', go: () => page.goto(`${base}/baja`), ready: 'main, body' },
   { name: 'Accesibilidad', go: () => page.goto(`${base}/accesibilidad`), ready: 'main, body' },
   { name: 'Pizarra', go: () => page.goto(`${base}/?pizarra`), ready: 'button' },
+  // La escuela (#266, #268, #269): papeles para el aula y la escena de clase en la pizarra.
+  { name: 'Papeles para el aula', go: () => page.goto(`${base}/papel`), ready: '.paper-card' },
+  { name: 'Guardián en papel', go: () => page.goto(`${base}/papel?que=guardian&castillo=castillo-sumas&hoja=4821`), ready: '.exam-sheet' },
+  { name: 'Carta a casa', go: () => page.goto(`${base}/papel?que=carta&castillo=torre-restas&copias=both`), ready: '.letter-sheet' },
+  { name: 'Camino de clase', go: () => page.goto(`${base}/papel?que=camino&castillo=fortaleza-tablas`), ready: '.route-sheet' },
+  { name: 'Pizarra: elegir la escena de clase', go: () => page.goto(`${base}/?pizarra&escena=castillo-sumas:2`), ready: '.pizarra-go' },
+  {
+    name: 'Pizarra: la escena de clase en grande',
+    go: async () => {
+      await page.goto(`${base}/?pizarra&escena=castillo-sumas:2`);
+      await page.waitForSelector('.pizarra-go');
+      await page.locator('.pizarra-go').click();
+    },
+    ready: '.class-scene-text',
+  },
   // Al final: cambian la partida guardada (llaves del Castillo de las Sumas, 2 corazones y una derrota).
   { name: 'Castillo: salón del trono con el consejo de Uni', go: () => startCastle({ castle: 'castillo-sumas', won: false, smashTaken: true }), ready: '.castle-uni' },
   {
@@ -231,7 +246,7 @@ for (const screen of screens) {
   await audit(screen.name);
 }
 // Las páginas de texto, también en catalán (el idioma cambia textos y lang).
-for (const path of ['/privacidad?lang=ca', '/accesibilidad?lang=ca', '/docentes?lang=ca']) {
+for (const path of ['/privacidad?lang=ca', '/accesibilidad?lang=ca', '/docentes?lang=ca', '/papel?lang=ca', '/papel?que=guardian&castillo=torre-restas&hoja=1234&lang=ca', '/papel?que=carta&castillo=castillo-sumas&lang=ca', '/papel?que=camino&castillo=castillo-sumas&lang=ca']) {
   await page.goto(`${base}${path}`);
   await page.waitForTimeout(500);
   await audit(path);
