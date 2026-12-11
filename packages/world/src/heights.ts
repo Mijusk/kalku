@@ -25,11 +25,17 @@ const PIECE_MARGIN = 2;
  */
 export const STAIRS_VIEW = { x: 15, y: 8 } as const;
 
+/** Casillas que quedan, como poco, de la altura de abajo entre dos barrancos (una altura dentro de otra). */
+const TERRACE = 3;
+
 /** Escaleras que tiene que tener cada altura como mínimo. */
 export const MIN_STAIRS = 2;
 
 /** Distancia mínima (en cruz) entre dos escaleras de la misma altura que se ponen a propósito. */
 const STAIRS_GAP = 8;
+
+/** La distancia mínima cuando una escalera más es la única forma de dejar algo a la vista. */
+const STAIRS_NEAR_GAP = 3;
 
 /** Hacia dónde está cada lado, en casillas. */
 export const SIDE_DELTA: Readonly<Record<Side, Point>> = {
@@ -73,6 +79,8 @@ export function hillLevels(
   const { width, height, interior } = guard;
   const levels = new Uint8Array(width * height);
   const hillOf = new Int8Array(width * height).fill(-1);
+  /** La altura de debajo de cada casilla (para bajar un escalón si la de encima queda demasiado justa). */
+  const below = new Int8Array(width * height).fill(-1);
   const rng = createRng(seed ^ 0x68f1d3a7);
   hills.forEach((hill, k) => {
     const noise = valueNoise(width, height, 6, 2, createRng(rng.int(0, 0xffffffff)));
@@ -88,11 +96,40 @@ export function hillLevels(
         const limit = 1 + ((noise[i] ?? 0.5) - 0.5) * 2 * HILL_WARP;
         if (d < limit) {
           levels[i] = (levels[i] ?? 0) + 1;
+          below[i] = hillOf[i] ?? -1;
           hillOf[i] = k;
         }
       }
     }
   });
+
+  // Una altura dentro de otra (los Montes, #240): entre los dos barrancos quedan al menos
+  // `TERRACE` casillas de la de abajo, para que no salgan pasillos de una casilla entre barrancos.
+  if (hills.length > 1) {
+    const before = Uint8Array.from(levels);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        const l = before[i] ?? 0;
+        if (l < 2) continue;
+        let tight = false;
+        for (let dy = -TERRACE; dy <= TERRACE && !tight; dy++) {
+          for (let dx = -TERRACE; dx <= TERRACE; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height || (before[ny * width + nx] ?? 0) < l - 1) {
+              tight = true;
+              break;
+            }
+          }
+        }
+        if (tight) {
+          levels[i] = l - 1;
+          hillOf[i] = below[i] ?? -1;
+        }
+      }
+    }
+  }
 
   // Se alisa: sin picos de una casilla ni entrantes de una casilla.
   for (let round = 0; round < 2; round++) {
@@ -281,6 +318,14 @@ export function addStairs(tiles: TileKind[], stairs: PlacedStairs[], guard: Stai
         candidates.push({ cells, low, high, down: side, score: rank });
       });
     }
+    // Solo cuenta lo alto desde lo que se ve el borde (un barranco de esta altura por el que se baja):
+    // en el medio de una altura grande (los Montes) no se ve ningún barranco, como en lo llano.
+    const isEdge = (i: number): boolean => hillOf[i] === k && tiles[i] === 'cliff' && hasLowerNeighbor(levels, i, width, height);
+    const sees = edgeInView(top, isEdge, width, height, tiles.length);
+    // Y desde el propio borde (asomado al barranco) también se ve una escalera.
+    const edges: number[] = [];
+    for (let i = 0; i < tiles.length; i++) if (isEdge(i)) edges.push(i);
+    top.splice(0, top.length, ...top.filter((t) => sees[t] === 1), ...edges);
     const own = (): Point[] => stairs.filter((s) => s.hill === hill.id).map((s) => s.at);
     const covered = (t: number, list: readonly Point[]): boolean => {
       const tx = t % width;
@@ -292,24 +337,34 @@ export function addStairs(tiles: TileKind[], stairs: PlacedStairs[], guard: Stai
       const placed = own();
       const uncovered = top.filter((t) => !covered(t, placed));
       if (uncovered.length === 0 && placed.length >= MIN_STAIRS) break;
-      let best: (typeof candidates)[number] | undefined;
-      let bestScore = Number.NEGATIVE_INFINITY;
-      for (const c of candidates) {
-        if (refused.has(c) || c.cells.some((cell) => tiles[cell] !== 'cliff')) continue;
-        const at = c.cells[0] ?? 0;
-        const cx = at % width;
-        const cy = (at - cx) / width;
-        const gap = placed.length === 0 ? 99 : Math.min(...placed.map((s) => Math.abs(s.x - cx) + Math.abs(s.y - cy)));
-        if (gap < STAIRS_GAP) continue;
-        const gain = uncovered.filter((t) => Math.abs((t % width) - cx) <= STAIRS_VIEW.x && Math.abs(Math.floor(t / width) - cy) <= STAIRS_VIEW.y).length;
-        // Primero lo que más casillas de lo alto deja a la vista; luego, lo más lejos de las otras; mejor hacia abajo.
-        const score = gain * 100 + Math.min(gap, 60) - c.score * 3;
-        if (score > bestScore) {
-          bestScore = score;
-          best = c;
+      const pick = (minGap: number): { best: (typeof candidates)[number] | undefined; bestScore: number } => {
+        let best: (typeof candidates)[number] | undefined;
+        let bestScore = Number.NEGATIVE_INFINITY;
+        for (const c of candidates) {
+          if (refused.has(c) || c.cells.some((cell) => tiles[cell] !== 'cliff')) continue;
+          const at = c.cells[0] ?? 0;
+          const cx = at % width;
+          const cy = (at - cx) / width;
+          const gap = placed.length === 0 ? 99 : Math.min(...placed.map((s) => Math.abs(s.x - cx) + Math.abs(s.y - cy)));
+          if (gap < minGap) continue;
+          const gain = uncovered.filter((t) => Math.abs((t % width) - cx) <= STAIRS_VIEW.x && Math.abs(Math.floor(t / width) - cy) <= STAIRS_VIEW.y).length;
+          // Primero lo que más casillas de lo alto deja a la vista; luego, lo más lejos de las otras; mejor hacia abajo.
+          const score = gain * 100 + Math.min(gap, 60) - c.score * 3;
+          if (score > bestScore) {
+            bestScore = score;
+            best = c;
+          }
         }
+        return { best, bestScore };
+      };
+      let { best, bestScore } = pick(STAIRS_GAP);
+      // Si lo que queda sin ver solo se cubre con una escalera más cerca de otra, se pone igual (sin pegarla).
+      if (uncovered.length > 0 && bestScore < 100) {
+        const near = pick(STAIRS_NEAR_GAP);
+        if (near.bestScore >= 100) ({ best, bestScore } = near);
       }
-      if (!best) break;
+      // Si ya tiene las que pide y ninguna escalera más deja algo nuevo a la vista, no se ponen más.
+      if (!best || (bestScore < 100 && placed.length >= MIN_STAIRS)) break;
       if (guard.accept && !guard.accept(best)) {
         refused.add(best);
         continue;
@@ -326,4 +381,32 @@ export function addStairs(tiles: TileKind[], stairs: PlacedStairs[], guard: Stai
     }
   });
   return added;
+}
+
+/**
+ * Casillas de `cells` desde las que se ve (en `STAIRS_VIEW`) alguna casilla
+ * que cumple `isEdge`: 1 si se ve. Con sumas por rectángulos, sin recorrer
+ * todo el barranco por cada casilla.
+ */
+export function edgeInView(cells: readonly number[], isEdge: (i: number) => boolean, width: number, height: number, size: number): Uint8Array {
+  const sum = new Int32Array((width + 1) * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) {
+      row += isEdge(y * width + x) ? 1 : 0;
+      sum[(y + 1) * (width + 1) + x + 1] = (sum[y * (width + 1) + x + 1] ?? 0) + row;
+    }
+  }
+  const out = new Uint8Array(size);
+  for (const i of cells) {
+    const x = i % width;
+    const y = (i - x) / width;
+    const x0 = Math.max(0, x - STAIRS_VIEW.x);
+    const x1 = Math.min(width, x + STAIRS_VIEW.x + 1);
+    const y0 = Math.max(0, y - STAIRS_VIEW.y);
+    const y1 = Math.min(height, y + STAIRS_VIEW.y + 1);
+    const n = (sum[y1 * (width + 1) + x1] ?? 0) - (sum[y0 * (width + 1) + x1] ?? 0) - (sum[y1 * (width + 1) + x0] ?? 0) + (sum[y0 * (width + 1) + x0] ?? 0);
+    if (n > 0) out[i] = 1;
+  }
+  return out;
 }

@@ -74,7 +74,7 @@ export function placePosts(tiles: readonly TileKind[], guard: PostGuard): MapPos
   const { width, height, districts, districtOf } = guard;
   const idx = (p: Point): number => p.y * width + p.x;
   const open = new Uint8Array(tiles.length);
-  for (let i = 0; i < tiles.length; i++) open[i] = isWalkable(tiles[i]) ? 1 : 0;
+  for (let i = 0; i < tiles.length; i++) open[i] = isWalkable(tiles[i]) || tiles[i] === 'gate' ? 1 : 0;
   const toPlace = walkOpen(open, width, height, guard.important.map(idx));
   const posts: MapPost[] = [];
   let reach = walkOpen(open, width, height, guard.heal.map(idx));
@@ -82,6 +82,7 @@ export function placePosts(tiles: readonly TileKind[], guard: PostGuard): MapPos
   districts.forEach((district, k) => {
     const grass: number[] = [];
     const road: number[] = [];
+    const bends: number[] = [];
     for (let i = 0; i < tiles.length; i++) {
       if (districtOf[i] !== k) continue;
       if (tiles[i] === 'tallGrass') grass.push(i);
@@ -90,12 +91,14 @@ export function placePosts(tiles: readonly TileKind[], guard: PostGuard): MapPos
       const y = (i - x) / width;
       const ns = (y > 0 && isRoad(i - width) ? 1 : 0) + (y < height - 1 && isRoad(i + width) ? 1 : 0);
       const ew = (x > 0 && isRoad(i - 1) ? 1 : 0) + (x < width - 1 && isRoad(i + 1) ? 1 : 0);
-      // Un trozo recto: camino delante y detrás, nada a los lados.
-      if (!((ns === 2 && ew === 0) || (ew === 2 && ns === 0))) continue;
-      road.push(i);
+      // Un trozo recto: camino delante y detrás, nada a los lados. Si no, en una curva o un cruce.
+      if ((ns === 2 && ew === 0) || (ew === 2 && ns === 0)) road.push(i);
+      else bends.push(i);
     }
     if (road.length === 0) return;
-    const inRange = road.filter((i) => (toPlace[i] ?? 0) >= POST_MIN && (toPlace[i] ?? 0) <= POST_MAX);
+    const fits = (i: number): boolean => (toPlace[i] ?? 0) >= POST_MIN && (toPlace[i] ?? 0) <= POST_MAX;
+    // Mejor en un trozo recto; si en el barrio ninguno queda a la distancia buena, en una curva que sí.
+    const inRange = road.some(fits) ? road.filter(fits) : bends.filter(fits);
     const near = road.filter((i) => (toPlace[i] ?? 0) <= POST_MAX);
     const pool = inRange.length > 0 ? inRange : near.length > 0 ? [Math.max(...near.map((i) => toPlace[i] ?? 0))].flatMap((d) => near.filter((i) => toPlace[i] === d)) : road;
     // Se prueban los más cercanos al centro de la hierba alta del barrio (o a su centro).
@@ -122,4 +125,26 @@ export function placePosts(tiles: readonly TileKind[], guard: PostGuard): MapPos
     reach = walkOpen(open, width, height, [...guard.heal.map(idx), ...posts.map((p) => idx(p.at))]);
   });
   return posts;
+}
+
+/**
+ * Curarse cerca (acta del mapa, #242): la hierba alta (donde salen las
+ * criaturas) que queda a más de `HEAL_REACH` casillas andando de una posta y
+ * de la casa del corazón se siega y pasa a hierba. Así la regla se cumple con
+ * cualquier semilla, también en las regiones grandes. Las puertas cuentan como
+ * abiertas (lo de dentro de una zona también tiene que quedar cerca). Cambia
+ * `tiles`; devuelve cuántas casillas se han segado.
+ */
+export function mowFarGrass(tiles: TileKind[], width: number, height: number, sources: readonly number[]): number {
+  const open = new Uint8Array(tiles.length);
+  for (let i = 0; i < tiles.length; i++) open[i] = isWalkable(tiles[i]) || tiles[i] === 'gate' ? 1 : 0;
+  const dist = walkOpen(open, width, height, sources);
+  let mowed = 0;
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i] === 'tallGrass' && (dist[i] ?? -1) > HEAL_REACH) {
+      tiles[i] = 'grass';
+      mowed++;
+    }
+  }
+  return mowed;
 }

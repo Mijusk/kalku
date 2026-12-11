@@ -28,6 +28,8 @@ export * from './sky.js';
 export * from './hearts.js';
 export * from './rooms.js';
 export * from './sparks.js';
+export * from './shortcuts.js';
+export * from './hiddenSecrets.js';
 export * from './mapSpots.js';
 export * from './pizarra.js';
 export * from './classSession.js';

@@ -174,3 +174,69 @@
   gap: 10px;
   min-height: 48px;
 }
+
+/* Secretos escondidos (#238): los encontrados, como un cofre pequeño; y en Aventura, la cuadrícula. */
+.map-hidden {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: #f2c14e;
+}
+
+.map-board > .map-hidden {
+  z-index: 1;
+}
+
+.map-legend .map-hidden-key {
+  width: 10px;
+  height: 8px;
+}
+
+.map-grid-line {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(27 42 31 / 35%);
+}
+
+.map-grid-col {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.map-grid-row {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.map-board > .map-grid-label {
+  min-width: 1.1em;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 85%);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* La letra, arriba en medio de su columna; el número, a la izquierda en medio de su fila. */
+.map-board > .map-grid-label-col {
+  top: 2px;
+  transform: translateX(-50%);
+}
+
+.map-board > .map-grid-label-row {
+  left: 2px;
+  transform: translateY(-50%);
+}
+
+.map-clue {
+  margin: 0;
+  font-weight: 700;
+}

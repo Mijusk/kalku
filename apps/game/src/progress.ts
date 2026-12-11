@@ -1,5 +1,5 @@
 import { backpackSlots, castleProgress, gadgetsOwned, NEW_TRICK_BOOK, parseBackpack, parseTrickBook, withGiftedGear, type Backpack, type TrickBook } from '@kalku/content';
-import { parseScholarsMet, extraHearts, heartPieces, levelUpHeal, startHearts, knowledgeLevel, parseKnowledge, parseMeter, type MeterState, parseCastles, withCastlesSoFar, type CastlesState, parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
+import { parseHidden, parseShortcuts, parseScholarsMet, extraHearts, heartPieces, levelUpHeal, startHearts, knowledgeLevel, parseKnowledge, parseMeter, type MeterState, parseCastles, withCastlesSoFar, type CastlesState, parseSavedHearts, parseGear, FAVORS_TREASURE, favorsComplete, NEW_FAVORS, parseFavors, type FavorsState, NEW_MEDALS, parseMedals, type MedalsState, NEW_STUDY, parseStudy, type StudyState, parseExamBests, type ExamBest, DEFAULT_HOME, parseHome, parseRoomIds, parseSparkIds, type Home, DEFAULT_OUTFIT, parseCompanion, type Companion, ownedOutfit, parseOwned, parseSurpriseDay, FIRST_REGION, GRADES, NEW_STORY, parseAt, parseMissions, parseQuest, type Band, type MissionsState, type Quest, parseCollection, parseOutfit, parseEncounters, parseStory, parseTreasures, parseZonesOpened, serializeStory, stepIndex, zonesOpenedSoFar, type SavedStory, type Collection, type EncounterCounts, type Outfit, type StoryState } from '@kalku/content';
 import { setAudioPrefs } from './audio/sound';
 import { createProfile, parseCoinDay, sanitizeXp, SKILL_IDS, type CoinDay, type Locale, type MasteryProfile, type SkillId, type SkillProgress } from '@kalku/exercises';
 
@@ -125,6 +125,10 @@ export interface PlayerProgress {
   chalk: boolean;
   /** Postas de Uni encendidas (`región:barrio`, #235). Solo se suman. */
   posts: string[];
+  /** Atajos con sello abiertos (#237). Solo se suman. */
+  shortcuts: string[];
+  /** Secretos escondidos encontrados (#238). Solo se suman. */
+  hidden: string[];
 }
 
 const STORAGE_KEY = 'kalku:progress';
@@ -159,6 +163,8 @@ export function defaultProgress(): PlayerProgress {
     roomsDone: [],
     sparks: [],
     posts: [],
+    shortcuts: [],
+    hidden: [],
     exams: {},
     study: NEW_STUDY,
     medals: NEW_MEDALS,
@@ -219,7 +225,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const backpack = parseBackpack(parsed.backpack, gadgets, backpackSlots(band, castles));
   // Con la Bola de ábaco puesta cabe una bola más en la reserva.
   const meter = parseMeter(parsed.meter, band, backpack.small.includes('bola-abaco') ? 1 : 0);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -298,6 +304,8 @@ export interface ExtraData {
   gadgetsShiny: string[];
   chalk: boolean;
   posts: string[];
+  shortcuts: string[];
+  hidden: string[];
 }
 
 export interface ProgressRow {
@@ -377,4 +385,22 @@ export function applyServerSkills(progress: PlayerProgress, skills: Partial<Reco
     progress.profile[skill] = { ...server };
   }
   writeLocalProgress(stored);
+}
+
+/** Guarda un atajo con sello abierto (#237). Solo se suma: lo abierto sigue abierto. */
+export function openShortcutSaved(id: string): void {
+  const progress = loadProgress();
+  if (progress.shortcuts.includes(id)) return;
+  progress.shortcuts = [...progress.shortcuts, id];
+  saveProgress(progress);
+}
+
+/** Guarda un secreto escondido encontrado (#238) y suma las Cifras de su cofre. Devuelve false si ya estaba. */
+export function findHiddenSaved(id: string, coins: number): boolean {
+  const progress = loadProgress();
+  if (progress.hidden.includes(id)) return false;
+  progress.hidden = [...progress.hidden, id];
+  progress.coins += coins;
+  saveProgress(progress);
+  return true;
 }

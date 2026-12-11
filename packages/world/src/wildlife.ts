@@ -1,5 +1,5 @@
 import type { Rng } from '@kalku/exercises';
-import type { Point, WildlifeSpec, WorldMap } from './types.js';
+import type { Point, RegionMap, WildlifeSpec, WorldMap } from './types.js';
 
 /**
  * Criaturas visibles en la hierba alta. Es lógica pura: el estado es un
@@ -40,6 +40,14 @@ function isTall(map: WorldMap, p: Point): boolean {
 export type TileFilter = (p: Point) => boolean;
 
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
+
+/** El mapa, con sus barrios si los tiene. */
+type MapWithDistricts = WorldMap & Partial<Pick<RegionMap, 'districtOf'>>;
+
+/** Barrio de una casilla (-1 si el mapa no tiene barrios). */
+function districtAt(map: MapWithDistricts, p: Point): number {
+  return map.districtOf?.[p.y * map.width + p.x] ?? -1;
+}
 const distance = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** Todas las casillas de hierba alta, por filas. */
@@ -56,15 +64,22 @@ export function tallGrassTiles(map: WorldMap): Point[] {
  * `minSpawnDistance` o más del personaje. Si no hay ninguno, undefined.
  */
 function spawnTile(
-  map: WorldMap,
+  map: MapWithDistricts,
   spec: WildlifeSpec,
   taken: readonly Point[],
   hero: Point,
   rng: Rng,
   allow: TileFilter,
 ): Point | undefined {
+  // Barrios que ya tienen todas las criaturas que caben (#242: como mucho 3 por barrio).
+  const full = new Set<number>();
+  if (spec.perDistrict !== undefined) {
+    const count = new Map<number, number>();
+    for (const t of taken) count.set(districtAt(map, t), (count.get(districtAt(map, t)) ?? 0) + 1);
+    for (const [d, n] of count) if (n >= spec.perDistrict) full.add(d);
+  }
   const free = tallGrassTiles(map).filter(
-    (t) => allow(t) && distance(t, hero) >= spec.minSpawnDistance && !taken.some((o) => same(o, t)),
+    (t) => allow(t) && distance(t, hero) >= spec.minSpawnDistance && !full.has(districtAt(map, t)) && !taken.some((o) => same(o, t)),
   );
   return free.length > 0 ? rng.pick(free) : undefined;
 }
@@ -102,7 +117,8 @@ export function createWildlife<T>(
 
 /**
  * Hace pasar `dtMs`: las criaturas dan pasos despacio sin salir de la
- * hierba alta, y las que faltan salen cuando acaba su cuenta atrás.
+ * hierba alta (ni de su barrio, con tope por barrio), y las que faltan salen
+ * cuando acaba su cuenta atrás.
  */
 export function tickWildlife<T>(
   map: WorldMap,
@@ -120,7 +136,7 @@ export function tickWildlife<T>(
     if (current.moveIn <= 0) {
       const occupied = [...moved, ...state.wanderers.filter((o) => o.id > w.id)].map((o) => o.tile);
       const options = STEPS.map((d) => ({ x: w.tile.x + d.x, y: w.tile.y + d.y })).filter(
-        (t) => isTall(map, t) && allow(t) && !occupied.some((o) => same(o, t)),
+        (t) => isTall(map, t) && allow(t) && (spec.perDistrict === undefined || districtAt(map, t) === districtAt(map, w.tile)) && !occupied.some((o) => same(o, t)),
       );
       const tile = options.length > 0 ? rng.pick(options) : w.tile;
       current = { ...current, tile, moveIn: current.moveIn + spec.moveEveryMs };

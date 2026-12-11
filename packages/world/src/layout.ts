@@ -1,13 +1,15 @@
 import { BORDER_TILES, corridorFrom, paintBorder, sideOf } from './border.js';
 import { applyDistrictMix, assignDistricts, shortestWalks } from './districts.js';
 import { addStairs, hillLevels, paintCliffs, stairsDown } from './heights.js';
+import { HIDDEN_GAP, placeHidden } from './hidden.js';
 import { addLoops } from './loops.js';
 import { isWalkable, parsePiece, pieceSize } from './pieces.js';
-import { placePosts, walkFrom } from './posts.js';
+import { mowFarGrass, placePosts, walkFrom } from './posts.js';
 import { riverCrossings, traceRiver, type Crossing, type TracedRiver } from './rivers.js';
 import { cheapestRoute } from './route.js';
+import { measureShortcut, placeShortcut, SHORTCUT_GAP, SHORTCUT_MIN_SAVED, SHORTCUT_SAVING } from './shortcuts.js';
 import { generateTerrain, neighbors } from './terrain.js';
-import type { ExitSpec, KeepSpot, MapExit, PlacedPiece, PlacedStairs, Point, Rect, RegionMap, RegionSpec, Side, TileKind, WorldMap } from './types.js';
+import type { ExitSpec, KeepSpot, MapExit, MapPost, PlacedHidden, PlacedPiece, PlacedShortcut, PlacedStairs, Point, Rect, RegionMap, RegionSpec, Side, TileKind, WorldMap } from './types.js';
 
 /**
  * Coste de que el camino pase por cada casilla. El camino prefiere ir por
@@ -429,7 +431,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
   if (districtOf) {
     const keep = (region.keep ?? []).map((spot) => keepPoint(spot, { entrance, places }));
     // Primero se abre paso a cada sitio de la historia, para que su camino más corto también se respete al espesar.
-    for (const p of keep) openTrail(tiles, locked, width, height, index(entrance), index(p));
+    openTrails(tiles, locked, width, height, index(entrance), keep.map(index));
     // Lo que se anda entre la entrada, los lugares, las salidas y los sitios de la historia no crece al espesar.
     const bossAt = tiles.indexOf('boss');
     const stops = [
@@ -442,7 +444,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
     const protect = shortestWalks(tiles, width, height, stops);
     applyDistrictMix(tiles, districtOf, districtSpecs, { width, height, interior, locked, pieces, entrance, keep, protect }, seed);
     cleanUp(tiles, locked, width, height);
-    for (const p of keep) openTrail(tiles, locked, width, height, index(entrance), index(p));
+    openTrails(tiles, locked, width, height, index(entrance), keep.map(index));
   }
   fillUnreachable(tiles, locked, width, height, index(entrance));
   // Abrir sendas y rellenar lo que no se alcanza puede dejar otra vez algo suelto: se repite hasta que no cambia nada.
@@ -467,7 +469,12 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
           skip: Uint8Array.from(locked),
         })
       : [];
-  const extra: Pick<RegionMap, 'interior' | 'exits' | 'districts' | 'districtOf' | 'river' | 'levels' | 'stairs' | 'posts'> = {
+  // La hierba alta lejos de curarse se siega (#242): siempre hay una posta o la casa del corazón cerca.
+  if (posts.length > 0) mowFarGrass(tiles, width, height, [index(places[0]?.link ?? entrance), ...posts.map((p) => index(p.at))]);
+
+  // Atajos con sello (#237) y secretos escondidos (#238), sobre el mapa ya hecho y lejos de todo lo demás.
+  const extras = placeExtras(region, tiles, { width, height, pieces, entrance, places, keep: (region.keep ?? []).flatMap((spot) => findKeepPoint(spot, { entrance, places }) ?? []), exits: exitStarts.filter((e) => !e.entrance).map((e) => ({ id: `exit:${e.to ?? e.side}`, at: e.from })), posts, shift, ...(levels ? { levels } : {}) });
+  const extra: Pick<RegionMap, 'interior' | 'exits' | 'districts' | 'districtOf' | 'river' | 'levels' | 'stairs' | 'posts' | 'shortcuts' | 'hidden'> = {
     ...(region.border ? { interior, exits } : {}),
     ...(districtOf ? { districtOf, districts: placedDistricts } : {}),
     ...(river
@@ -481,8 +488,86 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
       : {}),
     ...(levels ? { levels: Array.from(levels), stairs: stairs.filter((s) => tiles[index(s.at)] === 'stairs') } : {}),
     ...(posts.length > 0 ? { posts } : {}),
+    ...(extras.shortcuts.length > 0 ? { shortcuts: extras.shortcuts } : {}),
+    ...(extras.hidden.length > 0 ? { hidden: extras.hidden } : {}),
   };
   return { width, height, tiles, entrance, places, ...extra };
+}
+
+/** Lo que necesita `placeExtras` del mapa ya hecho. */
+interface ExtrasGuard {
+  readonly width: number;
+  readonly height: number;
+  /** Piezas, borde y caminos de salida (lo que no se toca nunca). */
+  readonly pieces: Uint8Array;
+  readonly entrance: Point;
+  readonly places: readonly PlacedPiece[];
+  /** Sitios de la historia (medallas, secretos a la vista, piedras): ahí no va nada. */
+  readonly keep: readonly Point[];
+  readonly posts: readonly MapPost[];
+  /** Salidas hacia otras regiones (sin la entrada). */
+  readonly exits: readonly { readonly id: string; readonly at: Point }[];
+  /** De casillas de la parte de dentro a casillas del mapa. */
+  readonly shift: (p: Point) => Point;
+  readonly levels?: Uint8Array;
+}
+
+/**
+ * Atajos con sello (#237) y secretos escondidos (#238). Los atajos no cambian
+ * el mapa (sus casillas siguen cerradas); los secretos tallan su claro y su
+ * paso. Cada uno lejos de los lugares, de los sitios de la historia, de las
+ * postas y de los demás. Un atajo o un secreto que no cabe no sale (los tests
+ * comprueban que en los mapas de verdad salen todos).
+ */
+function placeExtras(region: RegionSpec, tiles: TileKind[], guard: ExtrasGuard): { shortcuts: PlacedShortcut[]; hidden: PlacedHidden[] } {
+  const { width, height, places, entrance } = guard;
+  const index = (p: Point): number => p.y * width + p.x;
+  const fixed = Uint8Array.from(guard.pieces);
+  const block = (p: Point, r: number): void => {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const x = p.x + dx;
+        const y = p.y + dy;
+        if (x >= 0 && y >= 0 && x < width && y < height) fixed[y * width + x] = 1;
+      }
+    }
+  };
+  // Los sitios que puede unir un atajo: la entrada, los lugares y las postas.
+  const sites = [{ id: 'entrance', at: entrance }, ...places.map((p) => ({ id: p.id, at: p.door ?? p.link })), ...guard.posts.map((p) => ({ id: `post:${p.district}`, at: p.at })), ...guard.keep.map((p, k) => ({ id: `spot:${k}`, at: p })), ...guard.exits];
+  const shortcuts: PlacedShortcut[] = [];
+  for (const spec of region.shortcuts ?? []) {
+    for (const id of [spec.from, spec.to]) if (id !== undefined && !sites.some((s) => s.id === id)) throw new RangeError(`El atajo ${spec.id} une un sitio que no existe: ${id}`);
+    const placed = placeShortcut(tiles, spec, sites, { width, height, fixed, ...(guard.levels ? { levels: guard.levels } : {}) });
+    if (!placed) continue;
+    for (const p of placed.landing) tiles[index(p)] = 'grass';
+    shortcuts.push(placed);
+    for (const p of [...placed.cells, ...placed.ends]) block(p, SHORTCUT_GAP);
+  }
+  // Los secretos escondidos, lejos de los lugares, de los sitios de la historia y de las postas.
+  for (const p of places) {
+    for (let y = p.y - 2; y < p.y + p.height + 2; y++) for (let x = p.x - 2; x < p.x + p.width + 2; x++) block({ x, y }, 0);
+  }
+  for (const p of [...guard.keep, ...guard.posts.map((q) => q.at)]) block(p, HIDDEN_GAP);
+  block(entrance, HIDDEN_GAP);
+  const hidden: PlacedHidden[] = [];
+  for (const spec of region.hidden ?? []) {
+    const placed = placeHidden(tiles, spec, guard.shift(spec.near), { width, height, fixed, start: index(entrance), ...(guard.levels ? { levels: guard.levels } : {}) });
+    if (!placed) continue;
+    hidden.push(placed);
+    for (const p of [...placed.passage, ...placed.pocket, ...placed.exits]) block(p, HIDDEN_GAP);
+  }
+  // Quitar los rellanos y abrir las bocas de los túneles puede dejar algún árbol suelto al lado: vuelve a hierba.
+  const carved = [...shortcuts.flatMap((s) => s.landing), ...hidden.flatMap((h) => [...h.passage, ...h.pocket])].map(index);
+  for (const c of carved) {
+    for (const n of neighbors(c, width, height)) {
+      const kind = tiles[n];
+      if (guard.pieces[n] || (kind !== 'tree' && kind !== 'rock' && kind !== 'water')) continue;
+      if (!neighbors(n, width, height).some((m) => tiles[m] === kind)) tiles[n] = 'grass';
+    }
+  }
+  // Lo que ahorra cada atajo, medido en el mapa ya terminado (los secretos y los rellanos de después pueden cambiarlo).
+  const measured = shortcuts.map((s) => ({ ...s, ...measureShortcut(tiles, width, height, s) }));
+  return { shortcuts: measured.filter((s) => s.walkOpen <= s.walk * (1 - SHORTCUT_SAVING) && s.walk - s.walkOpen >= SHORTCUT_MIN_SAVED), hidden };
 }
 
 /** Puentes del río: grupos de casillas de camino sobre el río, unidas en cruz. */
@@ -535,10 +620,16 @@ function fillUnreachable(tiles: TileKind[], locked: Uint8Array, width: number, h
     }
   }
   for (let i = 0; i < tiles.length; i++) {
-    if (locked[i] || reached[i] || !isWalkable(tiles[i])) continue;
-    // Se funde con lo que lo encierra, para no dejar un árbol suelto en mitad del agua.
+    if (reached[i] || !isWalkable(tiles[i])) continue;
+    // Una escalera que no lleva a ningún sitio al que se llegue (lo bajo encerrado) vuelve a ser barranco.
+    if (locked[i]) {
+      if (tiles[i] === 'stairs') tiles[i] = 'cliff';
+      continue;
+    }
+    // Se funde con lo que lo encierra, para no dejar un árbol suelto en mitad del agua (ni entre barrancos).
     const around = neighbors(i, width, height).map((n) => tiles[n]);
-    tiles[i] = around.includes('rock') && !around.includes('tree') ? 'rock' : around.includes('tree') || !around.includes('water') ? 'tree' : 'water';
+    const stony = around.includes('rock') || around.includes('cliff');
+    tiles[i] = stony && !around.includes('tree') ? 'rock' : around.includes('tree') || !around.includes('water') ? 'tree' : 'water';
   }
 }
 
@@ -563,21 +654,33 @@ function findKeepPoint(spot: KeepSpot, map: { readonly entrance: Point; readonly
 }
 
 /**
- * Deja pisable un sitio de la historia y, si el espesado lo ha dejado
+ * Deja pisable cada sitio de la historia y, si el espesado lo ha dejado
  * encerrado, abre una senda de hierba hasta donde se llega desde la entrada.
+ * Lo que se alcanza desde la entrada solo se vuelve a medir si algo ha
+ * cambiado (así un mapa grande no hace una búsqueda entera por sitio).
  */
-function openTrail(tiles: TileKind[], locked: Uint8Array, width: number, height: number, start: number, spot: number): void {
-  if (locked[spot]) return;
-  if (!isWalkable(tiles[spot])) tiles[spot] = 'grass';
-  const walked = walkFrom(tiles, width, height, [start]);
-  const reached = Uint8Array.from(walked, (d) => (d >= 0 ? 1 : 0));
-  if (reached[spot]) return;
-  const route = cheapestRoute(width, height, spot, (i) => reached[i] === 1, (i) => {
-    if (locked[i]) return Number.POSITIVE_INFINITY;
-    const kind = tiles[i];
-    return isWalkable(kind) ? 1 : kind === 'tree' || kind === 'rock' ? 4 : Number.POSITIVE_INFINITY;
-  });
-  for (const i of route ?? []) if (!isWalkable(tiles[i])) tiles[i] = 'grass';
+function openTrails(tiles: TileKind[], locked: Uint8Array, width: number, height: number, start: number, spots: readonly number[]): void {
+  let reached: Uint8Array | undefined;
+  for (const spot of spots) {
+    if (locked[spot]) continue;
+    if (!isWalkable(tiles[spot])) {
+      tiles[spot] = 'grass';
+      reached = undefined;
+    }
+    reached ??= Uint8Array.from(walkFrom(tiles, width, height, [start]), (d) => (d >= 0 ? 1 : 0));
+    if (reached[spot]) continue;
+    const seen = reached;
+    const route = cheapestRoute(width, height, spot, (i) => seen[i] === 1, (i) => {
+      if (locked[i]) return Number.POSITIVE_INFINITY;
+      const kind = tiles[i];
+      return isWalkable(kind) ? 1 : kind === 'tree' || kind === 'rock' ? 4 : Number.POSITIVE_INFINITY;
+    });
+    for (const i of route ?? []) {
+      if (isWalkable(tiles[i])) continue;
+      tiles[i] = 'grass';
+      reached = undefined;
+    }
+  }
 }
 
 /** Casilla de dentro (en el borde de la parte de dentro) de una salida. */

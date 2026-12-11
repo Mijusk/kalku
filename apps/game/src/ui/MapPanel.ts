@@ -22,6 +22,18 @@ export interface MapView {
   heartPieces: number;
   /** Postas de Uni (#235): a las encendidas se viaja desde aquí, gratis. */
   posts?: readonly { at: Point; name: string; lit: boolean }[];
+  /**
+   * Secretos escondidos (#238): cuántos ha encontrado y dónde están los ya
+   * encontrados. En Aventura, además, la cuadrícula con letras y números y la
+   * frase de la veleta (el cuadro del siguiente que falta).
+   */
+  hidden?: {
+    found: number;
+    total: number;
+    spots: readonly Point[];
+    grid?: { columns: readonly { label: string; start: number; center: number }[]; rows: readonly { label: string; start: number; center: number }[] };
+    clue?: string;
+  };
 }
 
 /** Color de cada casilla en el mapa pequeño (un píxel por casilla). */
@@ -126,6 +138,25 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       board.append(mark);
     }
     for (const spark of view.sparksFound) board.append(at(sparkIcon('map-spark'), spark));
+    // La cuadrícula de Aventura (#238): una raya por cuadro, con su letra arriba y su número a la izquierda.
+    const grid = view.hidden?.grid;
+    if (grid) {
+      for (const c of grid.columns) {
+        const line = el('i', 'map-grid-line map-grid-col');
+        line.style.left = `${(c.start / map.width) * 100}%`;
+        const tag = el('span', 'map-grid-label map-grid-label-col', c.label);
+        tag.style.left = `${(c.center / map.width) * 100}%`;
+        board.append(line, tag);
+      }
+      for (const r of grid.rows) {
+        const line = el('i', 'map-grid-line map-grid-row');
+        line.style.top = `${(r.start / map.height) * 100}%`;
+        const tag = el('span', 'map-grid-label map-grid-label-row', r.label);
+        tag.style.top = `${(r.center / map.height) * 100}%`;
+        board.append(line, tag);
+      }
+    }
+    for (const spot of view.hidden?.spots ?? []) board.append(at(el('span', 'map-hidden'), spot));
     for (const post of view.posts ?? []) {
       const mark = at(el('span', `map-post map-post-${post.lit ? 'on' : 'off'}`), post.at);
       mark.title = post.name;
@@ -147,6 +178,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     item(el('span', 'map-room map-room-on'), tr('mapRoomOn', locale));
     item(el('span', 'map-room map-room-done'), tr('mapRoomDone', locale));
     item(sparkIcon('map-spark map-spark-key'), tr('mapSpark', locale));
+    if ((view.hidden?.spots.length ?? 0) > 0) item(el('span', 'map-hidden map-hidden-key'), tr('mapHiddenKey', locale));
     if ((view.posts ?? []).length > 0) {
       item(el('span', 'map-post map-post-on map-post-key'), tr('mapPostOn', locale));
       item(el('span', 'map-post map-post-off map-post-key'), tr('mapPostOff', locale));
@@ -173,12 +205,14 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       trf('mapSparks', locale, { n: view.sparks.found, total: view.sparks.total }),
       trf('mapRooms', locale, { n: done, total: view.rooms.length }),
       trf('mapHearts', locale, { n: view.heartPieces }),
+      ...(view.hidden && view.hidden.total > 0 ? [trf('mapHidden', locale, { n: view.hidden.found, total: view.hidden.total })] : []),
     ].join(' · ');
+    const clue = view.hidden?.clue ? el('p', 'map-clue', view.hidden.clue) : undefined;
 
     const closeButton = el('button', 'btn btn-primary', tr('mapClose', locale)) as HTMLButtonElement;
     closeButton.type = 'button';
     closeButton.addEventListener('click', () => close());
-    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(lit.length > 0 ? [travel] : []), closeButton);
+    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(clue ? [clue] : []), ...(lit.length > 0 ? [travel] : []), closeButton);
     container.append(root);
     keepLabelsInside(board, tags);
     closeButton.focus();

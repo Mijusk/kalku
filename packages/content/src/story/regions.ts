@@ -209,7 +209,8 @@ export const LAGO_REPARTO_STORY: RegionStory = {
   npcs: {
     remo: { place: 'muelle-lago', dx: 3, dy: 3 },
     nacar: { gate: 'gruta-nacar', dx: 1, dy: 1 },
-    rizo: { place: 'muelle-lago', dx: 5, dy: 3, afterEnd: true },
+    // Rizo, al este del muelle (#241): junto al agua del muelle grande no caben las conchas de contar.
+    rizo: { place: 'muelle-lago', dx: 12, dy: 6, afterEnd: true },
   },
   lights: [
     { zone: 'cala-compuertas', dx: 1, dy: 1 },

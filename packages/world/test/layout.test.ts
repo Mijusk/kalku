@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ARENA_PRADERA,
   CLEARING_RADIUS,
@@ -21,6 +21,19 @@ import {
 } from '../src/index.js';
 
 const SEEDS = Array.from({ length: 1_000 }, (_, i) => i * 104_729 + 3);
+
+/**
+ * Los mapas de cada región con las 200 primeras semillas, hechos una sola vez
+ * para las pruebas que los recorren todos (con las regiones grandes, hacerlos
+ * dos veces pasaba del tiempo de una prueba).
+ */
+let regionMaps: { spec: RegionSpec; maps: RegionMap[] }[] | undefined;
+function mapsOfEveryRegion(): { spec: RegionSpec; maps: RegionMap[] }[] {
+  regionMaps ??= REGIONS.map((spec) => ({ spec, maps: SEEDS.slice(0, 200).map((seed) => generateRegion(spec, seed)) }));
+  return regionMaps;
+}
+/** Tiempo para hacer los 800 mapas la primera vez. */
+const MAKE_MAPS_TIMEOUT = 120_000;
 
 /**
  * Lo que había en el terreno de la parte de dentro bajo la casilla `i` del mapa
@@ -76,12 +89,13 @@ function pieceCells(map: RegionMap): Set<number> {
 }
 
 describe('salas de una idea (#118)', () => {
+  beforeAll(() => void mapsOfEveryRegion(), MAKE_MAPS_TIMEOUT);
+
   it('cada sala tiene su entrada (R) en el borde de los árboles y se llega andando, con cualquier semilla', () => {
-    for (const spec of REGIONS) {
+    for (const { spec, maps } of mapsOfEveryRegion()) {
       const rooms = spec.places.filter((p) => p.room !== undefined);
       expect(rooms.length, spec.id).toBe(4);
-      for (const seed of SEEDS.slice(0, 200)) {
-        const map = generateRegion(spec, seed);
+      for (const map of maps) {
         for (const place of map.places.filter((p) => p.room !== undefined)) {
           expect(place.door, place.id).toBeDefined();
           if (!place.door) continue;
@@ -119,11 +133,12 @@ describe('salas de una idea (#118)', () => {
 });
 
 describe('gran hito de cada región (#120)', () => {
+  beforeAll(() => void mapsOfEveryRegion(), MAKE_MAPS_TIMEOUT);
+
   it('hay uno por región, no se pisa y se llega andando hasta él, con cualquier semilla', () => {
-    for (const spec of REGIONS) {
+    for (const { spec, maps } of mapsOfEveryRegion()) {
       expect(spec.places.filter((p) => p.landmark !== undefined).length, spec.id).toBe(1);
-      for (const seed of SEEDS.slice(0, 200)) {
-        const map = generateRegion(spec, seed);
+      for (const map of maps) {
         const place = map.places.find((p) => p.landmark !== undefined);
         if (!place) throw new Error('falta el gran hito');
         let tiles = 0;

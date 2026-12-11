@@ -110,7 +110,7 @@ describe('criaturas y zonas cerradas', () => {
       seen.push(tile);
       return 1;
     };
-    const spec = { ...PRADERA_UNO.wildlife, max: 40 };
+    const spec = { ...PRADERA_UNO.wildlife, max: 40, perDistrict: 40 };
     let state = createWildlife(map, spec, map.entrance, rng, assign, allow);
     for (let i = 0; i < 300; i++) state = tickWildlife(map, spec, state, 800, map.entrance, rng, assign, allow);
     expect(seen.length).toBeGreaterThanOrEqual(spec.max);
@@ -121,7 +121,7 @@ describe('criaturas y zonas cerradas', () => {
     const map = generateRegion(PRADERA_UNO, 42);
     const inside = new Set(zones(map).flatMap((z) => zoneInterior(map, z).map((p) => `${p.x},${p.y}`)));
     const rng = createRng(5);
-    const spec = { ...PRADERA_UNO.wildlife, max: 200, minSpawnDistance: 0 };
+    const spec = { ...PRADERA_UNO.wildlife, max: 200, perDistrict: 200, minSpawnDistance: 0 };
     const state = createWildlife(map, spec, map.entrance, rng, () => 0);
     expect(state.wanderers.some((w) => inside.has(`${w.tile.x},${w.tile.y}`))).toBe(true);
   });

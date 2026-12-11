@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, SPARKS, type SparkSpot } from '@kalku/content';
+import { GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, sparksIn, type SparkSpot } from '@kalku/content';
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
@@ -110,7 +110,7 @@ export function mountDevTools(game: Phaser.Game): void {
     add('Ir a la chispita más cercana', goToSpark);
     add('+10 chispitas', () =>
       apply((p) => {
-        const all = REGION_STORIES.flatMap((r) => Array.from({ length: SPARKS.perRegion }, (_, i) => `${r.id}:${i}`));
+        const all = REGION_STORIES.flatMap((r) => Array.from({ length: sparksIn(r.id) }, (_, i) => `${r.id}:${i}`));
         p.sparks = [...p.sparks, ...all.filter((id) => !p.sparks.includes(id)).slice(0, 10)];
       }, '+10 chispitas'),
     );

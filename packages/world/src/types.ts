@@ -179,6 +179,73 @@ export interface HillSpec {
   readonly radius: Point;
 }
 
+/** Lo que cruza un atajo con sello (#237): el río o un lago, un barranco, una fila de árboles o de rocas. */
+export type ShortcutBarrier = 'water' | 'cliff' | 'trees' | 'rocks';
+
+/**
+ * Un atajo con sello (#237), como datos: qué cruza y entre qué dos lugares
+ * (por su id: se va a su puerta si tiene, como una sala o un castillo, o a su
+ * enlace). El código busca el paso corto que más acorta ese viaje. Lo que lo
+ * abre (el poder de qué sello) está en `@kalku/content`.
+ */
+export interface ShortcutSpec {
+  readonly id: string;
+  readonly barrier: ShortcutBarrier;
+  /** Sobre el agua, piedras de saltar (las botas) en vez de un puente. */
+  readonly ford?: boolean;
+  /** El sitio de un lado (id de un lugar, `post:<barrio>` o `entrance`). Sin él, la pareja de sitios a la que más acorta el viaje. */
+  readonly from?: string;
+  /** El sitio del otro lado. */
+  readonly to?: string;
+}
+
+/** Un atajo ya colocado: sus casillas (cerradas hasta que se abre) y las dos casillas de sus puntas. */
+export interface PlacedShortcut {
+  readonly id: string;
+  readonly barrier: ShortcutBarrier;
+  /** En qué se convierten sus casillas al abrirlo. */
+  readonly opensTo: 'path' | 'ford' | 'stairs';
+  readonly cells: readonly Point[];
+  /** Las dos casillas que se pisan a un lado y a otro (allí se usa el poder del sello). */
+  readonly ends: readonly [Point, Point];
+  /** Árboles o rocas que se quitaron al generar el mapa para llegar a sus puntas (ya son hierba). */
+  readonly landing: readonly Point[];
+  /** Los dos sitios que une: su id (lugar, `post:<barrio>` o `entrance`) y su casilla (en coordenadas del mapa). */
+  readonly fromPlace: string;
+  readonly toPlace: string;
+  readonly from: Point;
+  readonly to: Point;
+  /** Casillas andando entre los dos sitios: sin el atajo y con él abierto. */
+  readonly walk: number;
+  readonly walkOpen: number;
+}
+
+/** Clase de secreto escondido (#238). */
+export type HiddenKind = 'tunnel' | 'lookout' | 'waterfall' | 'hollowTree';
+
+/** Un secreto escondido (#238), como datos: su clase y cerca de dónde se busca (en casillas de la parte de dentro). */
+export interface HiddenSpec {
+  readonly id: string;
+  readonly kind: HiddenKind;
+  readonly near: Point;
+}
+
+/** Un secreto escondido ya colocado (ya tallado en el mapa). */
+export interface PlacedHidden {
+  readonly id: string;
+  readonly kind: HiddenKind;
+  /** Por dónde se entra: la casilla disfrazada (árbol hueco, matorral, cascada) o las dos bocas del túnel. */
+  readonly passage: readonly Point[];
+  /** Lo que parece el paso antes de encontrarlo (para dibujarlo en la pantalla de mapa). */
+  readonly disguise: TileKind;
+  /** Las casillas del claro escondido (vacío en un túnel). */
+  readonly pocket: readonly Point[];
+  /** El cofre del claro (no en un túnel). */
+  readonly chest?: Point;
+  /** La casilla que se pisa delante de cada paso (en el túnel, donde se sale por la otra boca). */
+  readonly exits: readonly Point[];
+}
+
 /** Un sitio que no se tapa (ver `RegionSpec.keep`): un lugar, una zona, la puerta de una zona o la entrada, más el desplazamiento. */
 export interface KeepSpot {
   readonly place?: string;
@@ -270,6 +337,10 @@ export interface RegionSpec extends TerrainSpec {
   readonly river?: RiverSpec;
   /** Alturas con barrancos y escaleras (#234). */
   readonly hills?: readonly HillSpec[];
+  /** Atajos con sello (#237): dos por región. */
+  readonly shortcuts?: readonly ShortcutSpec[];
+  /** Secretos escondidos (#238): tres por región. */
+  readonly hidden?: readonly HiddenSpec[];
 }
 
 /**
@@ -279,6 +350,8 @@ export interface RegionSpec extends TerrainSpec {
 export interface WildlifeSpec {
   /** Máximo de criaturas a la vez en el mapa. */
   readonly max: number;
+  /** Máximo de criaturas a la vez en un mismo barrio (#242). Sin él, sin tope por barrio. */
+  readonly perDistrict?: number;
   /** Cada cuánto da un paso una criatura (andan despacio). */
   readonly moveEveryMs: number;
   /** Lo que tarda en salir otra después de un combate. */
@@ -341,6 +414,10 @@ export interface RegionMap extends WorldMap {
   readonly stairs?: readonly PlacedStairs[];
   /** Postas de Uni (#235): una por barrio. */
   readonly posts?: readonly MapPost[];
+  /** Atajos con sello (#237), cerrados: se abren con `openShortcut`. */
+  readonly shortcuts?: readonly PlacedShortcut[];
+  /** Secretos escondidos (#238). */
+  readonly hidden?: readonly PlacedHidden[];
 }
 
 /** El río ya trazado (#233). */

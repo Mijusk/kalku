@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, SPARKS, sparkSpots, sparksFoundIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -38,6 +38,8 @@ import { WorldQuestThings } from './worldQuests';
 import { WorldMedals } from './worldMedals';
 import { WorldFavors } from './worldFavors';
 import { WorldPosts } from './worldPosts';
+import { WorldHidden } from './worldHidden';
+import { WorldShortcuts, type ShortcutSpot } from './worldShortcuts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { currentDayTime, currentWeather } from '../sky';
@@ -74,7 +76,7 @@ import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, ty
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
 import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
-import { regionMap } from '../regionMaps';
+import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
@@ -118,6 +120,12 @@ interface ZoneState {
 const tileKey = (p: Point): string => `${p.x},${p.y}`;
 
 /** Lo que dice Uni junto a algo que necesita una herramienta que aún no tiene. */
+/** El nombre de cada herramienta (para decir con qué se abre un atajo, #237). */
+const TOOL_NAME: Readonly<Record<ToolId, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope' };
+
+/** Lo que se mueve el personaje con cada dirección. */
+const DIRECTION_DELTA: Readonly<Record<Direction, Point>> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+
 const NEED_TOOL: Readonly<Record<ToolId, StringKey>> = {
   boots: 'stonesNeedBoots',
   basket: 'sluiceNeedBasket',
@@ -157,6 +165,8 @@ export class WorldScene extends Phaser.Scene {
   private steps = 0;
   private route: Point[] = [];
   private moving = false;
+  /** Ya se ha empujado contra un atajo con esta pulsación (no se repite hasta soltar la tecla). */
+  private keyBumped = false;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key[]>;
   /** Última dirección pulsada, para que un toque rápido de tecla dé al menos un paso. */
   private queued: Direction | undefined;
@@ -196,6 +206,10 @@ export class WorldScene extends Phaser.Scene {
   private favors!: WorldFavors;
   /** Río, colina y postas de Uni (#233–#235). */
   private posts!: WorldPosts;
+  private shortcuts!: WorldShortcuts;
+  private hidden!: WorldHidden;
+  /** El atajo que se ha tocado en el mapa: al llegar a su punta se abre (#237). */
+  private pendingShortcut: string | undefined;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
 
@@ -212,7 +226,8 @@ export class WorldScene extends Phaser.Scene {
     this.storyBusy = false;
     this.spec = regionSpec(loadProgress().at);
     // El mapa se genera una vez por región y sesión (#227): al volver de un combate sale de la memoria.
-    const cached = regionMap(this.spec);
+    // Con los atajos con sello ya abiertos (#237): se pisan y el suelo los dibuja abiertos.
+    const cached = regionMap(this.spec, loadProgress().shortcuts);
     this.region = cached.map;
     this.createGround(cached.ground);
     this.createBuildings();
@@ -221,6 +236,9 @@ export class WorldScene extends Phaser.Scene {
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
     this.posts = new WorldPosts(this, this.region, this.spec.id);
+    this.shortcuts = new WorldShortcuts(this, this.region);
+    this.hidden = new WorldHidden(this, this.region);
+    this.pendingShortcut = undefined;
     this.createWeather();
 
     this.encounterStarted = false;
@@ -274,6 +292,13 @@ export class WorldScene extends Phaser.Scene {
     this.setupKeyboard();
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
       const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
+      // Tocar un atajo cerrado (#237): se va a su punta más cercana y allí se abre.
+      const spot = this.shortcuts.closedAt(target);
+      if (spot) {
+        this.goToShortcut(spot);
+        return;
+      }
+      this.pendingShortcut = undefined;
       this.route = pathTo(this.region, this.tile, target);
     });
     this.syncWild();
@@ -1339,14 +1364,16 @@ export class WorldScene extends Phaser.Scene {
     }
     const view: MapView = {
       regionName: regionStory(this.spec.id).name[locale],
-      map: this.region,
+      // El paso de un secreto escondido se ve disfrazado también en el mapa pequeño (#238).
+      map: disguised(this.region),
       hero: { ...this.tile },
       rooms,
       sparksFound: sparkSpots(this.region, this.spec.id).filter((s) => found.has(s.id)).map((s) => s.tile),
-      sparks: { found: sparksFoundIn(progress.sparks, this.spec.id), total: SPARKS.perRegion },
+      sparks: { found: sparksFoundIn(progress.sparks, this.spec.id), total: sparksIn(this.spec.id) },
       labels,
       heartPieces: heartPieces(progress.roomsDone),
       posts: this.posts.marks(locale),
+      hidden: this.hiddenView(progress.band === 'older', locale),
     };
     sfx('tap');
     let to: Point | undefined;
@@ -1358,6 +1385,101 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     const post = to ? view.posts?.find((p) => p.at.x === to?.x && p.at.y === to?.y) : undefined;
     if (post) this.travelToPost(post.at, post.name, locale);
+  }
+
+  /**
+   * Lo que enseña la pantalla de mapa de los secretos escondidos (#238):
+   * cuántos y los ya encontrados; en Aventura, la cuadrícula y la veleta.
+   */
+  private hiddenView(older: boolean, locale: 'es' | 'ca'): MapView['hidden'] {
+    const placed = this.region.hidden ?? [];
+    if (placed.length === 0) return undefined;
+    const found = loadProgress().hidden;
+    const spots = placed.filter((h) => found.includes(h.id)).flatMap((h) => h.chest ?? h.passage[0] ?? []);
+    const count = this.hidden.count();
+    if (!older) return { found: count.found, total: count.total, spots };
+    const grid = mapGrid(this.region);
+    const firstRow = grid.cells.slice(0, grid.columns);
+    const firstColumn = grid.cells.filter((c) => c.column === 'A');
+    const clue = veletaClue(this.region, found);
+    return {
+      found: count.found,
+      total: count.total,
+      spots,
+      grid: {
+        columns: firstRow.map((c) => ({ label: c.column, start: c.area.x, center: c.area.x + c.area.width / 2 })),
+        rows: firstColumn.map((c) => ({ label: String(c.row), start: c.area.y, center: c.area.y + c.area.height / 2 })),
+      },
+      clue: clue ? trf('mapVeleta', locale, { cell: clue.cell.label }) : tr('mapVeletaDone', locale),
+    };
+  }
+
+  /** Va a la punta más cercana de un atajo cerrado y, al llegar, lo intenta abrir (#237). */
+  private goToShortcut(spot: ShortcutSpot): void {
+    if (spot.placed.ends.some((e) => e.x === this.tile.x && e.y === this.tile.y)) {
+      this.route = [];
+      this.useShortcut(spot);
+      return;
+    }
+    const routes = spot.placed.ends.map((e) => pathTo(this.region, this.tile, e)).filter((r) => r.length > 0);
+    const best = routes.sort((a, b) => a.length - b.length)[0];
+    if (!best) return;
+    this.route = best;
+    this.pendingShortcut = spot.placed.id;
+  }
+
+  /**
+   * Abrir un atajo con sello (#237): con la herramienta, su puzle (el de elegir
+   * piezas, las piedras o el reparto); sin ella, Uni dice con qué se abre.
+   */
+  private useShortcut(spot: ShortcutSpot): void {
+    if (this.encounterStarted || this.storyBusy || dialogOpen()) return;
+    const progress = loadProgress();
+    const tool = spot.def.tool;
+    if (!hasTool(progress.story, tool)) {
+      sfx('tap');
+      this.showMessage(trf('shortcutNeed', progress.locale, { tool: tr(TOOL_NAME[tool], progress.locale) }));
+      return;
+    }
+    sfx('step');
+    if (TOOLS[tool].puzzle === 'pick') {
+      this.leaveFor('pick', { kind: 'shortcut', id: spot.placed.id });
+      return;
+    }
+    this.leaveFor('puzzle', { climb: { kind: 'shortcut', id: spot.placed.id } });
+  }
+
+  /**
+   * Al pisar algo de un secreto escondido (#238): el cofre del claro (Cifras,
+   * la primera vez) o la boca de un túnel (se sale por la otra). true si ha
+   * pasado algo.
+   */
+  private stepHidden(): boolean {
+    const locale = loadProgress().locale;
+    const event = this.hidden.step(this.tile, locale);
+    if (!event) return false;
+    if (event.type === 'chest') {
+      sfx('chest');
+      confetti(30);
+      this.showMessage(event.message);
+      return true;
+    }
+    this.tweens.killTweensOf(this.hero);
+    this.moving = false;
+    this.route = [];
+    this.tile = { ...event.to };
+    this.state.tile = { ...event.to };
+    const { x, y } = this.centerOf(event.to);
+    this.hero.setPosition(x, y);
+    this.companion?.setPosition(x - TILE_SIZE * 0.7, y + 2);
+    this.cameras.main.centerOn(x, y);
+    sfx('door');
+    burst(this, x, y, 'puff');
+    if (event.message) {
+      confetti(30);
+      this.showMessage(event.message);
+    }
+    return true;
   }
 
   /**
@@ -1400,10 +1522,23 @@ export class WorldScene extends Phaser.Scene {
     if (this.checkEncounter()) return;
     const pressed = this.pressedDirection() ?? this.queued;
     this.queued = undefined;
+    if (pressed === undefined) this.keyBumped = false;
     if (pressed !== undefined) {
       // El teclado manda sobre un camino tocado a medias.
       this.route = [];
-      this.walkTo(step(this.region, this.tile, pressed), pressed);
+      this.pendingShortcut = undefined;
+      const next = step(this.region, this.tile, pressed);
+      // Empujar contra un atajo cerrado desde su punta lo intenta abrir (#237).
+      if (next.x === this.tile.x && next.y === this.tile.y) {
+        const d = DIRECTION_DELTA[pressed];
+        const spot = this.shortcuts.closedFrom(this.tile, { x: this.tile.x + d.x, y: this.tile.y + d.y });
+        if (spot && !this.keyBumped) {
+          this.keyBumped = true;
+          this.useShortcut(spot);
+          return;
+        }
+      } else this.keyBumped = false;
+      this.walkTo(next, pressed);
       return;
     }
     const next = this.route.shift();
@@ -1464,6 +1599,13 @@ export class WorldScene extends Phaser.Scene {
         if (postNote) {
           sfx('quest');
           this.showMessage(postNote);
+        }
+        if (this.stepHidden()) return;
+        const pending = this.pendingShortcut === undefined ? undefined : this.shortcuts.endAt(this.tile);
+        if (pending && pending.placed.id === this.pendingShortcut && this.route.length === 0) {
+          this.pendingShortcut = undefined;
+          this.useShortcut(pending);
+          return;
         }
         if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
       },
