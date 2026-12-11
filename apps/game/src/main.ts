@@ -26,6 +26,7 @@ import { installAudioUnlock, setAudioPrefs, sfx } from './audio/sound';
 import { loadProgress } from './progress';
 import { addPlayedMs, startPlayClock } from './session';
 import { getAdultSupabase } from './supabase';
+import { installTransitions } from './ui/transitions';
 import './ui/styles.css';
 
 // El cliente del adulto lee el enlace de acceso del correo al abrir el juego (#47).
@@ -39,6 +40,8 @@ startClassSessionWatch();
 
 // Sonido generado por código: arranca con el primer toque; cada botón hace «clic».
 setAudioPrefs(loadProgress().settings);
+// «Menos movimiento» desde el primer fotograma (también la cortina del título).
+document.documentElement.dataset.motion = loadProgress().settings.lessMotion ? 'less' : 'full';
 installAudioUnlock();
 readSyllabusParam();
 document.addEventListener('click', (e) => {
@@ -58,6 +61,8 @@ const game = new Phaser.Game({
   },
   scene: [BootScene, TitleScene, GradeScene, PrologueScene, CreateScene, ClassLoginScene, NicknameScene, PlacementScene, WorldScene, BattleScene, RiddleScene, SurpriseScene, RestScene, PuzzleScene, PickScene, CastleScene, HomeScene, CollectionScene, PizarraScene],
 });
+// Cortina entre escenas y ventanas que entran y salen deslizándose (ui/transitions.ts).
+installTransitions(game);
 // Para probar la historia entera con Playwright (en local y en la web con ?prueba). No da ventajas:
 // las respuestas que cuentan las vuelve a comprobar el servidor.
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('prueba')) Object.assign(window, { kalkuGame: game, kalkuSession: { addPlayedMs } });

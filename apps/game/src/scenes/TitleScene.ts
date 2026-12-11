@@ -7,6 +7,7 @@ import { goToStory, nickname } from '../storyFlow';
 import { AdultsPanel } from '../ui/AdultsPanel';
 import { button, text } from '../ui/dom';
 import { TitleBackdrop } from '../ui/TitleBackdrop';
+import { leave } from '../ui/transitions';
 
 /**
  * Pantalla de inicio: el atardecer de Pradera Uno animado de fondo, el
@@ -95,7 +96,7 @@ export class TitleScene extends Phaser.Scene {
     content.setAttribute('inert', '');
     root.append(panel);
     const close = (): void => {
-      panel.remove();
+      leave(panel);
       content.removeAttribute('inert');
       this.render(root, content, loadProgress());
     };

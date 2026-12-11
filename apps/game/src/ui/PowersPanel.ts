@@ -5,6 +5,7 @@ import { heroCanvas } from '../items';
 import type { PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import './powers.css';
+import { leave } from './transitions';
 
 /** Lo que dice una fila en voz alta (y su etiqueta para el lector de pantalla). */
 function rowSpeech(row: PowerRow, locale: Locale): string {
@@ -123,7 +124,7 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
     const done = (): void => {
       stopSpeaking();
       window.removeEventListener('keydown', onKey, true);
-      root.remove();
+      leave(root);
       resolve();
     };
     const onKey = (e: KeyboardEvent): void => {

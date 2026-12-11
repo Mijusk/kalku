@@ -25,7 +25,7 @@ import { ARRIVAL_KEY, WORLD_STATE_KEY, BATTLE_RESULT_KEY, PENDING_OUTCOME_KEY, P
 import { applyQuestEvent, applyStoryEvent, nickname, playScenes, type QuestOutcome } from '../storyFlow';
 import { dialogOpen, playDialog } from '../ui/DialogBox';
 import { openMissionsPanel } from '../ui/MissionsPanel';
-import { banner, confetti } from '../ui/fx';
+import { banner, confetti, reducedMotion } from '../ui/fx';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
@@ -145,7 +145,7 @@ function idleScene(npc: CharacterId): SceneId {
 /** El evento ya anunciado en esta partida (registro de Phaser, solo en memoria). */
 const EVENT_GREETED_KEY = 'eventGreeted';
 
-const reducedMotionNow = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotionNow = (): boolean => reducedMotion();
 const near = (a: Point, b: Point): boolean => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= ZONE_NEAR;
 
 /**
@@ -826,7 +826,7 @@ export class WorldScene extends Phaser.Scene {
     const layer = tilemap.createLayer(0, [groundSet, waterSet], 0, 0);
     if (layer === null) throw new Error('No se pudo crear la capa del mapa');
     this.drawWalkways();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     let shown = 0;
     this.time.addEvent({
       delay: ANIMATION_MS * 2,
@@ -1631,7 +1631,7 @@ export class WorldScene extends Phaser.Scene {
     this.tile = to;
     this.moving = true;
     // Dos pasos alternados; con «reducir movimiento» se queda el fotograma parado.
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!reducedMotion()) {
       this.stepFrame = this.stepFrame === 1 ? 3 : 1;
       this.hero.setFrame(this.gear.stepFrame(this.stepFrame));
     }
@@ -1820,7 +1820,7 @@ export class WorldScene extends Phaser.Scene {
       }
       return;
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion()) {
       sprite.destroy();
       return;
     }

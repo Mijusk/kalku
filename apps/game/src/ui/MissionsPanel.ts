@@ -5,6 +5,7 @@ import { missionProgress } from '../missions';
 import type { PlayerProgress } from '../progress';
 import { fetchMyWeekly } from '../weeklyChallenge';
 import { spriteCanvas } from './spriteCanvas';
+import { leave } from './transitions';
 
 /**
  * Reto de la clase (#128): el jefe de la semana y el total de golpes de toda la
@@ -91,7 +92,7 @@ export function openMissionsPanel(container: HTMLElement, progress: PlayerProgre
     close.className = 'btn btn-primary';
     close.textContent = tr('back', locale);
     close.addEventListener('click', () => {
-      root.remove();
+      leave(root);
       resolve();
     });
     // El reto de la clase, si el docente lo ha encendido (llega del servidor; sin red, no sale).
