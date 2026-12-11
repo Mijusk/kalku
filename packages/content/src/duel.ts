@@ -45,7 +45,7 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
  * nada (regla 2) y nada de esto toca Cifras, XP ni dominio.
  */
 
-export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard' | 'stun';
+export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard' | 'stun' | 'mania';
 /** Icono de una carta: la operación de su cuenta (💡 si es de pensar, sin operación). */
 export type CardIcon = 'add' | 'sub' | 'mult' | 'div' | 'think' | 'chalk' | 'lens' | 'drum';
 /** Carta especial de un artilugio de la Mano (`duelGear.ts`): sale en el sitio de la segunda carta. */
@@ -58,7 +58,7 @@ export const DUEL = {
   /** Daño de una carta según de qué es, antes de la debilidad. Fijo: ni la rapidez ni la pista lo cambian (regla 3). */
   damage: { current: 10, review: 8, challenge: 14 } as Readonly<Record<Slot, number>>,
   /** Corazones que quita lo que anuncia, al final del turno, si no se ha parado. */
-  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0 } as Readonly<Record<IntentId, number>>,
+  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0, mania: 0 } as Readonly<Record<IntentId, number>>,
   /** Lo que devuelve el Escudo rojo o dorado al parar a la primera: un golpe o un golpe fuerte. El azul no devuelve. */
   bounce: { attack: 4, smash: 10 },
   /** Vida de cada una de las tres fases del jefe. */
@@ -105,6 +105,13 @@ export const DUEL = {
   },
   /** Fallos con Uni antes de que enseñe cómo se hace: nadie se queda atascado. */
   uniMisses: 2,
+  /**
+   * Manías (#216, `manias.ts`): la criatura hace la suya en el turno `first`
+   * (desde 0) y luego cada `every` turnos. Ese turno no ataca; pillarla pega
+   * `hit` (como una carta de lo que aprende) y, a la primera, carga 1. Hay
+   * `tries` intentos: si no sale, se va con su manía y no pasa nada más.
+   */
+  mania: { first: 1, every: 3, hit: 10, tries: 2 },
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
@@ -326,14 +333,16 @@ export function meterFull(meter: MeterState, band: Band): boolean {
   return meter.sparks >= meterSize(band);
 }
 
-export type Gesture = 'shield' | 'card' | 'chain' | 'rescue';
+export type Gesture = 'shield' | 'card' | 'chain' | 'rescue' | 'mania';
 
 /**
  * Cuántas casillas da un gesto: 1 si se acierta a la primera y sin pista (2
- * con la carta estrella en un reto). La Cadena y el rescate no cargan.
+ * con la carta estrella en un reto); pillar una manía a la primera, 1. La
+ * Cadena y el rescate no cargan.
  */
 export function gestureGain(o: { gesture: Gesture; slot: Slot; firstTry: boolean }, kit: DuelKit): number {
   if (!o.firstTry || o.gesture === 'chain' || o.gesture === 'rescue') return 0;
+  if (o.gesture === 'mania') return 1;
   return o.gesture === 'card' && o.slot === 'challenge' && kit.starCard ? DUEL.starGain : 1;
 }
 
@@ -411,6 +420,17 @@ export function linkDamage(link: ChainLink, o: { solved: boolean; helped: boolea
 /** La Cadena corta la carga: cargar y el golpe fuerte se quedan en nada ese turno. */
 export function chainCuts(intent: IntentId): boolean {
   return intent === 'charge' || intent === 'smash';
+}
+
+/** ¿Toca la manía en este turno de la criatura (desde 0)? En el `first` y luego cada `every`. */
+export function isManiaTurn(turn: number): boolean {
+  const { first, every } = DUEL.mania;
+  return turn >= first && (turn - first) % every === 0;
+}
+
+/** Lo que pega pillar la manía: `DUEL.mania.hit` si sale (con o sin ayuda), nada si no. */
+export function maniaHit(o: { solved: boolean }): number {
+  return o.solved ? DUEL.mania.hit : 0;
 }
 
 /** ¿Puede quedarse un turno más sin actuar? Nunca más de `DUEL.maxIdle` seguidos. */
@@ -513,14 +533,16 @@ export const UNI_ANSWER = { solved: true, helped: true, firstTry: false } as con
 
 // ---------------------------------------------------------------- botones
 
-export type DuelButton = 'shield' | 'card0' | 'card1' | 'chain' | 'rescue';
+export type DuelButton = 'shield' | 'card0' | 'card1' | 'chain' | 'rescue' | 'mania';
 
 /**
  * Los botones del turno, sin pasar de 3 (5–8 años) ni de 5 (8–12). Siempre el
  * Escudo y la carta de lo que aprende; luego, por orden, rescatar, la Cadena y
- * la segunda carta. Se devuelven en el orden en que se pintan.
+ * la segunda carta. Se devuelven en el orden en que se pintan. En el turno de
+ * su manía solo está la manía: ese turno no ataca y es lo que toca.
  */
-export function duelButtons(o: { band: Band; cards: number; chainReady: boolean; rescue: boolean; shield?: boolean }): DuelButton[] {
+export function duelButtons(o: { band: Band; cards: number; chainReady: boolean; rescue: boolean; shield?: boolean; mania?: boolean }): DuelButton[] {
+  if (o.mania === true) return ['mania'];
   const max = DUEL.maxButtons[o.band];
   const chosen = new Set<DuelButton>();
   if (o.shield !== false) chosen.add('shield');
@@ -594,6 +616,8 @@ export interface IntentContext {
   idle?: number;
   /** La Cadena la ha aturdido: este turno no hace nada (si no lleva ya `DUEL.maxIdle` sin actuar). */
   stunned?: boolean;
+  /** Tiene manía y puede hacerla (criatura normal, sin prueba ni primer combate). */
+  mania?: boolean;
 }
 
 export interface Intent {
@@ -620,6 +644,7 @@ export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
   if (ctx.tutorial) return { id: ctx.previous === 'attack' && restOk ? 'rest' : 'attack' };
   // Tras cargar llega siempre el golpe fuerte.
   if (ctx.previous === 'charge') return { id: 'smash' };
+  if (ctx.mania === true && ctx.who !== 'boss' && isManiaTurn(ctx.turn)) return { id: 'mania' };
   if (ctx.who === 'boss') {
     const patterns = BOSS_PATTERNS[ctx.band];
     const pattern = patterns[Math.min(ctx.phase, patterns.length - 1)] ?? ['attack'];

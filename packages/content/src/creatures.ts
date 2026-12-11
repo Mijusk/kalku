@@ -1,4 +1,5 @@
 import { validateLook, type CreatureLook } from '@kalku/art';
+import type { ManiaId } from './manias.js';
 import { getSkill, SKILL_IDS, type Localized, type SkillId, type SkillOperator } from '@kalku/exercises';
 
 /**
@@ -87,6 +88,8 @@ export interface CreatureDefinition {
    * tocan al niño (su `skill` es solo nominal). Nunca sale por su habilidad.
    */
   guest?: string;
+  /** Su manía en el duelo (#216), si no es la de su familia (`FAMILY_MANIA`). */
+  mania?: ManiaId;
 }
 
 /** Página del álbum de las criaturas invitadas de los eventos. */
