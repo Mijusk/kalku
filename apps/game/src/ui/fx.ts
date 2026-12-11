@@ -41,7 +41,12 @@ export function floatText(gameX: number, gameY: number, text: string, kind: Floa
 }
 
 /** Cartel grande en el centro del combate (racha, «¡vuelve a brillar!»). */
-export function banner(text: string, kind: 'streak' | 'win' | 'info' = 'info', ms = 1400): void {
+/**
+ * Aviso grande en medio de la pantalla. `tip` es un aviso de paso, más
+ * pequeño y pegado arriba: en el combate no tapa a la criatura ni lo que
+ * anuncia que va a hacer.
+ */
+export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = 'info', ms = 1400): void {
   const host = document.getElementById('game');
   if (!host) return;
   host.querySelector('.fx-banner')?.remove();

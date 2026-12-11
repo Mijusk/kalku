@@ -138,7 +138,8 @@ async function look() {
       return { x: r.left, y: r.top, w: r.width, h: r.height };
     };
     const buttons = [...document.querySelectorAll('button')]
-      .filter((b) => visible(b) && !b.disabled && !b.closest('.dev-tools, #dev-tools') && b.textContent.trim() !== 'DEV')
+      // Lo que hay detrás de una ventana abierta (inert) no se puede pulsar: un niño tampoco lo tocaría.
+      .filter((b) => visible(b) && !b.disabled && !b.closest('.dev-tools, #dev-tools, [inert]') && b.textContent.trim() !== 'DEV')
       .map((b) => ({ text: (b.getAttribute('aria-label') || b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60), cls: b.className, pressed: b.getAttribute('aria-pressed') === 'true', ...box(b) }));
     const scenes = game ? game.scene.getScenes(true).map((sc) => sc.scene.key) : [];
     const has = (sel) => [...document.querySelectorAll(sel)].some(visible);
@@ -159,6 +160,7 @@ async function look() {
       pieces: has('.btn-piece'),
       panelState,
       answer: window.kalkuRespuesta,
+      choice: window.kalkuEleccion,
       feedback: document.querySelector('.panel-feedback, .count-feedback')?.textContent ?? '',
       overlay: [...document.querySelectorAll('[role="dialog"], .modal, .item-get, .level-up, .gem-celebration')].filter(visible).map((e) => e.className).join(' '),
       vw,
@@ -590,6 +592,44 @@ async function chooseOption(st, options) {
 }
 
 /**
+ * Rescate (#215): toca 2 o 3 piedras que sumen justo la «chispa justa» y
+ * «Comprobar». Antes las tocaba como si fueran opciones sueltas y nunca
+ * comprobaba, así que el combate no acababa. El fuerte busca una forma que
+ * encaje; el justito a veces prueba una piedra sin pensar.
+ */
+async function solveStones(st) {
+  const m = st.text.match(/(?:sumen|sumin) (\d+)/i) ?? st.text.match(/(?:CHISPA JUSTA|ESPURNA JUSTA)\D*(\d+)/i);
+  const stones = st.buttons.filter((b) => b.cls.includes('spark-stone')).map((b) => ({ b, value: Number(b.text.match(/(\d+)\s*$/)?.[1]) })); // «Piedra 2: 7» (aria-label)
+  const check = st.buttons.find((b) => b.cls.includes('btn-primary'));
+  if (!m || stones.some((x) => !Number.isFinite(x.value))) return tapBox(pick(stones).b);
+  const target = Number(m[1]);
+  const picked = stones.filter((x) => x.b.pressed);
+  const sum = picked.reduce((a, x) => a + x.value, 0);
+  await wait(level === 'fuerte' ? 250 : 600);
+  if (picked.length >= 2 && sum === target && check) return tapBox(check);
+  // Se ha pasado o ya lleva 3: suelta una y vuelve a probar.
+  if (sum >= target || picked.length >= 3) return tapBox(pick(picked).b);
+  const free = stones.filter((x) => !x.b.pressed && x.value <= target - sum);
+  if (free.length === 0) return tapBox(picked.length ? pick(picked).b : pick(stones).b);
+  const left = target - sum;
+  const slots = 3 - picked.length;
+  /** Una forma de llegar justo a lo que falta con las que quedan (en total, 2 o 3 piedras). */
+  const way = (rest, from, path) => {
+    if (rest === 0) return picked.length + path.length >= 2 ? path : undefined;
+    if (path.length === slots) return undefined;
+    for (let i = from; i < free.length; i++) {
+      if (free[i].value > rest) continue;
+      const found = way(rest - free[i].value, i + 1, [...path, free[i]]);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const plan = way(left, 0, []);
+  const thinks = level === 'fuerte' ? rand() < 0.9 : rand() < 0.6;
+  await tapBox((plan && thinks ? plan[0] : pick(free)).b);
+}
+
+/**
  * Puzle de elegir piezas (tablones de Bruno, zarzas, atajos…): junta justo el
  * número del hueco con las piezas que quedan y toca «¡Listo!». El fuerte busca
  * una forma que encaje; el justito a veces prueba una pieza que cabe sin
@@ -601,8 +641,8 @@ async function solvePick(st) {
   const pieces = st.buttons.filter((b) => b.cls.includes('btn-piece')).map((b) => ({ b, value: Number(b.text) }));
   const ready = st.buttons.find((b) => b.cls.includes('btn-primary'));
   const restart = findButton(st, /^(Empezar de nuevo|Tornar a començar)/i);
-  if (!m || pieces.some((p) => !Number.isFinite(p.value))) {
-    if (!(await pressForward(st))) await tapBox(pick(pieces).b);
+  if (!m || pieces.length === 0 || pieces.some((p) => !Number.isFinite(p.value))) {
+    if (!(await pressForward(st)) && pieces.length) await tapBox(pick(pieces).b);
     return;
   }
   const sum = Number(m[1]);
@@ -648,6 +688,7 @@ async function adultGate(st) {
   await pressBack(st);
 }
 let adultVisits = 0;
+let pizarraTicks = 0;
 let adultTicks = 0;
 
 // ---------- Bucle principal ----------
@@ -714,7 +755,16 @@ while (Date.now() < deadline) {
       await chooseSpell(st);
     } else if (/Zona para adultos/.test(st.text) && (await page.locator('#ui input').count()) > 0) {
       await adultGate(st);
-    } else if (scene === 'title' && adultVisits > 0 && !st.buttons.some((b) => b.cls.includes('btn-play'))) {
+    } else if (scene === 'pizarra') {
+      // El adulto del recorrido mira el modo pizarra un momento y vuelve a la portada (no es pantalla de niño).
+      pizarraTicks += 1;
+      if (pizarraTicks === 1) note('El adulto ha abierto el modo pizarra y ha vuelto a la portada.');
+      if (pizarraTicks >= 3) {
+        pizarraTicks = 0;
+        await page.goto(url);
+        await wait(1500);
+      }
+    } else if (scene === 'title' && (adultVisits > 0 || view === 'title:settings') && !st.buttons.some((b) => b.cls.includes('btn-play'))) {
       // Dentro de la zona de adultos: mira una opción (nunca «Borrar») y vuelve.
       adultTicks += 1;
       const safe = st.buttons.filter((b) => !/Borrar|Esborrar|Volver|Tornar|danger/i.test(b.text + b.cls));
@@ -722,6 +772,14 @@ while (Date.now() < deadline) {
       else await pressBack(st);
     } else if (st.panelState === 'choice' && st.buttons.some((b) => b.cls.includes('btn-choice'))) {
       await answerChoice(st, st.buttons.filter((b) => b.cls.includes('btn-choice')));
+    } else if (st.buttons.some((b) => b.cls.includes('mania-option'))) {
+      // La manía (#216): elige la buena según su nivel (la apunta testHook.ts); si no, una al azar.
+      const options = st.buttons.filter((b) => b.cls.includes('mania-option'));
+      const right = options.find((b) => b.text === st.choice);
+      await wait(level === 'fuerte' ? 400 : 900);
+      await tapBox(right && rand() < baseRight ? right : pick(options));
+    } else if (st.buttons.some((b) => b.cls.includes('spark-stone'))) {
+      await solveStones(st);
     } else if (st.buttons.some((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls))) {
       await chooseOption(st, st.buttons.filter((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls)));
     } else if (scene === 'title') {
@@ -779,8 +837,16 @@ while (Date.now() < deadline) {
       await solvePick(st);
     } else if (st.pieces) {
       const pieces = st.buttons.filter((b) => b.cls.includes('btn-piece'));
-      if (rand() < 0.6 && pieces.length) await tapBox(pick(pieces));
+      // Sin piezas que pulsar: el puzle está bloqueado un momento (inert) mientras se mueve algo; espera.
+      if (pieces.length === 0) await wait(300);
+      else if (rand() < 0.6) await tapBox(pick(pieces));
       else if (!(await pressForward(st))) await tapBox(pick(pieces));
+    } else if (scene === '' && /Docentes y centros|Docents i centres|Para centros|Per a centres/.test(st.text)) {
+      // Páginas de adultos fuera del juego (docentes, papeles): el adulto mira y vuelve al juego.
+      if (!(await pressBack(st))) {
+        await page.goto(url);
+        await wait(1500);
+      }
     } else if (scene === 'title' || scene === '') {
       await pressForward(st);
     } else {

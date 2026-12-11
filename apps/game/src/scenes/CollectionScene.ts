@@ -207,7 +207,10 @@ export class CollectionScene extends Phaser.Scene {
     const ui = document.getElementById('ui');
     if (!ui) return;
     this.powersOpen = true;
+    // El álbum de detrás no se puede tocar ni alcanzar con el tabulador mientras está abierto.
+    this.book?.setAttribute('inert', '');
     await openPowersPanel(ui, loadProgress());
+    this.book?.removeAttribute('inert');
     this.powersOpen = false;
     if (from.isConnected) from.focus();
   }
@@ -217,7 +220,10 @@ export class CollectionScene extends Phaser.Scene {
     const ui = document.getElementById('ui');
     if (!ui) return;
     this.powersOpen = true;
+    // El álbum de detrás no se puede tocar ni alcanzar con el tabulador mientras está abierto.
+    this.book?.setAttribute('inert', '');
     await openBackpackPanel(ui);
+    this.book?.removeAttribute('inert');
     this.powersOpen = false;
     from.textContent = `🎒 ${tr('backpackOpen', this.locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
     if (from.isConnected) from.focus();

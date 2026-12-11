@@ -3,7 +3,7 @@ import type { DuelButton } from '@kalku/content';
 import { tr, trf } from '../i18n';
 import { portraitCanvas } from './spriteCanvas';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
-import { expectAnswer } from '../testHook';
+import { expectAnswer, expectChoice } from '../testHook';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -49,6 +49,8 @@ export interface ManiaView {
   options: ManiaOption[];
   typed: boolean;
   feedback?: { text: string; kind: 'bad' | 'info' };
+  /** El `value` de la opción buena: solo para el enganche de los jugadores simulados (`testHook.ts`), nunca se pinta. */
+  right?: string;
 }
 
 export type ManiaFigure =
@@ -397,6 +399,9 @@ export class ExercisePanel {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = view.typed ? 'exercise' : 'mania';
+    const right = view.options.find((o) => view.right !== undefined && o.value === view.right);
+    expectAnswer(view.typed && view.right !== undefined && view.right !== '' && Number.isFinite(Number(view.right)) ? Number(view.right) : undefined);
+    expectChoice(view.typed || !right ? undefined : (right.aria ?? right.label));
     const head = el('p', 'panel-tag mania-title', view.title);
     const ask = el('p', 'mania-ask', view.ask);
     const parts: HTMLElement[] = [head];
