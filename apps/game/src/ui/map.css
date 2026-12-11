@@ -126,6 +126,24 @@
   top: 232px;
 }
 
+/* Tras el aviso «¡El mapa ha crecido!» (#252), el botón «Mapa» brilla en dorado hasta que se toca. */
+.world-button.world-button-new {
+  animation: map-new 1.4s ease-in-out infinite;
+}
+
+@keyframes map-new {
+  50% {
+    box-shadow: 0 0 0 5px #f4c542, 0 4px 0 var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-button.world-button-new {
+    animation: none;
+    box-shadow: 0 0 0 4px #f4c542, 0 4px 0 var(--ink);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-hero {
     animation: none;

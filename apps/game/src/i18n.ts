@@ -1055,6 +1055,9 @@ const STRINGS = {
   mapVeleta: { es: 'La veleta señala {cell}: ahí hay algo escondido.', ca: 'El penell assenyala {cell}: allà hi ha alguna cosa amagada.' },
   mapVeletaDone: { es: 'Ya has encontrado todo lo escondido de aquí.', ca: 'Ja has trobat tot el que hi havia amagat aquí.' },
   mapHiddenKey: { es: 'Secreto escondido encontrado', ca: 'Secret amagat trobat' },
+  // Aviso «¡El mapa ha crecido!» para quien jugaba con el mapa de antes (#252), una sola vez, con Uni.
+  mapNewsGrew: { es: '¡El mapa ha crecido! Ahora tiene barrios, un río con puentes, atajos y rincones escondidos.', ca: 'El mapa ha crescut! Ara té barris, un riu amb ponts, dreceres i racons amagats.' },
+  mapNewsMap: { es: 'No has perdido nada. Toca «Mapa» para verlo y viajar gratis a mis postas.', ca: 'No has perdut res. Toca «Mapa» per veure’l i viatjar gratis a les meves postes.' },
   // Modo pizarra (#125): toda la clase en una pantalla.
   adultsPizarraCard: { es: 'Modo pizarra', ca: 'Mode pissarra' },
   adultsPizarraCardText: {

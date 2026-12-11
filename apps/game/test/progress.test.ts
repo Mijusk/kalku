@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createProfile } from '@kalku/exercises';
 import { defaultProgress, fromServerRows, loadProgress, parseProgress, toServerRows } from '../src/progress';
+import { MAP_VERSION } from '../src/mapNews';
 
 function stubStorage(value: unknown): void {
   const raw = typeof value === 'string' ? value : JSON.stringify(value);
@@ -136,7 +137,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden', 'mapVersion'].sort());
   });
 
   it('💎 Saber guarda la mejor marca: nunca baja y cuenta lo dominado al leer (#223)', () => {
@@ -167,6 +168,19 @@ describe('ida y vuelta con el servidor', () => {
     const back = fromServerRows(toServerRows({ ...defaultProgress(), shortcuts: ['atajo-bosque-cuerda'], hidden: ['escondido-lago-arbol'] }).extra, []);
     expect(back.shortcuts).toEqual(['atajo-bosque-cuerda']);
     expect(back.hidden).toEqual(['escondido-lago-arbol']);
+  });
+
+  it('guarda la versión del mapa (#252): quien empieza ya tiene el mapa grande y un guardado de antes, el de antes', () => {
+    expect(defaultProgress().mapVersion).toBe(MAP_VERSION);
+    // Un guardado de antes del mapa grande no la tiene: es la versión 1, sin perder nada de lo demás.
+    const old = parseProgress({ version: 1, placementDone: true, coins: 120, shortcuts: ['atajo-bosque-cuerda'] });
+    expect(old.mapVersion).toBe(1);
+    expect(old.coins).toBe(120);
+    expect(old.shortcuts).toEqual(['atajo-bosque-cuerda']);
+    expect(parseProgress({ version: 1, mapVersion: 'dos' }).mapVersion).toBe(1);
+    expect(parseProgress({ version: 1, mapVersion: 99 }).mapVersion).toBe(MAP_VERSION);
+    const back = fromServerRows(toServerRows({ ...defaultProgress(), mapVersion: 1 }).extra, []);
+    expect(back.mapVersion).toBe(1);
   });
 
   it('las sabias y sabios conocidos se guardan y se leen sin fiarse (ids que no existen, fuera)', () => {
@@ -200,7 +214,8 @@ describe('ida y vuelta con el servidor', () => {
       { skill: 'no-existe', mastery: 50, attempts: 1, correct: 1 },
       { skill: 'add-within-10', mastery: 'x', attempts: null, correct: {} },
     ]);
-    expect(back).toEqual(defaultProgress());
+    // Sin versión del mapa, se toma por un guardado de antes del mapa grande (#252); no ha jugado, así que no se le avisa.
+    expect(back).toEqual({ ...defaultProgress(), mapVersion: 1 });
     const odd = fromServerRows({ coins: 'mucho', gems: [1, 'a'], locale: 'fr' }, []);
     expect(odd.coins).toBe(0);
     expect(odd.xp).toBe(0);
