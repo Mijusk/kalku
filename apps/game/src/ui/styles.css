@@ -2730,7 +2730,7 @@ textarea:focus-visible,
 }
 
 .mania-title {
-  background: #2f8a3e;
+  background: #22662e;
 }
 
 .mania-ask {
@@ -2900,12 +2900,12 @@ textarea:focus-visible,
 
 /* El rescate exacto: piedras grandes para tocar; las tocadas, doradas. */
 .spark-title {
-  background: #b8860b;
+  background: #8a5a00;
 }
 
 .spark-stones {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
   gap: 10px;
   width: min(360px, 100%);
 }

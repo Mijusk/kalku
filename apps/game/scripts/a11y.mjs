@@ -58,6 +58,37 @@ const screens = [
   },
   { name: 'Combate: atascado (Uni o ver cómo se hace)', go: stuckInBattle, ready: '.btn-uni' },
   {
+    // La manía de la criatura (#216): se fuerza que la anuncie y se toca su botón.
+    name: 'Combate: la manía de la criatura',
+    go: async () => {
+      await startBattle();
+      await page.waitForSelector('.btn-spell');
+      await page.evaluate(() => {
+        const s = /** @type {any} */ (window).kalkuGame.scene.getScene('battle');
+        s.intent = { id: 'mania' };
+        s.showActions();
+      });
+      await page.locator('[data-gesture="mania"]').click({ force: true });
+    },
+    ready: '.mania-ask',
+  },
+  {
+    // El rescate exacto (#215): con poca vida, se construye la chispa justa con piedras.
+    name: 'Combate: rescate exacto con piedras',
+    go: async () => {
+      await startBattle();
+      await page.waitForSelector('.btn-spell');
+      await page.evaluate(() => {
+        const s = /** @type {any} */ (window).kalkuGame.scene.getScene('battle');
+        s.enemy.hp = 1;
+        s.showActions();
+      });
+      await page.locator('[data-gesture="rescue"]').click({ force: true });
+      await page.locator('.spark-stone').first().click({ force: true });
+    },
+    ready: '.spark-stones',
+  },
+  {
     name: 'Combate: Uni la hace contigo',
     go: async () => {
       await stuckInBattle();
