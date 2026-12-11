@@ -1,4 +1,4 @@
-import { LIVE, PIZARRA, clampTeams, parsePizarraGame, type PizarraGame } from '@kalku/content';
+import { CASTLES, LIVE, PIZARRA, classRoute, clampTeams, parsePizarraGame, parseRouteScene, type Band, type PizarraGame } from '@kalku/content';
 import { SKILL_IDS, type Locale, type SkillId } from '@kalku/exercises';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from './diplomas';
 
@@ -95,4 +95,53 @@ export function wantsPizarra(search: string): boolean {
 export function liveClassFromUrl(search: string): string | null {
   const id = new URLSearchParams(search).get('directo');
   return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+/**
+ * Escena de clase (#269): lo último que eligió el docente (castillo, sesión del
+ * camino de clase, tono y voz), en el aparato del aula. No es de ningún niño.
+ */
+export const SCENE_KEY = 'kalku:pizarra-escena';
+
+export interface ScenePick {
+  castle: string;
+  session: number;
+  band: Band;
+  voice: boolean;
+}
+
+export function defaultScenePick(): ScenePick {
+  // En 3.º, Aventura (debate de la escuela, duda 5).
+  return { castle: CASTLES[0]?.id ?? '', session: 1, band: 'older', voice: true };
+}
+
+/** Lo elegido, sin fiarse: un castillo o una sesión que ya no existe vuelve a lo de siempre. */
+export function parseScenePick(raw: unknown): ScenePick {
+  const base = defaultScenePick();
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const castle = typeof r.castle === 'string' && classRoute(r.castle) ? r.castle : base.castle;
+  const sessions = classRoute(castle)?.sessions.length ?? 1;
+  const session = typeof r.session === 'number' && Number.isInteger(r.session) && r.session >= 1 && r.session <= sessions ? r.session : 1;
+  return { castle, session, band: r.band === 'young' ? 'young' : 'older', voice: r.voice !== false };
+}
+
+export function loadScenePick(store: Store): ScenePick {
+  try {
+    return parseScenePick(JSON.parse(store.getItem(SCENE_KEY) ?? 'null'));
+  } catch {
+    return defaultScenePick();
+  }
+}
+
+export function saveScenePick(store: Store, pick: ScenePick): void {
+  try {
+    store.setItem(SCENE_KEY, JSON.stringify(pick));
+  } catch {
+    // Sin espacio: la próxima vez se vuelve a elegir.
+  }
+}
+
+/** `?pizarra&escena=castillo-sumas:2` (desde la guía del camino de clase): esa escena, ya elegida. */
+export function sceneFromUrl(search: string): { castle: string; session: number } | null {
+  return parseRouteScene(new URLSearchParams(search).get('escena'));
 }

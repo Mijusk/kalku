@@ -30,7 +30,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', conte
 }
 
 /** Grupo de botones de los que solo uno está pulsado (minutos, jefe). */
-function toggleGroup<T>(label: string, options: readonly { value: T; node: HTMLElement | string }[], current: T, onPick: (v: T) => void): HTMLElement {
+export function toggleGroup<T>(label: string, options: readonly { value: T; node: HTMLElement | string }[], current: T, onPick: (v: T) => void): HTMLElement {
   const group = el('div', 'pizarra-field');
   group.append(el('p', 'pizarra-label', label));
   const row = el('div', 'pizarra-toggles');
@@ -59,6 +59,8 @@ export interface SetupCallbacks {
   onStart(setup: PizarraSetup, resume: boolean): void;
   onLocale(locale: Locale): void;
   onExit(): void;
+  /** Escena de clase (#269): la escena de la semana del camino de clase. */
+  onScene?(): void;
 }
 
 export interface SetupOptions {
@@ -106,6 +108,8 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
   const language = button('btn btn-small pizarra-language', tr('language', locale), () => callbacks.onLocale(other));
   language.lang = other;
   nodes.push(el('h1', 'pizarra-setup-title', tr('pizarraTitle', locale)), language);
+  const { onScene } = callbacks;
+  if (onScene) nodes.push(button('btn pizarra-scene-button', tr('pizarraSceneButton', locale), () => onScene()));
   const again = (more: SetupOptions): void => showPizarraSetup(root, draft, saved, callbacks, { backend, ...more });
 
   if (saved && resumeOnly) {
