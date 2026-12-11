@@ -2,6 +2,18 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-11 · Pulido del mapa grande: aviso, móvil en vertical, rincones y jugador simulado (#252–#255)
+
+Debate del pulido (`/mnt/project-files/debate-mapa/debate-pulido.md`, maestra de 1.º y diseñador de niveles simulados). Cierra tres preguntas abiertas de la parte 3.
+
+- **Aviso «¡El mapa ha crecido!» (#252):** sí, una vez por partida, con dos globos de Uni («no has perdido nada» y «toca Mapa») y el botón «Mapa» brillando hasta que se toca. La partida guarda `mapVersion` (1 = mapa de antes del hito 13, 2 = el grande); sin ella se entiende 1. Se marca como visto antes de enseñarlo y no sale a quien no ha hecho la prueba de nivel. Quien empezó el 10 o 11 de diciembre sin `mapVersion` también lo verá una vez: se acepta.
+- **Escondidos:** se quedan las **20 Cifras**. Menos que un cofre de medalla (30) y muy lejos del tope diario (150); 240 en toda la partida como mucho.
+- **Chispitas:** se mantiene la fórmula sin tope a 20. Pradera 12, **Bosque 22** (una más, la del rincón), Montes 15 y Lago 23.
+- **Móvil en vertical (#253):** el lado corto de la pantalla enseña siempre 270 píxeles del mundo y el largo lo que quepa (como mucho 2,4 veces): sin bandas negras de pie ni tumbado. El combate sigue en 480 × 270. Fuera el cartel de «gira el móvil». La tarjeta del encargo y los corazones van en una columna arriba a la izquierda, para que nunca se tapen.
+- **Rincones (#254):** uno por región en la esquina que quedaba vacía: prado de flores (Pradera), charca (Bosque) y corro de piedras (Lago). Claro de 5 × 5 con una chispita, unido al camino por un sendero de como mucho 24 casillas, como ramal sin salida (no cambia distancias entre lugares), lejos de atajos y escondidos y a menos de 15 s de la entrada, un lugar o una posta (test). Están como dato (`nooks` en `regions.ts`).
+- **Grieta del túnel:** más oscura y con borde claro y piedrecitas; se ve si se mira, sin brillo ni flecha.
+- **Jugador simulado (#255):** no era el puzle de Bruno. El guion pulsaba «Seguir explorando» en vez de «¡Listo!», y en el juego el héroe se quedaba quieto para siempre si se salía del mapa a mitad de un paso. Arreglados los dos; además, tocar a alguien que está al lado habla con él.
+
 ## 2026-12-10 · Un mundo más grande, tercera parte: atajos, escondidos, regiones grandes y criaturas por barrio (#237–#242)
 
 Debate de la parte 3 (`/mnt/project-files/debate-mapa/debate-parte-3.md`, maestra de 1.º y diseñador de niveles simulados).

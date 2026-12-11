@@ -151,6 +151,16 @@ function stopCells(map: RegionMap): Set<number> {
     add(s.at.x, s.at.y - 1);
   }
   for (const exit of map.exits ?? []) for (const c of exit.corridor) add(c.x, c.y);
+  // Un sendero que acaba en un rincón (#254) lleva a su claro.
+  for (const nook of map.nooks ?? []) {
+    for (const c of nook.cells) {
+      add(c.x, c.y);
+      add(c.x + 1, c.y);
+      add(c.x - 1, c.y);
+      add(c.x, c.y + 1);
+      add(c.x, c.y - 1);
+    }
+  }
   return cells;
 }
 

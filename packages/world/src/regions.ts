@@ -86,6 +86,8 @@ export const PRADERA_UNO: RegionSpec = {
     { id: 'escondido-pradera-cascada', kind: 'waterfall', near: { x: 38, y: 4 } },
     { id: 'escondido-pradera-tunel', kind: 'tunnel', near: { x: 30, y: 40 } },
   ],
+  // Rincones (#254): el bloque de bosque de abajo a la derecha (debajo de la colina) se veía vacío.
+  nooks: [{ id: 'rincon-pradera-prado', kind: 'meadow', near: { x: 68, y: 43 } }],
   keep: [
     { place: 'torre-reloj', dx: 5, dy: 4 },
     { place: 'pueblo-pradera', dx: -16, dy: -3 },
@@ -171,6 +173,8 @@ export const BOSQUE_DECENAS: RegionSpec = {
     { id: 'escondido-bosque-mirador', kind: 'lookout', near: { x: 30, y: 3 } },
     { id: 'escondido-bosque-tunel', kind: 'tunnel', near: { x: 66, y: 22 } },
   ],
+  // Rincones (#254): el bosque macizo de abajo a la derecha, junto a los Montes, con una charca.
+  nooks: [{ id: 'rincon-bosque-charca', kind: 'pond', near: { x: 84, y: 46 } }],
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos.
   keep: [
@@ -339,6 +343,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { id: 'escondido-lago-arbol', kind: 'hollowTree', near: { x: 86, y: 12 } },
     { id: 'escondido-lago-tunel', kind: 'tunnel', near: { x: 14, y: 50 } },
   ],
+  // Rincones (#254): la hierba sin caminos de abajo en el centro, al sur del remolino, con un corro de piedras.
+  nooks: [{ id: 'rincon-lago-piedras', kind: 'stones', near: { x: 58, y: 58 } }],
   // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content):
   // medallas partidas (#146), secretos y compuertas.
   keep: [

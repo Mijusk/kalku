@@ -12,6 +12,7 @@
  *   --segundos N       cuánto rato anda en cada región (por defecto 10)
  *   --lento N          cuántas veces más lento va el procesador (por defecto 4)
  *   --regiones a,b     solo estas regiones (ids), por defecto las cuatro
+ *   --vertical         con el móvil en vertical (390 × 844) en vez de en horizontal (#253)
  *
  * Falla (código 1) si la media de imágenes por segundo andando baja de 30.
  */
@@ -25,6 +26,7 @@ const seconds = Number(args.segundos ?? 10);
 const slowdown = Number(args.lento ?? 4);
 const regions = (args.regiones ?? 'pradera-uno,bosque-decenas,montes-tablas,lago-reparto').split(',');
 const MIN_FPS = 30;
+const viewport = 'vertical' in args ? { width: 390, height: 844 } : { width: 844, height: 390 };
 
 function save(region) {
   return JSON.stringify({
@@ -40,8 +42,8 @@ function save(region) {
 const browser = await chromium.launch();
 const rows = [];
 for (const region of regions) {
-  // Un móvil en horizontal: es donde más casillas se ven a la vez.
-  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  // Un móvil en horizontal (es donde más casillas se ven a la vez) o, con --vertical, en vertical.
+  const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.goto(url);
   await page.evaluate(([key, value]) => {
@@ -136,7 +138,7 @@ for (const region of regions) {
   await context.close();
 }
 await browser.close();
-console.log(`Procesador ${slowdown}× más lento, móvil en horizontal (844 × 390), ${seconds} s andando por región:`);
+console.log(`Procesador ${slowdown}× más lento, móvil ${'vertical' in args ? 'en vertical' : 'en horizontal'} (${viewport.width} × ${viewport.height}), ${seconds} s andando por región:`);
 console.table(rows);
 if (rows.some((r) => r['img/s media'] < MIN_FPS)) {
   console.error(`Alguna región baja de ${MIN_FPS} imágenes por segundo.`);

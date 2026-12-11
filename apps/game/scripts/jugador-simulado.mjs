@@ -139,7 +139,7 @@ async function look() {
     };
     const buttons = [...document.querySelectorAll('button')]
       .filter((b) => visible(b) && !b.disabled && !b.closest('.dev-tools, #dev-tools') && b.textContent.trim() !== 'DEV')
-      .map((b) => ({ text: (b.getAttribute('aria-label') || b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60), cls: b.className, ...box(b) }));
+      .map((b) => ({ text: (b.getAttribute('aria-label') || b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60), cls: b.className, pressed: b.getAttribute('aria-pressed') === 'true', ...box(b) }));
     const scenes = game ? game.scene.getScenes(true).map((sc) => sc.scene.key) : [];
     const has = (sel) => [...document.querySelectorAll(sel)].some(visible);
     const panelState = document.querySelector('.panel')?.dataset.state;
@@ -423,6 +423,8 @@ async function chooseSpell(st) {
 async function answerChoice(st, options) {
   const right = options.find((b) => valueOf(b.text) === st.answer);
   const good = rand() < (level === 'fuerte' ? 0.88 : 0.62);
+  // Cuenta como pregunta (si no, el «% a la primera» pasaba del 100 %).
+  report.answers.asked += 1;
   if (good) report.answers.firstTryRight += 1;
   else report.answers.wrong += 1;
   await wait(level === 'fuerte' ? 300 : 700);
@@ -432,11 +434,19 @@ async function answerChoice(st, options) {
 
 const findButton = (st, re) => st.buttons.find((b) => re.test(b.text));
 
-/** Pulsa lo que «sigue» en pantalla: Seguir, Vale, Continuar, el botón principal… */
+/**
+ * Pulsa lo que «sigue» en pantalla: Seguir, Vale, Continuar, el botón principal…
+ * Primero el botón principal (el grande): «Seguir explorando» de un puzle vuelve
+ * al mapa, no es el que sigue (#255: el niño se salía del puzle de los tablones
+ * de Bruno cada vez que quería tocar «¡Listo!» o «Siguiente»).
+ */
 async function pressForward(st) {
+  const forward = st.buttons.filter((x) => /^(Seguir|Continuar|Vale|¡Vale|Entendido|Listo|¡Listo|¡A jugar|Empezar|Aceptar|¡Genial|Genial|Cerrar|OK)/i.test(x.text));
   const b =
-    findButton(st, /^(Seguir|Continuar|Vale|¡Vale|Entendido|Listo|¡A jugar|Empezar|Aceptar|¡Genial|Genial|Cerrar|OK)/i) ??
-    st.buttons.find((x) => x.cls.includes('btn-primary') && !/DEV/.test(x.text));
+    forward.find((x) => x.cls.includes('btn-primary')) ??
+    st.buttons.find((x) => x.cls.includes('btn-primary') && !/DEV/.test(x.text)) ??
+    forward.find((x) => !x.cls.includes('btn-quiet')) ??
+    forward[0];
   if (b) {
     await tapBox(b);
     return true;
@@ -498,8 +508,8 @@ async function inWorld(st) {
     const next = mode === 'recorrido' ? tourPlan.find((p) => !tourDone.has(p)) : pick(['Colección', 'Misiones', 'Armario', 'Mapa', 'Mi casa', 'tienda']);
     if (next) {
       tourDone.add(next);
-      if (next === 'tienda' && w.shop) return walkUntil('shop', 'la tienda');
-      if (next === 'casa-corazon' && w.heal) return walkUntil('heal', 'la casa del corazón');
+      if (next === 'tienda' && w.shop) return walkUntil('shop', 'la tienda', next);
+      if (next === 'casa-corazon' && w.heal) return walkUntil('heal', 'la casa del corazón', next);
       if (next === 'corazones') {
         const h = st.buttons.find((b) => b.cls.includes('world-hearts'));
         if (h) await tapBox(h);
@@ -529,17 +539,29 @@ async function inWorld(st) {
   await tapAt(w.canvas.x + w.canvas.w * (0.2 + rand() * 0.6), w.canvas.y + w.canvas.h * (0.2 + rand() * 0.6));
 }
 
-/** Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla. */
-async function walkUntil(key, label) {
+/**
+ * Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla.
+ * Si algo lo corta por el camino (un combate, un globo, la historia), el recorrido lo vuelve a intentar más tarde.
+ */
+async function walkUntil(key, label, tourKey) {
   for (let i = 0; i < 40; i++) {
     const st = await look();
-    if (!st.world || st.dialog || st.keypad || st.overlay) return;
+    if (!st.world || st.dialog || st.keypad || st.overlay) return walkEnded(label, st, tourKey);
     if (!st.world.moving && st.world[key]) await walkTowards(st, st.world[key]);
     await wait(700);
     const after = await look();
-    if (!after.world || after.overlay || after.dialog) return;
+    if (!after.world || after.overlay || after.dialog) return walkEnded(label, after, tourKey);
   }
   note(`No ha conseguido llegar andando a ${label}.`);
+}
+
+/** Apunta dónde ha acabado el paseo a una puerta: así el informe dice si llegó o si algo lo cortó (un combate, un globo…). */
+async function walkEnded(label, st, tourKey) {
+  // Si no ha llegado (lo ha cortado un combate, un globo o la historia), se vuelve a intentar más tarde.
+  const arrived = st.scenes.includes('rest') || (!st.dialog && st.layer.includes('settings'));
+  if (tourKey && !arrived) tourDone.delete(tourKey);
+  const said = await page.evaluate(() => document.querySelector('.dialog-text')?.textContent?.slice(0, 60) ?? '');
+  note(`Camino a ${label}: acaba en «${viewName(st)}»${said ? ` («${said}»)` : ''}.`);
 }
 
 /** Valor de una etiqueta como «4 × 5», «20» o «12 − 3» (para las chispitas de elegir). */
@@ -565,6 +587,48 @@ async function chooseOption(st, options) {
     }
   }
   await tapBox(choice ?? pick(options));
+}
+
+/**
+ * Puzle de elegir piezas (tablones de Bruno, zarzas, atajos…): junta justo el
+ * número del hueco con las piezas que quedan y toca «¡Listo!». El fuerte busca
+ * una forma que encaje; el justito a veces prueba una pieza que cabe sin
+ * pensar. Si se pasa, empieza de nuevo. Antes (#255) tocaba piezas al azar y
+ * «Seguir explorando», y no acababa nunca el puzle.
+ */
+async function solvePick(st) {
+  const m = st.text.match(/(?:Llevas|Portes) (\d+) de (\d+)/);
+  const pieces = st.buttons.filter((b) => b.cls.includes('btn-piece')).map((b) => ({ b, value: Number(b.text) }));
+  const ready = st.buttons.find((b) => b.cls.includes('btn-primary'));
+  const restart = findButton(st, /^(Empezar de nuevo|Tornar a començar)/i);
+  if (!m || pieces.some((p) => !Number.isFinite(p.value))) {
+    if (!(await pressForward(st))) await tapBox(pick(pieces).b);
+    return;
+  }
+  const sum = Number(m[1]);
+  const target = Number(m[2]);
+  await wait(level === 'fuerte' ? 250 : 600);
+  if (sum === target && ready) return tapBox(ready);
+  if (sum > target) return tapBox(restart ?? pieces.find((p) => p.b.pressed)?.b ?? pick(pieces).b);
+  const free = pieces.filter((p) => !p.b.pressed && p.value <= target - sum);
+  if (free.length === 0) return tapBox(restart ?? pick(pieces).b);
+  /** Primera pieza de una forma de llegar justo a lo que falta (búsqueda pequeña: hay 4 o 5 piezas). */
+  const way = (left, from) => {
+    for (let i = from; i < free.length; i++) {
+      const v = free[i].value;
+      if (v === left) return [free[i]];
+      if (v < left) {
+        const rest = way(left - v, i + 1);
+        if (rest) return [free[i], ...rest];
+      }
+    }
+    return undefined;
+  };
+  const plan = way(target - sum, 0);
+  const thinks = level === 'fuerte' ? rand() < 0.9 : rand() < 0.6;
+  if (plan && thinks) return tapBox(plan[0].b);
+  if (!plan && rand() < 0.5 && restart) return tapBox(restart);
+  await tapBox(pick(free).b);
 }
 
 /** La puerta de la zona de adultos: en el recorrido entra un adulto, mira y sale; un niño no sabe la cuenta. */
@@ -711,6 +775,8 @@ while (Date.now() < deadline) {
         if (!(await pressBack(st))) await pressForward(st);
         menuTicks = 0;
       }
+    } else if (st.pieces && scene === 'pick') {
+      await solvePick(st);
     } else if (st.pieces) {
       const pieces = st.buttons.filter((b) => b.cls.includes('btn-piece'));
       if (rand() < 0.6 && pieces.length) await tapBox(pick(pieces));

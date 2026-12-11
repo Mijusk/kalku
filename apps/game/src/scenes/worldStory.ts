@@ -603,7 +603,10 @@ export class WorldStory {
       this.card.className = 'quest-card';
       this.card.setAttribute('role', 'status');
       this.card.addEventListener('pointerdown', (e) => e.stopPropagation());
-      ui.append(this.card);
+      // Arriba a la izquierda, encima de los corazones (#253): en la misma columna, nunca los tapa.
+      const column = ui.querySelector<HTMLElement>(':scope > .world-hud-left');
+      if (column) column.prepend(this.card);
+      else ui.append(this.card);
     }
     const obj = objectiveText(this.story, locale);
     const chapter = document.createElement('p');

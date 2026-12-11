@@ -41,7 +41,7 @@ export const SPARKS = {
  */
 export const SPARKS_BY_REGION: Readonly<Record<string, number>> = {
   'pradera-uno': 12,
-  'bosque-decenas': 21,
+  'bosque-decenas': 22,
   'montes-tablas': 15,
   'lago-reparto': 23,
 };
@@ -121,8 +121,15 @@ export function sparkSpots(opened: RegionMap, regionId: string): SparkSpot[] {
     });
     return found;
   };
+  // Cada rincón (#254) tiene siempre su chispita en el claro: es lo que hay que hacer allí.
+  for (const nook of map.nooks ?? []) {
+    const cells = new Set(nook.cells.map((p) => p.y * width + p.x));
+    const here = (p: Point): boolean => cells.has(p.y * width + p.x);
+    const i = best(here);
+    if (i >= 0) take(i);
+  }
   // Regla del generador (#120): algo que hacer o descubrir cada media pantalla.
-  // Primero, una chispita en cada media pantalla por la que se anda y que no tiene nada.
+  // Después, una chispita en cada media pantalla por la que se anda y que no tiene nada.
   for (const cell of halfScreenCells(map)) {
     if (!isTransitable(map, reach, cell) || placeInCell(map, cell) || things.some((p) => inCell(cell, p)) || picked.some((p) => inCell(cell, p))) continue;
     const here = (p: Point): boolean => inCell(cell, p);

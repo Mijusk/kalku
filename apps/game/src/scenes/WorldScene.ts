@@ -19,7 +19,8 @@ import {
 import { playMusic, sfx } from '../audio/sound';
 import { tr, trf, type StringKey } from '../i18n';
 import { currentEvent } from '../events';
-import { loadProgress, saveProgress } from '../progress';
+import { loadProgress, markMapNewsSeen, saveProgress } from '../progress';
+import { needsMapNews } from '../mapNews';
 import { ARRIVAL_KEY, WORLD_STATE_KEY, BATTLE_RESULT_KEY, PENDING_OUTCOME_KEY, PENDING_QUEST_KEY, type BattleResult, type EncounterData, type WildData, type WorldState } from '../worldState';
 import { applyQuestEvent, applyStoryEvent, nickname, playScenes, type QuestOutcome } from '../storyFlow';
 import { dialogOpen, playDialog } from '../ui/DialogBox';
@@ -42,6 +43,7 @@ import { WorldHidden } from './worldHidden';
 import { WorldShortcuts, type ShortcutSpot } from './worldShortcuts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
+import { fitWorldView } from './worldViewport';
 import { currentDayTime, currentWeather } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
@@ -51,8 +53,6 @@ const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
-/** Ya ha cerrado el aviso de girar el móvil (sessionStorage: vuelve a salir en otra sesión). */
-const ROTATE_HINT_KEY = 'kalku:gira-visto';
 
 /** Nombre de cada gran hito en el mapa. */
 const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
@@ -218,12 +218,20 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    // El mapa llena su hueco de la pantalla, también con el móvil en vertical (#253).
+    fitWorldView(this, document.getElementById('game'));
     // El mapa solo usa la interfaz HTML para el botón de la colección.
     this.createCollectionButton();
 
     playMusic('world');
     ensureFxTextures(this);
     this.storyBusy = false;
+    // La escena se reutiliza: si se salió a mitad de un paso (tocando «Colección» o «Mi casa» mientras
+    // andaba), el paso no acabó y el personaje se quedaba quieto para siempre al volver (#255).
+    this.moving = false;
+    this.route = [];
+    this.queued = undefined;
+    this.keyBumped = false;
     this.spec = regionSpec(loadProgress().at);
     // El mapa se genera una vez por región y sesión (#227): al volver de un combate sale de la memoria.
     // Con los atajos con sello ya abiertos (#237): se pisan y el suelo los dibuja abiertos.
@@ -300,6 +308,10 @@ export class WorldScene extends Phaser.Scene {
       }
       this.pendingShortcut = undefined;
       this.route = pathTo(this.region, this.tile, target);
+      // Tocar a quien ya está al lado (o la casilla donde está): no hay que andar, así que se habla ya.
+      // Antes no pasaba nada y había que irse y volver (#255: al volver del puzle de Bruno, junto a él).
+      const close = Math.abs(target.x - this.tile.x) + Math.abs(target.y - this.tile.y) <= 1;
+      if (this.route.length === 0 && close && !this.moving && !this.storyBusy && !this.encounterStarted && !dialogOpen()) this.arriveHere();
     });
     this.syncWild();
     this.refreshZones();
@@ -312,8 +324,13 @@ export class WorldScene extends Phaser.Scene {
     this.story.refresh();
     this.greetEvent();
     // Artilugios nuevos que no salieron en el combate (medallas, o quien vuelve de otra versión). Si hay historia, al final de ella.
+    // Antes, a quien jugaba con el mapa de antes, una sola vez: «¡El mapa ha crecido!» (#252).
     this.time.delayedCall(1400, () => {
-      if (!this.storyBusy) void this.tell(() => announceGadgets(loadProgress()));
+      if (this.storyBusy) return;
+      void this.tell(async () => {
+        await this.mapNews();
+        await announceGadgets(loadProgress());
+      });
     });
     if (this.registry.get(ARRIVAL_KEY) === this.spec.id) {
       this.registry.remove(ARRIVAL_KEY);
@@ -321,6 +338,24 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.afterBattle();
+  }
+
+  /**
+   * Aviso «¡El mapa ha crecido!» (#252; debate del pulido del mapa, punto 1): Uni lo cuenta en dos
+   * globos cortos a quien jugaba con el mapa de antes, una sola vez, y el botón «Mapa» brilla hasta
+   * que lo toca. Se apunta antes de enseñarlo, para que no salga dos veces aunque cierre el juego.
+   */
+  private async mapNews(): Promise<void> {
+    const progress = loadProgress();
+    if (!needsMapNews(progress)) return;
+    markMapNewsSeen();
+    const both = (key: StringKey): { es: string; ca: string } => ({ es: tr(key, 'es'), ca: tr(key, 'ca') });
+    await playDialog([{ who: 'uni', text: both('mapNewsGrew') }, { who: 'uni', text: both('mapNewsMap') }], {
+      locale: progress.locale,
+      nickname: nickname(),
+      voice: progress.settings.autoVoice,
+    });
+    if (this.scene.isActive()) document.querySelector('.world-button-map')?.classList.add('world-button-new');
   }
 
   /** Al entrar al mapa durante un evento de temporada, un cartel lo anuncia (una vez por partida). */
@@ -699,7 +734,10 @@ export class WorldScene extends Phaser.Scene {
     map.className = 'btn btn-small world-button world-button-map';
     map.textContent = tr('mapButton', loadProgress().locale);
     map.addEventListener('pointerdown', (e) => e.stopPropagation());
-    map.addEventListener('click', () => void this.openMap());
+    map.addEventListener('click', () => {
+      map.classList.remove('world-button-new');
+      void this.openMap();
+    });
     // Corazones que le quedan (se guardan entre combates): se llenan en casa.
     const progress = loadProgress();
     const max = maxHearts(progress.band, extraHearts(heartPieces(progress.roomsDone)));
@@ -714,21 +752,12 @@ export class WorldScene extends Phaser.Scene {
     hearts.addEventListener('click', () => this.showMessage(heartsText()));
     // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.
     if (left <= 2) hearts.classList.add('world-button-alert');
-    ui.replaceChildren(button, missions, wardrobe, home, map, hearts);
-    // Móvil en vertical: el mapa se queda en una franja estrecha. Se avisa (sin tapar nada) de que
-    // girándolo se ve grande; solo con CSS de vertical, y una vez por sesión si lo cierra.
-    if (sessionStorage.getItem(ROTATE_HINT_KEY) === null) {
-      const rotate = document.createElement('button');
-      rotate.type = 'button';
-      rotate.className = 'rotate-hint';
-      rotate.textContent = `📱↻ ${tr('rotateHint', loadProgress().locale)}`;
-      rotate.addEventListener('pointerdown', (e) => e.stopPropagation());
-      rotate.addEventListener('click', () => {
-        sessionStorage.setItem(ROTATE_HINT_KEY, '1');
-        rotate.remove();
-      });
-      ui.append(rotate);
-    }
+    // La tarjeta del encargo (`WorldStory`) va encima de los corazones, en la misma columna: así nunca los tapa (#253).
+    const column = document.createElement('div');
+    column.className = 'world-hud-left';
+    column.append(hearts);
+    ui.replaceChildren(button, missions, wardrobe, home, map, column);
+    // El mapa llena la pantalla también con el móvil en vertical (#253): ya no hace falta pedir que se gire.
     // En un aparato de clase (#53), «Salir» deja el aparato limpio para el siguiente alumno.
     if (activeClassId(sessionStorage) !== null) {
       const leave = document.createElement('button');
@@ -1607,9 +1636,14 @@ export class WorldScene extends Phaser.Scene {
           this.useShortcut(pending);
           return;
         }
-        if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
+        this.arriveHere();
       },
     });
+  }
+
+  /** Lo que pasa al llegar a una casilla (o al tocar lo que hay al lado): medallas, encargos, favores, historia y lugares. */
+  private arriveHere(): void {
+    if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
   }
 
   /** Las criaturas no salen ni andan dentro de una zona cerrada. */

@@ -246,6 +246,32 @@ export interface PlacedHidden {
   readonly exits: readonly Point[];
 }
 
+/**
+ * Cómo es un rincón (#254): un claro con una charca (`pond`), lleno de flores
+ * (`meadow`) o con un corro de piedras (`stones`, para la hierba abierta, donde
+ * un claro no se notaría). Siempre con una chispita dentro (la pone `@kalku/content`).
+ */
+export type NookKind = 'pond' | 'meadow' | 'stones';
+
+/** Un rincón que pide la región: lo más cerca posible de `near` (casillas de la parte de dentro). */
+export interface NookSpec {
+  readonly id: string;
+  readonly kind: NookKind;
+  readonly near: Point;
+}
+
+/** Un rincón ya colocado: su claro y el sendero que lo une al camino. */
+export interface PlacedNook {
+  readonly id: string;
+  readonly kind: NookKind;
+  /** Centro del claro. */
+  readonly center: Point;
+  /** Casillas del claro que se pisan (sin la charca ni las piedras). */
+  readonly cells: readonly Point[];
+  /** El sendero nuevo, del camino al claro (casillas de camino). */
+  readonly trail: readonly Point[];
+}
+
 /** Un sitio que no se tapa (ver `RegionSpec.keep`): un lugar, una zona, la puerta de una zona o la entrada, más el desplazamiento. */
 export interface KeepSpot {
   readonly place?: string;
@@ -341,6 +367,8 @@ export interface RegionSpec extends TerrainSpec {
   readonly shortcuts?: readonly ShortcutSpec[];
   /** Secretos escondidos (#238): tres por región. */
   readonly hidden?: readonly HiddenSpec[];
+  /** Rincones (#254): un claro al final de un sendero corto donde el mapa se quedaba vacío. */
+  readonly nooks?: readonly NookSpec[];
 }
 
 /**
@@ -418,6 +446,8 @@ export interface RegionMap extends WorldMap {
   readonly shortcuts?: readonly PlacedShortcut[];
   /** Secretos escondidos (#238). */
   readonly hidden?: readonly PlacedHidden[];
+  /** Rincones (#254). */
+  readonly nooks?: readonly PlacedNook[];
 }
 
 /** El río ya trazado (#233). */
