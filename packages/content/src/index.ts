@@ -60,3 +60,7 @@ export * from './manias.js';
 export * from './rescueSpark.js';
 export * from './guardianDuel.js';
 export * from './hitFeel.js';
+export * from './paperExam.js';
+export * from './effortLine.js';
+export * from './homeLetters.js';
+export * from './classRoute.js';
