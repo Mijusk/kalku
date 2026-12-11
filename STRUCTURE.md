@@ -214,6 +214,7 @@ kalku/
             ├── syllabus.ts     Temarios de packages/content/temarios, ?temario=<id> y el acertijo que toca
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
+            ├── mapNews.ts      Aviso «¡El mapa ha crecido!» (#252): versión del mapa guardada en la partida (`mapVersion`) y si toca avisar
             ├── gadgetNews.ts   Lo nuevo de la mochila: «¡Has conseguido…!» con cada artilugio (y la Bici de Bruno), entra solo si cabe, y el cartel de reluciente
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
@@ -240,6 +241,7 @@ kalku/
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
+            │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; el combate vuelve a 480 × 270
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
             │   ├── RiddleScene.ts  Acertijos y cuadros de los castillos: problemas sin vida ni tiempo; salen del temario del centro si lo hay
             │   ├── ClassLoginScene.ts Entrada a la clase del QR: apodo, animal o código de la tarjeta
