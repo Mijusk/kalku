@@ -324,7 +324,7 @@ export const SCHOLARS: readonly ScholarDefinition[] = [
       self('Solo se desviaba unos 15 segundos al día. Los relojes de antes fallaban unos 15 minutos.', 'Només es desviava uns 15 segons al dia. Els rellotges d’abans fallaven uns 15 minuts.'),
       self('Un día, enfermo en la cama, vi que dos relojes de péndulo colgados juntos acababan moviéndose a la vez. Lo llamé «una extraña simpatía».', 'Un dia, malalt al llit, vaig veure que dos rellotges de pèndol penjats junts acabaven movent-se alhora. Ho vaig anomenar «una estranya simpatia».', true),
     ],
-    tip: L('La aguja corta dice la hora y la larga los minutos. Cada número que pasa la larga son 5 minutos: en el 3 son y cuarto, y en el 6, y media.', "L'agulla curta diu l'hora i la llarga els minuts. Cada número que passa la llarga són 5 minuts: al 3 és i quart, i al 6, i mitja."),
+    tip: L('La aguja corta dice la hora y la larga los minutos. Cada número que pasa la larga son 5 minutos: en el 3 son y cuarto, y en el 6, y media.', "L'agulla curta diu l'hora i la llarga els minuts. Cada número que passa la llarga són 5 minuts: al 3 és un quart de l'hora que ve, i al 6, dos quarts."),
     sources: [
       { name: L('APS News (Sociedad Americana de Física)', 'APS News (Societat Americana de Física)'), url: 'https://www.aps.org/apsnews/2017/06/huygens-patents-first-pendulum-clock' },
       { name: L('Su carta de 1665, en sus obras completas (DBNL)', 'La seva carta de 1665, a les seves obres completes (DBNL)'), url: 'https://dbnl.org/tekst/huyg003oeuv05_01/huyg003oeuv05_01_0138.php' },

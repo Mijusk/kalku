@@ -32,7 +32,7 @@ Cada castillo es una parte del temario de 3.º, y su Guardián es la prueba con 
 | 4. Fortaleza de las Tablas | Montes de las Tablas | Tablas del 1 al 10; multiplicar por una cifra; doble y triple | Numérico | Casi todo hecho |
 | 5. Palacio del Reparto | Lago del Reparto | Repartir; división exacta y con resto; dividir es lo contrario de multiplicar | Numérico | Casi todo hecho |
 | 6. Molino de los Trozos | Lago del Reparto | Fracciones: mitad, tercio, cuarto… hasta décimos; comparar trozos | Numérico | Nuevo |
-| 7. Castillo de la Balanza | Valle del Mercado (nueva) | Medir longitud, peso y capacidad; euros hasta 100 €; la balanza como igualdad | Medida y algebraico | Nuevo |
+| 7. Castillo del Mercado | Valle del Mercado (nueva) | Medir longitud, peso y capacidad; euros hasta 100 €; la balanza como igualdad | Medida y algebraico | Nuevo |
 | 8. Castillo de los Espejos | Costa de los Espejos (nueva) | Figuras y cuerpos; simetría; ángulo recto; moverse por una cuadrícula | Espacial | Nuevo |
 | 9. Observatorio de las Nubes | Cumbres del Viento (nueva) | Tablas de datos, pictogramas y barras; seguro, posible o imposible | Estadístico | Nuevo |
 | Final. Torre del Reloj | El pueblo | La hora (reloj de agujas y digital), cuánto dura algo, el calendario; repaso de todo | Medida | Nuevo |
@@ -105,7 +105,7 @@ Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los c
 - **Sala de la Balanza:** «La mitad de algo es 8. ¿Qué era?».
 - **Te llevas:** el Sello de los Trozos (partir: abre en dos las rocas grandes), las **medias casillas** y el **Anillo de la Mitad**.
 
-### 7 · Castillo de la Balanza (Valle del Mercado, nueva)
+### 7 · Castillo del Mercado (Valle del Mercado, nueva)
 
 - **Llegas ayudando a** la tendera del mercado: el Borrón le ha borrado las pesas y las etiquetas. Pesas fruta, mides telas y das el cambio (hasta 100 €).
 - **Dentro:** un Guardián comerciante que solo acepta medidas justas. El giro: elegir la unidad (¿una piscina se mide en litros o en mililitros?).
@@ -128,7 +128,7 @@ Aquí termina el **Acto 1** (unas 16 horas). Desde aquí el mapa se abre y los c
 
 ### Final · La Torre del Reloj (el pueblo, unas 3 horas)
 
-- **Llegas ayudando a** todo el pueblo: con nueve campanas el reloj se mueve, pero va mal. Hay que ponerlo en hora. Aquí se aprende la hora, cuánto dura algo y el calendario.
+- **Llegas ayudando a** todo el pueblo: con nueve campanas el reloj se mueve, pero va mal. Hay que ponerlo en hora. Aquí se aprende la hora, cuánto dura algo y el calendario. En catalán, la hora va con *quarts* («un quart de deu», «dos quarts de deu»), con `clockPhrase`.
 - **Dentro:** la torre tiene un piso por castillo, cada uno con una sala que mezcla lo de ese castillo con lo anterior.
 - **Arriba:** la revancha contra el Gran Borrón, con todo mezclado. Es la prueba final del curso, con nota para el docente y la familia.
 - **Te llevas:** la décima campana, el pueblo entero en color, la **Campanada** de la Cadena, el **Reloj de Bolsillo** y el título de **Trotamundos de Kalku**.
@@ -306,7 +306,7 @@ Al cruzar los saberes del decreto con el guion faltan estas cosas. Ninguna cambi
 - **Números (Castillo de las Cifras).** Estimar y aproximar, la recta numérica hasta 9.999 y los signos <, > y ≠.
 - **Fracciones (Molino).** La mitad, un tercio o tres cuartos de una colección («¿cuántos son la mitad de 12 peces?»).
 - **Dinero (Valle del Mercado).** Euros y céntimos, y un encargo de ahorro: la tendera gana, gasta y quiere ahorrar para algo.
-- **Medida (Castillo de la Balanza).** Además de longitud, peso y capacidad: km y mm, pasar de una unidad a otra, superficie contando cuadritos y volumen contando cubos.
+- **Medida (Castillo del Mercado).** Además de longitud, peso y capacidad: km y mm, pasar de una unidad a otra, superficie contando cuadritos y volumen contando cubos.
 - **Geometría (Castillo de los Espejos).** Perímetro, rectas paralelas y perpendiculares, traslaciones, giros, ampliaciones, y seguir un itinerario en un plano.
 - **Tiempo (Torre del Reloj).** Año, mes, semana y día además de horas y minutos.
 - **Datos (Observatorio).** Recoger datos uno mismo (contar las criaturas de su álbum), frecuencia y moda, histogramas, y comparar qué es más probable entre dos cosas.
