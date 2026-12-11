@@ -12,6 +12,14 @@ import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { reducedMotion } from '../ui/fx';
 import { burst, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
+import { fitGameView, stageView } from './battleLayout';
+import { worldGameSize } from './worldViewport';
+
+/** Lo que se ve del escenario de 480 × 270 (ver `stageView`). */
+type View = ReturnType<typeof stageView>;
+
+/** El horizonte del pueblo en el escenario de 480 × 270. */
+const HORIZON = Math.round(GAME_HEIGHT * 0.58);
 
 /**
  * Prólogo: cuatro viñetas dibujadas por código mientras el narrador cuenta
@@ -24,6 +32,10 @@ import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 export class PrologueScene extends Phaser.Scene {
   private panel: Phaser.GameObjects.Container | undefined;
   private grey: Phaser.FX.ColorMatrix | undefined;
+  /** Lo que se ve ahora del escenario: el fondo de cada viñeta lo llena entero, sin bandas (#265). */
+  private view: View = { zoom: 1, x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
+  /** El fondo de cada viñeta y cómo se pinta (para repintarlo si cambia la pantalla). */
+  private readonly backdrops = new Map<Phaser.GameObjects.Container, { g: Phaser.GameObjects.Graphics; paint: (view: View) => Phaser.GameObjects.Graphics }>();
 
   constructor() {
     super('prologue');
@@ -39,11 +51,42 @@ export class PrologueScene extends Phaser.Scene {
     ensureFxTextures(this);
     playMusic('story');
     this.grey = this.cameras.main.postFX?.addColorMatrix();
+    this.backdrops.clear();
+    // El escenario es de 480 × 270; el juego toma la forma de la pantalla y el fondo llena lo que sobra (#265).
+    fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
     this.showPanel(0);
     void playScenes(['prologue'], { skippable: true, onLine: (i) => this.showPanel(i) }).then(async () => {
       if (prologueRescue(progress.band) && this.scene.isActive()) await this.rescue();
       this.done();
     });
+  }
+
+  /** La cámara enseña todo el ancho del escenario y el fondo de la viñeta de ahora se repinta para llenar la pantalla. */
+  private fitView(size: { width: number; height: number }): void {
+    const view = stageView(size);
+    this.view = view;
+    const camera = this.cameras.main;
+    camera.setZoom(view.zoom);
+    camera.centerOn(view.x + view.width / 2, view.y + view.height / 2);
+    const panel = this.panel;
+    const entry = panel ? this.backdrops.get(panel) : undefined;
+    if (!panel || !entry) return;
+    entry.g.destroy();
+    entry.g = entry.paint(view);
+    panel.addAt(entry.g, 0);
+  }
+
+  /** Pone el fondo de la viñeta, pintado para lo que se ve ahora. */
+  private backdrop(panel: Phaser.GameObjects.Container, paint: (view: View) => Phaser.GameObjects.Graphics): void {
+    const g = paint(this.view);
+    panel.addAt(g, 0);
+    this.backdrops.set(panel, { g, paint });
+    panel.once(Phaser.GameObjects.Events.DESTROY, () => this.backdrops.delete(panel));
+  }
+
+  /** El cielo y el suelo del pueblo, con el horizonte en su sitio del escenario y hasta los bordes de la pantalla. */
+  private townBackdrop(mood: 'day' | 'dusk'): (view: View) => Phaser.GameObjects.Graphics {
+    return (view) => drawBattleBackground(this, Math.ceil(view.width) + 2, Math.ceil(view.height) + 2, mood, Math.round(HORIZON - view.y)).setPosition(Math.floor(view.x) - 1, Math.floor(view.y) - 1);
   }
 
   private done(): void {
@@ -70,7 +113,7 @@ export class PrologueScene extends Phaser.Scene {
 
   /** El pueblo con sus casas y las criaturas contentas. */
   private town(panel: Phaser.GameObjects.Container, mood: 'day' | 'dusk'): void {
-    panel.add(drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT, mood));
+    this.backdrop(panel, this.townBackdrop(mood));
     const house = buildingTexture(this, { kind: 'house', width: 3, height: 2 });
     const shop = buildingTexture(this, { kind: 'shop', width: 3, height: 2 });
     panel.add([
@@ -122,7 +165,7 @@ export class PrologueScene extends Phaser.Scene {
   /** Brote: el Borrón cruza el cielo, se lleva las estrellas y se va. Sin temblor ni cara a cara. */
   private borronPasses(panel: Phaser.GameObjects.Container): void {
     this.town(panel, 'dusk');
-    const borron = this.add.image(-80, 60, mapSpriteKey('borron')).setScale(3);
+    const borron = this.add.image(this.view.x - 80, 60, mapSpriteKey('borron')).setScale(3);
     panel.add(borron);
     sfx('door');
     const stars: Phaser.GameObjects.Image[] = [];
@@ -132,15 +175,15 @@ export class PrologueScene extends Phaser.Scene {
       stars.push(star);
     }
     if (reducedMotion()) {
-      borron.setX(GAME_WIDTH + 80);
+      borron.setX(this.view.x + this.view.width + 80);
       stars.forEach((s) => s.setVisible(false));
       return;
     }
-    this.tweens.add({ targets: borron, x: GAME_WIDTH + 100, duration: 4200, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: borron, x: this.view.x + this.view.width + 100, duration: 4200, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: borron, y: 50, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     // Las estrellas suben detrás de él y se van con él.
     stars.forEach((star, i) => {
-      this.tweens.add({ targets: star, x: GAME_WIDTH + 60, y: 60, scale: 0.6, duration: 1600, delay: 900 + i * 220, ease: 'Quad.easeIn' });
+      this.tweens.add({ targets: star, x: this.view.x + this.view.width + 60, y: 60, scale: 0.6, duration: 1600, delay: 900 + i * 220, ease: 'Quad.easeIn' });
     });
   }
 
@@ -264,16 +307,23 @@ export class PrologueScene extends Phaser.Scene {
     });
     const grass = this.add.graphics();
     grass.fillStyle(0x3f8a2c);
-    for (let x = 0; x < GAME_WIDTH; x += 6) grass.fillTriangle(x, 270, x + 3, 236 + ((x * 7) % 10), x + 6, 270);
+    const from = Math.floor(this.view.x / 6) * 6;
+    for (let x = from; x < this.view.x + this.view.width; x += 6) grass.fillTriangle(x, 270, x + 3, 236 + ((((x * 7) % 10) + 10) % 10), x + 6, 270);
+    // Debajo de las matas, la hierba sigue hasta el borde de la pantalla.
+    grass.fillRect(from, 269, this.view.x + this.view.width - from + 6, Math.max(0, this.view.y + this.view.height - 269));
     panel.add(grass);
   }
 
   private wakeUp(panel: Phaser.GameObjects.Container): void {
-    const sky = this.add.graphics();
-    sky.fillStyle(0x14203a).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    sky.fillStyle(0x2a3a5a).fillRect(0, 190, GAME_WIDTH, 80);
-    panel.add(sky);
-    for (let i = 0; i < 30; i++) panel.add(this.add.rectangle((i * 83) % GAME_WIDTH, (i * 37) % 170, 2, 2, 0xffffff));
+    // La noche y el suelo llenan toda la pantalla (#265); las estrellas, todo el cielo que se ve.
+    this.backdrop(panel, (view) => {
+      const sky = this.add.graphics();
+      sky.fillStyle(0x14203a).fillRect(view.x - 1, view.y - 1, view.width + 2, view.height + 2);
+      sky.fillStyle(0x2a3a5a).fillRect(view.x - 1, 190, view.width + 2, Math.max(80, view.y + view.height - 189));
+      sky.fillStyle(0xffffff);
+      for (let i = 0; i < 40; i++) sky.fillRect(view.x + ((i * 83) % Math.max(1, view.width)), view.y + ((i * 37) % Math.max(1, 170 - view.y)), 2, 2);
+      return sky;
+    });
     const house = this.add.image(GAME_WIDTH / 2, 160, buildingTexture(this, { kind: 'house', width: 3, height: 2 })).setScale(3);
     panel.add(house);
     // La ventana se enciende y aparece Uni.
