@@ -11,7 +11,7 @@ kalku/
 ├── tsconfig.base.json        Opciones de TypeScript comunes (estricto)
 ├── tsconfig.json             Referencias a los proyectos (tsc -b)
 ├── .coderabbit.yaml          Configuración de la revisión automática de PRs (CodeRabbit)
-├── supabase/                 Servidor: config.toml, migrations/ (tablas y RLS), functions/answer/ (Edge Function que corrige respuestas), functions/child-session/ (el adulto entra como su niño en otro aparato), functions/class-session/ (el alumno entra en su clase con animal o código), functions/weekly-summary/ (resumen semanal por Brevo), functions/unsubscribe/ (baja en un clic) y tests/ (pgTAP: permisos, privacidad, familias, consentimiento, centros/docentes, alumnos de clase, entrar en clase, resumen semanal, dominio de la clase, rato de clase, reto de la semana, pruebas de jefe, informe de pruebas, prueba de clase e informe de la familia)
+├── supabase/                 Servidor: config.toml, migrations/ (tablas y RLS), functions/answer/ (Edge Function que corrige respuestas), functions/child-session/ (el adulto entra como su niño en otro aparato), functions/class-session/ (el alumno entra en su clase con animal o código), functions/weekly-summary/ (resumen semanal por Brevo), functions/unsubscribe/ (baja en un clic) y tests/ (pgTAP: permisos, privacidad, familias, consentimiento, centros/docentes, alumnos de clase, entrar en clase, resumen semanal, dominio de la clase, rato de clase, reto de la semana, pruebas de jefe, informe de pruebas, prueba de clase, informe de la familia y «a mi ritmo»)
 ├── scripts/bundle-function.mjs Empaqueta la Edge Function con @kalku/exercises dentro (`npm run build:function`)
 ├── .github/
 │   ├── workflows/ci.yml        CI: typecheck + tests + build en cada push y PR
@@ -45,6 +45,7 @@ kalku/
 │   │   │   ├── index.ts        Exporta todo el paquete
 │   │   │   ├── types.ts        Tipos: Exercise, SkillId, Locale, Hint…
 │   │   │   ├── rng.ts          Aleatorio con semilla (mulberry32)
+│   │   │   ├── clock.ts        clockPhrase: la hora en palabras, en castellano y en catalán con quarts («dos quarts de deu»)
 │   │   │   ├── skills.ts       Currículo: habilidades en orden, nombres es/ca, requisitos
 │   │   │   ├── generators.ts   Un generador por habilidad + formato del ejercicio
 │   │   │   ├── check.ts        Corrección de respuestas
@@ -126,6 +127,10 @@ kalku/
 │       │   ├── creatures.ts    Familias (sumus, restus, problemus) y criaturas de Pradera Uno con sus piezas (`look`); creaturesForSkill; validateCreatures
 │       │   ├── collection.ts   Rescate y colección: canRescue (25 % de vida, nunca jefes), addToCollection sin mutar, parseCollection, collectionStatus
 │       │   ├── classCodes.ts   Códigos de alumno «LUNA-47» (lista de palabras propia), 6 animales secretos y generateStudentCode sin repetir
+│       │   ├── nicknameWords.ts Filtro de apodos: animales y adjetivos que se usan para insultar en el patio (es y ca, con plurales)
+│       │   ├── uniCare.ts      Las tres cosas de Uni (#263): detector de frustración, campana de parar, caritas y la regla de textos «nadie te echa de menos con pena»
+│       │   ├── firstRescue.ts  El primer minuto (#259): el rescate del prólogo de Brote (3 a 5 estrellas, tres botones) y quién tiene duelo épico
+│       │   ├── sameForAll.ts   Lo que abre el docente se ve igual para todos (#261): frases que no pueden señalar al que va por detrás
 │       │   ├── classProgress.ts Dominio de la clase para el docente: tramos de color con icono y número, marca «varios días bajo el 70 %», fichas por alumno (alfabético, sin rankings)
 │       │   ├── weeklySummary.ts Resumen semanal: buildWeeklySummary, selectRecipients, correo es/ca de texto plano y cuerpo para Brevo (sin seguimiento)
 │       │   ├── summaryToken.ts Token firmado (HMAC) del enlace de baja del resumen
@@ -146,7 +151,7 @@ kalku/
 │       │   ├── home.ts         Casa del niño: muebles como datos, comprar, colocar y leer lo guardado
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (criterios de los tres ciclos, sentido numérico de inicial y medio) y bloques de Kalku (habilidades → saberes → criterios)
-│       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente)
+│       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente); «a mi ritmo»: cola a su nivel y prueba en dos mitades
 │       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
 │       │   ├── castlePlans.ts  Planos de los castillos por dentro como texto (una letra por casilla), con su lectura, su verbo de abrir, su cosa contable, cuántas hay por sección y lo que cuentan las cerraduras (ver docs/CASTILLOS.md)
@@ -215,7 +220,9 @@ kalku/
             ├── missions.ts     Misiones de hoy en la partida: avanzar con cada evento y dar las Cifras
             ├── items.ts        Objetos en la partida: Cifras con límite diario, texto del candado, personaje como canvas
             ├── mapNews.ts      Aviso «¡El mapa ha crecido!» (#252): versión del mapa guardada en la partida (`mapVersion`) y si toca avisar
-            ├── gadgetNews.ts   Lo nuevo de la mochila: «¡Has conseguido…!» con cada artilugio (y la Bici de Bruno), entra solo si cabe, y el cartel de reluciente
+            ├── gadgetNews.ts   Lo nuevo de la mochila: «¡Has conseguido…!» con cada artilugio (y la Bici de Bruno), entra solo si cabe, y el cartel de reluciente. En Brote, lo nuevo y las mejoras de los castillos se enseñan en casa (#260)
+            ├── session.ts      Lo de esta sesión que nunca se guarda (#263): minutos de juego con la pestaña a la vista, lo hecho hoy, campana y caritas
+            ├── ownPace.ts      «A mi ritmo» (#262): encendido por la familia o el docente (sí/no), voz siempre y lo que dice el servidor
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
             ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage y si hay prueba de clase por hacer
@@ -233,7 +240,8 @@ kalku/
             │   ├── BootScene.ts    Genera las texturas y va a la pantalla de inicio (o a la clase con ?clase, al modo pizarra con ?pizarra, o combate con ?combate)
             │   ├── TitleScene.ts   Pantalla de inicio: fondo animado, «Empezar/Seguir jugando», «Entro con mi clase», idioma y «Familias y docentes»
             │   ├── GradeScene.ts   «¿En qué curso estás?» (paso 1 de 3 del niño nuevo): elige el tono de la historia
-            │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón
+            │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón; en Brote pasa y se va, y una quinta viñeta que se juega: el primer rescate (#259)
+            │   ├── worldCare.ts Uni en un buen sitio del mapa (#263): la campana de parar y, tras un combate, las caritas
             │   ├── CreateScene.ts  Crea tu personaje (también desde la Colección: «Cambiar mi personaje»)
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
@@ -293,6 +301,7 @@ kalku/
                 ├── mailStep.ts       Entrar con el correo en dos pantallas (para qué sirve → «Mira tu correo»), para familias y docentes
                 ├── FamilyPanel.ts    Cuenta de familia por pasos: entrar con correo, tus hijos, añadir (¿dónde juega? → código → permiso), jugar como, opciones, resumen semanal
                 ├── AdultsPanel.ts    Zona de adultos: cuenta de entrada y tarjetas Familia, Docentes, Datos de este aparato (descargar en JSON y borrar) y Privacidad
+                ├── UniCare.ts        Tarjetas de Uni (#263): campana de parar, adiós, caritas, respirar con el globo y la suma fácil (con uniCare.css)
                 └── styles.css
 ```
 
