@@ -1,16 +1,25 @@
 import Phaser from 'phaser';
-import { CREATURES } from '@kalku/content';
+import { CREATURES, firstRescue, prologueRescue } from '@kalku/content';
+import { randomSeed } from '@kalku/exercises';
 import { playMusic, sfx } from '../audio/sound';
 import { buildingTexture, mapSpriteKey, portraitKey } from '../art/textures';
-import { applySettings, loadProgress } from '../progress';
+import { tr } from '../i18n';
+import { voiceOn } from '../ownPace';
+import { applySettings, loadProgress, type PlayerProgress } from '../progress';
+import { hasVoice, speak } from '../speech';
+import '../ui/uniCare.css';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { reducedMotion } from '../ui/fx';
-import { drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
+import { burst, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
 /**
  * Prólogo: cuatro viñetas dibujadas por código mientras el narrador cuenta
  * la llegada del Gran Borrón. Se puede saltar y solo sale una vez.
+ *
+ * En Brote (5–8, #259) el Borrón pasa por el cielo y se va (no hay duelo que
+ * perder) y el prólogo acaba con una quinta viñeta que se juega: un rescate
+ * que sale bien (contar unas estrellas y tocar el número).
  */
 export class PrologueScene extends Phaser.Scene {
   private panel: Phaser.GameObjects.Container | undefined;
@@ -20,15 +29,21 @@ export class PrologueScene extends Phaser.Scene {
     super('prologue');
   }
 
+  private progress!: PlayerProgress;
+
   create(): void {
     const progress = loadProgress();
+    this.progress = progress;
     applySettings(progress.settings);
     document.getElementById('ui')?.replaceChildren();
     ensureFxTextures(this);
     playMusic('story');
     this.grey = this.cameras.main.postFX?.addColorMatrix();
     this.showPanel(0);
-    void playScenes(['prologue'], { skippable: true, onLine: (i) => this.showPanel(i) }).then(() => this.done());
+    void playScenes(['prologue'], { skippable: true, onLine: (i) => this.showPanel(i) }).then(async () => {
+      if (prologueRescue(progress.band) && this.scene.isActive()) await this.rescue();
+      this.done();
+    });
   }
 
   private done(): void {
@@ -41,7 +56,8 @@ export class PrologueScene extends Phaser.Scene {
     const panel = this.add.container(0, 0);
     this.panel = panel;
     this.grey?.reset();
-    [this.kalku, this.borronArrives, this.greyTown, this.wakeUp][index]?.call(this, panel);
+    const young = this.progress.band === 'young';
+    [this.kalku, young ? this.borronPasses : this.borronArrives, this.greyTown, this.wakeUp][index]?.call(this, panel);
     if (old) {
       if (reducedMotion()) old.destroy();
       else {
@@ -101,6 +117,140 @@ export class PrologueScene extends Phaser.Scene {
         this.tweens.add({ targets: star, x: GAME_WIDTH / 2, y: 100, scale: 0, duration: 900, delay: 900 + i * 180, ease: 'Quad.easeIn' });
       }
     }
+  }
+
+  /** Brote: el Borrón cruza el cielo, se lleva las estrellas y se va. Sin temblor ni cara a cara. */
+  private borronPasses(panel: Phaser.GameObjects.Container): void {
+    this.town(panel, 'dusk');
+    const borron = this.add.image(-80, 60, mapSpriteKey('borron')).setScale(3);
+    panel.add(borron);
+    sfx('door');
+    const stars: Phaser.GameObjects.Image[] = [];
+    for (let i = 0; i < 8; i++) {
+      const star = this.add.image(40 + i * 55, 190 - (i % 3) * 22, FX_TEXTURES.star).setScale(2);
+      panel.add(star);
+      stars.push(star);
+    }
+    if (reducedMotion()) {
+      borron.setX(GAME_WIDTH + 80);
+      stars.forEach((s) => s.setVisible(false));
+      return;
+    }
+    this.tweens.add({ targets: borron, x: GAME_WIDTH + 100, duration: 4200, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: borron, y: 50, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Las estrellas suben detrás de él y se van con él.
+    stars.forEach((star, i) => {
+      this.tweens.add({ targets: star, x: GAME_WIDTH + 60, y: 60, scale: 0.6, duration: 1600, delay: 900 + i * 220, ease: 'Quad.easeIn' });
+    });
+  }
+
+  /**
+   * Brote: la quinta viñeta, que se juega. Una criatura gris y unas estrellas
+   * (de 3 a 5); se toca el número entre tres botones grandes. Si no es, las
+   * estrellas se cuentan juntos una a una y se vuelve a tocar: siempre sale bien.
+   * No se guarda nada.
+   */
+  private rescue(): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return Promise.resolve();
+    const locale = this.progress.locale;
+    const { stars, choices } = firstRescue(randomSeed());
+    const old = this.panel;
+    const panel = this.add.container(0, 0);
+    this.panel = panel;
+    old?.destroy();
+    this.grey?.reset();
+    this.town(panel, 'day');
+    const creature = CREATURES[0];
+    const sprite = this.add.image(GAME_WIDTH / 2, 226, creature?.sprite ?? 'hero', 0).setScale(2.4);
+    panel.add(sprite);
+    const fx = sprite.preFX?.addColorMatrix();
+    fx?.grayscale(1);
+    if (!reducedMotion()) this.tweens.add({ targets: sprite, x: sprite.x + 2, duration: 70, yoyo: true, repeat: -1 });
+    const gap = 70;
+    const startX = GAME_WIDTH / 2 - ((stars - 1) * gap) / 2;
+    const starImgs = Array.from({ length: stars }, (_, i) => {
+      const star = this.add.image(startX + i * gap, 80, FX_TEXTURES.star).setScale(5);
+      panel.add(star);
+      return star;
+    });
+
+    return new Promise((resolve) => {
+      const card = document.createElement('div');
+      card.className = 'prologue-rescue';
+      card.setAttribute('role', 'group');
+      const line = document.createElement('p');
+      line.className = 'prologue-rescue-line';
+      line.textContent = tr('prologueRescueAsk', locale);
+      const count = document.createElement('p');
+      count.className = 'prologue-rescue-count';
+      count.setAttribute('aria-live', 'polite');
+      const row = document.createElement('div');
+      row.className = 'prologue-rescue-row';
+      card.append(line, count, row);
+      ui.append(card);
+      const say = (text: string): void => {
+        if (voiceOn(this.progress) && hasVoice(locale)) speak(text, locale);
+      };
+      say(tr('prologueRescueAsk', locale));
+      let busy = false;
+      const finish = (): void => {
+        busy = true;
+        row.replaceChildren();
+        sfx('rescue');
+        line.textContent = tr('prologueRescueDone', locale);
+        count.textContent = '';
+        say(tr('prologueRescueDone', locale));
+        this.tweens.killTweensOf(sprite);
+        sprite.setX(GAME_WIDTH / 2);
+        fx?.reset();
+        burst(this, sprite.x, sprite.y - 10, 'star', 24);
+        if (!reducedMotion()) {
+          starImgs.forEach((s, i) => this.tweens.add({ targets: s, x: sprite.x, y: sprite.y - 20, scale: 0.5, alpha: 0, duration: 500, delay: i * 90 }));
+          this.tweens.add({ targets: sprite, y: 206, duration: 220, yoyo: true, repeat: 2, delay: 400 });
+        } else starImgs.forEach((s) => s.setVisible(false));
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'btn btn-primary prologue-rescue-go';
+        go.textContent = tr('prologueRescueGo', locale);
+        go.addEventListener('click', () => {
+          card.remove();
+          resolve();
+        });
+        row.append(go);
+        go.focus();
+      };
+      // Contar juntos: cada estrella crece y sale su número debajo. Luego se vuelve a tocar.
+      const countTogether = (): void => {
+        busy = true;
+        count.textContent = tr('prologueRescueCount', locale);
+        say(tr('prologueRescueCount', locale));
+        starImgs.forEach((s, i) => {
+          this.time.delayedCall(500 + i * 700, () => {
+            count.textContent = `${tr('prologueRescueCount', locale)} ${Array.from({ length: i + 1 }, (_, k) => k + 1).join(', ')}`;
+            sfx('tap');
+            if (!reducedMotion()) this.tweens.add({ targets: s, scale: 6.5, duration: 160, yoyo: true });
+          });
+        });
+        this.time.delayedCall(500 + stars * 700 + 300, () => {
+          line.textContent = tr('prologueRescueAgain', locale);
+          busy = false;
+        });
+      };
+      for (const n of choices) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn prologue-rescue-choice';
+        b.textContent = String(n);
+        b.addEventListener('click', () => {
+          if (busy) return;
+          if (n === stars) finish();
+          else countTogether();
+        });
+        row.append(b);
+      }
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => card.remove());
+    });
   }
 
   private greyTown(panel: Phaser.GameObjects.Container): void {

@@ -204,13 +204,13 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     ),
     l(
       'narrator',
-      'Una noche llegó el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
-      'Una nit va arribar el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
+      'Una noche pasó volando el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
+      'Una nit va passar volant el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
     ),
     l(
       'narrator',
-      'Se comió los números del puente y se llevó las campanas del reloj. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
-      "Es va menjar els números del pont i es va endur les campanes del rellotge. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
+      'Se comió los números del puente, se llevó las campanas del reloj y se fue muy lejos. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
+      "Es va menjar els números del pont, es va endur les campanes del rellotge i se'n va anar molt lluny. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
     ),
     l(
       'narrator',

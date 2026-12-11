@@ -119,3 +119,79 @@
   text-align: center;
   margin: 6px 0;
 }
+
+/* El rescate del prólogo de Brote (#259): una tarjeta abajo, con tres números enormes. */
+.prologue-rescue {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 40;
+  width: min(520px, calc(100% - 24px));
+  translate: -50% 0;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink);
+  padding: 14px 16px 16px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.prologue-rescue-line {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.prologue-rescue-count {
+  margin: 6px 0 0;
+  min-height: 1.4em;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.prologue-rescue-row {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.prologue-rescue .prologue-rescue-choice {
+  min-width: 76px;
+  min-height: 76px;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.prologue-rescue .prologue-rescue-go {
+  min-height: 56px;
+  min-width: 10rem;
+}
+
+/* En horizontal bajo, la tarjeta va a la derecha para que se vea la criatura (en el centro). */
+@media (max-height: 500px) and (orientation: landscape) {
+  .prologue-rescue {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    width: min(300px, 40%);
+    translate: none;
+    padding: 10px 12px 12px;
+  }
+
+  .prologue-rescue-line {
+    font-size: 1rem;
+  }
+
+  .prologue-rescue-count {
+    font-size: 1.05rem;
+  }
+
+  .prologue-rescue .prologue-rescue-choice {
+    min-width: 64px;
+    min-height: 64px;
+    font-size: 1.8rem;
+  }
+}
