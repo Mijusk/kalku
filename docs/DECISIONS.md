@@ -1095,3 +1095,15 @@ Encargo de Luis: montar los artilugios del guion («seguimos en otros hilos mont
 - **Jugador simulado con las mismas funciones que la escena** (`duelSim.ts` con `gear`): con cualquier mochila realista se gana igual o más, el combate dura al menos un 70 % de lo de siempre, lo que aprende sigue por encima del 55 % y el Guardián con la mochila que se espera sigue midiendo (al 40 % de aciertos gana como mucho un 70 %; medido: 65 % de 5 a 8 y 49 % de 8 a 12).
 - **La Bici justita pasa a ser la Bici de Bruno**, regalo al ganar la Torre de las Restas (`giftFrom`); quien la compró la sigue teniendo. Bruno la trae con su escena (`bruno-bike`) la primera vez que se vuelve al mapa; en el combate o dentro del castillo espera.
 - **«¡Has conseguido…!»** con cada artilugio nuevo: al ganar al Guardián (después de los carteles), al volver al castillo o al mapa si no salió, y al encajar medallas. Como mucho 4 seguidos; lo demás, en un cartel.
+
+## Dos jugadores en el mismo aparato (#182, 2026-12-11)
+
+Debate de tres profesionales simulados (educación, juegos y diseño) antes de decidir: `/mnt/project-files/debate-dos-en-un-aparato/debate.md`. Luis eligió guardar los perfiles del compañero en el aparato.
+
+- **Entrada:** «👫 Jugar con alguien» en Mi casa. Solo en horizontal: en un móvil en vertical se pide girarlo.
+- **Quién juega:** el compañero puede ser **un perfil guardado** (como mucho 3) o **un invitado** que no se guarda. Un perfil nuevo es un apodo de la lista segura (nunca el del jugador principal) y un curso; empieza con el dominio de su curso. Del compañero se guarda solo apodo, curso, experiencia y dominio, **solo en este aparato** (`kalku:pareja`), nunca en la cola ni en el servidor. En un aparato de clase no se guardan compañeros (solo invitado). Los adultos los borran en Ajustes → Para adultos, y «Borrar los datos» también los quita. Política de privacidad a la versión 0.10.
+- **Cómo se juega:** turnos alternos enteros, empieza el de curso más bajo. Cada uno hace cuentas de su nivel con sus propias cartas y su Escudo (el `BASE_KIT`, sin la mochila de nadie), y el que espera puede pulsar «💡 Dar una pista». Cada uno tiene sus 2 intentos y un 🤝 Uni por fase. El Chispómetro (3) es compartido y la Cadena la lanza quien tiene el turno.
+- **El jefe de pareja:** una criatura gigante de práctica (3 partes de 40), sin rescate ni historia. Test de calibración: una pareja de 40 % y 85 % de aciertos gana al menos el 85 % de las veces (medido: 98 %).
+- **Corazones:** 6 compartidos, que no tocan los guardados; solo se pierden por no parar el golpe anunciado. Si se acaban, «El jefe se va a descansar», sin perder nada.
+- **Qué se gana:** cada uno su dominio y su experiencia (el principal, en su guardado normal; el compañero, en su perfil si está guardado). Sin Cifras ni pasos de historia. La pantalla final es la misma para los dos y ningún texto culpa a nadie (test en `i18n.test.ts`).
+- **Diferencias con el debate:** de momento solo se entra desde Mi casa (no desde el menú del mapa) y hay un teclado central que se tiñe con el color de quien tiene el turno, no uno por lado. «Pareja de clase» con dos tarjetas va en una issue aparte.

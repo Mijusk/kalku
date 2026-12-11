@@ -1,0 +1,117 @@
+/* ---------- Dos jugadores en el mismo aparato (#182) ----------
+   Cada lado tiene su color: el panel se tiñe con el de quien tiene el turno
+   y el botón «Dar una pista» lleva el del que espera. */
+
+.pair-setup .pair-intro,
+.pair-setup .pair-note {
+  max-width: 36rem;
+  margin: 0;
+  text-align: center;
+}
+
+.pair-setup .pair-note:empty {
+  display: none;
+}
+
+.pair-who {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
+.pair-list,
+.pair-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 40rem;
+}
+
+.pair-list .btn,
+.pair-grid .btn {
+  min-width: 140px;
+  min-height: 56px;
+}
+
+.pair-seat-a {
+  --seat: #e0603c;
+}
+
+.pair-seat-b {
+  --seat: #3f9a52;
+}
+
+#ui .panel.pair-seat-a,
+#ui .panel.pair-seat-b {
+  box-shadow: inset 0 6px 0 var(--seat);
+}
+
+.pair-turn {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 16px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--seat, #1b2a1f);
+  color: #fff;
+  font: 800 1.1rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pair-turn:empty {
+  display: none;
+}
+
+.pair-hint {
+  position: absolute;
+  left: 8px;
+  top: 50px;
+  z-index: 3;
+  border: 3px solid var(--seat, #fff);
+}
+
+.pair-hint[hidden] {
+  display: none;
+}
+
+.pair-meter {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: rgb(27 42 31 / 0.8);
+  color: #f4c542;
+  font: 700 1.1rem/1.2 system-ui, sans-serif;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+
+.pair-boss {
+  bottom: 8px;
+}
+
+/* En vertical no caben dos: se pide girar el aparato. */
+.pair-rotate {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  #game.pair-game .pair-rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #1b2a1f;
+    color: #fff;
+    font: 800 1.4rem/1.3 system-ui, sans-serif;
+    text-align: center;
+  }
+}

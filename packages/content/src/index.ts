@@ -64,3 +64,4 @@ export * from './paperExam.js';
 export * from './effortLine.js';
 export * from './homeLetters.js';
 export * from './classRoute.js';
+export * from './pairDuel.js';
