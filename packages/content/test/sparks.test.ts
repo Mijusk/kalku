@@ -262,8 +262,8 @@ describe('cambio con la abuela Tecla', () => {
   });
 
   it('lee lo guardado: solo chispitas que existen y sin repetir', () => {
-    // Cada región, hasta su número de chispitas (Pradera 12, Bosque 21).
-    expect(parseSparkIds(['pradera-uno:0', 'pradera-uno:0', 'pradera-uno:12', 'bosque-decenas:20', 'bosque-decenas:21', 'luna:1', 3, 'pradera-uno'])).toEqual(['pradera-uno:0', 'bosque-decenas:20']);
+    // Cada región, hasta su número de chispitas (Pradera 12, Bosque 22 con el rincón de #254).
+    expect(parseSparkIds(['pradera-uno:0', 'pradera-uno:0', 'pradera-uno:12', 'bosque-decenas:21', 'bosque-decenas:22', 'luna:1', 3, 'pradera-uno'])).toEqual(['pradera-uno:0', 'bosque-decenas:21']);
     expect(parseSparkIds('nada')).toEqual([]);
     expect(sparksFoundIn(['pradera-uno:0', 'pradera-uno:4', 'bosque-decenas:1'], 'pradera-uno')).toBe(2);
   });

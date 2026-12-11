@@ -225,8 +225,10 @@ describe('generateRegion: Pradera Uno', () => {
       // Los puentes del río (#233) tampoco: se ponen a propósito.
       const inClearing = (i: number): boolean =>
         stops.some((p) => Math.abs((i % map.width) - p.x) + Math.abs(Math.floor(i / map.width) - p.y) <= CLEARING_RADIUS);
+      // El sendero de un rincón (#254) solo se talla en tierra (la que quedó al quitar charcas): tampoco es puente.
+      const trails = new Set((map.nooks ?? []).flatMap((n) => n.trail.map((p) => p.y * map.width + p.x)));
       const isBridge = (t: TileKind, i: number): boolean =>
-        t === 'path' && !pieces.has(i) && !banks.has(i) && !inClearing(i) && terrainUnder(map, terrain.tiles, i) === 'water';
+        t === 'path' && !pieces.has(i) && !banks.has(i) && !inClearing(i) && !trails.has(i) && terrainUnder(map, terrain.tiles, i) === 'water';
       if (!map.tiles.some(isBridge)) continue;
       seedsWithBridge++;
 

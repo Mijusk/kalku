@@ -76,6 +76,7 @@ kalku/
 │   │   │   ├── posts.ts        Postas de Uni (#235): placePosts (una por barrio, a 15–30 casillas de los lugares) y walkFrom (pasos andando)
 │   │   │   ├── shortcuts.ts    Atajos con sello (#237): placeShortcut (el tramo de agua o barranco que más ahorra, 30 % y 10 casillas como poco), openShortcut (sin mutar) y closeShortcuts
 │   │   │   ├── hidden.ts       Secretos escondidos (#238): escondite tapado (árbol hueco, mirador, cascada) y túnel de dos bocas
+│   │   │   ├── nooks.ts        Rincones (#254): claro con charca, flores o corro de piedras al final de un sendero corto (≤ 24 casillas) donde el mapa se veía vacío; siempre con una chispita
 │   │   │   ├── report.ts       mapReport (#227): pantallas, lo que se pisa, puntas del camino, vueltas por barrio, lo más lejos y el borde
 │   │   │   ├── regions.ts      Regiones como datos (con su semilla, barrios, borde y sitios de la historia que no se tapan); regionSpec(id)
 │   │   │   ├── autotile.ts     Bordes de agua y camino: máscara de vecinas → variante, con tabla (16 o 47 variantes)

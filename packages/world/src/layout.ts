@@ -3,13 +3,14 @@ import { applyDistrictMix, assignDistricts, shortestWalks } from './districts.js
 import { addStairs, hillLevels, paintCliffs, stairsDown } from './heights.js';
 import { HIDDEN_GAP, placeHidden } from './hidden.js';
 import { addLoops } from './loops.js';
+import { placeNook } from './nooks.js';
 import { isWalkable, parsePiece, pieceSize } from './pieces.js';
 import { mowFarGrass, placePosts, walkFrom } from './posts.js';
 import { riverCrossings, traceRiver, type Crossing, type TracedRiver } from './rivers.js';
 import { cheapestRoute } from './route.js';
 import { measureShortcut, placeShortcut, SHORTCUT_GAP, SHORTCUT_MIN_SAVED, SHORTCUT_SAVING } from './shortcuts.js';
 import { generateTerrain, neighbors } from './terrain.js';
-import type { ExitSpec, KeepSpot, MapExit, MapPost, PlacedHidden, PlacedPiece, PlacedShortcut, PlacedStairs, Point, Rect, RegionMap, RegionSpec, Side, TileKind, WorldMap } from './types.js';
+import type { ExitSpec, KeepSpot, MapExit, MapPost, PlacedHidden, PlacedNook, PlacedPiece, PlacedShortcut, PlacedStairs, Point, Rect, RegionMap, RegionSpec, Side, TileKind, WorldMap } from './types.js';
 
 /**
  * Coste de que el camino pase por cada casilla. El camino prefiere ir por
@@ -474,7 +475,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
 
   // Atajos con sello (#237) y secretos escondidos (#238), sobre el mapa ya hecho y lejos de todo lo demás.
   const extras = placeExtras(region, tiles, { width, height, pieces, entrance, places, keep: (region.keep ?? []).flatMap((spot) => findKeepPoint(spot, { entrance, places }) ?? []), exits: exitStarts.filter((e) => !e.entrance).map((e) => ({ id: `exit:${e.to ?? e.side}`, at: e.from })), posts, shift, ...(levels ? { levels } : {}) });
-  const extra: Pick<RegionMap, 'interior' | 'exits' | 'districts' | 'districtOf' | 'river' | 'levels' | 'stairs' | 'posts' | 'shortcuts' | 'hidden'> = {
+  const extra: Pick<RegionMap, 'interior' | 'exits' | 'districts' | 'districtOf' | 'river' | 'levels' | 'stairs' | 'posts' | 'shortcuts' | 'hidden' | 'nooks'> = {
     ...(region.border ? { interior, exits } : {}),
     ...(districtOf ? { districtOf, districts: placedDistricts } : {}),
     ...(river
@@ -490,6 +491,7 @@ export function generateRegion(region: RegionSpec, seed: number): RegionMap {
     ...(posts.length > 0 ? { posts } : {}),
     ...(extras.shortcuts.length > 0 ? { shortcuts: extras.shortcuts } : {}),
     ...(extras.hidden.length > 0 ? { hidden: extras.hidden } : {}),
+    ...(extras.nooks.length > 0 ? { nooks: extras.nooks } : {}),
   };
   return { width, height, tiles, entrance, places, ...extra };
 }
@@ -519,7 +521,7 @@ interface ExtrasGuard {
  * postas y de los demás. Un atajo o un secreto que no cabe no sale (los tests
  * comprueban que en los mapas de verdad salen todos).
  */
-function placeExtras(region: RegionSpec, tiles: TileKind[], guard: ExtrasGuard): { shortcuts: PlacedShortcut[]; hidden: PlacedHidden[] } {
+function placeExtras(region: RegionSpec, tiles: TileKind[], guard: ExtrasGuard): { shortcuts: PlacedShortcut[]; hidden: PlacedHidden[]; nooks: PlacedNook[] } {
   const { width, height, places, entrance } = guard;
   const index = (p: Point): number => p.y * width + p.x;
   const fixed = Uint8Array.from(guard.pieces);
@@ -565,9 +567,45 @@ function placeExtras(region: RegionSpec, tiles: TileKind[], guard: ExtrasGuard):
       if (!neighbors(n, width, height).some((m) => tiles[m] === kind)) tiles[n] = 'grass';
     }
   }
-  // Lo que ahorra cada atajo, medido en el mapa ya terminado (los secretos y los rellanos de después pueden cambiarlo).
+  // Rincones (#254): un claro al final de un sendero corto, lejos de los atajos, de los secretos y de los sitios de la historia.
+  const nooks = placeNooks(region, tiles, guard, shortcuts, hidden);
+  // Lo que ahorra cada atajo, medido en el mapa ya terminado (los secretos, los rellanos y los rincones de después pueden cambiarlo).
   const measured = shortcuts.map((s) => ({ ...s, ...measureShortcut(tiles, width, height, s) }));
-  return { shortcuts: measured.filter((s) => s.walkOpen <= s.walk * (1 - SHORTCUT_SAVING) && s.walk - s.walkOpen >= SHORTCUT_MIN_SAVED), hidden };
+  return { shortcuts: measured.filter((s) => s.walkOpen <= s.walk * (1 - SHORTCUT_SAVING) && s.walk - s.walkOpen >= SHORTCUT_MIN_SAVED), hidden, nooks };
+}
+
+/**
+ * Los rincones de la región (#254), uno detrás de otro. No se tocan las piezas
+ * ni lo de alrededor de un lugar, de un atajo, de un secreto escondido (para no
+ * delatarlo), de la entrada, de una posta ni de un sitio de la historia.
+ */
+function placeNooks(region: RegionSpec, tiles: TileKind[], guard: ExtrasGuard, shortcuts: readonly PlacedShortcut[], hidden: readonly PlacedHidden[]): PlacedNook[] {
+  const { width, height, places, entrance } = guard;
+  const fixed = Uint8Array.from(guard.pieces);
+  const block = (p: Point, r: number): void => {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const x = p.x + dx;
+        const y = p.y + dy;
+        if (x >= 0 && y >= 0 && x < width && y < height) fixed[y * width + x] = 1;
+      }
+    }
+  };
+  for (const p of places) {
+    for (let y = p.y - 2; y < p.y + p.height + 2; y++) for (let x = p.x - 2; x < p.x + p.width + 2; x++) block({ x, y }, 0);
+  }
+  for (const s of shortcuts) for (const p of [...s.cells, ...s.ends, ...s.landing]) block(p, SHORTCUT_GAP);
+  for (const h of hidden) for (const p of [...h.passage, ...h.pocket, ...h.exits]) block(p, HIDDEN_GAP);
+  for (const p of [...guard.keep, ...guard.posts.map((q) => q.at)]) block(p, 1);
+  block(entrance, HIDDEN_GAP);
+  const nooks: PlacedNook[] = [];
+  for (const spec of region.nooks ?? []) {
+    const placed = placeNook(tiles, spec, guard.shift(spec.near), { width, height, fixed, locked: guard.pieces, ...(guard.levels ? { levels: guard.levels } : {}) });
+    if (!placed) continue;
+    nooks.push(placed);
+    for (const p of [...placed.cells, ...placed.trail]) block(p, 2);
+  }
+  return nooks;
 }
 
 /** Puentes del río: grupos de casillas de camino sobre el río, unidas en cruz. */
