@@ -5,6 +5,7 @@ export * from './legal.js';
 export * from './accessibility.js';
 export * from './schoolQuote.js';
 export * from './classCodes.js';
+export * from './nicknameWords.js';
 export * from './gems.js';
 export * from './zones.js';
 export * from './secrets.js';

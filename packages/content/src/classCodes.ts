@@ -38,7 +38,9 @@ export const SECRET_ANIMALS: readonly SecretAnimal[] = [
   { id: 'fox', emoji: '🦊', name: { es: 'Zorro', ca: 'Guineu' } },
   { id: 'owl', emoji: '🦉', name: { es: 'Búho', ca: 'Mussol' } },
   { id: 'frog', emoji: '🐸', name: { es: 'Rana', ca: 'Granota' } },
-  { id: 'whale', emoji: '🐋', name: { es: 'Ballena', ca: 'Balena' } },
+  // El id sigue siendo `whale` (está en las tarjetas y en la base de datos), pero se ve un delfín:
+  // «ballena» es un insulto en el patio (debate de cuatro, apartado 5; #264).
+  { id: 'whale', emoji: '🐬', name: { es: 'Delfín', ca: 'Dofí' } },
   { id: 'hedgehog', emoji: '🦔', name: { es: 'Erizo', ca: 'Eriçó' } },
   { id: 'turtle', emoji: '🐢', name: { es: 'Tortuga', ca: 'Tortuga' } },
 ];
