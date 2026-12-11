@@ -630,6 +630,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemy.sprite
       .setTexture(this.boss ? mapSpriteKey(this.bossInfo.sprite) : (this.creatureTexture ?? 'hero'), 0)
       .setAlpha(1)
+      .setFlipX(false)
       .setAngle(0)
       .setScale(this.boss ? this.bossScales[0] ?? 4 : 4)
       .setPosition(this.enemy.home.x, this.enemy.home.y);
@@ -1069,8 +1070,9 @@ export class BattleScene extends Phaser.Scene {
 
     turn.tries += 1;
     this.panel.clearAnswer();
-    // Fallar no quita corazones: la criatura se ríe, llega la pista y otra oportunidad.
-    this.taunt();
+    // Fallar no quita corazones: el «uy» del juego, la criatura hace su gracia sin mirar al niño, y llegan la pista y otra oportunidad.
+    sfx('wrong');
+    this.creatureGag();
     // Con Uni: otra vez el último paso; si tampoco sale, Uni enseña cómo se hace (nadie se queda atascado).
     if (turn.uni) {
       turn.uniMisses += 1;
@@ -1606,12 +1608,39 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: hero, y: this.player.home.y - 14, duration: 140, yoyo: true, ease: 'Quad.easeOut', onComplete: () => hero.setY(this.player.home.y) });
   }
 
-  /** Al fallar, la criatura se ríe dando botes: una burla amable, nunca un castigo. */
-  private taunt(): void {
-    sfx('wrong');
+  /**
+   * Al fallar, la criatura hace su gracia (#258): estornuda, da una vuelta sobre
+   * sí misma o mira al cielo. Nunca va hacia el niño ni le habla del fallo: no
+   * hay burla amable para un niño ansioso. Sin sonido propio (el «uy» es del juego).
+   */
+  private creatureGag(): void {
     if (reducedMotion()) return;
     const enemy = this.enemy.sprite;
-    this.tweens.add({ targets: enemy, y: this.enemy.home.y - 10, duration: 120, yoyo: true, repeat: 1, onComplete: () => enemy.setY(this.enemy.home.y) });
+    const home = this.enemy.home;
+    const base = this.boss ? (this.bossScales[this.bossPhase] ?? 4) : 4;
+    this.tweens.killTweensOf(enemy);
+    enemy.setPosition(home.x, home.y).setAngle(0).setScale(base).setFlipX(false);
+    const gag = this.rng.int(0, 2);
+    if (gag === 0) {
+      // Estornudo: se encoge, se estira y suelta una nubecita hacia arriba.
+      this.tweens.chain({
+        targets: enemy,
+        tweens: [
+          { scaleY: base * 0.86, scaleX: base * 1.08, duration: 160, ease: 'Quad.easeOut' },
+          { scaleY: base * 1.06, scaleX: base * 0.96, duration: 90, ease: 'Quad.easeIn', onComplete: () => burst(this, home.x + 18, home.y - 30, 'puff', 6) },
+          { scaleY: base, scaleX: base, duration: 160 },
+        ],
+      });
+    } else if (gag === 1) {
+      // Una vuelta sobre sí misma, como si buscara algo.
+      this.time.delayedCall(120, () => enemy.setFlipX(true));
+      this.time.delayedCall(360, () => enemy.setFlipX(false));
+      this.tweens.add({ targets: enemy, y: home.y - 6, duration: 120, yoyo: true, repeat: 1, onComplete: () => enemy.setY(home.y) });
+    } else {
+      // Mira al cielo una chispa que pasa volando y se balancea.
+      burst(this, home.x - 30, home.y - 70, 'star', 4);
+      this.tweens.add({ targets: enemy, angle: -6, duration: 220, yoyo: true, repeat: 1, ease: 'Sine.easeInOut', onComplete: () => enemy.setAngle(0) });
+    }
   }
 
   /**
@@ -1688,9 +1717,9 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.006);
   }
 
-  /** Sin corazones: la criatura se ríe, da un salto y se va corriendo. */
+  /** Sin corazones: la criatura se da la vuelta y se va trotando a su casa. Sin risa (#258). */
   private creatureEscapes(): void {
-    sfx('wrong');
+    sfx('door');
     burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 14);
     // Su barra no se va corriendo con ella.
     this.enemy.bar.setVisible(false);
@@ -1699,13 +1728,9 @@ export class BattleScene extends Phaser.Scene {
       enemy.setAlpha(0);
       return;
     }
-    this.tweens.chain({
-      targets: enemy,
-      tweens: [
-        { y: this.enemy.home.y - 24, duration: 160, yoyo: true, repeat: 1, ease: 'Quad.easeOut' },
-        { x: GAME_WIDTH + 100, duration: 700, ease: 'Quad.easeIn' },
-      ],
-    });
+    enemy.setFlipX(true);
+    this.tweens.add({ targets: enemy, x: GAME_WIDTH + 100, duration: 1100, ease: 'Sine.easeIn' });
+    this.tweens.add({ targets: enemy, y: this.enemy.home.y - 6, duration: 140, yoyo: true, repeat: 3 });
   }
 
   /** Victoria: la criatura recupera todo el color, salta de alegría, estrellas y confeti. */
