@@ -508,8 +508,8 @@ async function inWorld(st) {
     const next = mode === 'recorrido' ? tourPlan.find((p) => !tourDone.has(p)) : pick(['Colección', 'Misiones', 'Armario', 'Mapa', 'Mi casa', 'tienda']);
     if (next) {
       tourDone.add(next);
-      if (next === 'tienda' && w.shop) return walkUntil('shop', 'la tienda');
-      if (next === 'casa-corazon' && w.heal) return walkUntil('heal', 'la casa del corazón');
+      if (next === 'tienda' && w.shop) return walkUntil('shop', 'la tienda', next);
+      if (next === 'casa-corazon' && w.heal) return walkUntil('heal', 'la casa del corazón', next);
       if (next === 'corazones') {
         const h = st.buttons.find((b) => b.cls.includes('world-hearts'));
         if (h) await tapBox(h);
@@ -539,17 +539,27 @@ async function inWorld(st) {
   await tapAt(w.canvas.x + w.canvas.w * (0.2 + rand() * 0.6), w.canvas.y + w.canvas.h * (0.2 + rand() * 0.6));
 }
 
-/** Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla. */
-async function walkUntil(key, label) {
+/**
+ * Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla.
+ * Si lo corta un globo en el mapa (una criatura, alguien de la historia), el recorrido lo vuelve a intentar más tarde.
+ */
+async function walkUntil(key, label, tourKey) {
   for (let i = 0; i < 40; i++) {
     const st = await look();
-    if (!st.world || st.dialog || st.keypad || st.overlay) return;
+    if (!st.world || st.dialog || st.keypad || st.overlay) return walkEnded(label, st, tourKey);
     if (!st.world.moving && st.world[key]) await walkTowards(st, st.world[key]);
     await wait(700);
     const after = await look();
-    if (!after.world || after.overlay || after.dialog) return;
+    if (!after.world || after.overlay || after.dialog) return walkEnded(label, after, tourKey);
   }
   note(`No ha conseguido llegar andando a ${label}.`);
+}
+
+/** Apunta dónde ha acabado el paseo a una puerta: así el informe dice si llegó o si algo lo cortó (un combate, un globo…). */
+async function walkEnded(label, st, tourKey) {
+  if (tourKey && st.world && st.dialog && st.layer.length === 0) tourDone.delete(tourKey);
+  const said = await page.evaluate(() => document.querySelector('.dialog-text')?.textContent?.slice(0, 60) ?? '');
+  note(`Camino a ${label}: acaba en «${viewName(st)}»${said ? ` («${said}»)` : ''}.`);
 }
 
 /** Valor de una etiqueta como «4 × 5», «20» o «12 − 3» (para las chispitas de elegir). */
