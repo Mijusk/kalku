@@ -7,8 +7,8 @@ import type { Locale } from '@kalku/exercises';
  */
 
 /** Versión de la política; súbela cada vez que cambie el contenido. */
-export const PRIVACY_VERSION = '0.8';
-export const PRIVACY_DATE = '2026-12-02';
+export const PRIVACY_VERSION = '0.9';
+export const PRIVACY_DATE = '2026-12-11';
 
 /**
  * Edad a partir de la cual un niño puede dar por sí mismo el consentimiento
@@ -79,8 +79,8 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
     table: 'children',
     columns: ['id', 'nickname', 'created_at', 'extra', 'last_active_at'],
     what: {
-      es: 'El identificador anónimo, un apodo (de 1 a 30 letras, no debe ser el nombre real), la fecha de creación, la fecha de la última vez que jugó y el resto de la partida: monedas del juego, experiencia y nivel, gemas, zonas abiertas y tesoros, criaturas rescatadas, punto de la historia, aspecto del personaje, curso escolar (solo para elegir el tono de la historia; nunca la edad ni la fecha de nacimiento), ajustes e idioma.',
-      ca: 'L’identificador anònim, un malnom (d’1 a 30 lletres, no ha de ser el nom real), la data de creació, la data de l’última vegada que va jugar i la resta de la partida: monedes del joc, experiència i nivell, gemmes, zones obertes i tresors, criatures rescatades, punt de la història, aspecte del personatge, curs escolar (només per triar el to de la història; mai l’edat ni la data de naixement), ajustos i idioma.',
+      es: 'El identificador anónimo, un apodo (de 1 a 30 letras, no debe ser el nombre real), la fecha de creación, la fecha de la última vez que jugó y el resto de la partida: monedas del juego, experiencia y nivel, gemas, zonas abiertas y tesoros, criaturas rescatadas, punto de la historia, aspecto del personaje, curso escolar (solo para elegir el tono de la historia; nunca la edad ni la fecha de nacimiento), ajustes (entre ellos, si la familia ha encendido «a mi ritmo»: solo un sí o un no, sin motivo) e idioma.',
+      ca: 'L’identificador anònim, un malnom (d’1 a 30 lletres, no ha de ser el nom real), la data de creació, la data de l’última vegada que va jugar i la resta de la partida: monedes del joc, experiència i nivell, gemmes, zones obertes i tresors, criatures rescatades, punt de la història, aspecte del personatge, curs escolar (només per triar el to de la història; mai l’edat ni la data de naixement), ajustos (entre ells, si la família ha activat «al meu ritme»: només un sí o un no, sense motiu) i idioma.',
     },
     purpose: {
       es: 'Mostrar el apodo en el juego, saber a quién pertenece cada progreso y que la partida siga igual al volver a entrar.',
@@ -251,10 +251,10 @@ export const SERVER_DATA: readonly ServerDataItem[] = [
   },
   {
     table: 'class_students',
-    columns: ['id', 'class_id', 'nickname', 'code_hash', 'code_hint', 'animal', 'created_at', 'child_id', 'failed_attempts', 'last_failed_at', 'locked_until'],
+    columns: ['id', 'class_id', 'nickname', 'code_hash', 'code_hint', 'animal', 'created_at', 'child_id', 'failed_attempts', 'last_failed_at', 'locked_until', 'own_pace'],
     what: {
-      es: 'Los alumnos de una clase que tienen tarjeta: un apodo o iniciales (el docente no escribe apellidos), una huella irreversible del código de la tarjeta, las dos primeras letras del código y el animal secreto. El código en claro no se guarda. Cuando el alumno entra por primera vez, se guarda el enlace con su cuenta de niño y, para frenar a quien pruebe animales al azar, cuántos fallos seguidos lleva y hasta cuándo debe esperar.',
-      ca: 'Els alumnes d’una classe que tenen targeta: un malnom o inicials (el docent no escriu cognoms), una empremta irreversible del codi de la targeta, les dues primeres lletres del codi i l’animal secret. El codi en clar no es desa. Quan l’alumne entra per primera vegada, es desa l’enllaç amb el seu compte d’infant i, per frenar qui provi animals a l’atzar, quants errors seguits porta i fins quan ha d’esperar.',
+      es: 'Los alumnos de una clase que tienen tarjeta: un apodo o iniciales (el docente no escribe apellidos), una huella irreversible del código de la tarjeta, las dos primeras letras del código y el animal secreto. El código en claro no se guarda. Cuando el alumno entra por primera vez, se guarda el enlace con su cuenta de niño y, para frenar a quien pruebe animales al azar, cuántos fallos seguidos lleva y hasta cuándo debe esperar. Si el docente lo enciende, un sí o un no de «a mi ritmo» (pruebas en dos mitades y a su nivel), sin ningún motivo ni diagnóstico.',
+      ca: 'Els alumnes d’una classe que tenen targeta: un malnom o inicials (el docent no escriu cognoms), una empremta irreversible del codi de la targeta, les dues primeres lletres del codi i l’animal secret. El codi en clar no es desa. Quan l’alumne entra per primera vegada, es desa l’enllaç amb el seu compte d’infant i, per frenar qui provi animals a l’atzar, quants errors seguits porta i fins quan ha d’esperar. Si el docent l’activa, un sí o un no d’«al meu ritme» (proves en dues meitats i al seu nivell), sense cap motiu ni diagnòstic.',
     },
     purpose: {
       es: 'Que el alumno entre en su clase con la tarjeta, sin correo ni contraseña, y que el docente reparta las tarjetas sin confundirlas.',
