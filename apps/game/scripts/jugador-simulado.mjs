@@ -541,7 +541,7 @@ async function inWorld(st) {
 
 /**
  * Anda hasta una puerta (shop, heal, home) varias vueltas seguidas, hasta que cambia la pantalla.
- * Si lo corta un globo en el mapa (una criatura, alguien de la historia), el recorrido lo vuelve a intentar más tarde.
+ * Si algo lo corta por el camino (un combate, un globo, la historia), el recorrido lo vuelve a intentar más tarde.
  */
 async function walkUntil(key, label, tourKey) {
   for (let i = 0; i < 40; i++) {
@@ -557,7 +557,9 @@ async function walkUntil(key, label, tourKey) {
 
 /** Apunta dónde ha acabado el paseo a una puerta: así el informe dice si llegó o si algo lo cortó (un combate, un globo…). */
 async function walkEnded(label, st, tourKey) {
-  if (tourKey && st.world && st.dialog && st.layer.length === 0) tourDone.delete(tourKey);
+  // Si no ha llegado (lo ha cortado un combate, un globo o la historia), se vuelve a intentar más tarde.
+  const arrived = st.scenes.includes('rest') || (!st.dialog && st.layer.includes('settings'));
+  if (tourKey && !arrived) tourDone.delete(tourKey);
   const said = await page.evaluate(() => document.querySelector('.dialog-text')?.textContent?.slice(0, 60) ?? '');
   note(`Camino a ${label}: acaba en «${viewName(st)}»${said ? ` («${said}»)` : ''}.`);
 }
