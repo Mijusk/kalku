@@ -24,6 +24,8 @@ export interface PanelCallbacks {
   onShowHow?(): void;
   /** Visto cómo se hace: sigue el combate. */
   onHowDone?(): void;
+  /** Cada toque del teclado de números (para el detector de toques al azar, #263). */
+  onTap?(): void;
 }
 
 /** Comodines de Uni que quedan, para los puntos del botón (●●○ = quedan 2 de 3). */
@@ -359,7 +361,9 @@ export class ExercisePanel {
   }
 
   private type(digit: string): void {
-    if (this.root.dataset.state !== 'exercise' || this.answer.length >= 3) return;
+    if (this.root.dataset.state !== 'exercise') return;
+    this.callbacks.onTap?.();
+    if (this.answer.length >= 3) return;
     this.answer += digit;
     this.renderAnswer();
   }

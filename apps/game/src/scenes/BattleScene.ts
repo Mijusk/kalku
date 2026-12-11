@@ -25,6 +25,13 @@ import {
   type Slot,
 } from '@kalku/exercises';
 import {
+  CALM,
+  easierSkill,
+  isFrustrated,
+  noteCorrect,
+  noteMiss,
+  noteTap,
+  type FrustrationState,
   addToCollection,
   canRescue,
   classSessionSkill,
@@ -142,6 +149,7 @@ import { playMusic, sfx } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
 import { ExercisePanel, type DuelChoice, type UniView } from '../ui/ExercisePanel';
 import { hasVoice, speak } from '../speech';
+import { noteSessionAnswer, noteSessionRescue } from '../session';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
 import { Hud } from '../ui/Hud';
@@ -269,6 +277,8 @@ interface Turn {
   tag: string | undefined;
   /** El Escudo de este turno es la goma (una resta) o el reparto del Paraguas. */
   twist?: ShieldTwist;
+  /** La cuenta tranquila del detector de frustración (#263): si sale, llega una victoria fácil. */
+  easy?: boolean;
 }
 
 /**
@@ -350,6 +360,12 @@ export class BattleScene extends Phaser.Scene {
   /** Los puntos del botón de Uni: cuántos había al empezar la fase. */
   private wildcardsMax = 0;
   private intentLabel: HTMLElement | undefined;
+  /** Detector de frustración (#263): solo en memoria, nunca se guarda. */
+  private frustration: FrustrationState = CALM;
+  /** Cuándo fue el último fallo (para medir si el siguiente es rápido). */
+  private lastMissAt = 0;
+  /** Ya ha saltado el detector en este combate (una vez por combate basta). */
+  private calmed = false;
 
   constructor() {
     super('battle');
@@ -437,6 +453,7 @@ export class BattleScene extends Phaser.Scene {
       onOpenSettings: () => this.openSettings(),
       onSkip: () => this.skipWait(),
       onUni: () => this.callUni(),
+      onTap: () => this.noteKeyTap(),
       onShowHow: () => this.showHow(),
       onHowDone: () => this.howDone(),
     });
@@ -665,6 +682,9 @@ export class BattleScene extends Phaser.Scene {
     this.studyHits = { strong: false, weak: false };
     this.busy = false;
     this.lostHeart = false;
+    this.frustration = CALM;
+    this.lastMissAt = 0;
+    this.calmed = false;
     this.intentTurn = 0;
     this.chain = undefined;
     this.parry = undefined;
@@ -1070,6 +1090,14 @@ export class BattleScene extends Phaser.Scene {
 
     turn.tries += 1;
     this.panel.clearAnswer();
+    // Detector de frustración (#263): tres fallos rápidos seguidos. Ser lento nunca cuenta.
+    const now = performance.now();
+    this.frustration = noteMiss(this.frustration, now - Math.max(turn.startedAt, this.lastMissAt));
+    this.lastMissAt = now;
+    if (this.canCalm(turn) && isFrustrated(this.frustration)) {
+      sfx('wrong');
+      return this.calmDown(turn);
+    }
     // Fallar no quita corazones: el «uy» del juego, la criatura hace su gracia sin mirar al niño, y llegan la pista y otra oportunidad.
     sfx('wrong');
     this.creatureGag();
@@ -1093,6 +1121,62 @@ export class BattleScene extends Phaser.Scene {
     }
     // Cada fallo trae la siguiente pista automáticamente.
     this.showNextHint(tr('wrong', locale));
+  }
+
+  /**
+   * ¿Puede saltar aquí el detector de frustración? No en el jefe, el Guardián
+   * ni las pruebas (la nota tiene que ser de verdad, y ahí ya están Uni y «ver
+   * cómo se hace»), ni con Uni, en la Cadena o al rescatar. Una vez por combate.
+   */
+  private canCalm(turn: Turn): boolean {
+    return !this.calmed && !this.boss && !this.exam && this.forcedSkill() === undefined && !turn.uni && !turn.easy && (turn.gesture === 'card' || turn.gesture === 'shield');
+  }
+
+  /** Toques del teclado: muchos en poco tiempo son toques al azar (#263). */
+  private noteKeyTap(): void {
+    const turn = this.turn;
+    if (!turn || this.busy) return;
+    this.frustration = noteTap(this.frustration, performance.now());
+    if (this.canCalm(turn) && isFrustrated(this.frustration)) this.calmDown(turn);
+  }
+
+  /**
+   * Salta el detector: Uni baja la dificultad. La cuenta pasa a una más fácil
+   * (una habilidad que ya domina), con tres botones; si sale, victoria fácil.
+   * No se guarda nada de esto: la respuesta cuenta como una de repaso, sin más.
+   */
+  private calmDown(turn: Turn): void {
+    const locale = this.progress.locale;
+    this.calmed = true;
+    this.frustration = CALM;
+    const skill = easierSkill(this.progress.profile, turn.exercise.skill);
+    const seed = randomSeed();
+    const exercise = generateExercise(skill, createRng(seed));
+    const choices = shieldChoices(exercise.answer, this.rng);
+    const tag = tr('calmTag', locale);
+    this.turn = { ...turn, exercise, seed, slot: 'review', strong: false, choices, chose: true, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now(), examIndex: undefined, tag, easy: true };
+    this.panel.showChoices(exercise, choices, tag);
+    this.panel.showFeedback(tr('calmUni', locale), 'info');
+    if (this.progress.settings.autoVoice && hasVoice(locale)) speak(tr('calmUni', locale), locale);
+  }
+
+  /**
+   * La victoria fácil: la criatura se queda con la chispa casi llena (a punto de
+   * rescatar) y descansa el turno que viene. Sin carteles de premio.
+   */
+  private easyWin(): void {
+    const target = Math.max(1, Math.floor(this.enemy.maxHp * 0.2));
+    const dealt = this.damageEnemy(Math.max(0, this.enemy.hp - target));
+    this.restNext = true;
+    this.turn = undefined;
+    this.time.delayedCall(150, () => {
+      sfx('bolt');
+      this.heroCast();
+      castSpell(this, { x: this.player.home.x + 30, y: this.player.home.y - 20 }, this.enemy.home, true, () => {
+        if (dealt > 0) this.hitFx(this.enemy, dealt, true);
+      });
+    });
+    this.wait(PACE.cast, () => this.afterPlayer());
   }
 
   /** Lo que se puede pedir ahora en la cuenta (ver `helpState` en `duel.ts`). */
@@ -1212,6 +1296,7 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: this.progress.settings.timed ? performance.now() - turn.startedAt : undefined,
     });
     this.streak = correct ? this.streak + 1 : 0;
+    noteSessionAnswer(correct);
     // Límite diario: lo ya dominado da Cifras hasta un tope; lo que cuesta, un extra (#13).
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
     this.lastEarned = earned.coins;
@@ -1256,6 +1341,7 @@ export class BattleScene extends Phaser.Scene {
     this.busy = true;
     // A la primera y sin pista (eligiendo bien, en el Escudo): carga el Chispómetro, rebota y cura.
     const firstTry = correct && turn.tries === 0 && turn.hintLevel === 0;
+    if (correct) this.frustration = noteCorrect();
     this.recordAnswer(turn, correct);
     const locale = this.progress.locale;
     if (correct) {
@@ -1265,6 +1351,7 @@ export class BattleScene extends Phaser.Scene {
       this.buddyCheer();
       if (this.streak >= 3) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
     }
+    if (turn.easy && correct) return this.easyWin();
     if (turn.gesture === 'chain') return this.finishLink(turn, correct);
     if (turn.gesture === 'rescue') {
       if (correct && this.creature) {
@@ -1272,6 +1359,7 @@ export class BattleScene extends Phaser.Scene {
         const had = this.progress.collection.some((e) => e.id === this.creature?.id);
         this.progress.collection = addToCollection(this.progress.collection, this.creature.id, new Date().toISOString().slice(0, 10), this.shiny);
         this.rescuedNow = had ? 'again' : 'new';
+        noteSessionRescue();
         this.healOne();
         // Lazo de Olivia: rescatar llena una casilla.
         this.charge(rescueGain(this.gear));

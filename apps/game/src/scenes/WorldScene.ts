@@ -81,6 +81,7 @@ import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
 import { announceGadgets } from '../gadgetNews';
+import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
 
 /**
@@ -323,6 +324,11 @@ export class WorldScene extends Phaser.Scene {
     applyQuestEvent(undefined);
     this.story.refresh();
     this.greetEvent();
+    // Uni en un buen sitio (#263): la campana de parar y, tras un combate, «¿Cómo vas?». Se mira cada pocos segundos
+    // y solo cuando el mapa está tranquilo (sin historia, combate, diálogo ni panel abierto).
+    const lastBattle = this.registry.get(BATTLE_RESULT_KEY) as BattleResult | undefined;
+    this.carePending = { battle: lastBattle !== undefined, escaped: lastBattle !== undefined && !lastBattle.won };
+    this.time.addEvent({ delay: 2500, loop: true, callback: () => this.careCheck() });
     // Artilugios nuevos que no salieron en el combate (medallas, o quien vuelve de otra versión). Si hay historia, al final de ella.
     // Antes, a quien jugaba con el mapa de antes, una sola vez: «¡El mapa ha crecido!» (#252).
     this.time.delayedCall(1400, () => {
@@ -448,6 +454,18 @@ export class WorldScene extends Phaser.Scene {
     const where = result.story.where === 'first' ? 'wild' : result.story.where;
     const outcome = applyStoryEvent({ type: 'battleWon', where, ...(result.story.crystal !== undefined ? { crystal: result.story.crystal } : {}) });
     if (outcome.changed) void this.showOutcome(outcome);
+  }
+
+  /** Lo que queda por preguntar del último combate (#263). */
+  private carePending = { battle: false, escaped: false };
+
+  /** Uni habla en un buen sitio: el mapa quieto y nada abierto. */
+  private careCheck(): void {
+    if (this.storyBusy || this.encounterStarted || this.moving || dialogOpen() || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+    if (!careDue(this.carePending)) return;
+    const after = this.carePending;
+    this.carePending = { battle: false, escaped: false };
+    void this.tell(() => careAtGoodPlace(this, after).then(() => undefined));
   }
 
   /** Bloquea el mapa mientras dura `run`. */

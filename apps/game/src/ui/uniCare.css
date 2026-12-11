@@ -1,0 +1,121 @@
+/* Las tarjetas de Uni (#263): campana de parar, caritas, respirar y la cuenta fácil. Letra clara y botones grandes. */
+.uni-care {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 32, 24, 0.55);
+}
+
+.uni-care-box {
+  width: min(460px, 100%);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink);
+  padding: 18px 18px 20px;
+  color: var(--ink);
+}
+
+.uni-care-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.uni-care-face {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.uni-care-title {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.uni-care-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.uni-care-line {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.uni-care-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.uni-care-row .btn {
+  min-height: 56px;
+  flex: 1 1 120px;
+}
+
+.uni-care-face-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px !important;
+  flex: 1 1 90px !important;
+  font-size: 1rem;
+}
+
+.uni-care-emoji {
+  font-size: 2.4rem;
+  line-height: 1.1;
+}
+
+.uni-care-offer {
+  min-height: 64px !important;
+  font-size: 1.1rem;
+}
+
+.uni-care-balloon {
+  align-self: center;
+  width: 70px;
+  height: 70px;
+  margin: 18px 0;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff6c2, #ffd23f 55%, #f2a93b);
+  transition: transform 3.6s ease-in-out;
+}
+
+.uni-care-balloon.grow {
+  transform: scale(1.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uni-care-balloon {
+    transition: none;
+  }
+}
+
+.uni-care-breath {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.uni-care-sum {
+  text-align: center;
+  margin: 6px 0;
+}

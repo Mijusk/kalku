@@ -20,9 +20,13 @@ export interface Settings {
   sound: boolean;
   /** Música de fondo (generada por código). */
   music: boolean;
+  /** «A mi ritmo» (#262), encendido por la familia en «Para adultos». Solo un sí/no, sin motivo. */
+  ownPace: boolean;
+  /** «A mi ritmo» encendido por el docente en el panel (lo dice el servidor al entrar con la clase). */
+  ownPaceClass: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { timed: true, textSize: 'normal', autoVoice: false, sound: true, music: true };
+export const DEFAULT_SETTINGS: Settings = { timed: true, textSize: 'normal', autoVoice: false, sound: true, music: true, ownPace: false, ownPaceClass: false };
 
 /** Completa con valores por defecto e ignora lo que no sea válido. */
 export function parseSettings(raw: unknown): Settings {
@@ -33,6 +37,8 @@ export function parseSettings(raw: unknown): Settings {
     autoVoice: typeof r.autoVoice === 'boolean' ? r.autoVoice : DEFAULT_SETTINGS.autoVoice,
     sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_SETTINGS.sound,
     music: typeof r.music === 'boolean' ? r.music : DEFAULT_SETTINGS.music,
+    ownPace: r.ownPace === true,
+    ownPaceClass: r.ownPaceClass === true,
   };
 }
 

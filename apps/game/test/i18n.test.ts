@@ -149,3 +149,13 @@ describe('edad de consentimiento (#129)', () => {
     expect(tr('familyConsentWhy', 'ca').match(age)?.[1]).toBe(String(CONSENT_AGE));
   });
 });
+
+describe('nadie te echa de menos con pena (#263)', () => {
+  it('ningún texto de la interfaz hace sentir culpa por no venir', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { missesYouSadly } = await import('@kalku/content');
+    for (const [key, value] of Object.entries(STRINGS)) {
+      for (const text of [value.es, value.ca]) expect(missesYouSadly(text), `${key}: ${text}`).toBe(false);
+    }
+  });
+});

@@ -5,7 +5,7 @@ import type { Locale } from '@kalku/exercises';
  * Textos de la interfaz. Toda frase que vea el niño va aquí, en los dos
  * idiomas. Las pistas y los nombres de habilidades viven en @kalku/exercises.
  */
-const STRINGS = {
+export const STRINGS = {
   // Duelo de tres gestos (#210–#212, #214): Escudo, dos cartas y Cadena. Textos cortos: números e iconos grandes.
   spellAdd: { es: 'Suma', ca: 'Suma' },
   spellSub: { es: 'Resta', ca: 'Resta' },
@@ -1322,6 +1322,39 @@ const STRINGS = {
   quoteMailSubject: { es: 'Presupuesto {n} · {school}', ca: 'Pressupost {n} · {school}' },
   quotePending: { es: '[pendiente]', ca: '[pendent]' },
   accessLogEmpty: { es: 'Todavía no hay nada.', ca: 'Encara no hi ha res.' },
+  // Las tres cosas de Uni (#263): detector de frustración, campana de parar y caritas. Nadie te echa de menos con pena.
+  calmTag: { es: 'Una tranquila', ca: 'Un de tranquil' },
+  calmUni: { es: 'Uni: «Vamos con una más tranquila. Toca la respuesta.»', ca: 'Uni: «Anem per un de més tranquil. Toca la resposta.»' },
+  bellTitle: { es: '🔔 La campana de parar', ca: '🔔 La campana de parar' },
+  bellText: { es: 'Has jugado un buen rato. Este es un buen sitio para dejarlo: lo tienes todo guardado.', ca: 'Has jugat una bona estona. Aquest és un bon lloc per deixar-ho: ho tens tot desat.' },
+  bellTodayOne: { es: 'Hoy has resuelto 1 cuenta.', ca: 'Avui has resolt 1 compte.' },
+  bellTodayMany: { es: 'Hoy has resuelto {n} cuentas.', ca: 'Avui has resolt {n} comptes.' },
+  bellRescuedOne: { es: 'Y has rescatado 1 criatura.', ca: 'I has rescatat 1 criatura.' },
+  bellRescuedMany: { es: 'Y has rescatado {n} criaturas.', ca: 'I has rescatat {n} criatures.' },
+  bellStop: { es: 'Parar aquí', ca: 'Parar aquí' },
+  bellMore: { es: 'Un poco más', ca: 'Una mica més' },
+  byeTitle: { es: '¡Hasta la próxima!', ca: 'Fins a la propera!' },
+  byeText: { es: 'Uni y Trufa se quedan jugando tranquilas. Cuando vuelvas, todo estará aquí.', ca: 'La Uni i la Trufa es queden jugant tranquil·les. Quan tornis, tot serà aquí.' },
+  byeButton: { es: 'Vale', ca: 'D’acord' },
+  moodAsk: { es: 'Uni: «¿Cómo vas?»', ca: 'Uni: «Com vas?»' },
+  moodHappy: { es: 'Bien', ca: 'Bé' },
+  moodOk: { es: 'Regular', ca: 'Regular' },
+  moodSad: { es: 'Mal', ca: 'Malament' },
+  moodSkip: { es: 'Seguir', ca: 'Continuar' },
+  moodGo: { es: '¡Seguimos!', ca: 'Continuem!' },
+  moodHappyReply: { es: '¡Qué bien! Me alegro.', ca: 'Que bé! M’alegro.' },
+  moodOkReply: { es: 'Vale. Si quieres parar o descansar, puedes hacerlo cuando quieras.', ca: 'D’acord. Si vols parar o descansar, ho pots fer quan vulguis.' },
+  moodSadOffer: { es: 'Gracias por decírmelo. ¿Qué te apetece?', ca: 'Gràcies per dir-m’ho. Què et ve de gust?' },
+  offerStop: { es: '🛏️ Parar por hoy', ca: '🛏️ Parar per avui' },
+  offerEasy: { es: '🙂 Una cuenta fácil', ca: '🙂 Un compte fàcil' },
+  offerBreathe: { es: '🎈 Respirar', ca: '🎈 Respirar' },
+  offerNone: { es: 'Seguir jugando', ca: 'Continuar jugant' },
+  breatheTitle: { es: 'Uni: «Respira conmigo»', ca: 'Uni: «Respira amb mi»' },
+  breatheIn: { es: 'Coge aire…', ca: 'Agafa aire…' },
+  breatheOut: { es: 'Suéltalo despacio…', ca: 'Deixa’l anar a poc a poc…' },
+  breatheDone: { es: 'Muy bien.', ca: 'Molt bé.' },
+  easyAsk: { es: 'Uni: «Una fácil, solo para ti»', ca: 'Uni: «Un de fàcil, només per a tu»' },
+  easyDone: { es: '¡Eso es! Lo sabes hacer.', ca: 'Això mateix! Ho saps fer.' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;
