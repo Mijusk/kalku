@@ -83,6 +83,7 @@ import { showNewItems } from '../ui/itemToast';
 import { announceGadgets } from '../gadgetNews';
 import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
+import { voiceOn } from '../ownPace';
 
 /**
  * Tamaño de las criaturas en el mapa: se dibujan a 32 px para el combate y
@@ -359,7 +360,7 @@ export class WorldScene extends Phaser.Scene {
     await playDialog([{ who: 'uni', text: both('mapNewsGrew') }, { who: 'uni', text: both('mapNewsMap') }], {
       locale: progress.locale,
       nickname: nickname(),
-      voice: progress.settings.autoVoice,
+      voice: voiceOn(progress),
     });
     if (this.scene.isActive()) document.querySelector('.world-button-map')?.classList.add('world-button-new');
   }
@@ -531,7 +532,7 @@ export class WorldScene extends Phaser.Scene {
       playDialog([{ who: npc, text: { es: ask('es'), ca: ask('ca') } }], {
         locale: progress.locale,
         nickname: nickname(),
-        voice: progress.settings.autoVoice,
+        voice: voiceOn(progress),
       }),
     );
     sfx('quest');
@@ -556,7 +557,7 @@ export class WorldScene extends Phaser.Scene {
       // En uno de llevar, da las gracias quien lo recibe. `{n}`: cuántas eran (contar).
       const who = done.kind === 'deliver' && template.to ? template.to : done.npc;
       const thanks = { es: questText(template.thanks, done.need, 'es'), ca: questText(template.thanks, done.need, 'ca') };
-      await playDialog([{ who, text: thanks }], { locale: progress.locale, nickname: nickname(), voice: progress.settings.autoVoice });
+      await playDialog([{ who, text: thanks }], { locale: progress.locale, nickname: nickname(), voice: voiceOn(progress) });
     });
     this.story.refresh();
   }

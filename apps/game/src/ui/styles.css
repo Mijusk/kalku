@@ -140,6 +140,18 @@ body {
   text-align: center;
 }
 
+.panel-offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.panel-offer .btn {
+  min-height: 56px;
+  min-width: 9rem;
+}
+
 .panel-feedback[data-kind='good'] {
   color: var(--good);
   font-weight: 700;
@@ -2679,4 +2691,10 @@ textarea:focus-visible,
   font-size: 0.85rem;
   font-weight: 800;
   white-space: nowrap;
+}
+
+/* Interruptor de sí/no (role=switch): el estado se lee en el texto y también en el color. */
+.btn-switch[data-on='true'] {
+  background: #d8f0d2;
+  border-color: var(--good);
 }

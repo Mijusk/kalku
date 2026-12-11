@@ -1,4 +1,4 @@
-import { createRng, type SkillId } from '@kalku/exercises';
+import { SKILL_IDS, createRng, type MasteryProfile, type SkillId } from '@kalku/exercises';
 import { CURRICULUM_BLOCKS, blockOfSkill } from './curriculum.js';
 
 /**
@@ -68,8 +68,12 @@ export interface ExamResult extends ExamPart {
 
 /** Las preguntas de la prueba: todas las habilidades por turnos, mezcladas con la semilla. */
 export function examQueue(region: string, seed: number): SkillId[] {
-  const skills = BOSS_EXAM_SKILLS[region];
-  if (!skills || skills.length === 0) return [];
+  return queueOf(BOSS_EXAM_SKILLS[region] ?? [], seed);
+}
+
+/** Mezcla 12 preguntas de estas habilidades por turnos, con la semilla. */
+export function queueOf(skills: readonly SkillId[], seed: number): SkillId[] {
+  if (skills.length === 0) return [];
   const queue = Array.from({ length: EXAM_QUESTIONS }, (_, i) => skills[i % skills.length] as SkillId);
   const rng = createRng(seed);
   for (let i = queue.length - 1; i > 0; i--) {
@@ -77,6 +81,57 @@ export function examQueue(region: string, seed: number): SkillId[] {
     [queue[i], queue[j]] = [queue[j] as SkillId, queue[i] as SkillId];
   }
   return queue;
+}
+
+/**
+ * «A mi ritmo» (#262): la prueba a su nivel. De las habilidades de la prueba,
+ * las que ya ha practicado; si no ha practicado ninguna, la primera. Así la
+ * prueba mide lo que trabaja, y el informe del adulto dice «a su nivel».
+ */
+export function skillsAtLevel(skills: readonly SkillId[], profile: MasteryProfile): SkillId[] {
+  const practised = skills.filter((s) => profile[s].attempts > 0);
+  if (practised.length > 0) return practised;
+  const first = [...skills].sort((a, b) => SKILL_IDS.indexOf(a) - SKILL_IDS.indexOf(b))[0];
+  return first ? [first] : [];
+}
+
+/** La prueba del jefe de una región, a su nivel («a mi ritmo»). */
+export function examQueueAtLevel(region: string, profile: MasteryProfile, seed: number): SkillId[] {
+  return queueOf(skillsAtLevel(BOSS_EXAM_SKILLS[region] ?? [], profile), seed);
+}
+
+/**
+ * La prueba en dos mitades («a mi ritmo», #262): a la sexta pregunta se puede
+ * descansar. Lo hecho se guarda en el aparato (solo las respuestas de la
+ * prueba, sin tiempo) y la próxima vez se sigue por la segunda mitad.
+ */
+export const EXAM_HALF = EXAM_QUESTIONS / 2;
+
+export interface ExamHalf {
+  /** El id de la prueba: las dos mitades cuentan como una sola en el informe. */
+  id: string;
+  /** El castillo de la prueba. */
+  castle: string;
+  queue: SkillId[];
+  answers: ExamAnswer[];
+}
+
+/** Lee la mitad guardada sin fiarse: si algo no cuadra, no hay mitad. */
+export function parseExamHalf(raw: unknown): ExamHalf | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const isSkill = (v: unknown): v is SkillId => typeof v === 'string' && (SKILL_IDS as readonly string[]).includes(v);
+  if (typeof r.id !== 'string' || r.id.length === 0 || typeof r.castle !== 'string' || !Array.isArray(r.queue) || !Array.isArray(r.answers)) return null;
+  if (r.queue.length !== EXAM_QUESTIONS || !r.queue.every(isSkill)) return null;
+  const answers: ExamAnswer[] = [];
+  for (const a of r.answers) {
+    if (typeof a !== 'object' || a === null) return null;
+    const x = a as Record<string, unknown>;
+    if (!isSkill(x.skill) || typeof x.firstTry !== 'boolean') return null;
+    answers.push({ skill: x.skill, firstTry: x.firstTry });
+  }
+  if (answers.length !== EXAM_HALF) return null;
+  return { id: r.id, castle: r.castle, queue: [...r.queue], answers };
 }
 
 export function levelFor(percent: number): ExamLevel {

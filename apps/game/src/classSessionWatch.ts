@@ -3,7 +3,9 @@ import { getSkill } from '@kalku/exercises';
 import { activeClassId } from './classDevice';
 import { fetchMySession, readMySession, sessionChange, writeMySession, type SessionChange } from './classSession';
 import { tr, trf } from './i18n';
-import { loadProgress } from './progress';
+import { loadProgress, saveProgress } from './progress';
+import { applyClassOwnPace, fetchClassOwnPace } from './ownPace';
+import { getSupabase } from './supabase';
 
 /** Cada cuánto pregunta el aparato del alumno si hay un rato de clase (no hace falta tiempo real). */
 const POLL_MS = 30_000;
@@ -30,9 +32,17 @@ function announce(change: SessionChange): void {
   else toast(tr('sessionEnd', locale));
 }
 
+/** «A mi ritmo» del docente (#262): se mira al arrancar y en cada pregunta de clase. */
+async function refreshOwnPace(): Promise<void> {
+  const value = await fetchClassOwnPace(getSupabase());
+  const progress = loadProgress();
+  if (applyClassOwnPace(progress, value)) saveProgress(progress);
+}
+
 async function tick(): Promise<void> {
   // Solo en un aparato de clase con un alumno dentro (#53).
   if (activeClassId(window.sessionStorage) === null) return;
+  void refreshOwnPace();
   const now = Date.now();
   const before = readMySession();
   const after = await fetchMySession();
@@ -56,6 +66,7 @@ async function tick(): Promise<void> {
 export function startClassSessionWatch(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
+  setTimeout(() => void refreshOwnPace(), 4000);
   setTimeout(() => void tick(), 3000);
   setInterval(() => void tick(), POLL_MS);
 }

@@ -8,6 +8,7 @@ import { playLines, type SpokenLine } from './ui/DialogBox';
 import { showItemGet } from './ui/itemToast';
 import { scholarPortraitCanvas } from './ui/scholarCanvas';
 import { portraitCanvas } from './ui/spriteCanvas';
+import { voiceOn } from './ownPace';
 
 /**
  * La visita al retrato de una sabia o un sabio del castillo (docs/SABIOS.md).
@@ -36,7 +37,7 @@ export async function visitScholar(scholar: ScholarDefinition, options: { tip: b
   await playLines(scholarSpeech(scholar, progress.band, options.tip), {
     locale: progress.locale,
     nickname: nickname(),
-    voice: progress.settings.autoVoice,
+    voice: voiceOn(progress),
     skippable: true,
   });
   const now = loadProgress();

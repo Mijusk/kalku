@@ -31,6 +31,7 @@ import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
 import { CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, PENDING_QUEST_KEY, type CastleResult } from '../worldState';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
+import { voiceOn } from '../ownPace';
 
 /** Cuántos intentos antes de enseñar la respuesta y pasar a otro acertijo (no cuenta, pero no quita nada). */
 const MAX_TRIES = 3;
@@ -119,7 +120,7 @@ export class RiddleScene extends Phaser.Scene {
       onOpenSettings: () => undefined,
     });
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.destroy());
     const intro = region.riddler?.intro ?? 'pedrolo-riddles';
     if (this.solved === 0 && !this.forQuest) void playScenes([intro]).then(() => this.ask());
@@ -150,7 +151,7 @@ export class RiddleScene extends Phaser.Scene {
       onOpenSettings: () => undefined,
     });
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.destroy());
     this.ask();
   }
@@ -266,7 +267,7 @@ export class RiddleScene extends Phaser.Scene {
       // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
     sfx('correct');
     this.panel.showCasting(`${tr('correct', locale)} +${earnedCoins} ${tr('coins', locale)}`);

@@ -360,6 +360,20 @@ export class ExercisePanel {
     );
   }
 
+  /**
+   * Una pregunta corta con dos o tres botones grandes (por ejemplo, descansar
+   * a mitad de la prueba «a mi ritmo», #262). El primero es el principal.
+   */
+  showOffer(title: string, note: string, options: readonly { label: string; onPick(): void }[]): void {
+    this.root.dataset.state = 'offer';
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    const row = el('div', 'panel-offer');
+    options.forEach((o, i) => row.append(button(o.label, i === 0 ? 'btn btn-primary' : 'btn', () => o.onPick())));
+    this.root.replaceChildren(el('p', 'panel-title', title), ...(note ? [el('p', 'panel-feedback', note)] : []), row);
+    if (this.autoVoice && hasVoice(this.locale)) speak(`${title}. ${note}`, this.locale);
+  }
+
   private type(digit: string): void {
     if (this.root.dataset.state !== 'exercise') return;
     this.callbacks.onTap?.();

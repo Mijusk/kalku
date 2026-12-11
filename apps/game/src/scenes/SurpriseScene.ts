@@ -28,6 +28,7 @@ import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
 import { showLevelUp } from '../ui/LevelUp';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
+import { voiceOn } from '../ownPace';
 
 /** Intentos antes de enseñar la respuesta y poner otra cuenta (no se pierde nada). */
 const MAX_TRIES = 3;
@@ -78,7 +79,7 @@ export class SurpriseScene extends Phaser.Scene {
       onOpenSettings: () => undefined,
     });
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.destroy());
     this.ask();
   }
@@ -186,7 +187,7 @@ export class SurpriseScene extends Phaser.Scene {
       // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice, healed);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
 
     sfx('correct');

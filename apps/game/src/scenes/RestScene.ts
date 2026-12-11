@@ -27,6 +27,7 @@ import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import { playScenes } from '../storyFlow';
 import type { EncounterData } from '../worldState';
+import { voiceOn } from '../ownPace';
 
 /**
  * Con `doorman`, la cura es la del portero de un castillo antes del duelo con
@@ -109,7 +110,7 @@ export class RestScene extends Phaser.Scene {
       onOpenSettings: () => undefined,
     });
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     this.heartsBox = document.createElement('div');
     this.heartsBox.className = 'world-hearts rest-hearts';
     // Un div solo puede llevar aria-label con un rol: se lee como una imagen («♥ 2 de 7»).
@@ -266,7 +267,7 @@ export class RestScene extends Phaser.Scene {
     this.record(ex, true, given);
     if (levelForXp(this.progress.xp) > before) {
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress));
     }
     sfx('correct');
     this.panel.showCasting(tr('correct', locale));

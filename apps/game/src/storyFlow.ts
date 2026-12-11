@@ -21,6 +21,7 @@ import { loadProgress, saveProgress, type PlayerProgress } from './progress';
 import { appBackend, NICKNAME_KEY, needsNickname } from './sync';
 import { playDialog } from './ui/DialogBox';
 import { gotTool, showItemGet } from './ui/itemToast';
+import { voiceOn } from './ownPace';
 
 /**
  * Pegamento entre la historia (datos y lógica pura en `@kalku/content`) y
@@ -63,7 +64,7 @@ export async function playScenes(ids: readonly SceneId[], options: { skippable?:
     await playDialog(sceneLines(id, progress.band), {
       locale: progress.locale,
       nickname: nickname(),
-      voice: progress.settings.autoVoice,
+      voice: voiceOn(progress),
       ...options,
     });
     const tool = toolOfScene(id);

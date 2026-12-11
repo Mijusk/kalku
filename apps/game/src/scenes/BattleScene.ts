@@ -162,10 +162,11 @@ import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, ty
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
-import { bestExam, CURRICULUM_BLOCKS, examHighlights, examQueue, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
-import { castleExamQueue, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+import { castleExamQueue, castleExamQueueAtLevel, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
+import { ownPaceOn, voiceOn } from '../ownPace';
 
 /** Prueba del jefe en curso (#136): las primeras preguntas salen de una cola fija. */
 interface BossExam {
@@ -381,20 +382,36 @@ export class BattleScene extends Phaser.Scene {
     this.bossPhase = 0;
     this.won = false;
     this.exam = undefined;
+    this.halfOffered = false;
+    this.passOffered = false;
+    this.passed = false;
+    this.rested = false;
+    const saved = loadProgress();
+    // «A mi ritmo» (#262): la prueba sale de lo que ya ha practicado (a su nivel) y el informe del adulto lo dice.
+    this.ownPace = ownPaceOn(saved);
+    const profile = saved.profile;
     if (this.guardian) {
       // La prueba del castillo (#200) o, con el castillo ya ganado, la revancha sin nota.
       const id = this.guardian.id;
       const rematch = this.storyBattle?.rematch === true;
-      const queue = rematch ? rematchQueue(loadProgress().castles, id, randomSeed()) : castleExamQueue(id, randomSeed());
-      if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [] };
+      const half = this.ownPace && !rematch && saved.examHalf?.castle === id ? saved.examHalf : null;
+      if (half) {
+        // La segunda mitad: se sigue por la pregunta 7, con el Guardián ya en su segunda fase.
+        this.exam = { kind: 'castle', id: half.id, region: id, queue: [...half.queue], asked: half.answers.length, answers: [...half.answers] };
+        this.halfOffered = true;
+        this.bossPhase = Math.min(1, GUARDIAN.phases - 1);
+      } else {
+        const queue = rematch ? rematchQueue(saved.castles, id, randomSeed()) : this.ownPace ? castleExamQueueAtLevel(id, profile, randomSeed()) : castleExamQueue(id, randomSeed());
+        if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [] };
+      }
     } else if (this.boss) {
-      const region = loadProgress().at;
-      const queue = examQueue(region, randomSeed());
+      const region = saved.at;
+      const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueue(region, randomSeed());
       if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
     } else if (!this.tutorial) {
       // Prueba de clase: el siguiente combate normal empieza con la prueba que lanzó el docente, una vez por rato.
       const region = activeClassExam();
-      const queue = region ? examQueue(region, randomSeed()) : [];
+      const queue = region ? (this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueue(region, randomSeed())) : [];
       if (region && queue.length > 0) this.exam = { kind: 'class', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
     }
     // El jefe no es una criatura: no se rescata ni sale en la colección.
@@ -460,7 +477,7 @@ export class BattleScene extends Phaser.Scene {
     // Tocar el combate mientras sale el golpe o contesta la criatura se salta la espera.
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.skipWait());
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     document.querySelectorAll('#game .creature-name, #game .creature-weakness, #game .battle-hearts, #game .battle-intent, #game .battle-meter').forEach((e) => e.remove());
     this.nameLabel = this.createLabel('creature-name');
     this.weaknessLabel = this.createLabel('creature-weakness');
@@ -649,13 +666,13 @@ export class BattleScene extends Phaser.Scene {
       .setAlpha(1)
       .setFlipX(false)
       .setAngle(0)
-      .setScale(this.boss ? this.bossScales[0] ?? 4 : 4)
+      .setScale(this.boss ? this.bossScales[this.bossPhase] ?? 4 : 4)
       .setPosition(this.enemy.home.x, this.enemy.home.y);
     this.enemy.bar.setVisible(true);
     this.enemy.maxHp = this.guardian ? GUARDIAN.phaseHp : this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
     if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'info', 2600);
-    if (this.exam?.kind === 'castle') banner(tr('castleExamBanner', this.progress.locale), 'info', 2400);
+    if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'info', 2400);
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'info', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
@@ -743,7 +760,7 @@ export class BattleScene extends Phaser.Scene {
   /** Con la voz automática, el compañero dice lo que va a hacer la criatura (sin el icono). */
   private speakIntent(): void {
     const locale = this.progress.locale;
-    if (!this.progress.settings.autoVoice || !hasVoice(locale)) return;
+    if (!voiceOn(this.progress) || !hasVoice(locale)) return;
     speak(this.intentTitle().replace(/^[^\p{L}¡¿]+/u, ''), locale);
   }
 
@@ -1157,7 +1174,7 @@ export class BattleScene extends Phaser.Scene {
     this.turn = { ...turn, exercise, seed, slot: 'review', strong: false, choices, chose: true, given: undefined, tries: 0, hintLevel: 0, startedAt: performance.now(), examIndex: undefined, tag, easy: true };
     this.panel.showChoices(exercise, choices, tag);
     this.panel.showFeedback(tr('calmUni', locale), 'info');
-    if (this.progress.settings.autoVoice && hasVoice(locale)) speak(tr('calmUni', locale), locale);
+    if (voiceOn(this.progress) && hasVoice(locale)) speak(tr('calmUni', locale), locale);
   }
 
   /**
@@ -1237,7 +1254,7 @@ export class BattleScene extends Phaser.Scene {
   private sayWildcards(text: string): void {
     if (!this.scene.isActive()) return;
     banner(`🤝 ${text}`, 'info', 2200);
-    if (this.progress.settings.autoVoice && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
+    if (voiceOn(this.progress) && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
   }
 
   /** 🤝 Gasta un comodín (solo al pulsarlo): Uni hace la cuenta paso a paso y el niño escribe el último número. */
@@ -1322,7 +1339,7 @@ export class BattleScene extends Phaser.Scene {
     showNewItems(earnedSince(wardrobeBefore, this.progress), this.progress);
     if (levelAfter > levelBefore) {
       const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelAfter, locale, this.progress.settings.autoVoice);
+      if (ui) showLevelUp(ui, levelAfter, locale, voiceOn(this.progress));
       // Subir de nivel cura 1 ♥ (#225): en un combate normal, dentro del tope por combate; en el jefe, el
       // Guardián o una prueba se guarda y se da al acabar, gane o pierda (acta del Guardián, tema 3).
       const heal = levelUpHeal(this.hearts, this.healed, { boss: this.boss, exam: this.exam !== undefined });
@@ -1571,7 +1588,62 @@ export class BattleScene extends Phaser.Scene {
     }
     this.busy = false;
     this.turn = undefined;
+    if (this.offerOwnPace()) return;
     this.showActions();
+  }
+
+  /**
+   * «A mi ritmo» (#262), solo en la prueba del castillo: a la sexta respuesta,
+   * descansar o seguir; con las doce hechas y el Guardián aún en pie, pasar
+   * (el Guardián no bloquea). Devuelve si ha sacado una pregunta.
+   */
+  private offerOwnPace(): boolean {
+    const exam = this.exam;
+    if (!this.ownPace || !this.guardian || exam?.kind !== 'castle') return false;
+    const locale = this.progress.locale;
+    if (!this.halfOffered && exam.answers.length === EXAM_HALF) {
+      this.halfOffered = true;
+      this.panel.showOffer(tr('ownPaceHalfDone', locale), '', [
+        { label: tr('ownPaceHalfGo', locale), onPick: () => this.showActions() },
+        { label: tr('ownPaceHalfRest', locale), onPick: () => this.restAtHalf() },
+      ]);
+      return true;
+    }
+    if (!this.passOffered && exam.answers.length >= exam.queue.length) {
+      this.passOffered = true;
+      this.panel.showOffer(tr('ownPacePassAsk', locale), tr('ownPacePassNote', locale), [
+        { label: tr('ownPacePassYes', locale), onPick: () => this.passGuardian() },
+        { label: tr('ownPacePassStay', locale), onPick: () => this.showActions() },
+      ]);
+      return true;
+    }
+    return false;
+  }
+
+  /** Descansar a mitad: se guarda lo hecho (sin tiempo) y se vuelve al trono. No cuenta como derrota. */
+  private restAtHalf(): void {
+    const exam = this.exam;
+    const castle = this.guardian;
+    if (!exam || !castle) return;
+    this.progress.examHalf = { id: exam.id, castle: castle.id, queue: [...exam.queue], answers: exam.answers.slice(0, EXAM_HALF) };
+    this.progress.hearts = this.hearts.hearts;
+    saveProgress(this.progress);
+    this.exam = undefined;
+    this.rested = true;
+    this.won = false;
+    const locale = this.progress.locale;
+    this.panel.showResult(tr('ownPaceHalfRest', locale), tr('ownPaceHalfSaved', locale), tr('castleBackToCastle', locale));
+  }
+
+  /** Hecha toda la prueba: el Guardián le deja pasar y el castillo queda ganado, como si hubiera ganado el duelo. */
+  private passGuardian(): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.passed = true;
+    this.bossPhase = this.bossScales.length - 1;
+    this.enemy.hp = 0;
+    this.drawBar(this.enemy);
+    this.endBattle(true);
   }
 
   /** Al acabar el jefe, el Guardián o una prueba: el corazón guardado al subir de nivel dentro, gane o pierda. */
@@ -1741,7 +1813,9 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const before = this.hearts;
     const blocked = hearts === 0;
-    const state = blocked ? before : takeHit({ ...before, shield: false }, hearts).state;
+    // «A mi ritmo» (#262): el golpe se ve, pero no quita corazones.
+    const spared = !blocked && this.ownPace;
+    const state = blocked || spared ? before : takeHit({ ...before, shield: false }, hearts).state;
     const floor = this.tutorial !== undefined || this.classExamRunning();
     this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
@@ -1775,6 +1849,7 @@ export class BattleScene extends Phaser.Scene {
         sfx('enemyHit');
         const gone = before.hearts - this.hearts.hearts;
         if (lost) floatText(this.player.home.x, this.player.home.y - 40, gone > 1 ? `−${gone}♥` : '−♥', 'damage', GAME_WIDTH);
+        else if (spared) floatText(this.player.home.x, this.player.home.y - 40, tr('ownPaceNoHeart', locale), 'info', GAME_WIDTH);
         this.heroHurt();
       }
       this.refreshHearts();
@@ -1956,7 +2031,8 @@ export class BattleScene extends Phaser.Scene {
     sfx('win');
     confetti(120);
     burst(this, this.enemy.home.x, this.enemy.home.y, 'star', 40);
-    banner(tr('castleGuardianDone', locale), 'win', 3000);
+    const title = tr(this.passed ? 'ownPacePass' : 'castleGuardianDone', locale);
+    banner(title, 'win', 3000);
     // La primera vez, el castillo mejora un botón del duelo (#214): se dice con un cartel.
     const upgrade = castleProgress(this.progress.castles, castle.id).won ? undefined : upgradeOfCastle(castle.id);
     if (upgrade) this.time.delayedCall(3200, () => banner(trf('upgradeNew', locale, { name: upgrade.name[locale] }), 'streak', 2600));
@@ -1975,7 +2051,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     if (!reducedMotion()) this.tweens.add({ targets: this.enemy.sprite, angle: -8, duration: 200, yoyo: true, repeat: 2 });
-    this.panel.showResult(tr('castleGuardianDone', locale), `${this.progress.coins} ${tr('coins', locale)}`, tr(this.toWorld ? 'backToMap' : 'castleBackToCastle', locale), exam);
+    this.panel.showResult(title, this.passed ? tr('ownPacePassNote', locale) : `${this.progress.coins} ${tr('coins', locale)}`, tr(this.toWorld ? 'backToMap' : 'castleBackToCastle', locale), exam);
   }
 
   /** Vuelve al mapa, a la casilla donde saltó el combate. Ganar o perder da igual: no se quita nada. */
@@ -1998,7 +2074,7 @@ export class BattleScene extends Phaser.Scene {
         castle,
         won: this.won,
         ...(this.storyBattle?.room ? { room: this.storyBattle.room } : {}),
-        ...(this.guardian && !this.won && this.smashTaken ? { smashTaken: true } : {}),
+        ...(this.guardian && !this.won && !this.rested && this.smashTaken ? { smashTaken: true } : {}),
       };
       this.registry.set(CASTLE_RESULT_KEY, result);
       this.scene.start('castle', { castle });
@@ -2032,6 +2108,16 @@ export class BattleScene extends Phaser.Scene {
   private bossPhase = 0;
   /** Prueba del jefe en curso, o undefined (#136). */
   private exam: BossExam | undefined;
+  /** «A mi ritmo» (#262): la partida lo tiene encendido (familia o docente). */
+  private ownPace = false;
+  /** Ya se ha ofrecido descansar a mitad (o es la segunda mitad). */
+  private halfOffered = false;
+  /** Ya se ha ofrecido pasar con la prueba hecha. */
+  private passOffered = false;
+  /** El Guardián le ha dejado pasar («a mi ritmo»). */
+  private passed = false;
+  /** Ha descansado a mitad de la prueba: vuelve al trono sin contar derrota. */
+  private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
   private tutorial: { tip: boolean; hit: boolean; rescue: boolean } | undefined;
@@ -2118,6 +2204,8 @@ export class BattleScene extends Phaser.Scene {
     this.exam = undefined;
     if (!exam) return undefined;
     if (exam.kind === 'class') markClassExamDone();
+    // La mitad guardada ya no hace falta: la prueba se ha acabado (con las dos mitades o de una vez).
+    if (exam.kind === 'castle' && this.progress.examHalf?.castle === exam.region) this.progress.examHalf = null;
     // La revancha no tiene nota ni puede bajar nada.
     if (exam.kind === 'rematch') return undefined;
     const result = gradeExam(exam.answers);
@@ -2173,7 +2261,7 @@ export class BattleScene extends Phaser.Scene {
         applySettings(this.progress.settings);
         saveProgress(this.progress);
         this.panel.setLocale(this.progress.locale);
-        this.panel.setAutoVoice(this.progress.settings.autoVoice);
+        this.panel.setAutoVoice(voiceOn(this.progress));
         this.refreshCreatureLabels();
         this.refreshHud();
       },

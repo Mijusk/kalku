@@ -2,7 +2,8 @@ import type { Locale } from '@kalku/exercises';
 import { tr as t, trf } from '../i18n';
 import { appBackend, deleteChildData, exportChildData, NICKNAME_KEY } from '../sync';
 import { appFamilyBackend } from '../family';
-import { box, button, choiceCard, showAdultGate, show, text } from './dom';
+import { box, button, choiceCard, showAdultGate, show, switchButton, text } from './dom';
+import { loadProgress, saveProgress } from '../progress';
 import { FamilyPanel } from './FamilyPanel';
 
 export interface AdultsCallbacks {
@@ -47,6 +48,7 @@ export class AdultsPanel {
     const { onPizarra } = this.callbacks;
     if (onPizarra) nodes.push(choiceCard(t('adultsPizarraCard', locale), t('adultsPizarraCardText', locale), () => onPizarra(), 'blue'));
     if (nickname) nodes.push(choiceCard(t('adultsDataCard', locale), t('adultsDataCardText', locale), () => this.showData(nickname), 'gold'));
+    nodes.push(choiceCard(t('adultsOwnPaceCard', locale), t('adultsOwnPaceCardText', locale), () => this.showOwnPace(), 'gold'));
     nodes.push(
       choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),
       button('btn btn-small', t('back', locale), () => this.callbacks.onClose()),
@@ -64,6 +66,24 @@ export class AdultsPanel {
     const del = button('btn btn-small btn-danger', t('adultsDelete', locale), () => this.showConfirm());
     const back = button('btn btn-small', t('back', locale), () => this.showMenu());
     this.show(text('panel-title', t('adultsDataCard', locale)), text('panel-feedback', trf('adultsDataIntro', locale, { name: nickname })), box(text('panel-note', t('adultsExpiry', locale))), download, del, feedback, back);
+  }
+
+  /**
+   * «A mi ritmo» (#262) en este aparato: un sí/no que va en la partida del
+   * niño (y se sincroniza con ella). Nunca se pregunta ni se guarda el motivo.
+   */
+  private showOwnPace(): void {
+    const { locale } = this;
+    const progress = loadProgress();
+    const toggle = switchButton(t('ownPaceSwitch', locale), progress.settings.ownPace, { on: t('ownPaceOn', locale), off: t('ownPaceOff', locale) }, (on) => {
+      const now = loadProgress();
+      now.settings = { ...now.settings, ownPace: on };
+      saveProgress(now);
+    });
+    const nodes: HTMLElement[] = [text('panel-title', t('adultsOwnPaceCard', locale)), text('panel-feedback', t('ownPaceIntro', locale)), box(text('panel-note', t('ownPacePrivacy', locale))), toggle];
+    if (progress.settings.ownPaceClass) nodes.push(text('panel-feedback', t('ownPaceByTeacher', locale)));
+    nodes.push(button('btn btn-small', t('back', locale), () => this.showMenu()));
+    this.show(...nodes);
   }
 
   private showFamily(): void {

@@ -9,7 +9,7 @@ import { ClassProgressPanel } from './ClassProgressPanel';
 import { classExportCsv, CONFIRM_WORD, confirmsDeletion, exportFileName, type SchoolDataBackend } from '../schoolData';
 import { confirmField, downloadFile, printReceipt } from './dataTools';
 import { printCards } from './cards';
-import { button, say, show, status, text } from './dom';
+import { button, say, show, status, switchButton, text } from './dom';
 import { ERROR_TEXT } from './teacherErrors';
 
 export interface ClassPanelOptions {
@@ -42,6 +42,8 @@ export class ClassPanel {
   private busy = false;
   /** Tarjetas hechas en esta sesión (nuevas o regeneradas), por alumno, listas para imprimir. */
   private readonly pending = new Map<string, StudentCard>();
+  /** Alumnos con «a mi ritmo» (#262): el informe lo dice. */
+  private ownPaceIds = new Set<string>();
   /** Códigos ya vistos de cada clase en esta sesión, para no repetirlos al generar. */
   private readonly taken = new Map<string, Set<string>>();
   private warnedNickname = '';
@@ -106,6 +108,7 @@ export class ClassPanel {
           backend: progressBackend,
           classId: cls.id,
           className: cls.name,
+          ownPace: this.ownPaceIds,
           onClose: () => void this.showClass(cls),
         });
       }),
@@ -140,6 +143,7 @@ export class ClassPanel {
     } catch (e) {
       say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
     }
+    this.ownPaceIds = new Set(students.filter((s) => s.ownPace).map((s) => s.id));
     let weekly: WeeklyStatus | null = null;
     try {
       weekly = (await this.options.weeklyBackend?.status(cls.id)) ?? null;
@@ -166,6 +170,15 @@ export class ClassPanel {
             await backend.removeStudent(s.id);
             this.pending.delete(s.id);
             await this.showClass(cls);
+          }),
+        ),
+        // «A mi ritmo» (#262): solo un sí/no; el niño ve el juego igual que los demás.
+        switchButton(tr('ownPaceSwitch', locale), s.ownPace, { on: tr('ownPaceOn', locale), off: tr('ownPaceOff', locale) }, (on) =>
+          void this.run(feedback, async () => {
+            await backend.setOwnPace(s.id, on);
+            if (on) this.ownPaceIds.add(s.id);
+            else this.ownPaceIds.delete(s.id);
+            say(feedback, tr(on ? 'ownPaceSavedOn' : 'ownPaceSavedOff', locale), 'good');
           }),
         ),
       );

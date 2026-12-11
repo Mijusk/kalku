@@ -126,7 +126,7 @@ describe('ida y vuelta con el servidor', () => {
     p.gems = ['add-within-10'];
     p.locale = 'ca';
     p.placementDone = true;
-    p.settings = { timed: false, textSize: 'large', autoVoice: true, sound: false, music: true };
+    p.settings = { timed: false, textSize: 'large', autoVoice: true, sound: false, music: true, ownPace: false, ownPaceClass: false };
     p.encounters = { sumus: 3 };
     p.profile['add-within-10'] = { mastery: 37.5, attempts: 10, correct: 8 };
     const { extra, rows } = toServerRows(p);
@@ -137,7 +137,7 @@ describe('ida y vuelta con el servidor', () => {
 
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
-    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden', 'mapVersion'].sort());
+    expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'examHalf', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden', 'mapVersion'].sort());
   });
 
   it('💎 Saber guarda la mejor marca: nunca baja y cuenta lo dominado al leer (#223)', () => {

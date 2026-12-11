@@ -16,7 +16,7 @@ import { tr, type StringKey } from '../src/i18n';
 
 /** Servidor falso con las mismas reglas que la base: hash único por clase. */
 function fakeBackend(preTaken: string[] = []) {
-  const students = new Map<string, { classId: string; nickname: string; hash: string; hint: string; animal: string }>();
+  const students = new Map<string, { classId: string; nickname: string; hash: string; hint: string; animal: string; ownPace?: boolean }>();
   const burned = new Set(preTaken);
   let n = 0;
   const hashes = (classId: string) => new Set([...students.values()].filter((s) => s.classId === classId).map((s) => s.hash));
@@ -28,7 +28,7 @@ function fakeBackend(preTaken: string[] = []) {
       return { id: 'c1', name };
     },
     async listStudents(classId) {
-      return [...students.entries()].filter(([, s]) => s.classId === classId).map(([id, s]) => ({ id, nickname: s.nickname, hint: s.hint, animal: s.animal }));
+      return [...students.entries()].filter(([, s]) => s.classId === classId).map(([id, s]) => ({ id, nickname: s.nickname, hint: s.hint, animal: s.animal, ownPace: s.ownPace === true }));
     },
     async addStudent(classId, nickname, hash, hint, animal) {
       if (hashes(classId).has(hash) || burned.has(hash)) throw new TeacherError('code-taken');
@@ -45,6 +45,11 @@ function fakeBackend(preTaken: string[] = []) {
     },
     async removeStudent(id) {
       students.delete(id);
+    },
+    async setOwnPace(id, on) {
+      const s = students.get(id);
+      if (!s) throw new TeacherError('not-your-class');
+      students.set(id, { ...s, ownPace: on });
     },
   };
   return { backend, students };

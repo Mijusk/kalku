@@ -27,6 +27,7 @@ import { applyServerSkills, applySettings, loadProgress, saveProgress, type Play
 import { exerciseView, sendAnswer } from '../sync';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { SettingsPanel } from '../ui/SettingsPanel';
+import { voiceOn } from '../ownPace';
 
 /** Intentos por ejercicio antes de enseñar la respuesta y seguir. */
 const MAX_TRIES = 3;
@@ -85,7 +86,7 @@ export class PlacementScene extends Phaser.Scene {
       onOpenSettings: () => this.openSettings(),
     });
     this.panel.setLocale(this.progress.locale);
-    this.panel.setAutoVoice(this.progress.settings.autoVoice);
+    this.panel.setAutoVoice(voiceOn(this.progress));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.destroy());
     if (inStory) void playScenes(['tecla-training']).then(() => this.askNext());
     else this.askNext();
@@ -126,7 +127,7 @@ export class PlacementScene extends Phaser.Scene {
         applySettings(this.progress.settings);
         saveProgress(this.progress);
         this.panel.setLocale(this.progress.locale);
-        this.panel.setAutoVoice(this.progress.settings.autoVoice);
+        this.panel.setAutoVoice(voiceOn(this.progress));
       },
       onClose: () => {
         this.settingsOpen = false;

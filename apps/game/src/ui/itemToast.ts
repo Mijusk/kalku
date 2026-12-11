@@ -8,6 +8,7 @@ import { loadProgress, type PlayerProgress } from '../progress';
 import { speak } from '../speech';
 import { reducedMotion } from './fx';
 import './items.css';
+import { voiceOn } from '../ownPace';
 
 /**
  * «¡Has conseguido…!»: cada vez que el niño consigue un objeto (ropa, un
@@ -186,7 +187,7 @@ function present(item: GotItem): Promise<void> {
   root.append(stage, card);
   document.body.append(root);
   sfx('itemGet');
-  if (progress.settings.autoVoice) speak(`${tr('itemGotTitle', locale)} ${item.name[locale]}`, locale);
+  if (voiceOn(progress)) speak(`${tr('itemGotTitle', locale)} ${item.name[locale]}`, locale);
 
   return new Promise((resolve) => {
     let gone = false;
