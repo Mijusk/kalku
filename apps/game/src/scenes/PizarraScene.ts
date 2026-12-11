@@ -18,7 +18,8 @@ import { mapSpriteKey } from '../art/textures';
 import { playMusic, setAudioPrefs, sfx } from '../audio/sound';
 import { appClassSessionBackend, type ClassSessionBackend } from '../classSession';
 import { tr, trf } from '../i18n';
-import { clampPlayers, liveClassFromUrl, loadPizarra, savePizarra, type PizarraSave, type PizarraSetup } from '../pizarra';
+import { clampPlayers, liveClassFromUrl, loadPizarra, loadScenePick, savePizarra, saveScenePick, sceneFromUrl, type PizarraSave, type PizarraSetup } from '../pizarra';
+import { playClassScene, showScenePicker } from '../ui/ClassScenePanel';
 import { loadProgress } from '../progress';
 import { toTeacherError } from '../teacher';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
@@ -69,6 +70,8 @@ export class PizarraScene extends Phaser.Scene {
   private backend: ClassSessionBackend | null = null;
   private live: LiveRun | null = null;
   private onKey = (e: KeyboardEvent): void => this.handleKey(e);
+  /** Para la escena de clase en marcha (teclado y voz). */
+  private stopScene: (() => void) | null = null;
 
   constructor() {
     super('pizarra');
@@ -119,8 +122,36 @@ export class PizarraScene extends Phaser.Scene {
       clearFx();
       // De vuelta al juego, el sonido que tenga elegido el niño de este aparato.
       setAudioPrefs(loadProgress().settings);
+      this.stopScene?.();
+      this.stopScene = null;
     });
-    this.showSetup();
+    // Desde la guía del camino de clase: esa escena, ya elegida (#269).
+    const scene = sceneFromUrl(window.location.search);
+    if (scene) {
+      saveScenePick(localStorage, { ...loadScenePick(localStorage), ...scene });
+      this.showScenes();
+    } else this.showSetup();
+  }
+
+  /** Escena de clase (#269): elegir la escena del camino de clase y proyectarla con una sola voz. */
+  private showScenes(): void {
+    this.stopScene?.();
+    this.stopScene = null;
+    this.clock?.remove();
+    this.top.hide();
+    this.boss.setVisible(false);
+    this.panel.className = 'settings pizarra-setup';
+    showScenePicker(this.panel, this.locale, loadScenePick(localStorage), {
+      onPlay: (pick) => {
+        saveScenePick(localStorage, pick);
+        this.panel.className = 'settings pizarra-setup class-scene';
+        this.stopScene = playClassScene(this.panel, this.locale, pick, {
+          onOther: () => this.showScenes(),
+          onExit: () => this.showSetup(),
+        });
+      },
+      onBack: () => this.showSetup(),
+    });
   }
 
   /** Guarda lo elegido y el jefe a medias sin aparatos (el de un rato con aparatos no se guarda). */
@@ -129,6 +160,8 @@ export class PizarraScene extends Phaser.Scene {
   }
 
   private showSetup(error = ''): void {
+    this.stopScene?.();
+    this.stopScene = null;
     this.clock?.remove();
     this.live = null;
     this.top.hide();
@@ -144,6 +177,7 @@ export class PizarraScene extends Phaser.Scene {
         this.showSetup();
       },
       onExit: () => this.exit(),
+      onScene: () => this.showScenes(),
     }, { resumeOnly, backend: this.backend, error });
   }
 

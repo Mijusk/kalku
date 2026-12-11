@@ -151,6 +151,9 @@ body.teacher #ui:has(.progress-table) {
 
 .progress-scroll {
   overflow-x: auto;
+  /* Sin esto, una tabla ancha se centraba y la columna de los apodos quedaba fuera, sin poder llegar a ella. */
+  align-self: stretch;
+  max-width: 100%;
 }
 
 .progress-table {
@@ -255,3 +258,7 @@ body.teacher #ui:has(.progress-table) {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Palabras oficiales y tabla «Para Esfer@» (#267). */
+.grade-legend ul { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; }
+.esfera-table td { text-align: center; font-weight: 700; }

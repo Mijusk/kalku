@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { enterAsChildHere, FamilyError, forgetOtherChild, guardianConsent, joinThisDevice, LINK_CODE_LENGTH, normalizeLinkCode, summarize, toFamilyError, type FamilyBackend } from '../src/family';
+import { enterAsChildHere, FamilyError, forgetOtherChild, guardianConsent, joinThisDevice, LINK_CODE_LENGTH, normalizeLinkCode, summarize, toFamilyError, toPracticeRows, type FamilyBackend } from '../src/family';
 import { PRIVACY_VERSION } from '@kalku/content';
 import { defaultProgress } from '../src/progress';
 import { LOCAL_KEYS, NICKNAME_KEY, OWNER_KEY, type KeyValueStore } from '../src/sync';
@@ -44,6 +44,9 @@ function fakeFamily(overrides: Partial<FamilyBackend> = {}): FamilyBackend & { e
       f.entered.push(id);
     },
     async exams() {
+      return [];
+    },
+    async practice() {
       return [];
     },
     ...overrides,
@@ -180,5 +183,17 @@ describe('código para unir a un niño', () => {
     // Vacío o a medias no deja pasar al paso del permiso (y no enseña ningún error).
     expect(normalizeLinkCode('')).toHaveLength(0);
     expect(normalizeLinkCode('K7P').length).toBeLessThan(LINK_CODE_LENGTH);
+  });
+});
+
+describe('lo practicado para la frase para casa (#267)', () => {
+  it('lee las filas de progress sin fiarse', () => {
+    expect(
+      toPracticeRows([
+        { skill: 'sub-within-10', mastery: '42', attempts: 9, updated_at: '2026-12-11T10:00:00Z' },
+        { skill: 'nada', mastery: 1, attempts: 1, updated_at: '2026-12-11T10:00:00Z' },
+        { skill: 'add-within-10', mastery: 1, attempts: 1 },
+      ]),
+    ).toEqual([{ skill: 'sub-within-10', mastery: 42, attempts: 9, updatedAt: '2026-12-11T10:00:00Z' }]);
   });
 });

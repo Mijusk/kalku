@@ -48,6 +48,8 @@ export class AdultsPanel {
     const { onPizarra } = this.callbacks;
     if (onPizarra) nodes.push(choiceCard(t('adultsPizarraCard', locale), t('adultsPizarraCardText', locale), () => onPizarra(), 'blue'));
     if (nickname) nodes.push(choiceCard(t('adultsDataCard', locale), t('adultsDataCardText', locale), () => this.showData(nickname), 'gold'));
+    // Carta a casa (#268): la misma página que imprime el docente, en otra pestaña.
+    nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, '_blank', 'noopener'), 'blue'));
     nodes.push(choiceCard(t('adultsOwnPaceCard', locale), t('adultsOwnPaceCardText', locale), () => this.showOwnPace(), 'gold'));
     nodes.push(
       choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),

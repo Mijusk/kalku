@@ -194,6 +194,7 @@ import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+import { examExercise, examQuestionSeed } from '@kalku/content';
 import { castleExamQueue, castleExamQueueAtLevel, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
@@ -212,6 +213,11 @@ interface BossExam {
   /** Cuántas preguntas de la cola ya han salido. */
   asked: number;
   answers: ExamAnswer[];
+  /**
+   * Semilla de la prueba del castillo (#266): cada pregunta del Guardián sale de
+   * ella (`examExercise`), igual que en el Guardián en papel con el mismo código.
+   */
+  seed?: number;
 }
 
 export const GAME_WIDTH = 480;
@@ -481,8 +487,9 @@ export class BattleScene extends Phaser.Scene {
         this.bossPhase = Math.min(1, GUARDIAN.phases - 1);
         this.round = { phase: this.bossPhase, asked: half.answers.length, sinceFree: 0 };
       } else {
-        const queue = rematch ? rematchQueue(saved.castles, id, randomSeed()) : this.ownPace ? castleExamQueueAtLevel(id, profile, randomSeed()) : castleExamQueue(id, randomSeed());
-        if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [] };
+        const seed = randomSeed();
+        const queue = rematch ? rematchQueue(saved.castles, id, seed) : this.ownPace ? castleExamQueueAtLevel(id, profile, seed) : castleExamQueue(id, seed);
+        if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [], ...(rematch ? {} : { seed }) };
       }
     } else if (this.boss) {
       const region = saved.at;
@@ -2076,8 +2083,9 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const examIndex = exam.asked;
     exam.asked += 1;
-    const seed = randomSeed();
-    const exercise = generateExercise(skill, createRng(seed));
+    // Con semilla de prueba, la pregunta es la misma que la del Guardián en papel con ese código (#266).
+    const seed = exam.seed !== undefined ? examQuestionSeed(exam.seed, examIndex) : randomSeed();
+    const exercise = exam.seed !== undefined ? examExercise(skill, exam.seed, examIndex) : generateExercise(skill, createRng(seed));
     const tag = trf('guardianQuestionTag', locale, { n: examIndex + 1, max: exam.queue.length });
     this.beginTurn({ gesture: 'question', exercise, slot: 'current', card: undefined, strong: false, choices: undefined, seed, examIndex, tag, finisher: step === 'finisher' });
     const label = this.intentLabel;

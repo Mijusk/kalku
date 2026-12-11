@@ -1,6 +1,6 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { SKILL_IDS, type Locale } from '@kalku/exercises';
-import { asSkillId, PRIVACY_VERSION, type ExamRow } from '@kalku/content';
+import { asSkillId, PRIVACY_VERSION, type ExamRow, type PracticeRow } from '@kalku/content';
 import { appBackend, clearAnswerQueue, LOCAL_KEYS, OWNER_KEY, pullProgress, type KeyValueStore } from './sync';
 import { getAdultSupabase, getSupabase } from './supabase';
 
@@ -85,6 +85,16 @@ export function summarize(children: { id: string; nickname: string }[], rows: Pr
   });
 }
 
+/** Filas de `progress` como lo practicado (se descarta lo que no tenga forma). */
+export function toPracticeRows(rows: readonly Record<string, unknown>[]): PracticeRow[] {
+  return rows.flatMap((r) => {
+    const skill = asSkillId(r.skill);
+    const updatedAt = typeof r.updated_at === 'string' ? r.updated_at : '';
+    if (!skill || !updatedAt) return [];
+    return [{ skill, mastery: Number(r.mastery ?? 0), attempts: Number(r.attempts ?? 0), updatedAt }];
+  });
+}
+
 /** Lo que la familia necesita del servidor (se sustituye por uno falso en los tests). */
 export interface FamilyBackend {
   /** Id del adulto si hay sesión de adulto, o `null`. */
@@ -108,6 +118,11 @@ export interface FamilyBackend {
   enterAsChild(childId: string): Promise<void>;
   /** Pruebas del niño (del jefe o de clase), por habilidad: para el informe del currículo. */
   exams(child: { id: string; nickname: string }): Promise<ExamRow[]>;
+  /**
+   * Lo practicado por habilidad (dominio, intentos y última respuesta) para la
+   * frase para casa (#267). Es lo mismo que ya lee la lista de hijos: nada nuevo.
+   */
+  practice(child: { id: string }): Promise<PracticeRow[]>;
 }
 
 export function supabaseFamilyBackend(child: SupabaseClient, adult: SupabaseClient): FamilyBackend {
@@ -194,6 +209,11 @@ export function supabaseFamilyBackend(child: SupabaseClient, adult: SupabaseClie
       );
       // Sin pruebas, una fila vacía para que el informe salga con «aún no practicado».
       return rows.length ? rows : [{ studentId: c.id, nickname: c.nickname, examId: null, region: null, takenAt: null, skill: null, questions: 0, firstTry: 0 }];
+    },
+    async practice(c) {
+      const { data, error } = await adult.from('progress').select('skill, mastery, attempts, updated_at').eq('child_id', c.id);
+      if (error) throw toFamilyError(error);
+      return toPracticeRows((data ?? []) as Record<string, unknown>[]);
     },
     async enterAsChild(childId) {
       const { data, error } = await adult.functions.invoke('child-session', { body: { childId } });

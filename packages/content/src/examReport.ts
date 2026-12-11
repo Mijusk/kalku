@@ -57,6 +57,68 @@ export const EXAM_LEVEL_NAMES: Readonly<Record<ExamLevel | 'notPractised', Local
   notPractised: { es: 'Aún no practicado', ca: 'Encara no practicat' },
 };
 
+/**
+ * Las palabras oficiales de la evaluación en Cataluña (#267), para el informe del
+ * docente: el código que se teclea en Esfer@ y su nombre. El código es el mismo en
+ * los dos idiomas, porque Esfer@ solo tiene esos cuatro. La familia no las ve
+ * (debate de la escuela, duda 2): en casa sigue `EXAM_LEVEL_NAMES`.
+ */
+export type OfficialCode = 'AE' | 'AN' | 'AS' | 'NA';
+
+export const OFFICIAL_GRADES: Readonly<Record<ExamLevel, { code: OfficialCode; name: Localized }>> = {
+  excellent: { code: 'AE', name: { es: 'Logro excelente', ca: 'Assoliment excel·lent' } },
+  notable: { code: 'AN', name: { es: 'Logro notable', ca: 'Assoliment notable' } },
+  satisfactory: { code: 'AS', name: { es: 'Logro satisfactorio', ca: 'Assoliment satisfactori' } },
+  notYet: { code: 'NA', name: { es: 'No logro', ca: 'No assoliment' } },
+};
+
+/** El orden de Esfer@: AE, AN, AS, NA. */
+export const ESFERA_ORDER: readonly ExamLevel[] = ['excellent', 'notable', 'satisfactory', 'notYet'];
+
+/** Lo que sale en vez de un código cuando no hay prueba: nunca NA, que sería un suspenso por no jugar. */
+export const NO_CODE = '—';
+
+/** «AN · Assoliment notable». */
+export function officialGrade(level: ExamLevel, locale: 'es' | 'ca'): string {
+  const g = OFFICIAL_GRADES[level];
+  return `${g.code} · ${g.name[locale]}`;
+}
+
+/** Casilla del docente: «AN · Assoliment notable · 75 % (9/12)», o «— · Encara no practicat». */
+export function officialResultLabel(result: BlockResult | undefined, locale: 'es' | 'ca'): string {
+  if (!result || result.kind === 'notPractised') return `${NO_CODE} · ${EXAM_LEVEL_NAMES.notPractised[locale]}`;
+  return `${officialGrade(result.level, locale)} · ${result.percent} % (${result.firstTry}/${result.questions})`;
+}
+
+/** Solo el código, para la tabla de Esfer@. */
+export function officialCode(result: BlockResult | undefined): OfficialCode | typeof NO_CODE {
+  return !result || result.kind === 'notPractised' ? NO_CODE : OFFICIAL_GRADES[result.level].code;
+}
+
+/** Los sellos de un bloque con la palabra oficial, para el docente: «Sello de la Suma: AN». */
+export function officialSealLabels(student: StudentExamReport, blockId: string, locale: 'es' | 'ca'): string[] {
+  return CASTLES.filter((c) => c.seal.block === blockId).flatMap((c) => {
+    const seal = student.seals.get(c.id);
+    return seal ? [`${c.seal.name[locale]}: ${officialGrade(seal.level, locale)}`] : [];
+  });
+}
+
+/**
+ * La tabla «Para Esfer@», en texto con tabuladores (se pega en una hoja de
+ * cálculo): apodo y el código de cada bloque, en el orden de los criterios.
+ * `ownPace`: alumnos con pruebas a su nivel, marcados con un asterisco.
+ */
+export function esferaTable(report: readonly StudentExamReport[], locale: 'es' | 'ca', ownPace: ReadonlySet<string> = new Set()): string[][] {
+  const head = [locale === 'ca' ? 'Àlies' : 'Apodo', ...CURRICULUM_BLOCKS.map((b) => b.name[locale])];
+  const rows = report.map((s) => [ownPace.has(s.studentId) ? `${s.nickname} *` : s.nickname, ...CURRICULUM_BLOCKS.map((b) => officialCode(s.blocks.get(b.id)))]);
+  return [head, ...rows];
+}
+
+/** La tabla como texto con tabuladores y saltos de línea. */
+export function tableToTsv(rows: readonly (readonly string[])[]): string {
+  return rows.map((r) => r.map((c) => c.replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+}
+
 export function asSkillId(v: unknown): SkillId | null {
   return typeof v === 'string' && (SKILL_IDS as readonly string[]).includes(v) ? (v as SkillId) : null;
 }

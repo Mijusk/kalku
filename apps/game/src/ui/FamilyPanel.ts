@@ -1,5 +1,5 @@
 import type { Locale } from '@kalku/exercises';
-import { CURRICULA, blockCriteriaCodes, blockResultLabel, blockSealLabels, buildExamReport, reportBlocks, uncoveredSabers, type CurriculumId } from '@kalku/content';
+import { CURRICULA, blockCriteriaCodes, blockResultLabel, blockSealLabels, buildExamReport, effortLine, reportBlocks, uncoveredSabers, type CurriculumId, type EffortLine } from '@kalku/content';
 import { enterAsChildHere, guardianConsent, joinThisDevice, LINK_CODE_LENGTH, MAX_CHILDREN, normalizeLinkCode, toFamilyError, type FamilyBackend, type FamilyChild, type FamilyErrorCode, type SummaryPrefs } from '../family';
 import { tr, trf, type StringKey } from '../i18n';
 import { NICKNAME_KEY } from '../sync';
@@ -311,8 +311,11 @@ export class FamilyPanel {
     const feedback = status();
     show(this.root, title, text('panel-feedback', tr('familyWorking', locale)));
     let report: ReturnType<typeof buildExamReport> = [];
+    let effort: EffortLine | null = null;
     try {
-      report = buildExamReport(await backend.exams(child));
+      const [exams, practice] = await Promise.all([backend.exams(child), backend.practice(child).catch(() => [])]);
+      report = buildExamReport(exams);
+      effort = effortLine(practice, new Date());
     } catch (e) {
       say(feedback, this.errorText(e), 'bad');
     }
@@ -338,6 +341,8 @@ export class FamilyPanel {
       this.root,
       title,
       feedback,
+      // Frase para casa (#267): una frase de esfuerzo para leérsela al niño. Si nunca ha jugado, no sale.
+      ...(effort ? [box(text('panel-subtitle', tr('familyEffortTitle', locale)), text('panel-note', trf('familyEffortRead', locale, { name: child.nickname })), text('panel-feedback effort-line', `«${effort.text[locale]}»`))] : []),
       text('panel-note', trf('familyCurriculumIntro', locale, { law })),
       list,
       text('panel-note', `${tr('curriculumNotCovered', locale)} ${[...missing, tr('curriculumOtherSenses', locale)].join(' · ')}`),
