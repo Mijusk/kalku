@@ -221,7 +221,7 @@ export const BIG_GADGETS: readonly BigGadget[] = [
   {
     id: 'brazaletes',
     name: t('Brazaletes del Equilibrio', 'Braçalets de l’Equilibri'),
-    source: later('Castillo de la Balanza', 'Castell de la Balança'),
+    source: later('Castillo del Mercado', 'Castell del Mercat'),
     slot: 'shield',
     line: t('Al parar, devuelves lo mismo que pegó tu último golpe.', 'En aturar, tornes el mateix que va picar el teu últim cop.'),
     shiny: t('Reluciente: devuelves tu mejor golpe del combate.', 'Lluent: tornes el teu millor cop del combat.'),

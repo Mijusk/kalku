@@ -34,7 +34,7 @@ De 5 a 8 años se presenta con lo esencial (dos globos); de 8 a 12 añade uno o 
 | Fortaleza de las Tablas | Wang Zhenyi | Astrónoma y matemática, China, 1768–1797 | Un eclipse de luna | Sí |
 | Palacio del Reparto | Maria Gaetana Agnesi | Matemática, Milán, 1718–1799 | Los dos tomos de su libro | Sí |
 | Molino de los Trozos | Ahmes | Escriba, Egipto, hacia 1550 a. C. | El papiro Rhind | Cuando exista el castillo |
-| Castillo de la Balanza | Hipatia | Matemática y astrónoma, Alejandría, hacia 355–415 | El tubo para pesar líquidos | Cuando exista el castillo |
+| Castillo del Mercado | Hipatia | Matemática y astrónoma, Alejandría, hacia 355–415 | El tubo para pesar líquidos | Cuando exista el castillo |
 | Castillo de los Espejos | Sophie Germain | Matemática, París, 1776–1831 | Una placa con figuras de arena | Cuando exista el castillo |
 | Observatorio de las Nubes | Florence Nightingale | Enfermera y estadística, Inglaterra, 1820–1910 | Su gráfico de colores | Cuando exista el castillo |
 | Sala de los Autómatas | Ada Lovelace | Matemática, Londres, 1815–1852 | Una tarjeta perforada | Cuando exista la sala |
