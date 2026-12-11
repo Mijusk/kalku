@@ -16,6 +16,7 @@
  *   --semilla N            para repetir la misma partida
  *   --salida DIR           carpeta de capturas e informe (por defecto prueba-jugadores/<id>, en la raíz)
  *   --url URL              por defecto http://localhost:5173/
+ *   --video 1              graba un vídeo de la partida en <salida>/video (para ver transiciones)
  *
  * Necesita `npm run dev`: las respuestas correctas las apunta `src/testHook.ts`,
  * que solo existe en desarrollo. El niño decide si acierta según su nivel.
@@ -80,7 +81,7 @@ const contextOptions =
     : device === 'movil-horizontal'
       ? { ...devices['Pixel 7 landscape'] }
       : { viewport: { width: 1366, height: 768 } };
-const context = await browser.newContext({ ...contextOptions, locale: 'es-ES' });
+const context = await browser.newContext({ ...contextOptions, locale: 'es-ES', ...(args.video ? { recordVideo: { dir: join(out, 'video') } } : {}) });
 const page = await context.newPage();
 const touch = device !== 'ordenador';
 page.on('pageerror', (e) => report.errors.push({ t: secs(), text: e.message }));

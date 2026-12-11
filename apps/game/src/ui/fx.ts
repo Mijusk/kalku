@@ -6,10 +6,9 @@ import { createRng, randomSeed } from '@kalku/exercises';
  * letra clara y nítida, nunca en fuente pixel.
  */
 
-/** Con «reducir movimiento» del sistema, sin animaciones rápidas. */
-export function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+/** Con «reducir movimiento» (del sistema o del ajuste del juego), sin animaciones rápidas. */
+import { reducedMotion } from './motion';
+export { reducedMotion };
 
 /** Posición en píxeles de #game de un punto del juego (coordenadas de Phaser). */
 function toScreen(gameX: number, gameY: number, gameWidth: number): { x: number; y: number } | undefined {

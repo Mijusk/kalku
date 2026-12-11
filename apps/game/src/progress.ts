@@ -24,9 +24,11 @@ export interface Settings {
   ownPace: boolean;
   /** «A mi ritmo» encendido por el docente en el panel (lo dice el servidor al entrar con la clase). */
   ownPaceClass: boolean;
+  /** «Menos movimiento»: transiciones y efectos solo con fundidos cortos (además de lo que pida el sistema). */
+  lessMotion: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { timed: true, textSize: 'normal', autoVoice: false, sound: true, music: true, ownPace: false, ownPaceClass: false };
+export const DEFAULT_SETTINGS: Settings = { timed: true, textSize: 'normal', autoVoice: false, sound: true, music: true, ownPace: false, ownPaceClass: false, lessMotion: false };
 
 /** Completa con valores por defecto e ignora lo que no sea válido. */
 export function parseSettings(raw: unknown): Settings {
@@ -39,12 +41,14 @@ export function parseSettings(raw: unknown): Settings {
     music: typeof r.music === 'boolean' ? r.music : DEFAULT_SETTINGS.music,
     ownPace: r.ownPace === true,
     ownPaceClass: r.ownPaceClass === true,
+    lessMotion: r.lessMotion === true,
   };
 }
 
-/** Aplica los ajustes que no son del juego en sí: tamaño del texto y sonido. */
+/** Aplica los ajustes que no son del juego en sí: tamaño del texto, movimiento y sonido. */
 export function applySettings(settings: Settings): void {
   document.documentElement.dataset.text = settings.textSize;
+  document.documentElement.dataset.motion = settings.lessMotion ? 'less' : 'full';
   setAudioPrefs(settings);
 }
 

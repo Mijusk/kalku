@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import type { PlayerProgress } from '../progress';
 import { AdultsPanel } from './AdultsPanel';
+import { leave } from './transitions';
 
 export interface SettingsCallbacks {
   /** Se llama tras cada cambio, con `progress` ya modificado. */
@@ -46,7 +47,7 @@ export class SettingsPanel {
     close.className = 'btn btn-primary';
     close.textContent = tr('back', locale);
     close.addEventListener('click', () => {
-      this.root.remove();
+      leave(this.root);
       for (const el of this.inerted) el.removeAttribute('inert');
       this.callbacks.onClose();
     });
@@ -83,6 +84,10 @@ export class SettingsPanel {
       item(tr('autoVoice', locale), [
         choice(tr('on', locale), s.autoVoice, change(() => (s.autoVoice = true))),
         choice(tr('off', locale), !s.autoVoice, change(() => (s.autoVoice = false))),
+      ]),
+      item(tr('lessMotion', locale), [
+        choice(tr('on', locale), s.lessMotion, change(() => (s.lessMotion = true))),
+        choice(tr('off', locale), !s.lessMotion, change(() => (s.lessMotion = false))),
       ]),
       item(tr('sound', locale), [
         choice(tr('on', locale), s.sound, change(() => (s.sound = true))),

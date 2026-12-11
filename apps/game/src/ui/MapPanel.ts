@@ -5,6 +5,7 @@ import type { Point, RegionMap, TileKind } from '@kalku/world';
 import { tr, trf } from '../i18n';
 import { sparkIcon } from './SparkPanel';
 import './map.css';
+import { leave } from './transitions';
 
 export type RoomMark = 'off' | 'on' | 'done';
 
@@ -84,7 +85,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
     const close = (to?: Point): void => {
       document.removeEventListener('keydown', onKey, true);
-      root.remove();
+      leave(root);
       resolve(to);
     };
     // Escape cierra; las flechas no llegan al mapa de detrás (no se mueve nadie).

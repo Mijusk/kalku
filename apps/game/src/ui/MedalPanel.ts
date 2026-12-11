@@ -3,6 +3,7 @@ import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr, trf, type StringKey } from '../i18n';
 import './medals.css';
+import { leave } from './transitions';
 
 /** Qué tiene que dar la medalla entera y cómo pensarlo, según la cuenta. */
 const GOAL: Readonly<Record<MedalOp, StringKey>> = { '+': 'medalGoalSum', '×': 'medalGoalMul', '÷': 'medalGoalDiv' };
@@ -35,7 +36,7 @@ export function openMedalPanel(container: HTMLElement, options: MedalPanelOption
     // Tocar el panel no debe mover al personaje.
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
     const close = (fits: boolean): void => {
-      root.remove();
+      leave(root);
       resolve(fits);
     };
 

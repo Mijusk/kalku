@@ -4,6 +4,7 @@ import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import './count.css';
 import { expectAnswer } from '../testHook';
+import { leave } from './transitions';
 
 export interface FavorPanelOptions {
   link: FavorLink;
@@ -28,7 +29,7 @@ export function openFavorPanel(container: HTMLElement, options: FavorPanelOption
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
     const close = (right: boolean): void => {
       document.removeEventListener('keydown', onKey);
-      root.remove();
+      leave(root);
       resolve(right);
     };
 

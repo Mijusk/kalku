@@ -1,6 +1,7 @@
 import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
 import { equationClass } from './ExercisePanel';
+import { leave } from './transitions';
 
 /**
  * Panel en HTML de los puzles de números (#117): la cuenta en grande, las
@@ -74,7 +75,7 @@ export class PuzzlePanel {
 
   destroy(): void {
     window.removeEventListener('keydown', this.keyListener);
-    this.root.remove();
+    leave(this.root);
   }
 
   setLocale(locale: Locale): void {

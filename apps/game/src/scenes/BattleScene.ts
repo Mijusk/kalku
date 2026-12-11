@@ -733,12 +733,12 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: hero, x: this.player.home.x, duration: 450, ease: 'Quad.easeOut' });
     enemy.y = this.enemy.home.y - 220;
     this.tweens.add({ targets: enemy, y: this.enemy.home.y, duration: 650, ease: 'Bounce.easeOut', delay: 150 });
-    this.cameras.main.fadeIn(250, 255, 255, 255);
+    // Sin destello blanco (debate de transiciones, 11 dic): la cortina de la escena ya hace la entrada.
   }
 
   /** La criatura respira y parpadea (fotogramas del generador); con «reducir movimiento» se queda quieta. */
   private animateEnemy(): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     let frame = 0;
     this.time.addEvent({
       delay: ANIMATION_MS,

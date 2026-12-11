@@ -1117,3 +1117,16 @@ Mucho ya estaba desde #213 (número que vuela, destello y parón a la primera, r
 - **Última fase del jefe y del Guardián:** la música del jefe sube un tono y va más deprisa, con un aviso que sube al empezar. En el juego en pareja, igual en la tercera parte.
 - **Con «menos movimiento»:** sin vueltas, sacudidas, destellos ni estrellas; el «×1,5» y las «⭐⭐⭐» se quedan quietos y se oye lo mismo.
 - No hizo falta debate: la issue ya decía qué hacer y no quedaban dudas de diseño.
+
+## Transiciones entre pantallas (2026-12-11)
+
+Luis: «que la transición de pantalla y pantalla sea fluida, agradable, que se cierre el menú y veo cómo se me desplaza a la derecha, que no me desaparezca y me haga un movimiento raro». Antes de decidir, debate de tres profesionales simulados (Álex, videojuegos; Elena, psicóloga infantil; Lucía, diseño de movimiento): `/mnt/project-files/debate-transiciones/`. Código en `apps/game/src/ui/transitions.ts` y reglas en `transitionPlan.ts` (con test).
+
+- **Cortina entre escenas:** todo `this.scene.start(…)` pasa por una cortina HTML verde oscuro (el color del fondo, nunca negro) que tapa a la vez el canvas y el panel. Se cierra en 140 ms, la escena cambia detrás y **no se abre hasta que la nueva ha terminado su `create`** (200 ms), así no se ve el tirón de montar el mapa ni el panel colocándose. Si tarda más de 0,4 s, salen tres puntos que botan: el juego no se ha colgado. La primera carga no se anima.
+- **Combate:** al entrar andando (mapa o castillo) un círculo se cierra sobre el personaje en 280 ms; al volver se abre desde él. **Se quita el destello blanco** del principio del combate (sobresalta y no conviene por fotosensibilidad).
+- **Los toques no atraviesan la cortina:** la escena vieja se pausa y la cortina se traga los toques mientras se cierra y se abre; un doble toque en «Seguir» ya no pulsa nada de la pantalla nueva. Si dos cosas piden cambiar de escena a la vez, gana la primera; si la escena nueva salta enseguida a otra (redirecciones en `create`), la cortina la espera.
+- **Ventanas de pantalla entera** (Misiones, Mapa, Armario, Mochila, Poderes, Ajustes, adultos…): entran desde la derecha (48 px y fundido, 180 ms) y **al cerrar se van hacia la derecha** (160 ms). Dejan de recibir toques al momento: lo de debajo responde ya. El panel del lado que aparece a mitad de escena entra deslizándose (220 ms).
+- **El juego no hace zoom:** cuando el hueco del juego cambia (sale o se va el panel), el canvas se recoloca en el mismo fotograma. Phaser solo lo miraba cada medio segundo y por eso el juego se quedaba con el tamaño viejo y luego saltaba.
+- **Nada pasa de 0,3 s en un sentido** y nunca hay cortina entre un ejercicio y su corrección. Solo se animan `transform` y `opacity` (y el radio del círculo), por los Chromebooks.
+- **Reducir movimiento:** con `prefers-reduced-motion` **o el nuevo ajuste «Menos movimiento»** (en los Chromebooks de clase casi nunca se puede cambiar el del sistema), todo es un fundido de opacidad de 110 ms: sin círculo ni deslizamientos. El ajuste también para el agua, la respiración de las criaturas y los efectos que ya miraban «reducir movimiento».
+- **Descartado:** «whoosh» en cada cambio (cansa en un aula), que el juego encoja suavemente al salir el panel (es un zoom y marea), deslizar pantallas enteras.

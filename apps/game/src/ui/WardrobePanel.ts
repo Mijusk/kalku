@@ -6,6 +6,7 @@ import { gearLockText, heroCanvas, lockText, riderCanvas, wardrobeOf } from '../
 import { loadProgress, saveProgress } from '../progress';
 import { confetti, reducedMotion } from './fx';
 import './items.css';
+import { leave } from './transitions';
 
 /** Pestañas del armario, de lo que más se cambia a lo que menos. */
 const TABS: readonly { layer: OutfitLayer; label: StringKey }[] = [
@@ -77,7 +78,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     close.className = 'btn';
     close.textContent = tr('back', locale);
     close.addEventListener('click', () => {
-      root.remove();
+      leave(root);
       resolve();
     });
 

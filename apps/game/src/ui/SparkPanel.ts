@@ -3,6 +3,7 @@ import type { Locale } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import './sparks.css';
+import { leave } from './transitions';
 
 /**
  * Acertijo de una chispita perdida (#119): un secreto de 30 segundos, en HTML
@@ -20,7 +21,7 @@ export function openSparkPanel(container: HTMLElement, puzzle: SparkPuzzle, loca
     // Tocar el panel no debe mover al personaje.
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
     const close = (solved: boolean): void => {
-      root.remove();
+      leave(root);
       resolve(solved);
     };
 
