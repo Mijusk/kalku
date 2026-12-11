@@ -44,13 +44,13 @@ describe('el Guardián ataca con su prueba (#217)', () => {
     expect(phaseEnd(1, 7, 2)).toBe(7);
   });
 
-  it('de 8 a 12, un turno libre tras cada pregunta; de 5 a 8, uno cada dos', () => {
+  it('un turno libre cada dos preguntas, a todas las edades', () => {
     // Sin hacerle daño en los turnos libres: todas las preguntas, y después solo turnos libres (aquí se le rompe en 3).
     const older = walk('older', (step, _r, hp) => (step === 'free' ? hp - 5 : hp));
-    expect(older.slice(0, 6)).toEqual(['question', 'free', 'question', 'free', 'question', 'free']);
+    expect(older.slice(0, 6)).toEqual(['question', 'question', 'free', 'question', 'question', 'free']);
     const young = walk('young', (step, _r, hp) => (step === 'free' ? hp - 5 : hp));
     expect(young.slice(0, 6)).toEqual(['question', 'question', 'free', 'question', 'question', 'free']);
-    expect(GUARDIAN_DUEL.questionsPerFree).toEqual({ young: 2, older: 1 });
+    expect(GUARDIAN_DUEL.questionsPerFree).toEqual({ young: 2, older: 2 });
   });
 
   it('todos contestan las 12, vayan rápido o lento', () => {
@@ -65,7 +65,7 @@ describe('el Guardián ataca con su prueba (#217)', () => {
 
   it('si se le rompe la defensa antes de tiempo, las preguntas que faltan de la fase son de remate, sin turnos libres', () => {
     const steps = walk('older', (step, _r, hp) => (step === 'free' ? hp - 40 : hp));
-    expect(steps.slice(0, 8)).toEqual(['question', 'free', 'finisher', 'finisher', 'finisher', 'finisher', 'finisher', 'phaseDone']);
+    expect(steps.slice(0, 8)).toEqual(['question', 'question', 'free', 'finisher', 'finisher', 'finisher', 'finisher', 'phaseDone']);
   });
 
   it('si se acaban las preguntas de la fase y aún aguanta, siguen los turnos libres hasta romperle la defensa', () => {
@@ -73,7 +73,7 @@ describe('el Guardián ataca con su prueba (#217)', () => {
     const firstDone = steps.indexOf('phaseDone');
     const firstPhase = steps.slice(0, firstDone);
     expect(firstPhase.filter((s) => s === 'question')).toHaveLength(6);
-    expect(firstPhase.slice(11).every((s) => s === 'free')).toBe(true);
+    expect(firstPhase.slice(9).every((s) => s === 'free')).toBe(true);
   });
 
   it('acertar a la primera es parada perfecta (campana y rebote); con ayuda para sin campana; fallar nunca quita corazones', () => {

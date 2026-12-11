@@ -20,16 +20,20 @@ import type { Band } from './story/scenes.js';
  *   faltan son **preguntas de remate**, sin turnos libres. Si se acaban las
  *   preguntas de la fase y aún aguanta, siguen los turnos libres hasta
  *   romperle la defensa. Así todos contestan la prueba entera.
- * - **Turnos libres:** de 8 a 12 años, uno tras cada pregunta; de 5 a 8, uno
- *   cada dos (para que no se alargue).
+ * - **Turnos libres:** uno cada dos preguntas, a todas las edades (el debate
+ *   proponía uno tras cada pregunta de 8 a 12; con 12 turnos libres o más el
+ *   descuidado del 75 % perdía más de la mitad: debate del remate, 11 dic).
+ * - **En la pregunta no sale Uni:** fallarla no cuesta nada y lo hecho con Uni
+ *   no cuenta para la nota, así que gastar un comodín ahí sería una trampa.
+ *   Tras dos fallos, «Ver cómo se hace» enseña los pasos, sin gastar nada.
  *
  * Son funciones puras: las usan la escena y el jugador simulado.
  */
 export const GUARDIAN_DUEL = {
   /** Preguntas entre turno libre y turno libre, por edad. */
-  questionsPerFree: { young: 2, older: 1 } as Readonly<Record<Band, number>>,
-  /** Lo que le rebota una pregunta acertada a la primera (parada perfecta). */
-  perfectBounce: 4,
+  questionsPerFree: { young: 2, older: 2 } as Readonly<Record<Band, number>>,
+  /** Lo que le rebota una pregunta acertada a la primera (parada perfecta). El debate decía 4; con fases de 48, 6. */
+  perfectBounce: 6,
 } as const;
 
 /** Lo que toca ahora en el duelo con el Guardián. */

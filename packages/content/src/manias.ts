@@ -40,10 +40,12 @@ import type { CreatureDefinition, CreatureFamily } from './creatures.js';
  * con la misma semilla y el mismo perfil, la misma manía.
  *
  * Reglas del duelo (ver `duel.ts`, `DUEL.mania`): la criatura anuncia su
- * manía; ese turno no ataca. Pillarla le hace daño y, a la primera, carga el
- * Chispómetro. Si no sale, se va con su manía y no pasa nada más (fallar
- * nunca quita nada). Las manías no tocan dominio, XP ni Cifras: el servidor
- * aún no sabe corregirlas (debate del remate, 11 dic).
+ * manía y esa es su golpe del turno. El botón de la manía ocupa el sitio del
+ * Escudo: pillarla para el golpe, le hace daño y, a la primera, carga el
+ * Chispómetro. Si se elige una carta, o no se pilla, el golpe llega como un
+ * ataque sin parar (−1 ♥, la regla de siempre: solo se pierde por no parar).
+ * Las manías no tocan dominio, XP ni Cifras: el servidor aún no sabe
+ * corregirlas (debate del remate, 11 dic).
  */
 export type ManiaId = 'jump' | 'hide' | 'grow' | 'split' | 'story' | 'order';
 

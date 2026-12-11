@@ -58,7 +58,7 @@ export const DUEL = {
   /** Daño de una carta según de qué es, antes de la debilidad. Fijo: ni la rapidez ni la pista lo cambian (regla 3). */
   damage: { current: 10, review: 8, challenge: 14 } as Readonly<Record<Slot, number>>,
   /** Corazones que quita lo que anuncia, al final del turno, si no se ha parado. */
-  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0, mania: 0 } as Readonly<Record<IntentId, number>>,
+  hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0, mania: 1 } as Readonly<Record<IntentId, number>>,
   /** Lo que devuelve el Escudo rojo o dorado al parar a la primera: un golpe o un golpe fuerte. El azul no devuelve. */
   bounce: { attack: 4, smash: 10 },
   /** Vida de cada una de las tres fases del jefe. */
@@ -107,11 +107,13 @@ export const DUEL = {
   uniMisses: 2,
   /**
    * Manías (#216, `manias.ts`): la criatura hace la suya en el turno `first`
-   * (desde 0) y luego cada `every` turnos. Ese turno no ataca; pillarla pega
-   * `hit` (como una carta de lo que aprende) y, a la primera, carga 1. Hay
-   * `tries` intentos: si no sale, se va con su manía y no pasa nada más.
+   * (desde 0) y luego cada `every` turnos. La manía es su golpe anunciado de
+   * ese turno (`hits.mania`): pillarla es pararlo, le pega `hit` (como una
+   * carta de lo que aprende) y, a la primera, carga 1. Hay `tries` intentos
+   * (cada fallo trae una pista). Si no se pilla, o se elige una carta, el
+   * golpe llega como un ataque, igual que sin Escudo.
    */
-  mania: { first: 1, every: 3, hit: 10, tries: 2 },
+  mania: { first: 1, every: 3, hit: 10, tries: 3 },
 } as const;
 
 /** Las mejoras de los botones que tiene el niño (sale de los castillos ganados, ver `duelKit`). */
@@ -300,6 +302,8 @@ const NOTHING: CreatureAction = { hearts: 0, blocked: false, bounce: 0, heal: 0 
  */
 export function creatureAction(intent: IntentId, parry: Parry | undefined, cut = false, smashPower: number = DUEL.hits.smash): CreatureAction {
   if (cut && chainCuts(intent)) return NOTHING;
+  // La manía se para pillándola: no rebota ni cura (su daño ya lo hizo la manía).
+  if (intent === 'mania') return parry ? { ...NOTHING, blocked: true } : { ...NOTHING, hearts: DUEL.hits.mania };
   const power = intent !== 'smash' ? DUEL.hits[intent] : Number.isFinite(smashPower) ? Math.max(1, Math.floor(smashPower)) : DUEL.hits.smash;
   if (power === 0) return NOTHING;
   if (!parry) return { ...NOTHING, hearts: power };
@@ -539,17 +543,17 @@ export type DuelButton = 'shield' | 'card0' | 'card1' | 'chain' | 'rescue' | 'ma
  * Los botones del turno, sin pasar de 3 (5–8 años) ni de 5 (8–12). Siempre el
  * Escudo y la carta de lo que aprende; luego, por orden, rescatar, la Cadena y
  * la segunda carta. Se devuelven en el orden en que se pintan. En el turno de
- * su manía solo está la manía: ese turno no ataca y es lo que toca.
+ * su manía, la manía ocupa el sitio del Escudo: pillarla es parar su golpe.
  */
 export function duelButtons(o: { band: Band; cards: number; chainReady: boolean; rescue: boolean; shield?: boolean; mania?: boolean }): DuelButton[] {
-  if (o.mania === true) return ['mania'];
   const max = DUEL.maxButtons[o.band];
   const chosen = new Set<DuelButton>();
-  if (o.shield !== false) chosen.add('shield');
+  if (o.mania === true) chosen.add('mania');
+  else if (o.shield !== false) chosen.add('shield');
   if (o.cards > 0) chosen.add('card0');
   const extras: DuelButton[] = [...(o.rescue ? ['rescue' as const] : []), ...(o.chainReady ? ['chain' as const] : []), ...(o.cards > 1 ? ['card1' as const] : [])];
   for (const b of extras) if (chosen.size < max) chosen.add(b);
-  const order: DuelButton[] = ['shield', 'card0', 'card1', 'chain', 'rescue'];
+  const order: DuelButton[] = ['mania', 'shield', 'card0', 'card1', 'chain', 'rescue'];
   return order.filter((b) => chosen.has(b));
 }
 
@@ -598,8 +602,8 @@ const BOSS_PATTERNS: Record<Band, readonly (readonly IntentId[])[]> = {
 
 export interface IntentContext {
   band: Band;
-  /** Familia de la criatura, o `boss` para el jefe. */
-  who: CreatureFamily | 'boss';
+  /** Familia de la criatura, `boss` para el jefe de región (o el Guardián de antes) y `guardian` para el Guardián que pregunta. */
+  who: CreatureFamily | 'boss' | 'guardian';
   /** Lo que hizo en el turno anterior (sin nada, es su primer turno). Con la carga cortada, `stun`. */
   previous: IntentId | undefined;
   /** Turno dentro de la fase del jefe (desde 0). */
@@ -644,8 +648,8 @@ export function nextIntent(ctx: IntentContext, rng: Rng): Intent {
   if (ctx.tutorial) return { id: ctx.previous === 'attack' && restOk ? 'rest' : 'attack' };
   // Tras cargar llega siempre el golpe fuerte.
   if (ctx.previous === 'charge') return { id: 'smash' };
-  if (ctx.mania === true && ctx.who !== 'boss' && isManiaTurn(ctx.turn)) return { id: 'mania' };
-  if (ctx.who === 'boss') {
+  if (ctx.mania === true && ctx.who !== 'boss' && ctx.who !== 'guardian' && isManiaTurn(ctx.turn)) return { id: 'mania' };
+  if (ctx.who === 'boss' || ctx.who === 'guardian') {
     const patterns = BOSS_PATTERNS[ctx.band];
     const pattern = patterns[Math.min(ctx.phase, patterns.length - 1)] ?? ['attack'];
     const planned = pattern[ctx.turn % pattern.length] ?? 'attack';

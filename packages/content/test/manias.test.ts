@@ -200,9 +200,18 @@ describe('la manía en el duelo (#216)', () => {
     expect(nextIntent({ ...base, turn: 1, previous: 'charge' }, rng).id).toBe('smash');
   });
 
-  it('ese turno no ataca, solo está el botón de la manía, pega como lo que aprende y a la primera carga 1', () => {
-    expect(creatureAction('mania' as IntentId, undefined)).toEqual({ hearts: 0, blocked: false, bounce: 0, heal: 0 });
-    expect(duelButtons({ band: 'older', cards: 2, chainReady: true, rescue: true, mania: true })).toEqual(['mania']);
+  it('la manía es su golpe: pillarla lo para (sin rebote ni cura); sin pillarla, −1 ♥ como un ataque', () => {
+    expect(creatureAction('mania' as IntentId, undefined)).toEqual({ hearts: 1, blocked: false, bounce: 0, heal: 0 });
+    for (const kind of ['blue', 'red', 'gold'] as const) {
+      expect(creatureAction('mania', { kind, firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
+    }
+    // La Cadena no la corta: solo corta cargar y el golpe fuerte.
+    expect(creatureAction('mania', undefined, true).hearts).toBe(1);
+  });
+
+  it('el botón de la manía ocupa el sitio del Escudo; pega como lo que aprende y a la primera carga 1', () => {
+    expect(duelButtons({ band: 'older', cards: 2, chainReady: true, rescue: true, mania: true })).toEqual(['mania', 'card0', 'card1', 'chain', 'rescue']);
+    expect(duelButtons({ band: 'young', cards: 2, chainReady: false, rescue: false, mania: true })).toEqual(['mania', 'card0', 'card1']);
     expect(maniaHit({ solved: true })).toBe(DUEL.damage.current);
     expect(maniaHit({ solved: false })).toBe(0);
     expect(gestureGain({ gesture: 'mania', slot: 'current', firstTry: true }, BASE_KIT)).toBe(1);

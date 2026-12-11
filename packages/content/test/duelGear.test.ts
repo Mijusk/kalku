@@ -362,7 +362,10 @@ describe('artilugios en combates simulados (con las funciones de la escena)', ()
     }
   });
 
-  it('el Guardián con la mochila que se espera sigue midiendo: al 40 % gana como mucho un 70 %, al 75 % casi siempre', () => {
+  it('el Guardián con la mochila que se espera sigue midiendo: al 40 % gana como mucho un 80 %, al 75 % casi siempre', () => {
+    // Con el Guardián que pregunta (#217) el niño del 40 % gana más que antes (fallar una pregunta no da golpe): sin
+    // mochila, un 70 % de 5 a 8 años y un 60 % de 8 a 12; la mochila no puede subirlo más de 10 puntos (debate del remate).
+
     // Lo que se puede llevar al llegar a cada castillo: lo de los castillos de antes y sus revanchas.
     const packs: Record<string, Backpack> = {
       'torre-restas': { big: ['varita'], small: ['pluma-aina'] },
@@ -391,6 +394,7 @@ describe('artilugios en combates simulados (con las funciones de la escena)', ()
               policy: 'weakChaser',
               boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp },
               queue: castleExamQueue(castle.id, seed),
+              guardian: true,
               smash: guardianSmash(castle, 0),
               kit: kitFor(castle.id),
               gear: g,
@@ -400,7 +404,7 @@ describe('artilugios en combates simulados (con las funciones de la escena)', ()
         }
         return won / total;
       };
-      expect(rate(0.4), `${band} 40 %`).toBeLessThanOrEqual(0.7);
+      expect(rate(0.4), `${band} 40 %`).toBeLessThanOrEqual(0.8);
       expect(rate(0.75), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
     }
   });
