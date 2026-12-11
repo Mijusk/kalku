@@ -158,4 +158,12 @@ describe('nadie te echa de menos con pena (#263)', () => {
       for (const text of [value.es, value.ca]) expect(missesYouSadly(text), `${key}: ${text}`).toBe(false);
     }
   });
+
+  it('ningún texto de la interfaz señala al que va por detrás («abierto por tu maestra», «pendientes») (#261)', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { singlesOut } = await import('@kalku/content');
+    for (const [key, value] of Object.entries(STRINGS)) {
+      for (const text of [value.es, value.ca]) expect(singlesOut(text), `${key}: ${text}`).toBe(false);
+    }
+  });
 });

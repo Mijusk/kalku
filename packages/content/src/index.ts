@@ -8,6 +8,7 @@ export * from './classCodes.js';
 export * from './nicknameWords.js';
 export * from './uniCare.js';
 export * from './firstRescue.js';
+export * from './sameForAll.js';
 export * from './gems.js';
 export * from './zones.js';
 export * from './secrets.js';
