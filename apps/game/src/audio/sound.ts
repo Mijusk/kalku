@@ -67,7 +67,10 @@ export type SfxId =
   | 'quest'
   | 'itemGet'
   | 'bells'
-  | 'step';
+  | 'step'
+  | 'super'
+  | 'special'
+  | 'rise';
 
 const EFFECTS: Record<SfxId, Effect> = {
   tap: { voice: { wave: 'square', volume: 0.05 }, notes: [{ f: G5, d: 0.04 }] },
@@ -145,6 +148,22 @@ const EFFECTS: Record<SfxId, Effect> = {
     ],
   },
   step: { voice: { wave: 'triangle', volume: 0.02 }, notes: [{ f: C3, d: 0.03 }] },
+  // Golpe a su debilidad (#178): un «¡zas!» que sube dos veces, distinto del golpe normal.
+  super: { voice: { wave: 'square', volume: 0.09, slide: 1.5 }, notes: [{ f: G4, d: 0.07 }, { f: C5, d: 0.07 }, { f: G5, d: 0.16 }] },
+  // Tres seguidas (#178): arpegio que se enrosca hacia arriba.
+  special: {
+    voice: { wave: 'triangle', volume: 0.13 },
+    notes: [
+      { f: C5, d: 0.06 },
+      { f: E5, d: 0.06 },
+      { f: G5, d: 0.06 },
+      { f: C6, d: 0.06 },
+      { f: G5, d: 0.06 },
+      { f: C6, d: 0.24 },
+    ],
+  },
+  // Empieza la última fase del jefe (#178): sube despacio, como cuando algo se pone serio.
+  rise: { voice: { wave: 'sawtooth', volume: 0.06, slide: 1.06 }, notes: [{ f: A3, d: 0.18 }, { f: C4, d: 0.18 }, { f: E4, d: 0.18 }, { f: A4n, d: 0.4 }] },
 };
 
 /** Melodía en bucle: notas de la melodía y del bajo, con el mismo pulso. */
@@ -156,10 +175,16 @@ interface Tune {
   bassline: number[];
 }
 
-export type TuneId = 'world' | 'battle' | 'boss' | 'story';
+export type TuneId = 'world' | 'battle' | 'boss' | 'bossFinal' | 'story';
+
+/** La misma melodía, más aguda y más rápida. */
+function raised(tune: Tune, semitones: number, beat: number): Tune {
+  const up = (f: number): number => f * 2 ** (semitones / 12);
+  return { ...tune, beat, melody: tune.melody.map(up), bassline: tune.bassline.map(up) };
+}
 
 // 0 = silencio. Cada número es una corchea.
-const TUNES: Record<TuneId, Tune> = {
+const BASE_TUNES: Record<Exclude<TuneId, 'bossFinal'>, Tune> = {
   world: {
     beat: 0.24,
     lead: { wave: 'triangle', volume: 0.05 },
@@ -189,6 +214,9 @@ const TUNES: Record<TuneId, Tune> = {
     bassline: [C3, 0, 0, 0, G3, 0, 0, 0, F3, 0, 0, 0, C3, 0, 0, 0, A3, 0, 0, 0, F3, 0, 0, 0, G3, 0, 0, 0, C3, 0, 0, 0],
   },
 };
+
+/** En la última fase del jefe la música sube un tono y va más deprisa (#178). */
+const TUNES: Record<TuneId, Tune> = { ...BASE_TUNES, bossFinal: raised(BASE_TUNES.boss, 2, 0.12) };
 
 let ctx: AudioContext | undefined;
 let master: GainNode | undefined;

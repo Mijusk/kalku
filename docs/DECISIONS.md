@@ -1108,6 +1108,16 @@ Debate de tres profesionales simulados (educación, juegos y diseño) antes de d
 - **Qué se gana:** cada uno su dominio y su experiencia (el principal, en su guardado normal; el compañero, en su perfil si está guardado). Sin Cifras ni pasos de historia. La pantalla final es la misma para los dos y ningún texto culpa a nadie (test en `i18n.test.ts`).
 - **Diferencias con el debate:** de momento solo se entra desde Mi casa (no desde el menú del mapa) y hay un teclado central que se tiñe con el color de quien tiene el turno, no uno por lado. «Pareja de clase» con dos tarjetas va en una issue aparte.
 
+## Golpes que se notan (#178, 2026-12-11)
+
+Mucho ya estaba desde #213 (número que vuela, destello y parón a la primera, reacción por familia, remate a cámara lenta). Se añade, sin tocar daño ni puntos (los tests del duelo no cambian):
+
+- **Golpe a su debilidad:** además del número, sale el dibujo de la operación con «×1,5» en azul a la izquierda de la criatura (donde no pisa el número ni lo que anuncia), un corro de estrellas y un sonido propio que sube.
+- **Tres seguidas (y seis, nueve…):** ataque especial de verse y oírse: el personaje da una vuelta en el aire, le sale un corro de estrellas, «⭐⭐⭐» encima y un arpegio. También de 5 a 8 años (no hay que leer nada). Sin reloj: cuentan aciertos seguidos, no rapidez.
+- **Última fase del jefe y del Guardián:** la música del jefe sube un tono y va más deprisa, con un aviso que sube al empezar. En el juego en pareja, igual en la tercera parte.
+- **Con «menos movimiento»:** sin vueltas, sacudidas, destellos ni estrellas; el «×1,5» y las «⭐⭐⭐» se quedan quietos y se oye lo mismo.
+- No hizo falta debate: la issue ya decía qué hacer y no quedaban dudas de diseño.
+
 ## Transiciones entre pantallas (2026-12-11)
 
 Luis: «que la transición de pantalla y pantalla sea fluida, agradable, que se cierre el menú y veo cómo se me desplaza a la derecha, que no me desaparezca y me haga un movimiento raro». Antes de decidir, debate de tres profesionales simulados (Álex, videojuegos; Elena, psicóloga infantil; Lucía, diseño de movimiento): `/mnt/project-files/debate-transiciones/`. Código en `apps/game/src/ui/transitions.ts` y reglas en `transitionPlan.ts` (con test).
