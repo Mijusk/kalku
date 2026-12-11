@@ -156,7 +156,11 @@ kalku/
 │       │   ├── sky.ts          Tiempo del día (igual para todos según la fecha) y luz según la hora (solo se ve)
 │       │   ├── curriculum.ts   Currículo oficial como datos: criterios y saberes del Decret 175/2022 y del RD 157/2022 (criterios de los tres ciclos, sentido numérico de inicial y medio) y bloques de Kalku (habilidades → saberes → criterios)
 │       │   ├── bossExam.ts     El jefe como prueba de bloque: cola fija de 12 preguntas por región, nota (90/75/50), estrellas y mejor marca (también para la prueba de clase que lanza el docente); «a mi ritmo»: cola a su nivel y prueba en dos mitades
-│       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo
+│       │   ├── examReport.ts   Informe por criterio del docente y de la familia: junta las pruebas de jefe por bloque del currículo (última prueba de cada región, «aún no practicado» si no hay) y la nota de cada sello de castillo; palabras oficiales de Esfer@ (AE/AN/AS/NA) y la tabla «Para Esfer@» del docente
+│       │   ├── paperExam.ts    Guardián en papel (#266): código de hoja (semilla), hojas A y B, las 12 preguntas igual que en el juego (`examExercise`), «a su nivel» y la tabla de conversión a AE/AN/AS/NA
+│       │   ├── effortLine.ts   Frase para casa (#267): una frase de esfuerzo del último día jugado («Hoy has insistido con las restas») y la regla `COMPARES`
+│       │   ├── homeLetters.ts  Carta a casa por castillo (#268): lo aprendido, un juego sin pantalla y una pregunta, es/ca
+│       │   ├── classRoute.ts   Camino de clase (#269): por castillo, sesiones de unos 20 minutos con su escena para la pizarra, minutos por tipo de paso (60–90 por castillo) y extras
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
 │       │   ├── castlePlans.ts  Planos de los castillos por dentro como texto (una letra por casilla), con su lectura, su verbo de abrir, su cosa contable, cuántas hay por sección y lo que cuentan las cerraduras (ver docs/CASTILLOS.md)
 │       │   ├── castleInside.ts El castillo por dentro a partir de su plano: secciones (lo que abre cada llave), caminos, quién está dónde, lo siguiente que toca, dónde se aparece al volver, el público del trono y validateCastleInside (las reglas del debate)
@@ -193,6 +197,7 @@ kalku/
         ├── privacidad.html     Página /privacidad (entrada aparte de Vite, sin Phaser)
         ├── baja.html           Página /baja: darse de baja del resumen semanal desde el enlace del correo (entrada aparte, sin Phaser)
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
+        ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
         ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
@@ -212,6 +217,8 @@ kalku/
             ├── classLogin.ts   Entrar en la clase: ClassLoginBackend (función class-session), enterClass y leaveSharedDevice (salir borra lo del alumno); backend falso en los tests
             ├── classDevice.ts  Aparato compartido: ?clase del QR, marcas en localStorage/sessionStorage y borrado de lo que dejó una pestaña cerrada
             ├── docentes.ts     Arranca la página /docentes (TeacherPanel)
+            ├── papel.ts / papel.css Página /papel: elegir castillo, código de hoja, copias…; lo elegido va en el enlace
+            ├── paper.ts        El enlace de /papel (qué papel, castillo, código, copias), el de «Proyectar en la pizarra» y cómo se presenta una escena
             ├── baja.ts / unsubscribe.ts Página de baja del resumen: lee el token del fragmento y llama a la función `unsubscribe`
             ├── privacidad.ts   Pinta la política de privacidad (idioma, versión, tablas) desde @kalku/content
             ├── privacyLocale.ts Elige el idioma de /privacidad: ?lang=, ajuste guardado o navegador
@@ -228,7 +235,7 @@ kalku/
             ├── session.ts      Lo de esta sesión que nunca se guarda (#263): minutos de juego con la pestaña a la vista, lo hecho hoy, campana y caritas
             ├── ownPace.ts      «A mi ritmo» (#262): encendido por la familia o el docente (sí/no), voz siempre y lo que dice el servidor
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
-            ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos), ?pizarra y ?directo=<clase>
+            ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos, la escena de clase), ?pizarra, ?directo=<clase> y ?escena=<castillo:sesión>
             ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage y si hay prueba de clase por hacer
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
@@ -285,6 +292,8 @@ kalku/
                 ├── FavorPanel.ts     Un eslabón de la cadena de favores: lo que dice el vecino, su problema y el teclado
                 ├── PizarraPanel.ts   Modo pizarra en HTML: preparar (sin o con aparatos, clase, habilidad, minutos, equipos o niños, jefe), las tres cuentas en grande, soluciones, total en directo, final y diplomas
                 ├── diplomaPrint.ts   Diplomas en A4 (dos por hoja) para imprimir con el navegador
+                ├── paperSheets.ts    Hojas de /papel: la del niño y la plantilla del Guardián en papel, la carta a casa (dos medias hojas) y la guía del camino de clase
+                ├── ClassScenePanel.ts Escena de clase en el modo pizarra (#269): elegir castillo y sesión, globos grandes que pasa el docente y una sola voz
                 ├── spriteCanvas.ts   Un personaje del mapa dibujado en un canvas HTML (jefes de la pizarra, diplomas y reto de la semana) y gridCanvas para cualquier dibujo
                 ├── motifHint.ts      El dibujo de la pista en un castillo (castleHintPicture), en HTML con letra clara
                 ├── scholarCanvas.ts  Retrato y cromo de una sabia o sabio en un canvas HTML (castillo y álbum)

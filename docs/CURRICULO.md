@@ -55,6 +55,8 @@ Cada jefe de región empieza con una **prueba de 12 preguntas** que mezcla todas
 
 En el panel de la clase, «Currículo oficial» enseña una tabla alumnos × bloques, con los criterios de cada bloque en la cabecera. Cada casilla dice el nivel (excelente, notable, satisfactorio, todavía no), el porcentaje y cuántas acertó a la primera, de la **última prueba** de cada región. Si no hay prueba, «aún no practicado». Debajo, lo que Kalku aún no trabaja. Se puede imprimir.
 
+Desde el 11 dic (#267) el docente ve las palabras oficiales de Esfer@: AE · Assoliment excel·lent, AN · Assoliment notable, AS · Assoliment satisfactori y NA · No assoliment (en castellano, Logro excelente / notable / satisfactorio / No logro, con los mismos códigos). Sin prueba es «—», nunca NA. Debajo, la tabla «Para Esfer@» con solo los códigos, para copiarla. La familia sigue viendo la escala amable («Todavía no») y una frase de esfuerzo. Las mismas 12 preguntas de cada Guardián se pueden imprimir con su plantilla en `/papel` (Guardián en papel, #266).
+
 Lo lee `class_exams(p_class)` en el servidor: solo números agregados por alumno, prueba y habilidad, y solo su docente o la dirección del centro.
 
 ## Prueba de clase que lanza el docente
