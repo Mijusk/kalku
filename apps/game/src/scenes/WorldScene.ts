@@ -224,6 +224,12 @@ export class WorldScene extends Phaser.Scene {
     playMusic('world');
     ensureFxTextures(this);
     this.storyBusy = false;
+    // La escena se reutiliza: si se salió a mitad de un paso (tocando «Colección» o «Mi casa» mientras
+    // andaba), el paso no acabó y el personaje se quedaba quieto para siempre al volver (#255).
+    this.moving = false;
+    this.route = [];
+    this.queued = undefined;
+    this.keyBumped = false;
     this.spec = regionSpec(loadProgress().at);
     // El mapa se genera una vez por región y sesión (#227): al volver de un combate sale de la memoria.
     // Con los atajos con sello ya abiertos (#237): se pisan y el suelo los dibuja abiertos.
@@ -300,6 +306,10 @@ export class WorldScene extends Phaser.Scene {
       }
       this.pendingShortcut = undefined;
       this.route = pathTo(this.region, this.tile, target);
+      // Tocar a quien ya está al lado (o la casilla donde está): no hay que andar, así que se habla ya.
+      // Antes no pasaba nada y había que irse y volver (#255: al volver del puzle de Bruno, junto a él).
+      const close = Math.abs(target.x - this.tile.x) + Math.abs(target.y - this.tile.y) <= 1;
+      if (this.route.length === 0 && close && !this.moving && !this.storyBusy && !this.encounterStarted && !dialogOpen()) this.arriveHere();
     });
     this.syncWild();
     this.refreshZones();
@@ -1607,9 +1617,14 @@ export class WorldScene extends Phaser.Scene {
           this.useShortcut(pending);
           return;
         }
-        if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
+        this.arriveHere();
       },
     });
+  }
+
+  /** Lo que pasa al llegar a una casilla (o al tocar lo que hay al lado): medallas, encargos, favores, historia y lugares. */
+  private arriveHere(): void {
+    if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
   }
 
   /** Las criaturas no salen ni andan dentro de una zona cerrada. */
