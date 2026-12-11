@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { winCastle, winRematch } from '@kalku/content';
-import { announceGadgets, BIKE_GIFT_SEEN, gadgetNews } from '../src/gadgetNews';
+import { announceGadgets, announceHomeNews, BIKE_GIFT_SEEN, gadgetNews, homeNewsWaiting, upgradeSeen, upgradesWaiting } from '../src/gadgetNews';
 import { defaultProgress, parseProgress, type PlayerProgress } from '../src/progress';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -40,6 +40,8 @@ describe('«¡Has conseguido…!» con lo nuevo de la mochila', () => {
   it('cada artilugio se enseña una vez, entra en la mochila si cabe y se apunta', async () => {
     const store = stubSave();
     const p = withCastles('castillo-sumas', 'torre-restas');
+    // De 8 a 12 años sale donde se gana; de 5 a 8, en casa (ver abajo).
+    p.band = 'older';
     p.castles = winRematch(p.castles, 'castillo-sumas');
     const news = gadgetNews(p);
     expect(news.fresh.sort()).toEqual(['goma', 'pluma-aina', 'varita']);
@@ -64,5 +66,38 @@ describe('«¡Has conseguido…!» con lo nuevo de la mochila', () => {
     const store = stubSave();
     await announceGadgets(defaultProgress());
     expect(store.saved).toEqual([]);
+  });
+});
+
+describe('Brote: lo nuevo se enseña en casa (#260)', () => {
+  it('fuera de casa entra en la mochila pero no se da por visto; la bici sí la trae Bruno', async () => {
+    stubSave();
+    const p = withCastles('castillo-sumas', 'torre-restas');
+    expect(p.band).toBe('young');
+    expect(homeNewsWaiting(p)).toBe(true);
+    await announceGadgets(p);
+    expect(p.backpack.big).toHaveLength(1);
+    expect(p.gadgetsSeen).not.toContain('varita');
+    expect(p.gadgetsSeen).toContain(BIKE_GIFT_SEEN);
+    expect(gadgetNews(p).fresh.length).toBeGreaterThan(0);
+    expect(homeNewsWaiting(p)).toBe(true);
+  });
+
+  it('en casa sale todo una vez: artilugios y mejoras de los castillos', async () => {
+    stubSave();
+    const p = withCastles('castillo-sumas');
+    expect(upgradesWaiting(p).map((u) => u.castle)).toEqual(['castillo-sumas']);
+    await announceHomeNews(p);
+    expect(p.gadgetsSeen).toEqual(expect.arrayContaining(['varita', upgradeSeen('castillo-sumas')]));
+    expect(gadgetNews(p).fresh).toEqual([]);
+    expect(upgradesWaiting(p)).toEqual([]);
+    expect(homeNewsWaiting(p)).toBe(false);
+  });
+
+  it('de 8 a 12 años no espera nada en casa', () => {
+    const p = withCastles('castillo-sumas');
+    p.band = 'older';
+    expect(upgradesWaiting(p)).toEqual([]);
+    expect(homeNewsWaiting(p)).toBe(false);
   });
 });

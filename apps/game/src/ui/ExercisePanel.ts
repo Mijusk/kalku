@@ -69,6 +69,8 @@ export interface ActionsView {
   tag?: string;
   /** Lo que anuncia la criatura, repetido en el panel: qué hará y qué significa, en corto. */
   intent?: { title: string; note: string };
+  /** Solo los botones, sin «¿Qué haces?» (de 5 a 8 años, #260). */
+  plain?: boolean;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -134,7 +136,7 @@ export class ExercisePanel {
     }
     this.root.replaceChildren(
       ...(options.intent ? [intentLine(options.intent)] : []),
-      el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale)),
+      ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
       button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),

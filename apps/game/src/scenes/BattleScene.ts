@@ -386,6 +386,7 @@ export class BattleScene extends Phaser.Scene {
     this.passOffered = false;
     this.passed = false;
     this.rested = false;
+    this.missionsLater = [];
     const saved = loadProgress();
     // «A mi ritmo» (#262): la prueba sale de lo que ya ha practicado (a su nivel) y el informe del adulto lo dice.
     this.ownPace = ownPaceOn(saved);
@@ -462,6 +463,8 @@ export class BattleScene extends Phaser.Scene {
     if (!ui) throw new Error('Falta el contenedor #ui');
     ui.replaceChildren();
     this.hud = new Hud(ui);
+    // Brote (#260): sin nivel, Cifras, diamantes ni dominio durante el combate.
+    this.hud.setHidden(this.young);
     this.panel = new ExercisePanel(ui, {
       onAction: (a) => this.startTurn(a),
       onSubmit: (answer) => this.submit(answer),
@@ -507,6 +510,12 @@ export class BattleScene extends Phaser.Scene {
   private refreshCreatureLabels(): void {
     const locale = this.progress.locale;
     const creature = this.creature;
+    // Brote (#260): sin nombre ni debilidad escritos al lado; el nombre ya sale en el cartel de entrada.
+    if (this.young) {
+      if (this.nameLabel) this.nameLabel.textContent = '';
+      if (this.weaknessLabel) this.weaknessLabel.textContent = '';
+      return;
+    }
     if (this.nameLabel) this.nameLabel.textContent = this.boss ? characterName(this.bossInfo.character)[locale] : creature ? creature.name[locale] : '';
     if (!this.weaknessLabel) return;
     const weak = creature ? weakOperator(creature) : undefined;
@@ -748,9 +757,10 @@ export class BattleScene extends Phaser.Scene {
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
     this.refreshIntent();
+    // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
       choices: this.buttons.map((b) => this.choiceOf(b)),
-      intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) },
+      ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
     this.speakIntent();
     // El panel cambia el tamaño del combate: el bocadillo se recoloca cuando el canvas ya se ha ajustado.
@@ -948,12 +958,32 @@ export class BattleScene extends Phaser.Scene {
     return tr(INTENT_TEXT[intent.id], locale);
   }
 
+  /** Lo que quita el anuncio si no se para, en corto («−1 ♥»), o nada si este turno no ataca. */
+  private intentCost(): string | undefined {
+    const id = this.intent.id;
+    if (id === 'attack' || id === 'guard') return '−1 ♥';
+    if (id === 'smash') return `−${this.smashPower} ♥`;
+    return undefined;
+  }
+
   /** El bocadillo encima de la criatura (HTML, letra clara). */
   private refreshIntent(): void {
     const label = this.intentLabel;
     if (!label) return;
     label.textContent = this.intentTitle();
     label.dataset.intent = this.intent.id;
+    // Brote (#260): el bocadillo dice también lo que pasa si no se para («−1 ♥»), porque el panel ya no lo repite.
+    label.removeAttribute('aria-label');
+    if (this.young) {
+      const cost = this.intentCost();
+      if (cost) {
+        const small = document.createElement('span');
+        small.className = 'battle-intent-cost';
+        small.textContent = cost;
+        label.append(small);
+        label.setAttribute('aria-label', `${this.intentTitle()}. ${trf(INTENT_NOTE[this.intent.id], this.progress.locale, { n: this.smashPower })}`);
+      }
+    }
     // Se vuelve a pintar para que salte un poco al cambiar.
     label.style.animation = 'none';
     void label.offsetWidth;
@@ -1242,6 +1272,8 @@ export class BattleScene extends Phaser.Scene {
     // Uni lo dice una vez al empezar (y lo lee con la voz automática). En el primer combate lo explica él en el diálogo.
     if (this.tutorial) return;
     const n = this.wildcardsMax;
+    // Brote (#260): el cartel de los comodines no sale al empezar; Uni ya se ofrece al primer fallo.
+    if (this.young) return;
     this.time.delayedCall(this.exam ? 2700 : 1600, () => this.sayWildcards(n === 1 ? tr('wildcardsStartOne', this.progress.locale) : trf('wildcardsStart', this.progress.locale, { n })));
   }
 
@@ -1317,13 +1349,18 @@ export class BattleScene extends Phaser.Scene {
     // Límite diario: lo ya dominado da Cifras hasta un tope; lo que cuesta, un extra (#13).
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
     this.lastEarned = earned.coins;
-    if (earned.capped && !this.capNoticeShown) {
+    // De 5 a 8 años (#260), nada de Cifras en mitad del combate: el tope ni se dice y las misiones se cuentan al salir.
+    if (earned.capped && !this.capNoticeShown && !this.young) {
       this.capNoticeShown = true;
       banner(tr('coinCapReached', this.progress.locale), 'info', 2600);
     }
     // Misiones del día: acertar (fallar no cuenta ni resta).
     const missionsDone = applyMissionEvent(this.progress, { type: 'answer', correct, operator: turn.exercise.operator, strong: turn.strong });
-    for (const m of missionsDone) banner(`${tr('missionDone', this.progress.locale)} +${m.reward} ${tr('coins', this.progress.locale)}`, 'win', 2200);
+    for (const m of missionsDone) {
+      const text = `${tr('missionDone', this.progress.locale)} +${m.reward} ${tr('coins', this.progress.locale)}`;
+      if (this.young) this.missionsLater.push(text);
+      else banner(text, 'win', 2200);
+    }
     // La XP solo sube (fallar da 0) y no mira el tiempo ni la racha; el nivel sale de ella.
     const levelBefore = levelForXp(this.progress.xp);
     this.progress.xp += xpForAnswer({ correct, difficulty: turn.exercise.difficulty, helped });
@@ -1363,10 +1400,10 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     if (correct) {
       // Corto: sin frases largas. El número que vuela ya dice lo que ha pasado.
-      this.panel.showCasting(`${tr('correct', locale)} +${this.lastEarned} ${tr('coins', locale)}`);
+      this.panel.showCasting(this.young ? tr('correct', locale) : `${tr('correct', locale)} +${this.lastEarned} ${tr('coins', locale)}`);
       sfx('correct');
       this.buddyCheer();
-      if (this.streak >= 3) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
+      if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
     }
     if (turn.easy && correct) return this.easyWin();
     if (turn.gesture === 'chain') return this.finishLink(turn, correct);
@@ -1957,6 +1994,8 @@ export class BattleScene extends Phaser.Scene {
     this.refreshHud();
     const locale = this.progress.locale;
     this.heartsLabel?.classList.add('hearts-perfect');
+    // Brote: ganar el castillo es un solo momento; las Cifras del combate perfecto se suman sin cartel.
+    if (this.young && this.guardian) return;
     this.time.delayedCall(this.boss ? 3200 : 2600, () => banner(trf('perfectBattle', locale, { n: bonus }), 'streak', 2200));
   }
 
@@ -2034,14 +2073,17 @@ export class BattleScene extends Phaser.Scene {
     const title = tr(this.passed ? 'ownPacePass' : 'castleGuardianDone', locale);
     banner(title, 'win', 3000);
     // La primera vez, el castillo mejora un botón del duelo (#214): se dice con un cartel.
-    const upgrade = castleProgress(this.progress.castles, castle.id).won ? undefined : upgradeOfCastle(castle.id);
+    // Brote (#260): ganar el castillo es un solo momento con una cosa en la mano (el sello y su poder); la mejora,
+    // los artilugios y las estrellas de la prueba se enseñan luego en casa.
+    const young = this.young;
+    const upgrade = young || castleProgress(this.progress.castles, castle.id).won ? undefined : upgradeOfCastle(castle.id);
     if (upgrade) this.time.delayedCall(3200, () => banner(trf('upgradeNew', locale, { name: upgrade.name[locale] }), 'streak', 2600));
     this.progress.castles = winCastle(this.progress.castles, castle.id);
     // La revancha ganada trae el pequeño de ese castillo (debate de la mochila, tema 2).
     if (this.storyBattle?.rematch) this.progress.castles = winRematch(this.progress.castles, castle.id);
     saveProgress(this.progress);
     // El artilugio del castillo (o de la revancha), después de los carteles de la victoria y de la mejora.
-    this.announceLater(upgrade ? 6000 : 3400);
+    if (!young) this.announceLater(upgrade ? 6000 : 3400);
     if (!this.storyBattle?.rematch && !this.storyBattle?.retest) {
       const outcome = applyStoryEvent({ type: 'castleWon', castle: castle.id }, this.progress);
       this.progress = loadProgress();
@@ -2051,7 +2093,12 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     if (!reducedMotion()) this.tweens.add({ targets: this.enemy.sprite, angle: -8, duration: 200, yoyo: true, repeat: 2 });
-    this.panel.showResult(title, this.passed ? tr('ownPacePassNote', locale) : `${this.progress.coins} ${tr('coins', locale)}`, tr(this.toWorld ? 'backToMap' : 'castleBackToCastle', locale), exam);
+    const detail = young
+      ? `${trf('castleInHand', locale, { seal: castle.seal.name[locale], power: castle.seal.powerLine[locale] })} ${tr('homeLater', locale)}`
+      : this.passed
+        ? tr('ownPacePassNote', locale)
+        : `${this.progress.coins} ${tr('coins', locale)}`;
+    this.panel.showResult(title, detail, tr(this.toWorld ? 'backToMap' : 'castleBackToCastle', locale), young ? undefined : exam);
   }
 
   /** Vuelve al mapa, a la casilla donde saltó el combate. Ganar o perder da igual: no se quita nada. */
@@ -2062,12 +2109,15 @@ export class BattleScene extends Phaser.Scene {
     if (encounter && world && encounter.wandererId >= 0) {
       world.wildlife = endEncounter(regionSpec(this.progress.at).wildlife, world.wildlife, encounter.wandererId);
     }
+    const later = this.missionsLater;
+    this.missionsLater = [];
     if (this.won) {
       for (const m of applyMissionEvent(this.progress, { type: 'battleWon', rescued: this.rescuedNow !== undefined, guest: this.creature?.guest !== undefined })) {
-        banner(`${tr('missionDone', this.progress.locale)} +${m.reward} ${tr('coins', this.progress.locale)}`, 'win', 2200);
+        later.push(`${tr('missionDone', this.progress.locale)} +${m.reward} ${tr('coins', this.progress.locale)}`);
       }
       saveProgress(this.progress);
     }
+    later.forEach((text, i) => setTimeout(() => banner(text, 'win', 2200), i * 2400));
     const castle = this.storyBattle?.castle;
     if (this.backToCastle && castle) {
       const result: CastleResult = {
@@ -2108,6 +2158,14 @@ export class BattleScene extends Phaser.Scene {
   private bossPhase = 0;
   /** Prueba del jefe en curso, o undefined (#136). */
   private exam: BossExam | undefined;
+  /** Misiones cumplidas en el combate de 5 a 8 años: se cuentan al volver al mapa (#260). */
+  private missionsLater: string[] = [];
+
+  /** De 5 a 8 años (Brote): la pantalla del combate se queda en lo justo (#260). */
+  private get young(): boolean {
+    return this.progress.band === 'young';
+  }
+
   /** «A mi ritmo» (#262): la partida lo tiene encendido (familia o docente). */
   private ownPace = false;
   /** Ya se ha ofrecido descansar a mitad (o es la segunda mitad). */

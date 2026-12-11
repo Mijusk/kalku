@@ -51,6 +51,10 @@ body {
   position: relative;
 }
 
+.hud[hidden] {
+  display: none;
+}
+
 .hud {
   position: fixed;
   top: 8px;
@@ -2002,6 +2006,14 @@ textarea:focus-visible,
 
 .battle-intent:empty {
   display: none;
+}
+
+/* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1 ♥»). */
+.battle-intent-cost {
+  display: block;
+  color: var(--bad);
+  font-size: 1.25rem;
+  font-weight: 800;
 }
 
 .panel-intent span {

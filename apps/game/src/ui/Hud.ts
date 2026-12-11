@@ -22,6 +22,11 @@ export class Hud {
     container.append(this.root);
   }
 
+  /** De 5 a 8 años, el combate va sin marcador (#260). */
+  setHidden(hidden: boolean): void {
+    this.root.hidden = hidden;
+  }
+
   update(state: HudState): void {
     const coins = document.createElement('span');
     coins.className = 'hud-coins';

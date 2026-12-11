@@ -80,7 +80,7 @@ import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
 import { showNewItems } from '../ui/itemToast';
-import { announceGadgets } from '../gadgetNews';
+import { announceGadgets, homeNewsWaiting } from '../gadgetNews';
 import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
 import { voiceOn } from '../ownPace';
@@ -748,6 +748,11 @@ export class WorldScene extends Phaser.Scene {
     home.textContent = tr('homeButton', loadProgress().locale);
     home.addEventListener('pointerdown', (e) => e.stopPropagation());
     home.addEventListener('click', () => this.enterHome());
+    // Brote (#260): lo nuevo espera en casa, y el botón brilla para que se note.
+    if (homeNewsWaiting(loadProgress())) {
+      home.classList.add('world-button-new');
+      home.setAttribute('aria-label', tr('homeHasNews', loadProgress().locale));
+    }
     const map = document.createElement('button');
     map.type = 'button';
     map.className = 'btn btn-small world-button world-button-map';
