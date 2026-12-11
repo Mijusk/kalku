@@ -272,7 +272,16 @@ export class HomeScene extends Phaser.Scene {
       sfx('door');
       this.scene.start('world');
     });
-    actions.append(this.buy, this.store, exit);
+    // Dos jugadores en el mismo aparato (#182): se entra desde casa, «Jugar con alguien» suena a invitar.
+    const pair = document.createElement('button');
+    pair.type = 'button';
+    pair.className = 'btn home-pair';
+    pair.textContent = tr('pairOpen', locale);
+    pair.addEventListener('click', () => {
+      sfx('tap');
+      this.scene.start('pair');
+    });
+    actions.append(this.buy, this.store, pair, exit);
 
     root.append(head, tabs, this.grid, this.feedback, actions);
     ui.append(root);

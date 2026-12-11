@@ -127,6 +127,8 @@ export interface ActionsView {
   intent?: { title: string; note: string };
   /** Solo los botones, sin «¿Qué haces?» (de 5 a 8 años, #260). */
   plain?: boolean;
+  /** Texto del botón pequeño de abajo (por defecto «Ajustes»; en pareja, «Parar»). */
+  menuLabel?: string;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -197,7 +199,7 @@ export class ExercisePanel {
       ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
-      button(tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
+      button(options.menuLabel ?? tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
     );
   }
 

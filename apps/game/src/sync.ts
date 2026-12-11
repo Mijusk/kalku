@@ -1,4 +1,5 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
+import { PAIR_KEY } from './pairProfiles';
 import { SKILL_IDS, type ExamTag, type Exercise, type PlacementAnswer, type SkillId, type SkillProgress, type Slot } from '@kalku/exercises';
 import {
   defaultProgress,
@@ -450,6 +451,8 @@ export async function exportChildData(backend: Backend): Promise<string> {
 export async function deleteChildData(backend: Backend, store: KeyValueStore): Promise<void> {
   if (await backend.userId()) await backend.deleteAccount();
   for (const key of LOCAL_KEYS) store.removeItem?.(key);
+  // Los compañeros de pareja guardados en el aparato (#182) también se van al borrarlo todo.
+  store.removeItem?.(PAIR_KEY);
 }
 
 let backend: Backend | null | undefined;

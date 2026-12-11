@@ -5,6 +5,9 @@ import { appFamilyBackend } from '../family';
 import { box, button, choiceCard, showAdultGate, show, switchButton, text } from './dom';
 import { loadProgress, saveProgress } from '../progress';
 import { FamilyPanel } from './FamilyPanel';
+import { loadPairProfiles, removePairProfile } from '../pairProfiles';
+import { NICKNAMES } from '../nickname';
+import { GRADE_NAMES } from '../scenes/GradeScene';
 
 export interface AdultsCallbacks {
   /** Vuelve a los ajustes. */
@@ -51,6 +54,8 @@ export class AdultsPanel {
     // Carta a casa (#268): la misma página que imprime el docente, en otra pestaña.
     nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, '_blank', 'noopener'), 'blue'));
     nodes.push(choiceCard(t('adultsOwnPaceCard', locale), t('adultsOwnPaceCardText', locale), () => this.showOwnPace(), 'gold'));
+    // Compañeros de pareja guardados en este aparato (#182): solo sale si hay alguno.
+    if (loadPairProfiles().length > 0) nodes.push(choiceCard(t('pairAdultsTitle', locale), t('pairAdultsCardText', locale), () => this.showPairProfiles(), 'gold'));
     nodes.push(
       choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),
       button('btn btn-small', t('back', locale), () => this.callbacks.onClose()),
@@ -84,6 +89,25 @@ export class AdultsPanel {
     });
     const nodes: HTMLElement[] = [text('panel-title', t('adultsOwnPaceCard', locale)), text('panel-feedback', t('ownPaceIntro', locale)), box(text('panel-note', t('ownPacePrivacy', locale))), toggle];
     if (progress.settings.ownPaceClass) nodes.push(text('panel-feedback', t('ownPaceByTeacher', locale)));
+    nodes.push(button('btn btn-small', t('back', locale), () => this.showMenu()));
+    this.show(...nodes);
+  }
+
+  /** Los compañeros de pareja (#182): apodo y curso, y borrar cada uno. Nunca se envían. */
+  private showPairProfiles(): void {
+    const { locale } = this;
+    const list = loadPairProfiles();
+    const nodes: HTMLElement[] = [text('panel-title', t('pairAdultsTitle', locale)), box(text('panel-note', t('pairAdultsNote', locale)))];
+    if (list.length === 0) nodes.push(text('panel-feedback', t('pairAdultsNone', locale)));
+    for (const p of list) {
+      const name = `${NICKNAMES[p.nick]?.[locale] ?? '?'} · ${GRADE_NAMES[locale][p.grade] ?? ''}`;
+      nodes.push(
+        button('btn btn-small btn-danger', trf('pairAdultsDelete', locale, { name }), () => {
+          removePairProfile(p.id);
+          this.showPairProfiles();
+        }),
+      );
+    }
     nodes.push(button('btn btn-small', t('back', locale), () => this.showMenu()));
     this.show(...nodes);
   }

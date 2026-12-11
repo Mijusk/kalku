@@ -166,4 +166,14 @@ describe('nadie te echa de menos con pena (#263)', () => {
       for (const text of [value.es, value.ca]) expect(singlesOut(text), `${key}: ${text}`).toBe(false);
     }
   });
+
+  it('en la pareja nunca hay culpas ni comparaciones entre los dos (#182)', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { blames } = await import('@kalku/content');
+    const pair = Object.entries(STRINGS).filter(([key]) => key.startsWith('pair'));
+    expect(pair.length).toBeGreaterThan(20);
+    for (const [key, value] of pair) {
+      for (const text of [value.es, value.ca]) expect(blames(text), `${key}: ${text}`).toBe(false);
+    }
+  });
 });
