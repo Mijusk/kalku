@@ -136,7 +136,11 @@ kalku/
 │       │   ├── summaryToken.ts Token firmado (HMAC) del enlace de baja del resumen
 │       │   ├── legal.ts        Textos legales como datos: política es/ca, versión para niños, datos del servidor, subencargados, edad de consentimiento (CONSENT_AGE) y LEGAL_DRAFT
 │       │   ├── weakness.ts     Debilidad por operación inversa (damageMultiplier ×1,5; los problemus no tienen) y contador de encuentros para el cartel
-│       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura, los botones que caben (3 o 5), dos intentos gratis, los comodines de Uni por combate y el corazón que se pierde si no sale ni con Uni (`unsolvedHearts`: nunca en el jefe, el Guardián ni una prueba)
+│       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura (también su manía, que es su golpe del turno), los botones que caben (3 o 5), dos intentos gratis y los comodines de Uni por combate
+│       │   ├── manias.ts       Manías de cada familia (#216): la recta de Sumus, la nube de Restus, la serie de Multiplus, los trozos de Repartus, la historia de Problemus y el orden de los Tachones, con números del nivel del niño y semilla
+│       │   ├── rescueSpark.ts  Rescate exacto (#215): la chispa justa, las piedras (4 o 5), las formas buenas y la pista de cuánto falta o sobra
+│       │   ├── guardianDuel.ts El Guardián ataca con su prueba (#217): pregunta, turno libre cada dos, remate y fin de fase; la campana de la parada perfecta
+│       │   ├── hitFeel.ts      Sentir el golpe (#213): estados de la criatura, cómo encaja el golpe cada familia, la nota de la racha y el resumen del combate
 │       │   ├── duelUpgrades.ts Mejoras de botón de cada castillo ganado (carta estrella, Escudo rojo y dorado, reserva del ábaco, Cadena en tabla) y duelKit (con el reto de Saber)
 │       │   ├── gadgets.ts      Artilugios del guion de 3.º como datos: 10 grandes (engarce Mano, Escudo o Cadena), 34 pequeños (bolsillos de color), 9 combos, de dónde sale cada uno (castillo, revancha, secreto, álbum, medallas, fichas; nada se compra), mochila (huecos 1+1 o 2+2, uno por botón y por color), nivel reluciente y cuaderno de trucos
 │       │   ├── duelGear.ts     Lo que hacen los artilugios en el duelo (funciones puras, las usan la escena y el jugador simulado): carta de tiza, lupa y tambor, Trazo, goma, Paraguas, pequeños, Borrón y Cuenta Nueva, Pizarra Llena, Aguacero y los topes (1 ♥ por combate, 2 turnos sin actuar, Trazo +10)
@@ -249,7 +253,8 @@ kalku/
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
-            │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; el combate vuelve a 480 × 270
+            │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; las demás escenas vuelven a 480 × 270
+            │   ├── battleLayout.ts  El combate y el prólogo llenan su hueco sin bandas (#265): tamaño del juego, dónde va cada luchador y lo que se ve del escenario del prólogo
             │   ├── worldGear.ts    Andar, correr (Mayúsculas o botón «Correr») y bici (B o botón «Bici»): duración de cada paso y dibujo a pie o en bici
             │   ├── RiddleScene.ts  Acertijos y cuadros de los castillos: problemas sin vida ni tiempo; salen del temario del centro si lo hay
             │   ├── ClassLoginScene.ts Entrada a la clase del QR: apodo, animal o código de la tarjeta
@@ -266,7 +271,7 @@ kalku/
             │   ├── worldQuests.ts  Lo que se cuenta en los encargos de contar: se marca al pisarlo
             │   ├── worldFavors.ts  Cadena de favores en el mapa: regalito sobre el vecino de ahora y cuándo se le ayuda
             │   ├── worldExits.ts   Caminos del borde (#229): cartel al final; lleva a la región de al lado o dice que aún está cerrada
-            │   ├── BattleScene.ts  Combate por turnos: hechizos Chispa y Rayo, la criatura recupera el color al devolverle la chispa; botón «Rescatar» con poca vida
+            │   ├── BattleScene.ts  Combate por turnos: duelo de tres gestos, manías, rescate exacto con piedras, el Guardián que pregunta, el número que vuela y se convierte en el golpe, y la criatura que recupera el color
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, sabias y sabios, gemas, tesoros y medallas; se abre desde el mapa; desde ella se abre «Mis poderes»
