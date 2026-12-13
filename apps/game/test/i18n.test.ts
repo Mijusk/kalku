@@ -176,4 +176,18 @@ describe('nadie te echa de menos con pena (#263)', () => {
       for (const text of [value.es, value.ca]) expect(blames(text), `${key}: ${text}`).toBe(false);
     }
   });
+
+  it('el compañero que crece nunca compara, nunca echa de menos y no dice «evolucionar» (#177)', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { COMPARES, missesYouSadly } = await import('@kalku/content');
+    const growth = Object.entries(STRINGS).filter(([key]) => key.startsWith('growth') || key.startsWith('buddy') || key.startsWith('companion'));
+    expect(growth.length).toBeGreaterThan(15);
+    for (const [key, value] of growth) {
+      for (const text of [value.es, value.ca]) {
+        expect(missesYouSadly(text), `${key}: ${text}`).toBe(false);
+        expect(COMPARES.some((r) => r.test(text)), `${key}: ${text}`).toBe(false);
+        expect(/evoluci|evolucion/i.test(text), `${key}: ${text}`).toBe(false);
+      }
+    }
+  });
 });

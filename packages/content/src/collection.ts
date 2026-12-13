@@ -1,8 +1,10 @@
 import { CREATURES, type CreatureDefinition, type CreatureId } from './creatures.js';
+import { clampGrowth } from './growth.js';
 
 /**
- * Colección de criaturas rescatadas. Solo sirve para coleccionar: nada de
- * aquí da ventaja en el combate (regla 1) y fallar un rescate no quita nada.
+ * Colección de criaturas rescatadas. Fallar un rescate no quita nada. Lo
+ * único que cuenta en el combate es lo que ha crecido la compañera, y solo se
+ * gana resolviendo cuentas con ella (`growth.ts`, #177).
  */
 
 /** Con esta fracción de vida o menos (y más de 0) se puede rescatar. */
@@ -14,6 +16,8 @@ export interface CollectionEntry {
   date: string;
   /** Fecha del primer rescate en versión brillante (#101). Solo es una pegatina: no da ventaja. */
   shiny?: string;
+  /** Cuentas resueltas con ella de compañera (0 a `GROWTH.max`, #177). La normal y la brillante comparten. */
+  grown?: number;
 }
 
 export type Collection = readonly CollectionEntry[];
@@ -43,10 +47,13 @@ export function parseCollection(raw: unknown): Collection {
   let result: Collection = [];
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) continue;
-    const { id, date, shiny } = item as Record<string, unknown>;
+    const { id, date, shiny, grown } = item as Record<string, unknown>;
     if (typeof id !== 'string' || !known.has(id) || typeof date !== 'string' || date === '') continue;
     result = addToCollection(result, id as CreatureId, date);
     if (typeof shiny === 'string' && shiny !== '') result = addToCollection(result, id as CreatureId, shiny, true);
+    // Lo crecido, sin fiarse (fuera de rango, el tope o 0); si está repetida, el mayor.
+    const n = clampGrowth(grown);
+    if (n > 0) result = result.map((e) => (e.id === id ? { ...e, grown: Math.max(n, e.grown ?? 0) } : e));
   }
   return result;
 }

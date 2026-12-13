@@ -33,6 +33,13 @@ import {
   noteTap,
   type FrustrationState,
   addToCollection,
+  chooseCompanion,
+  companionStrike,
+  companionStrikeDue,
+  companionStrikes,
+  growthOf,
+  growthStage,
+  type GrowthBattle,
   canRescue,
   classSessionSkill,
   countEncounter,
@@ -171,7 +178,7 @@ import {
 import { announceGadgets } from '../gadgetNews';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
-import { ANIMATION_MS } from '../art/textures';
+import { ANIMATION_MS, creatureStageTexture } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
@@ -181,6 +188,7 @@ import { ExercisePanel, type DuelChoice, type ManiaOption, type ManiaView, type 
 import { hasVoice, speak } from '../speech';
 import { noteSessionAnswer, noteSessionRescue } from '../session';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
+import { flushGrowthNews, growCompanion, queueGrowthNews } from '../growthNews';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { battleGameSize, battleLayout, fitGameView, SHORT_BATTLE } from './battleLayout';
 import { Hud } from '../ui/Hud';
@@ -231,6 +239,9 @@ const BATTLE = {
 } as const;
 
 /** Icono y nombre de cada carta (la operación de su cuenta). */
+/** Tamaño del compañero en el combate según su forma (#177). */
+const BUDDY_SCALE = { 1: 1.6, 2: 1.8, 3: 2 } as const;
+
 /** El mismo dibujo de la operación que llevan las cartas. */
 const OP_ICON: Record<Operator, string> = { '+': '➕', '-': '➖', '*': '✖️', '/': '➗' };
 const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡', chalk: '🪄', lens: '🔍', drum: '🥁' };
@@ -508,6 +519,8 @@ export class BattleScene extends Phaser.Scene {
     this.turn = undefined;
     this.streak = 0;
     this.spinning = false;
+    this.resolvedHere = 0;
+    this.buddyStrikes = 0;
     this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
@@ -1475,6 +1488,8 @@ export class BattleScene extends Phaser.Scene {
       elapsedMs: this.progress.settings.timed ? performance.now() - turn.startedAt : undefined,
     });
     this.streak = correct ? this.streak + 1 : 0;
+    // Cuentas resueltas en este combate: hacen crecer a la compañera y deciden cuándo echa una mano (#177).
+    if (correct) this.resolvedHere += 1;
     noteSessionAnswer(correct);
     // Límite diario: lo ya dominado da Cifras hasta un tope; lo que cuesta, un extra (#13).
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
@@ -2065,6 +2080,11 @@ export class BattleScene extends Phaser.Scene {
     const had = this.progress.collection.some((e) => e.id === creature.id);
     this.progress.collection = addToCollection(this.progress.collection, creature.id, new Date().toISOString().slice(0, 10), this.shiny);
     this.rescuedNow = had ? 'again' : 'new';
+    // Sin compañera, la primera criatura que rescata se viene con él (#177).
+    if (!this.progress.companion) {
+      this.progress.companion = chooseCompanion(this.progress.collection, creature.id) ?? null;
+      if (this.progress.companion) this.time.delayedCall(1800, () => banner(trf('companionAuto', locale, { name: creature.name[locale] }), 'info', 2400));
+    }
     noteSessionRescue();
     this.healOne();
     // Lazo de Olivia: rescatar llena una casilla.
@@ -2212,6 +2232,8 @@ export class BattleScene extends Phaser.Scene {
    * carga cortada, no hace nada.
    */
   private creatureTurn(): void {
+    // Antes de que actúe la criatura, el compañero echa una mano si le toca (#177).
+    if (this.buddyStrike(() => this.creatureTurn())) return;
     const locale = this.progress.locale;
     const enemy = this.enemy;
     const raw = creatureAction(this.intent.id, this.parry, this.cut, this.smashPower);
@@ -2442,22 +2464,81 @@ export class BattleScene extends Phaser.Scene {
     if (!chosen) return;
     const def = ALL_CREATURES.find((c) => c.id === chosen.id);
     if (!def) return;
-    const key = chosen.shiny ? shinySprite(def.sprite) : def.sprite;
-    if (!this.textures.exists(key)) return;
+    // En su forma (#177): más grande y con su pañuelo o su medalla.
+    const stage = growthStage(growthOf(this.progress.collection, chosen.id));
+    const key = creatureStageTexture(this, chosen.id, stage, chosen.shiny);
+    if (!key || !this.textures.exists(key)) return;
     const at = battleLayout({ width: this.scale.width, height: this.scale.height }).buddy;
-    this.buddy = this.add.image(at.x, at.y, key, 0).setScale(1.6).setDepth(-0.5);
+    this.buddy = this.add.image(at.x, at.y, key, 0).setScale(BUDDY_SCALE[stage]).setDepth(-0.5);
     if (reducedMotion()) return;
     let frame = 0;
     const buddy = this.buddy;
     this.time.addEvent({ delay: 340, loop: true, callback: () => buddy.setFrame((frame = (frame + 1) % 8)) });
   }
 
-  /** Al acertar, el compañero da un salto de alegría. Solo es ánimo: no cambia el daño. */
+  /** Al acertar, el compañero da un salto de alegría (es ánimo; su ayuda va aparte, en `buddyStrike`). */
   private buddyCheer(): void {
     const buddy = this.buddy;
-    if (!buddy || reducedMotion()) return;
-    const y = this.player.home.y + 16;
+    if (!buddy || reducedMotion() || this.tweens.isTweening(buddy)) return;
+    const y = buddy.y;
     this.tweens.add({ targets: buddy, y: y - 18, duration: 160, yoyo: true, repeat: 1, ease: 'Quad.easeOut', onComplete: () => buddy.setY(y) });
+  }
+
+  /** Qué combate es, para la ayuda del compañero: solo pega en los del mapa (#177). */
+  private get growthBattle(): GrowthBattle {
+    if (this.guardian) return 'guardian';
+    if (this.boss) return 'boss';
+    if (this.exam !== undefined || this.forcedSkill() !== undefined) return 'exam';
+    return 'wild';
+  }
+
+  /**
+   * La ayuda del compañero (#177): tras la 3.ª y la 6.ª cuenta resuelta, antes
+   * de que actúe la criatura, salta hacia ella y le quita 3, 4 o 5 según su
+   * forma. Nunca remata ni se multiplica. Se salta tocando, como lo demás.
+   */
+  private buddyStrike(then: () => void): boolean {
+    const chosen = this.progress.companion;
+    const buddy = this.buddy;
+    if (!chosen || !buddy || !this.creature || !companionStrikes(this.growthBattle)) return false;
+    if (!companionStrikeDue(this.resolvedHere, this.buddyStrikes)) return false;
+    this.buddyStrikes += 1;
+    const stage = growthStage(growthOf(this.progress.collection, chosen.id));
+    const dealt = this.damageEnemy(companionStrike(stage, this.enemy.hp));
+    if (dealt <= 0) return false;
+    const locale = this.progress.locale;
+    const name = getCreature(chosen.id).name[locale];
+    const home = { x: buddy.x, y: buddy.y };
+    const land = (): void => {
+      if (!this.scene.isActive()) return;
+      sfx('hit');
+      this.drawBar(this.enemy);
+      this.refreshGrey();
+      this.updateMood();
+      // De 5 a 8 años, sin números (debate de #177): solo el nombre y unas estrellas.
+      floatText(this.enemy.home.x, this.enemy.home.y - 50, this.young ? '✨' : `-${dealt}`, 'damage', this.gameWidth);
+      // Debajo de la compañera: arriba se cruzaría con lo que anuncia la criatura.
+      floatText(buddy.x + 20, home.y + 34, trf('buddyHelps', locale, { name }), 'info', this.gameWidth);
+      burst(this, this.enemy.home.x, this.enemy.home.y, 'star', 8);
+    };
+    sfx('spark');
+    if (reducedMotion()) {
+      land();
+      this.wait(500, then);
+      return true;
+    }
+    this.tweens.add({
+      targets: buddy,
+      x: home.x + (this.enemy.home.x - home.x) * 0.45,
+      y: home.y - 30,
+      duration: 260,
+      ease: 'Quad.easeOut',
+      yoyo: true,
+      onYoyo: land,
+      onComplete: () => buddy.setPosition(home.x, home.y),
+    });
+    this.wait(900, then);
+    return true;
   }
 
   /** El personaje da un saltito al lanzar. */
@@ -2531,6 +2612,10 @@ export class BattleScene extends Phaser.Scene {
 
   /** El personaje está dando la vuelta del ataque especial. */
   private spinning = false;
+  /** Cuentas resueltas en este combate (#177). */
+  private resolvedHere = 0;
+  /** Veces que ha echado una mano el compañero en este combate (#177). */
+  private buddyStrikes = 0;
 
   /** La música del combate: la del jefe sube en su última fase (#178). */
   private battleTune(): TuneId {
@@ -2761,6 +2846,14 @@ export class BattleScene extends Phaser.Scene {
   private endBattle(won: boolean): void {
     const locale = this.progress.locale;
     this.won = won;
+    // La compañera crece con las cuentas resueltas, gane o pierda (#177). «¡Ha crecido!» sale al acabar:
+    // en un combate normal, tras los carteles; en el jefe y el Guardián, al volver al mapa o al castillo.
+    const growth = growCompanion(this.progress, this.resolvedHere);
+    if (growth) {
+      saveProgress(this.progress);
+      queueGrowthNews(this.progress, growth);
+      if (!this.boss) this.time.delayedCall(won ? (this.perfect ? 7400 : 5200) : 2600, () => flushGrowthNews());
+    }
     // Acabado el combate, la criatura ya no anuncia nada: fuera el bocadillo.
     this.clearIntent();
     if (won) this.rewardPerfect();
@@ -2769,7 +2862,8 @@ export class BattleScene extends Phaser.Scene {
     const exam = this.finishExam();
     this.moodTimer?.remove(false);
     this.moodTimer = undefined;
-    const summary = this.summaryText();
+    const together = growth && !this.young && this.progress.companion ? trf('growthTogether', locale, { name: getCreature(growth.id).name[locale], n: growth.after - growth.before }) : undefined;
+    const summary = [this.summaryText(), together].filter((x) => x !== undefined).join(' ') || undefined;
     this.sayTally(summary);
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam, summary);
     if (won && this.boss) return this.bossDefeated(exam, summary);

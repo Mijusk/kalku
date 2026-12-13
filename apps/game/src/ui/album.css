@@ -587,3 +587,71 @@
   letter-spacing: 4px;
   color: #c99b20;
 }
+
+/* Cómo crece la criatura (#177): su forma, hojitas o barra, y las tres formas. */
+.album-growth {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: #f2f8e8;
+}
+
+.album-growth-title {
+  margin: 0;
+  font: 800 1.05rem/1.3 system-ui, sans-serif;
+}
+
+.album-growth-full {
+  margin: 0;
+  font-weight: 800;
+  color: #6b4e00;
+}
+
+.album-growth-leaves {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 4px;
+  color: #9aa79a;
+}
+
+.album-growth-bar {
+  width: 100%;
+  max-width: 240px;
+  height: 14px;
+  accent-color: #52b350;
+}
+
+.album-growth-forms {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.album-growth-form {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.album-growth-form .collection-sprite {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.album-growth-form[data-reached='false'] {
+  color: var(--muted);
+}
+
+.album-growth-form[data-reached='false'] .collection-sprite {
+  opacity: 0.35;
+}

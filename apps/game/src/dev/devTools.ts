@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, sparksIn, type SparkSpot } from '@kalku/content';
+import { addToCollection, chooseCompanion, GROWTH, growthChange, growthOf, GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, sparksIn, type SparkSpot } from '@kalku/content';
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
@@ -7,6 +7,7 @@ import { DEV_DAYTIME_KEY, DEV_WEATHER_KEY } from '../sky';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
+import { gotGrowth } from '../growthNews';
 import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/itemToast';
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
@@ -156,6 +157,34 @@ export function mountDevTools(game: Phaser.Game): void {
 
     add('Todas las bambas y la bici', () => apply((p) => void ((p.gear = GEAR.map((g) => g.id)), (p.riding = false)), 'Bambas y bici dadas'));
     add('Quitar bambas y bici', () => apply((p) => void ((p.gear = []), (p.riding = false)), 'Sin bambas ni bici'));
+
+    section('Compañero que crece (#177)');
+    const grow = (n: number | 'set', to = 0): ((p: PlayerProgress) => boolean) => (p) => {
+      // Sin compañero, la primera de la colección (o se rescata Sumus Brote).
+      if (!p.companion) {
+        if (p.collection.length === 0) p.collection = addToCollection(p.collection, 'sumus-brote', new Date().toISOString().slice(0, 10));
+        const first = p.collection[0];
+        p.companion = first ? (chooseCompanion(p.collection, first.id) ?? null) : null;
+      }
+      const id = p.companion?.id;
+      if (!id) return false;
+      const before = growthOf(p.collection, id);
+      const target = n === 'set' ? to : Math.min(GROWTH.max, before + n);
+      p.collection = p.collection.map((e) => (e.id === id ? { ...e, grown: target } : e));
+      const change = growthChange(before, target);
+      if (change.grew) void showItemGet([gotGrowth(id, target, p.companion?.shiny === true, p.band === 'young')]);
+      return true;
+    };
+    add('Compañero: +30 cuentas', () => apply(grow(30), '+30 cuentas'));
+    add('Compañero: +150 cuentas', () => apply(grow(150), '+150 cuentas'));
+    add('Compañero: forma 2 (nivel 5)', () => apply(grow('set', GROWTH.levels[4] ?? 150), 'Forma 2'));
+    add('Compañero: forma 3 (nivel 10)', () => apply(grow('set', GROWTH.max), 'Forma 3'));
+    add('Compañero: volver a 0', () => apply(grow('set', 0), 'Compañero a 0'));
+    add('Ver «¡Ha crecido!»', () => {
+      const p = loadProgress();
+      const id = p.companion?.id ?? 'sumus-brote';
+      void showItemGet([gotGrowth(id, GROWTH.levels[4] ?? 150, false, p.band === 'young'), gotGrowth(id, GROWTH.max, true, p.band === 'young')]);
+    });
 
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);

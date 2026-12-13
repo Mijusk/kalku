@@ -327,7 +327,7 @@ Actas: debate del mapa (`/mnt/project-files/debate-mapa/debate.md`), del Guardi�
 ## 2026-11-27 · Compañero y tienda del Bosque
 
 - **Contexto:** tras los objetos, Luis pidió seguir con los siguientes pasos. Modo autónomo: decide Claude.
-- **Compañero:** en la Colección, cada criatura rescatada tiene «Que me acompañe». La elegida anda un paso por detrás del personaje en el mapa (más pequeña que las salvajes para no confundirla) y en el combate se queda detrás y salta de alegría al acertar. Si se rescató brillante, va brillante. **No da ninguna ventaja:** no cambia daño, vida ni Cifras. Contra el jefe, el amigo que sale a ayudar entre fases (ya existía, #109) pasa a ser el compañero, para no duplicarlo. Se guarda como `companion` y se descarta si la criatura ya no está en la colección.
+- **Compañero:** en la Colección, cada criatura rescatada tiene «Que me acompañe». La elegida anda un paso por detrás del personaje en el mapa (más pequeña que las salvajes para no confundirla) y en el combate se queda detrás y salta de alegría al acertar. Si se rescató brillante, va brillante. **No da ninguna ventaja:** no cambia daño, vida ni Cifras. Contra el jefe, el amigo que sale a ayudar entre fases (ya existía, #109) pasa a ser el compañero, para no duplicarlo. Se guarda como `companion` y se descarta si la criatura ya no está en la colección. *(Cambiado el 2026-12-13: el compañero crece y da una ayuda pequeña en los combates del mapa; ver «Tu equipo crece (#177)».)*
 - **Tienda en el Bosque:** el campamento de Olma tiene una tienda pequeña con el mismo catálogo; se añaden dos objetos del bosque (gorro de bellota, nivel 6; capa de hojas, nivel 7).
 
 ## 2026-11-27 · Objetos: tienda, armario, cofre sorpresa y límite de Cifras (#12, #13, #72)
@@ -1107,6 +1107,18 @@ Debate de tres profesionales simulados (educación, juegos y diseño) antes de d
 - **Corazones:** 6 compartidos, que no tocan los guardados; solo se pierden por no parar el golpe anunciado. Si se acaban, «El jefe se va a descansar», sin perder nada.
 - **Qué se gana:** cada uno su dominio y su experiencia (el principal, en su guardado normal; el compañero, en su perfil si está guardado). Sin Cifras ni pasos de historia. La pantalla final es la misma para los dos y ningún texto culpa a nadie (test en `i18n.test.ts`).
 - **Diferencias con el debate:** de momento solo se entra desde Mi casa (no desde el menú del mapa) y hay un teclado central que se tiñe con el color de quien tiene el turno, no uno por lado. «Pareja de clase» con dos tarjetas va en una issue aparte.
+
+## Tu equipo crece (#177, 2026-12-13)
+
+Debate de tres profesionales simulados (Carme, maestra; Álex, diseño de juegos; Elena, psicóloga infantil) antes de decidir: `/mnt/project-files/debate-evolucion/debate.md`. Lógica en `packages/content/src/growth.ts` (con tests), dibujo en `packages/art/src/creatures.ts`.
+
+- **Cómo crece:** cada criatura guarda `grown` (0 a 700) en la colección. Suma 1 por cada cuenta resuelta en un combate en el que va de compañera, y nunca baja (perder, fallar o cambiar de compañera no quita nada). Niveles a 0, 30, 60, 100, 150, 240, 350, 460, 580 y 700. Con unas 5 cuentas por combate, la segunda forma llega hacia el combate 30 y la tercera hacia el 140.
+- **Tres formas:** Cría (Cria), Valiente (Valent) y Gigante (Gegant). Se hacen con piezas, no con dibujos sueltos: la segunda lleva un pañuelo en la frente del color de acento de su escala; la tercera, además, una medalla dorada y la pieza de la cabeza más grande (orejas y cuernos más altos, el brote con flor, dos antenas…). La silueta y el nombre no cambian: sigue siendo la misma amiga. En el mapa y en el combate se ve algo más grande en cada forma. No se usa la palabra «evolución» (test en `i18n.test.ts`).
+- **«¡Ha crecido!»:** al acabar el combate (o al volver al mapa o al castillo), el personaje levanta a la compañera ya con la forma nueva. Al llegar a 700, un aviso: ya es todo lo grande que puede ser y sigue a su lado.
+- **Ayuda en el combate:** tras la 3.ª y la 6.ª cuenta resueltas, la compañera da un saltito y pega **3, 4 o 5** según su forma. Como mucho 2 veces por combate, **nunca el último golpe** (deja al menos 1 de vida), no se multiplica (ni debilidad, ni Cadena, ni artilugios), no cura, no para golpes y no da Cifras ni experiencia. **Solo en los combates del mapa:** nunca en el jefe, el Guardián, las pruebas con nota, la prueba de clase ni el juego en pareja, así ninguna nota depende de ella. Topes medidos con el jugador simulado (`duelCaps.test.ts`): con la tercera forma, la media sigue en 4 cuentas o más por combate y por encima del 90 % de las de sin compañera; el jefe y el Guardián salen igual con ella que sin ella.
+- **De 5 a 8 años sin números:** ni nivel ni daño. Se ven hojitas (4 o 5 por forma) y, al ayudar, unas estrellas en vez del número. De 8 a 12, el nivel, una barra y cuánto pega.
+- **Colección:** en la ficha de cada criatura rescatada, «🌱 Cómo crece», con las tres formas (las que faltan, en silueta) y «Nunca se hace pequeña». La primera criatura que se rescata se pone de compañera sola si no había ninguna.
+- **Cambia la decisión del 2026-11-27** («el compañero no da ninguna ventaja»), que tomó Claude en modo autónomo. La regla 1 pide que las ventajas se ganen aprendiendo, y esta se gana con cuentas resueltas. **Pendiente de Luis** en una tarjeta: ayuda pequeña con topes (lo hecho, recomendado) o solo de adorno (bastaría con dejar `GROWTH.strikesIn` vacío).
 
 ## Golpes que se notan (#178, 2026-12-11)
 

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -75,7 +75,8 @@ import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory
 import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
+import { flushGrowthNews } from '../growthNews';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
 import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
@@ -95,7 +96,8 @@ const WILD_SCALE = 0.75;
 const PENDING_MEDAL_KEY = 'pendingMedal';
 
 /** El compañero se ve algo más pequeño que las criaturas salvajes, para no confundirlo con ellas. */
-const COMPANION_SCALE = 0.55;
+/** Tamaño del compañero en el mapa según su forma (#177); las salvajes van a 0,75. */
+const COMPANION_SCALE = { 1: 0.55, 2: 0.62, 3: 0.68 } as const;
 
 /** Lo que tarda el personaje en pasar de una casilla a la siguiente (ms). */
 const STEP_MS = 150;
@@ -227,6 +229,8 @@ export class WorldScene extends Phaser.Scene {
 
     playMusic('world');
     ensureFxTextures(this);
+    // «¡Ha crecido!» que esperaba (tras el jefe o el Guardián, #177).
+    this.time.delayedCall(900, () => flushGrowthNews());
     this.storyBusy = false;
     // La escena se reutiliza: si se salió a mitad de un paso (tocando «Colección» o «Mi casa» mientras
     // andaba), el paso no acabó y el personaje se quedaba quieto para siempre al volver (#255).
@@ -869,11 +873,12 @@ export class WorldScene extends Phaser.Scene {
     this.companion = undefined;
     const chosen = loadProgress().companion;
     if (!chosen) return;
-    const sprite = getCreature(chosen.id).sprite;
-    const key = chosen.shiny ? shinySprite(sprite) : sprite;
-    if (!this.textures.exists(key)) return;
+    // En su forma (#177), siempre más pequeña que las salvajes.
+    const stage = growthStage(growthOf(loadProgress().collection, chosen.id));
+    const key = creatureStageTexture(this, chosen.id, stage, chosen.shiny);
+    if (!key || !this.textures.exists(key)) return;
     const { x, y } = this.centerOf(this.tile);
-    const image = this.add.image(x - TILE_SIZE * 0.7, y + 2, key, 0).setScale(COMPANION_SCALE).setDepth(1.9);
+    const image = this.add.image(x - TILE_SIZE * 0.7, y + 2, key, 0).setScale(COMPANION_SCALE[stage]).setDepth(1.9);
     this.companion = image;
     if (reducedMotionNow()) return;
     let frame = 0;

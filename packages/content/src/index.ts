@@ -27,6 +27,7 @@ export * from './surprise.js';
 export * from './events.js';
 export * from './shiny.js';
 export * from './companion.js';
+export * from './growth.js';
 export * from './home.js';
 export * from './sky.js';
 export * from './hearts.js';
