@@ -159,6 +159,19 @@ describe('nadie te echa de menos con pena (#263)', () => {
     }
   });
 
+  it('ningún texto mete prisa ni dice que algo no vuelve; Bartola y las brillantes no dicen «raro» (#180)', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { hurries } = await import('@kalku/content');
+    for (const [key, value] of Object.entries(STRINGS)) {
+      for (const text of [value.es, value.ca]) expect(hurries(text), `${key}: ${text}`).toBe(false);
+    }
+    const surprises = Object.entries(STRINGS).filter(([key]) => key.startsWith('merchant') || key.startsWith('shiny') || key === 'lockMerchant');
+    expect(surprises.length).toBeGreaterThan(12);
+    for (const [key, value] of surprises) {
+      for (const text of [value.es, value.ca]) expect(/\b(rar[oa]s?|rareza|especial|exclusiv)/i.test(text), `${key}: ${text}`).toBe(false);
+    }
+  });
+
   it('ningún texto de la interfaz señala al que va por detrás («abierto por tu maestra», «pendientes») (#261)', async () => {
     const { STRINGS } = await import('../src/i18n');
     const { singlesOut } = await import('@kalku/content');

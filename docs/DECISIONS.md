@@ -779,7 +779,7 @@ Luis pidió una historia para 5–8 años y otra para 8–12. Mismas mates y mis
 
 ## Brillantes, álbum y eventos de temporada (#101, 2026-11-27)
 
-- **Brillantes:** 1 de cada 25 criaturas del mapa (rng con semilla del mapa) sale con otra escala de color (`SHINY_RAMP` en `@kalku/content`). Solo cambia el dibujo: vida, familia, debilidad, ejercicios y rescate son los de siempre (regla 1, con test). Al rescatarla se apunta su pegatina brillante en la colección (`shiny` con la fecha) sin tocar la fecha del primer rescate.
+- **Brillantes:** 1 de cada 25 criaturas del mapa (rng con semilla del mapa) sale con otra escala de color (`SHINY_RAMP` en `@kalku/content`). Solo cambia el dibujo: vida, familia, debilidad, ejercicios y rescate son los de siempre (regla 1, con test). Al rescatarla se apunta su pegatina brillante en la colección (`shiny` con la fecha) sin tocar la fecha del primer rescate. *(Cambiado el 2026-12-13: ya no tocan al azar, se ganan rescatando; ver «El mapa sorprende (#180)».)*
 - **Álbum:** la colección se ve por páginas, una por región (`album` en cada criatura) y otra de invitados de temporada. Al completar una página sale su pegatina «¡Página completa!».
 - **Eventos como datos** (`packages/content/src/events.ts`): Castañada (25 oct–5 nov), Navidad (15 dic–7 ene), Sant Jordi (20–26 abr) y fin de curso (15–30 jun). Cada uno trae una criatura invitada (1 de cada 5 criaturas del mapa mientras dura), un cartel al entrar al mapa y una misión del día propia. Fuera de fechas no existen (test). Nunca se solapan (test recorre un año entero).
 - La invitada no tiene habilidad propia: sus ejercicios, también al rescatarla, son los que le tocan al niño. Es de la familia problemus (sin debilidad) para no dar ventaja a ninguna operación.
@@ -1107,6 +1107,16 @@ Debate de tres profesionales simulados (educación, juegos y diseño) antes de d
 - **Corazones:** 6 compartidos, que no tocan los guardados; solo se pierden por no parar el golpe anunciado. Si se acaban, «El jefe se va a descansar», sin perder nada.
 - **Qué se gana:** cada uno su dominio y su experiencia (el principal, en su guardado normal; el compañero, en su perfil si está guardado). Sin Cifras ni pasos de historia. La pantalla final es la misma para los dos y ningún texto culpa a nadie (test en `i18n.test.ts`).
 - **Diferencias con el debate:** de momento solo se entra desde Mi casa (no desde el menú del mapa) y hay un teclado central que se tiñe con el color de quien tiene el turno, no uno por lado. «Pareja de clase» con dos tarjetas va en una issue aparte.
+
+## El mapa sorprende (#180, 2026-12-13), primera parte: brillantes por mérito y Bartola
+
+Debate de tres profesionales simulados (Carme, maestra; Álex, diseño de juegos; Elena, psicóloga infantil) antes de decidir: `/mnt/project-files/debate-sorpresas/debate.md`. Mucho de lo que pedía la issue ya existía (cofre del día, escondidos, túneles con grieta, chispitas, eventos), así que solo se añade lo que faltaba. Esta parte trae dos cosas; Brinco y el mapa del tesoro van en la segunda.
+
+- **Brillantes por mérito** (decisión de Luis del 9 dic: por mérito, no al azar). Cada criatura de la colección cuenta sus rescates (`rescues`; sin el campo, 1). Al llegar a `SHINY_RESCUES = 10`, la próxima de esa especie que salga en el mapa sale brillante, hasta rescatarla. Desaparecen `SHINY_CHANCE` y `rollShiny`: ya no hay nada al azar. Las brillantes ganadas antes se quedan. En la ficha se ve la meta («Rescátala 10 veces… llevas 7»; de 5 a 8 años, diez puntitos) y al décimo rescate sale «¡10 rescates! La próxima … que veas brillará ✨». El número 10 es una sola constante: si en el piloto tarda demasiado para los de 6 años, se baja.
+- **Bartola, la viajera, y su caracol Calma.** Viene los miércoles y sábados (fecha de Madrid, igual para todos) y pone su carro junto al pueblo de cada región (`merchantSpot`). Se habla con ella pisando la casilla de delante. Vende 6 piezas de ropa propias por Cifras (200, 250, 300, 350, 450 y 550; 2.100 en total), sin nivel mínimo y sin nada de combate. Trae 4 en cada visita, en una rueda fija de 3 visitas: **ninguna pieza tarda más de 7 días en volver** (14 si solo se juega uno de los dos días; test que recorre un año) y dice qué traerá la próxima vez. No se anuncia, no sale en un rato de clase y no usa cuenta atrás ni «rara». La tienda del pueblo no vende sus piezas; en el Armario su candado dice «Lo trae Bartola, la viajera (miércoles y sábados)».
+- **Nada mete prisa:** lista nueva `HURRIES` (es y ca: «solo hoy», «date prisa», «última oportunidad», «edición limitada»…) junto a `MISSES_YOU_SADLY`, con un test que repasa todos los textos de la interfaz.
+- **Muros con grieta: descartados** como sistema nuevo, porque ya están (grieta del túnel, derrumbe del Sello de la Resta, escondidos y rincones).
+- **Panel DEV:** 9 o 10 rescates a la compañera, quitarle la brillante y «Bartola viene hoy».
 
 ## Tu equipo crece (#177, 2026-12-13)
 

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, rollShiny, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, merchantSpot, merchantVisits, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -42,9 +42,11 @@ import { WorldPosts } from './worldPosts';
 import { WorldHidden } from './worldHidden';
 import { WorldShortcuts, type ShortcutSpot } from './worldShortcuts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
+import { openMerchantPanel } from '../ui/MerchantPanel';
+import { readMySession } from '../classSession';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { fitWorldView } from './worldViewport';
-import { currentDayTime, currentWeather } from '../sky';
+import { currentDayTime, currentWeather, merchantDay } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
@@ -198,6 +200,8 @@ export class WorldScene extends Phaser.Scene {
   private companion: Phaser.GameObjects.Image | undefined;
   /** El cofre sorpresa de hoy en este mapa, si aún no se ha abierto. */
   private surprise: { tile: Point; sprite: Phaser.GameObjects.Image } | undefined;
+  /** Bartola, la viajera, los días que viene (#180): se habla con ella pisando la casilla de delante. */
+  private merchant: { talk: Point; day: string } | undefined;
   /** Salas de una idea (#118): portales en el mapa. */
   private rooms!: WorldRooms;
   /** Chispitas perdidas que quedan por recoger en esta región (#119). */
@@ -247,6 +251,7 @@ export class WorldScene extends Phaser.Scene {
     this.createBuildings();
     this.createZones();
     this.createSurprise();
+    this.createMerchant();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
     this.posts = new WorldPosts(this, this.region, this.spec.id);
@@ -944,6 +949,11 @@ export class WorldScene extends Phaser.Scene {
       this.scene.start('surprise');
       return true;
     }
+    const merchant = this.merchant;
+    if (merchant && this.route.length === 0 && merchant.talk.x === this.tile.x && merchant.talk.y === this.tile.y && !dialogOpen()) {
+      void this.openMerchant(merchant.day);
+      return true;
+    }
     const heal = this.healDoor;
     if (heal && this.route.length === 0 && heal.x === this.tile.x && heal.y === this.tile.y) {
       this.enterHealer();
@@ -1213,6 +1223,36 @@ export class WorldScene extends Phaser.Scene {
       }),
     );
     this.refreshTeclaMark();
+  }
+
+  /**
+   * Bartola, la viajera (#180): los miércoles y sábados (fecha de Madrid), con
+   * su carro junto al pueblo de la región. No se anuncia, y no sale en un rato
+   * de clase lanzado por el docente.
+   */
+  private createMerchant(): void {
+    this.merchant = undefined;
+    const today = merchantDay();
+    if (!merchantVisits(today) || readMySession() !== null) return;
+    const spot = merchantSpot(this.region, this.spec.id, today);
+    if (!spot) return;
+    const at = this.centerOf(spot.stand);
+    this.add.image(at.x + TILE_SIZE, at.y, mapSpriteKey('merchant-cart')).setDepth(1);
+    this.add.image(at.x, at.y, mapSpriteKey('bartola')).setDepth(2);
+    this.merchant = { talk: spot.talk, day: today };
+  }
+
+  /** El carro de Bartola: lo que se compra se pone y se ve en el mapa. */
+  private async openMerchant(day: string): Promise<void> {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    sfx('talk');
+    await this.tell(() =>
+      openMerchantPanel(ui, day, (outfit) => {
+        createHeroTexture(this, outfit);
+        this.gear.refresh();
+      }),
+    );
   }
 
   /** Si le llegan las chispitas para algo que aún no tiene, una estrellita flota encima de la abuela Tecla. */
@@ -1683,7 +1723,8 @@ export class WorldScene extends Phaser.Scene {
    * Dentro de una zona sale siempre la de la mezcla de reto (la siguiente del currículo).
    */
   private assignCreature(rng: Rng, tile: Point): WildData {
-    const profile = loadProgress().profile;
+    const progress = loadProgress();
+    const profile = progress.profile;
     const inZone = this.zones.some((z) => z.interior.has(tileKey(tile)));
     const pick = inZone
       ? { skill: challengeSkill(profile) ?? currentSkill(profile), slot: 'challenge' as const }
@@ -1691,8 +1732,9 @@ export class WorldScene extends Phaser.Scene {
     // Durante un evento de temporada, a veces sale su invitada; los ejercicios siguen siendo los que tocan.
     const event = currentEvent();
     const creature = event && rng.chance(GUEST_CHANCE) ? getCreature(event.guest) : rng.pick(creaturesForSkill(pick.skill));
-    // Brillante de vez en cuando: solo cambia el color.
-    return { creature: creature.id, skill: pick.skill, slot: pick.slot, ...(rollShiny(rng) ? { shiny: true } : {}) };
+    // Brillante solo si se ha ganado (#180): rescatada SHINY_RESCUES veces y aún sin la brillante. Solo cambia el color.
+    const due = shinyDue(progress.collection.find((e) => e.id === creature.id));
+    return { creature: creature.id, skill: pick.skill, slot: pick.slot, ...(due ? { shiny: true } : {}) };
   }
 
   /** Pone cada criatura en su casilla (con un pequeño paso animado) y quita las que ya no están. */

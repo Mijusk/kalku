@@ -9,6 +9,8 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export type MapSpriteId =
   | 'tecla'
+  | 'bartola'
+  | 'merchant-cart'
   | 'bruno'
   | 'lina'
   | 'pedrolo'
@@ -169,6 +171,50 @@ const PORTAL_STONE = { k: K, s: '#c9c4b8', m: '#9d978a', d: '#6b665b' };
 
 export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
   ...CASTLE_SPRITES,
+  // Bartola, la viajera (#180): sombrero ancho, bufanda y capa de remiendos.
+  bartola: {
+    rows: [
+      '.....kkkkkk.....',
+      '....kbbbbbbk....',
+      '....krrrrrrk....',
+      '.kkkbbbbbbbbkkk.',
+      '.kbbbbbbbbbbbbk.',
+      '...kssssssssk...',
+      '...kskssssksk...',
+      '....kssssssk....',
+      '...kooooooook...',
+      '..kppoppppoppk..',
+      '.kspppyppppppsk.',
+      '.kspppppppyppsk.',
+      '..kppppppppppk..',
+      '...kddkkkkddk...',
+      '...kddk..kddk...',
+      '...kkkk..kkkk...',
+    ],
+    palette: { k: K, b: '#7a5a8c', r: '#e8a33c', s: '#d9a07a', o: '#e8a33c', p: '#8a6a9c', y: '#f2d27a', d: '#3b2a20' },
+  },
+  // Su carro: toldo de rayas y la ropa colgada.
+  'merchant-cart': {
+    rows: [
+      '.kkkkkkkkkkkkkk.',
+      'krwrwrwrwrwrwrwk',
+      'krwrwrwrwrwrwrwk',
+      '.kkkkkkkkkkkkkk.',
+      '..kb........bk..',
+      '..kb.ggyyp..bk..',
+      '..kb.ggyyp..bk..',
+      '.kkkkkkkkkkkkkk.',
+      '.knnnnnnnnnnnnk.',
+      '.knmnmnmnmnmnmk.',
+      '.knnnnnnnnnnnnk.',
+      '.kkkkkkkkkkkkkk.',
+      '..kak......kak..',
+      '.kaaak....kaaak.',
+      '..kak......kak..',
+      '...k........k...',
+    ],
+    palette: { k: K, r: '#d9534f', w: '#f6f1e3', b: '#7a5a34', g: '#5fae8a', y: '#f2d27a', p: '#c27ab8', n: '#a0703c', m: '#7a5a34', a: '#6e4527' },
+  },
   tecla: {
     rows: [
       '.....kkkk.......',

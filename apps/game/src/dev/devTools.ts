@@ -3,7 +3,7 @@ import { addToCollection, chooseCompanion, GROWTH, growthChange, growthOf, GEAR,
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
-import { DEV_DAYTIME_KEY, DEV_WEATHER_KEY } from '../sky';
+import { DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_WEATHER_KEY } from '../sky';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
@@ -185,6 +185,33 @@ export function mountDevTools(game: Phaser.Game): void {
       const id = p.companion?.id ?? 'sumus-brote';
       void showItemGet([gotGrowth(id, GROWTH.levels[4] ?? 150, false, p.band === 'young'), gotGrowth(id, GROWTH.max, true, p.band === 'young')]);
     });
+
+    section('Brillantes por mérito (#180)');
+    const rescues = (n: number) => (p: PlayerProgress): boolean => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (p.collection.length === 0) p.collection = addToCollection(p.collection, 'sumus-brote', today);
+      const id = p.companion?.id ?? p.collection[0]?.id;
+      if (!id) return false;
+      p.collection = p.collection.map((e) => (e.id === id ? { ...e, rescues: n } : e));
+      return true;
+    };
+    add('Compañera: 9 rescates (uno más y brilla)', () => apply(rescues(9), '9 rescates'));
+    add('Compañera: 10 rescates (la próxima brilla)', () => apply(rescues(10), '10 rescates'));
+    add('Compañera: quitar su brillante', () =>
+      apply((p) => {
+        const id = p.companion?.id ?? p.collection[0]?.id;
+        if (!id) return false;
+        p.collection = p.collection.map((e) => {
+          if (e.id !== id) return e;
+          const { shiny: _gone, ...rest } = e;
+          return rest;
+        });
+        return true;
+      }, 'Sin brillante'));
+
+    section('Bartola, la viajera (#180)');
+    const merchantOn = readKey(DEV_MERCHANT_KEY) !== null;
+    add(merchantOn ? '✓ Bartola viene hoy (quitar)' : 'Bartola viene hoy', () => forceKey(DEV_MERCHANT_KEY, merchantOn ? null : '1', merchantOn ? 'Bartola como siempre' : 'Bartola viene hoy'));
 
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);

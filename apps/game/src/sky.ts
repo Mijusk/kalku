@@ -1,8 +1,10 @@
-import { dateKey, dayTimeFor, madridHour, weatherFor, type DayTime, type Weather } from '@kalku/content';
+import { dateKey, dayTimeFor, nextMerchantDay, madridHour, weatherFor, type DayTime, type Weather } from '@kalku/content';
 
 /** Claves del tiempo y la hora forzados desde el panel de desarrollo (solo existen con __DEV_TOOLS__). */
 export const DEV_WEATHER_KEY = 'kalku:dev-tiempo';
 export const DEV_DAYTIME_KEY = 'kalku:dev-hora';
+/** Día de visita de Bartola forzado desde el panel DEV (#180): `AAAA-MM-DD`. */
+export const DEV_MERCHANT_KEY = 'kalku:dev-bartola';
 
 function forced(key: string): string | null {
   if (!__DEV_TOOLS__) return null;
@@ -21,4 +23,12 @@ export function currentWeather(regionId: string, now: Date = new Date()): Weathe
 /** El momento del día en Madrid (o el que fuerce el panel DEV). */
 export function currentDayTime(now: Date = new Date()): DayTime {
   return (forced(DEV_DAYTIME_KEY) as DayTime | null) ?? dayTimeFor(madridHour(now));
+}
+
+/** El día que mira Bartola: hoy, o con el panel DEV, el próximo día que viene (#180). */
+export function merchantDay(now: Date = new Date()): string {
+  const today = dateKey(now);
+  if (forced(DEV_MERCHANT_KEY) === null) return today;
+  const yesterday = dateKey(new Date(now.getTime() - 86_400_000));
+  return nextMerchantDay(yesterday) ?? today;
 }

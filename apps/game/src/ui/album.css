@@ -655,3 +655,17 @@
 .album-growth-form[data-reached='false'] .collection-sprite {
   opacity: 0.35;
 }
+
+/* Hacia la brillante (#180) */
+.album-shiny-goal {
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  text-align: center;
+  color: #5a4a12;
+}
+.album-shiny-dots {
+  display: block;
+  letter-spacing: 0.2em;
+  font-size: 1.05rem;
+  color: #c9a227;
+}

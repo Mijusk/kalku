@@ -18,7 +18,12 @@ export interface CollectionEntry {
   shiny?: string;
   /** Cuentas resueltas con ella de compañera (0 a `GROWTH.max`, #177). La normal y la brillante comparten. */
   grown?: number;
+  /** Veces que se ha rescatado (#180). Sin el campo, 1. A las `SHINY_RESCUES`, la próxima sale brillante. */
+  rescues?: number;
 }
+
+/** Tope de rescates que se guardan: más no cambia nada. */
+const MAX_RESCUES = 999;
 
 export type Collection = readonly CollectionEntry[];
 
@@ -40,6 +45,17 @@ export function addToCollection(collection: Collection, id: CreatureId, date: st
   return collection.map((e) => (e.id === id ? { ...e, shiny: date } : e));
 }
 
+/**
+ * Un rescate de verdad (desde el combate): la añade si no estaba y, si ya
+ * estaba, suma uno a sus rescates (#180). No muta la colección que recibe.
+ */
+export function recordRescue(collection: Collection, id: CreatureId, date: string, shiny = false): Collection {
+  const had = collection.some((e) => e.id === id);
+  const next = addToCollection(collection, id, date, shiny);
+  if (!had) return next;
+  return next.map((e) => (e.id === id ? { ...e, rescues: Math.min(MAX_RESCUES, (e.rescues ?? 1) + 1) } : e));
+}
+
 /** Lee el guardado: descarta ids desconocidos, entradas sin fecha y repetidas. */
 export function parseCollection(raw: unknown): Collection {
   if (!Array.isArray(raw)) return [];
@@ -47,13 +63,18 @@ export function parseCollection(raw: unknown): Collection {
   let result: Collection = [];
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) continue;
-    const { id, date, shiny, grown } = item as Record<string, unknown>;
+    const { id, date, shiny, grown, rescues } = item as Record<string, unknown>;
     if (typeof id !== 'string' || !known.has(id) || typeof date !== 'string' || date === '') continue;
     result = addToCollection(result, id as CreatureId, date);
     if (typeof shiny === 'string' && shiny !== '') result = addToCollection(result, id as CreatureId, shiny, true);
     // Lo crecido, sin fiarse (fuera de rango, el tope o 0); si está repetida, el mayor.
     const n = clampGrowth(grown);
     if (n > 0) result = result.map((e) => (e.id === id ? { ...e, grown: Math.max(n, e.grown ?? 0) } : e));
+    // Los rescates, igual: entero de 2 en adelante (1 es no ponerlo); si está repetida, el mayor.
+    if (typeof rescues === 'number' && Number.isInteger(rescues) && rescues > 1) {
+      const r = Math.min(MAX_RESCUES, rescues);
+      result = result.map((e) => (e.id === id ? { ...e, rescues: Math.max(r, e.rescues ?? 1) } : e));
+    }
   }
   return result;
 }

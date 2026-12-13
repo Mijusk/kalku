@@ -154,6 +154,33 @@ export const MISSES_YOU_SADLY: readonly RegExp[] = [
   /no t['’]oblidis de (mi|nosaltres|tornar)/i,
 ];
 
+/**
+ * Prisa y miedo a perdérselo (#180; acta de las sorpresas, tema 6): las
+ * sorpresas del mapa (Bartola, el cofre, las brillantes) nunca meten prisa ni
+ * dicen que algo no vuelve. Frases que no pueden salir en ningún texto (es y ca).
+ */
+export const HURRIES: readonly RegExp[] = [
+  /\bsolo (por )?hoy\b/i,
+  /\bnom[eé]s (per )?avui\b/i,
+  /\bdate prisa\b/i,
+  /\bafanya't\b/i,
+  /\b[uú]ltima (oportunidad|ocasi[oó]n)\b/i,
+  /\bdarrera (oportunitat|ocasi[oó])\b/i,
+  /\bno (lo )?vuelve nunca\b/i,
+  /\bno torna mai\b/i,
+  /\bse acaba (hoy|pronto)\b/i,
+  /\bs['’]acaba (avui|aviat)\b/i,
+  /\bedici[oó]n limitada\b/i,
+  /\bedici[oó] limitada\b/i,
+  /\bquedan? (solo )?\d+ (horas|minutos)\b/i,
+  /\bqueden? (només )?\d+ (hores|minuts)\b/i,
+];
+
+/** ¿Este texto mete prisa o dice que algo no volverá? */
+export function hurries(text: string): boolean {
+  return HURRIES.some((r) => r.test(text));
+}
+
 /** ¿Este texto hace sentir culpa por no venir? */
 export function missesYouSadly(text: string): boolean {
   return MISSES_YOU_SADLY.some((r) => r.test(text));

@@ -32,7 +32,10 @@ import {
   noteMiss,
   noteTap,
   type FrustrationState,
-  addToCollection,
+  recordRescue,
+  rescuesOf,
+  shinyDue,
+  SHINY_RESCUES,
   chooseCompanion,
   companionStrike,
   companionStrikeDue,
@@ -2078,7 +2081,10 @@ export class BattleScene extends Phaser.Scene {
     this.buddyCheer();
     // Rescatar no hace daño: guarda la criatura (sin duplicar), da un corazón (con tope) y termina el combate.
     const had = this.progress.collection.some((e) => e.id === creature.id);
-    this.progress.collection = addToCollection(this.progress.collection, creature.id, new Date().toISOString().slice(0, 10), this.shiny);
+    this.progress.collection = recordRescue(this.progress.collection, creature.id, new Date().toISOString().slice(0, 10), this.shiny);
+    // A los SHINY_RESCUES rescates, la próxima de su especie saldrá brillante (#180).
+    const entry = this.progress.collection.find((e) => e.id === creature.id);
+    const nowDue = !this.shiny && shinyDue(entry) && rescuesOf(entry) === SHINY_RESCUES;
     this.rescuedNow = had ? 'again' : 'new';
     // Sin compañera, la primera criatura que rescata se viene con él (#177).
     if (!this.progress.companion) {
@@ -2090,6 +2096,7 @@ export class BattleScene extends Phaser.Scene {
     // Lazo de Olivia: rescatar llena una casilla.
     this.charge(rescueGain(this.gear));
     if (this.shiny) this.time.delayedCall(1200, () => banner(tr('shinyRescued', locale), 'win', 2400));
+    else if (nowDue) this.time.delayedCall(1200, () => banner(trf('shinyEarned', locale, { n: SHINY_RESCUES, name: creature.name[locale] }), 'win', 2800));
     saveProgress(this.progress);
     this.time.delayedCall(PACE.cast, () => this.endBattle(true));
   }
