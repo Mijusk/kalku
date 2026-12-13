@@ -1,4 +1,5 @@
 import { createRng, randomSeed } from '@kalku/exercises';
+import { celebrate, type CelebrationWeight } from './celebrations';
 
 /**
  * Efectos en HTML encima del canvas: números que saltan, carteles de racha
@@ -45,16 +46,24 @@ export function floatText(gameX: number, gameY: number, text: string, kind: Floa
  * pequeño y pegado arriba: en el combate no tapa a la criatura ni lo que
  * anuncia que va a hacer.
  */
-export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = 'info', ms = 1400): void {
-  const host = document.getElementById('game');
-  if (!host) return;
-  host.querySelector('.fx-banner')?.remove();
-  const el = document.createElement('div');
-  el.className = `fx-banner fx-banner-${kind}`;
-  el.setAttribute('role', 'status');
-  el.textContent = text;
-  host.append(el);
-  setTimeout(() => el.remove(), ms);
+export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = 'info', ms = 1400, weight: CelebrationWeight = 'normal'): void {
+  // En fila con las demás celebraciones: nunca dos a la vez ni encima de un fallo.
+  celebrate(
+    () => {
+      const host = document.getElementById('game');
+      if (!host) return 0;
+      host.querySelector('.fx-banner')?.remove();
+      const el = document.createElement('div');
+      el.className = `fx-banner fx-banner-${kind}`;
+      el.setAttribute('role', 'status');
+      el.textContent = text;
+      host.append(el);
+      setTimeout(() => el.remove(), ms);
+      return ms;
+    },
+    weight,
+    text,
+  );
 }
 
 const CONFETTI_COLORS = ['#f4c542', '#5fd35f', '#8fd3ff', '#ff8fa3', '#ffffff', '#c39bff'];

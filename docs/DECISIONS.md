@@ -1166,3 +1166,10 @@ La revisión con 18 niños simulados y el comité de 4 (`/mnt/project-files/revi
 - El modo pizarra carga arriba (el foco en «¡Empezar!» ya no baja la página).
 - Los Ajustes abiertos en un combate o en la prueba de nivel no llevan el cambio de historia.
 - **Un solo «Comprobar»:** se quita el botón «Comprobar» de debajo del teclado; comprueba la tecla ✓ (verde, con «Comprobar» como nombre para lectores de pantalla).
+
+## Una cosa por pantalla (revisión, 2026-12-13)
+
+- **Celebraciones en fila** (`ui/celebrations.ts`): avisos grandes, la gema y subir de nivel salen uno detrás de otro, nunca dos a la vez, y **nunca encima de un fallo** (mientras el panel enseña «Así se hace» o el atasco, esperan). Lo que espera más de 6 s se pierde (era del momento), salvo la gema y subir de nivel. La racha «×N» no hace cola. Al cambiar de escena solo siguen la gema y subir de nivel.
+- **La gema sale sobre el juego**, no a pantalla entera: nunca tapa el teclado.
+- **Uni habla sobre el juego en el combate** (el bocadillo de la escena): los consejos del primer combate ya no tapan el panel ni se tragan los toques.
+- **Cartas que se distinguen sin leer:** si las dos son de lo que aprende, una lleva «= ?» (el resultado) y la otra «? +» (el número que falta); el lector de pantalla dice las palabras. **Nunca dos cartas iguales:** si no hay otro formato (los problemas), la segunda es un repaso o un reto, y si no hay ninguno, sale una sola carta.

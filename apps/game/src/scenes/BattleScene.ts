@@ -851,7 +851,7 @@ export class BattleScene extends Phaser.Scene {
     this.announceStartGadgets();
     if (this.tutorial && !this.tutorial.tip) {
       this.tutorial.tip = true;
-      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip']));
+      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip'], { inScene: true }));
     }
   }
 
@@ -876,7 +876,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.rescuable && this.tutorial && !this.tutorial.rescue) {
       this.tutorial.rescue = true;
-      void playScenes(['first-battle-rescue']);
+      void playScenes(['first-battle-rescue'], { inScene: true });
     }
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
@@ -981,7 +981,7 @@ export class BattleScene extends Phaser.Scene {
       : card.special
         ? tr(SPECIAL_DETAIL[card.special], locale)
         : twin
-        ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
+        ? twinGlyph(card)
         : card.slot === 'review'
           ? tr('cardReview', locale)
           : card.slot === 'challenge'
@@ -999,7 +999,7 @@ export class BattleScene extends Phaser.Scene {
       detail,
       face: star ? `${card.icon} btn-face-star` : card.special ? `${card.icon} btn-face-gadget` : card.icon,
       ...(badge ? { badge } : {}),
-      aria: `${label}: ${big}${detail ? ` (${detail})` : ''}`,
+      aria: `${label}: ${big}${twin && !effect.guarded && !card.special ? ` (${tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)})` : detail ? ` (${detail})` : ''}`,
     };
   }
 
@@ -1549,7 +1549,7 @@ export class BattleScene extends Phaser.Scene {
       this.panel.showCasting(tr('correct', locale));
       sfx('correct');
       this.buddyCheer();
-      if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
+      if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100, 'small');
       // Tres seguidas (y seis, nueve…): ataque especial, solo de verse y oírse (#178). Sin reloj.
       if (this.streak % 3 === 0) this.specialFx();
     }
@@ -2299,7 +2299,7 @@ export class BattleScene extends Phaser.Scene {
     this.cards = this.dealCards();
     if (this.tutorial && !this.tutorial.hit && (this.enemy.hp < this.enemy.maxHp || hadParry)) {
       this.tutorial.hit = true;
-      void playScenes(['first-battle-hit']);
+      void playScenes(['first-battle-hit'], { inScene: true });
     }
     this.busy = false;
     this.turn = undefined;
@@ -3186,4 +3186,16 @@ export class BattleScene extends Phaser.Scene {
       mastery: this.progress.profile[skill].mastery,
     });
   }
+}
+
+const OP_GLYPH: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+/**
+ * Cómo se distinguen dos cartas de lo mismo sin leer (revisión del 13 dic):
+ * «= ?» pide el resultado y «? +» el número que falta. El lector de pantalla
+ * dice las palabras.
+ */
+function twinGlyph(card: Card): string {
+  const op = card.operator ? OP_GLYPH[card.operator] : '+';
+  return card.format === 'missing' ? `? ${op}` : '= ?';
 }

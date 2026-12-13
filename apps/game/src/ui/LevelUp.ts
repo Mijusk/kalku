@@ -3,6 +3,7 @@ import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
 import { sfx } from '../audio/sound';
 import { speak } from '../speech';
+import { celebrate } from './celebrations';
 
 /** Cuánto se queda el aviso en pantalla antes de quitarse solo. */
 const SHOW_MS = 2600;
@@ -24,26 +25,30 @@ function starCanvas(): HTMLCanvasElement {
  * No bloquea el juego: se quita sola. `healed`: ha curado 1 ♥ al subir (fuera del combate), sale «+1 ♥».
  */
 export function showLevelUp(container: HTMLElement, level: number, locale: Locale, autoVoice: boolean, healed = false): void {
-  container.querySelector('.levelup')?.remove();
-  const root = document.createElement('div');
-  root.className = 'levelup';
-  root.setAttribute('role', 'status');
-  const text = document.createElement('p');
-  text.className = 'levelup-text';
-  const message = tr('levelUp', locale);
-  text.textContent = message;
-  const number = document.createElement('p');
-  number.className = 'levelup-level';
-  number.textContent = `${tr('level', locale)} ${level}`;
-  root.append(starCanvas(), text, number);
-  if (healed) {
-    const heal = document.createElement('p');
-    heal.className = 'levelup-heal';
-    heal.textContent = tr('duelHealed', locale);
-    root.append(heal);
-  }
-  container.append(root);
-  sfx('levelUp');
-  if (autoVoice) speak(`${message} ${tr('level', locale)} ${level}${healed ? `. ${tr('levelUpHealed', locale)}` : ''}`, locale);
-  setTimeout(() => root.remove(), SHOW_MS);
+  // En fila con las demás celebraciones (una cosa a la vez).
+  celebrate(() => {
+    container.querySelector('.levelup')?.remove();
+    const root = document.createElement('div');
+    root.className = 'levelup';
+    root.setAttribute('role', 'status');
+    const text = document.createElement('p');
+    text.className = 'levelup-text';
+    const message = tr('levelUp', locale);
+    text.textContent = message;
+    const number = document.createElement('p');
+    number.className = 'levelup-level';
+    number.textContent = `${tr('level', locale)} ${level}`;
+    root.append(starCanvas(), text, number);
+    if (healed) {
+      const heal = document.createElement('p');
+      heal.className = 'levelup-heal';
+      heal.textContent = tr('duelHealed', locale);
+      root.append(heal);
+    }
+    container.append(root);
+    sfx('levelUp');
+    if (autoVoice) speak(`${message} ${tr('level', locale)} ${level}${healed ? `. ${tr('levelUpHealed', locale)}` : ''}`, locale);
+    setTimeout(() => root.remove(), SHOW_MS);
+    return SHOW_MS;
+  }, 'big');
 }

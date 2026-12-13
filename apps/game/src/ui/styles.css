@@ -580,7 +580,8 @@ a.btn {
 }
 
 .gem-celebration {
-  position: fixed;
+  /* Dentro del juego, no a pantalla entera: nunca tapa el teclado (revisión del 13 dic). */
+  position: absolute;
   inset: 0;
   z-index: 30;
   display: flex;
@@ -595,8 +596,8 @@ a.btn {
 }
 
 .gem-big {
-  width: 160px;
-  height: 160px;
+  width: min(160px, 40vmin);
+  height: min(160px, 40vmin);
   image-rendering: pixelated;
   animation: gem-pop 1.2s ease-out both, gem-spin 1.2s ease-in-out 0.2s both;
 }
@@ -959,6 +960,17 @@ a.btn {
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   background: linear-gradient(to top, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 55%);
   cursor: pointer;
+}
+
+/* En el combate, el globo va sobre el juego (el bocadillo de la escena) y deja libre el panel. */
+.dialog.dialog-in-scene {
+  position: absolute;
+  z-index: 6;
+  padding: 8px;
+}
+
+.dialog.dialog-in-scene .dialog-box {
+  max-width: 100%;
 }
 
 .dialog-box {

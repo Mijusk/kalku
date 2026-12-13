@@ -15,6 +15,12 @@ export interface DialogOptions {
   skippable?: boolean;
   /** Se llama al enseñar cada globo (el prólogo cambia de viñeta). */
   onLine?: (index: number) => void;
+  /**
+   * En el bocadillo de la escena (sobre el juego) en vez de abajo a pantalla
+   * entera: en el combate, Uni habla sin tapar el teclado ni las cartas
+   * (revisión del 13 dic, «una cosa por pantalla»).
+   */
+  inScene?: boolean;
 }
 
 /** Velocidad del texto letra a letra (ms por letra). */
@@ -65,7 +71,8 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     }
     const { locale } = options;
     const root = document.createElement('div');
-    root.className = 'dialog';
+    const host = options.inScene ? document.getElementById('game') : null;
+    root.className = host ? 'dialog dialog-in-scene' : 'dialog';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-live', 'polite');
     const box = document.createElement('div');
@@ -95,7 +102,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       });
       root.append(skip);
     }
-    document.getElementById('app')?.append(root);
+    (host ?? document.getElementById('app'))?.append(root);
     open = root;
 
     let index = 0;
