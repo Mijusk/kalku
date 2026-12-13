@@ -16,6 +16,7 @@ import {
   type CastlesState,
   type DuelGear,
   type DuelKit,
+  type GrowthStage,
 } from '../src/index.js';
 import { simulate, type Policy } from './duelSim.js';
 
@@ -64,7 +65,7 @@ interface Session {
  * Chispómetro que quedan del anterior (6 s por cuenta, 1,5 s por turno de la
  * criatura y 15 s para llegar a cada una). Sin corazones, un viaje a Olivia.
  */
-function session(o: { band: 'young' | 'older'; profile: MasteryProfile; policy: Policy; accuracy: number; seed: number; gear?: DuelGear }): Session {
+function session(o: { band: 'young' | 'older'; profile: MasteryProfile; policy: Policy; accuracy: number; seed: number; gear?: DuelGear; companion?: GrowthStage }): Session {
   const rng = createRng(o.seed);
   let hearts: number | undefined;
   let meter = EMPTY_METER;
@@ -81,6 +82,7 @@ function session(o: { band: 'young' | 'older'; profile: MasteryProfile; policy: 
       meter,
       ...(hearts !== undefined ? { hearts } : {}),
       ...(o.gear ? { gear: o.gear } : {}),
+      ...(o.companion ? { companion: o.companion } : {}),
     });
     seconds += 15 + r.turns * 7.5;
     out.battles += 1;
@@ -246,6 +248,57 @@ describe('jugador simulado: todos los Guardianes (#217, #218)', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('el compañero que ha crecido (#177): ayuda poco y no quita práctica', () => {
+  it('con la forma 3, las cuentas por combate no bajan de 4 de media, ni del 90 % de sin compañero, ni de 3 en ninguna estrategia', () => {
+    for (const { band, profile } of CASES) {
+      for (const accuracy of ACCURACIES) {
+        const plain: number[] = [];
+        const buddy: number[] = [];
+        for (const policy of POLICIES) {
+          const a = sessions({ band, profile, policy, accuracy }, 4);
+          const b = sessions({ band, profile, policy, accuracy, companion: 3 }, 4);
+          const meanB = b.exercises / b.battles;
+          expect(meanB, `${band} ${policy} ${accuracy}`).toBeGreaterThanOrEqual(3);
+          plain.push(a.exercises / a.battles);
+          buddy.push(meanB);
+        }
+        const avg = (xs: number[]): number => xs.reduce((x, y) => x + y, 0) / xs.length;
+        expect(avg(buddy), `${band} ${accuracy}`).toBeGreaterThanOrEqual(4);
+        expect(avg(buddy) / avg(plain), `${band} ${accuracy}`).toBeGreaterThanOrEqual(0.9);
+      }
+    }
+  });
+
+  it('con la forma 3 sigue saliendo al menos un 55 % de lo que aprende', () => {
+    for (const { band, profile } of CASES.slice(1)) {
+      for (const policy of POLICIES) {
+        const s = sessions({ band, profile, policy, accuracy: 0.75, companion: 3 }, 4);
+        expect(share(s.slots, 'current'), `${band} ${policy}`).toBeGreaterThanOrEqual(0.55);
+      }
+    }
+  });
+
+  it('nunca remata ni pega más de dos veces: como mucho 2 × 5 por combate', () => {
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const r = simulate({ band: 'older', creature: WILD[seed % WILD.length], profile: profileAt('add-within-20-carry'), seed, accuracy: 0.8, policy: 'careless', companion: 3 });
+      expect(r.companionDamage).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('en el jefe y en la prueba del Guardián da exactamente igual llevarlo', () => {
+    const castle = CASTLES[0];
+    if (!castle) throw new Error('sin castillos');
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const queue = castleExamQueue(castle.id, seed);
+      const base = { band: 'older' as const, profile: profileAt('add-within-20-carry'), seed, accuracy: 0.75, policy: 'careful' as const };
+      const boss = { ...base, boss: { phases: 3, phaseHp: 40, friend: 8 } };
+      expect(simulate({ ...boss, companion: 3 })).toEqual(simulate(boss));
+      const guardian = { ...base, boss: { phases: GUARDIAN.phases, phaseHp: GUARDIAN.phaseHp }, queue, guardian: true };
+      expect(simulate({ ...guardian, companion: 3 })).toEqual(simulate(guardian));
     }
   });
 });

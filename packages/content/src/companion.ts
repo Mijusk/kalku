@@ -3,8 +3,10 @@ import type { CreatureId } from './creatures.js';
 
 /**
  * Compañero: una criatura rescatada que el niño elige para que le acompañe
- * por el mapa y le anime en los combates. Solo es compañía: no da vida, daño
- * ni ninguna ventaja (regla 1). Solo puede serlo una criatura de su colección.
+ * por el mapa y le anime en los combates. Crece con las cuentas que resuelve
+ * con ella y, en los combates del mapa, echa una mano pequeña que nunca
+ * remata ni se multiplica (`growth.ts`, #177): se gana aprendiendo, nunca
+ * con Cifras (regla 1). Solo puede serlo una criatura de su colección.
  */
 export interface Companion {
   id: CreatureId;

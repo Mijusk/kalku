@@ -23,6 +23,8 @@ import {
   gridToRgba,
   OUTLINE,
   RAMP_NAMES,
+  ACCENT_RAMP,
+  CREATURE_RAMPS,
   TILE_PX,
   tilemapData,
   tilesetGrids,
@@ -160,6 +162,33 @@ describe('criaturas por piezas', () => {
       for (const top of TOPS) {
         const g = drawCreatureFrame({ ...look, body, top }, 2);
         expect(g.px.some((c) => c !== EMPTY)).toBe(true);
+      }
+    }
+  });
+
+  it('formas (#177): la 1 es la de siempre, la 2 lleva pañuelo de otro color y la 3 cambia más; nada se sale por arriba', () => {
+    const topRow = (g: { width: number; px: ArrayLike<number> }): number => {
+      for (let i = 0; i < g.px.length; i += 1) if (g.px[i] !== EMPTY) return Math.floor(i / g.width);
+      return 99;
+    };
+    for (const ramp of RAMP_NAMES) {
+      expect(ACCENT_RAMP[ramp]).not.toBe(ramp);
+      for (const body of BODIES) {
+        for (const top of TOPS) {
+          const l = { ...look, ramp, body, top };
+          for (let f = 0; f < CREATURE_FRAMES; f += 1) {
+            const one = drawCreatureFrame(l, f, 1);
+            const two = drawCreatureFrame(l, f, 2);
+            const three = drawCreatureFrame(l, f, 3);
+            expect(same(one, drawCreatureFrame(l, f))).toBe(true);
+            expect(same(one, two)).toBe(false);
+            expect(same(two, three)).toBe(false);
+            const accent = (CREATURE_RAMPS[ACCENT_RAMP[ramp]] as readonly number[])[1];
+            expect(Array.from(two.px).includes(accent as number), `${ramp} ${body} ${top}`).toBe(true);
+            // La cabeza crecida cabe: no llega a la fila de arriba si la forma 1 no llegaba.
+            if (topRow(one) > 0) expect(topRow(three), `${ramp} ${body} ${top} ${f}`).toBeGreaterThan(0);
+          }
+        }
       }
     }
   });

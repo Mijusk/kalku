@@ -1,3 +1,4 @@
+import { flushGrowthNews } from '../growthNews';
 import Phaser from 'phaser';
 import {
   canFight,
@@ -220,6 +221,8 @@ export class CastleScene extends Phaser.Scene {
     if (!this.textures.exists(HERO_KEY)) createHeroTexture(this, this.progress.outfit);
     playMusic('story');
     clearFx();
+    // «¡Ha crecido!» que esperaba (tras el Guardián, #177).
+    this.time.delayedCall(900, () => flushGrowthNews());
     this.rng = createRng(randomSeed());
     this.busy = false;
     this.moving = false;

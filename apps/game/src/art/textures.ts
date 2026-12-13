@@ -48,6 +48,7 @@ import {
   waterTilesetGrids,
   type Building,
   type Sheet,
+  type CreatureStage,
 } from '@kalku/art';
 import type Phaser from 'phaser';
 import { loadProgress } from '../progress';
@@ -155,6 +156,20 @@ export const portraitKey = (id: PortraitId): string => `portrait-${id}`;
 export const mapSpriteKey = (id: MapSpriteId): string => `map-${id}`;
 
 /** Textura de un edificio entero (la crea la primera vez que se pide) y su clave. */
+/**
+ * Textura de una criatura en su forma (#177). La forma 1 es la de siempre; las
+ * otras se dibujan la primera vez que hacen falta (no al arrancar el juego).
+ */
+export function creatureStageTexture(scene: Phaser.Scene, id: string, stage: CreatureStage, shiny: boolean): string | undefined {
+  const creature = CREATURES.find((c) => c.id === id);
+  if (!creature) return undefined;
+  const base = shiny ? shinySprite(creature.sprite) : creature.sprite;
+  if (stage === 1) return base;
+  const key = `${base}-forma${stage}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet(drawCreature(shiny ? shinyLook(creature.look) : creature.look, stage)));
+  return key;
+}
+
 export function buildingTexture(scene: Phaser.Scene, b: Pick<Building, 'kind' | 'width' | 'height'>): string {
   const key = `building-${b.kind}-${b.width}x${b.height}`;
   if (!scene.textures.exists(key)) {
