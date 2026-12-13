@@ -11,13 +11,26 @@ export interface SettingsCallbacks {
   onDeleted(): void;
 }
 
+export interface SettingsOptions {
+  /**
+   * Abierto a mitad de combate: sin el cambio de historia (cambiaba la criatura
+   * y el duelo a medias, revisión del 13 dic). Lo demás, igual.
+   */
+  inBattle?: boolean;
+}
+
 /** Pantalla de ajustes en HTML. Botones de 48 px o más; cada cambio se aplica al instante. */
 export class SettingsPanel {
   private readonly root: HTMLElement;
   /** Resto de la interfaz, inerte mientras el diálogo está abierto. */
   private readonly inerted: Element[];
 
-  constructor(container: HTMLElement, private readonly progress: PlayerProgress, private readonly callbacks: SettingsCallbacks) {
+  constructor(
+    container: HTMLElement,
+    private readonly progress: PlayerProgress,
+    private readonly callbacks: SettingsCallbacks,
+    private readonly options: SettingsOptions = {},
+  ) {
     this.root = document.createElement('div');
     this.root.className = 'settings';
     this.root.setAttribute('role', 'dialog');
@@ -97,10 +110,14 @@ export class SettingsPanel {
         choice(tr('on', locale), s.music, change(() => (s.music = true))),
         choice(tr('off', locale), !s.music, change(() => (s.music = false))),
       ]),
-      item(tr('storyBand', locale), [
-        choice(tr('bandYoung', locale), progress.band === 'young', change(() => (progress.band = 'young'))),
-        choice(tr('bandOlder', locale), progress.band === 'older', change(() => (progress.band = 'older'))),
-      ]),
+      ...(this.options.inBattle
+        ? []
+        : [
+            item(tr('storyBand', locale), [
+              choice(tr('bandYoung', locale), progress.band === 'young', change(() => (progress.band = 'young'))),
+              choice(tr('bandOlder', locale), progress.band === 'older', change(() => (progress.band = 'older'))),
+            ]),
+          ]),
       privacyLink(tr('privacy', locale)),
       adultsButton,
       homeButton(tr('titleHome', locale)),

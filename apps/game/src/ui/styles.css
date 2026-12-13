@@ -132,7 +132,7 @@ body {
   border-radius: 999px;
   background: var(--danger);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -725,11 +725,12 @@ a.btn {
   line-height: 1;
 }
 
-/* Cartel de las zonas cerradas del mapa: letra clara, nunca pixel. */
+/* Cartel de las zonas cerradas del mapa: letra clara, nunca pixel. Va por
+   encima de «Correr» y «Bici» (56 px + márgenes) para no taparlos nunca. */
 .zone-sign {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: 76px;
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -1075,7 +1076,7 @@ a.btn {
 }
 
 .create-label {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-weight: 700;
 }
@@ -2026,6 +2027,16 @@ textarea:focus-visible,
   display: none;
 }
 
+/* Una cosa a la vez: mientras sale un aviso grande («¡Sumus Brote!»), el
+   bocadillo espera y vuelve al quitarse (en el iPhone se pisaban, revisión del 13 dic). */
+.battle-intent {
+  transition: opacity 0.15s ease-out;
+}
+
+#game:has(> .fx-banner) .battle-intent {
+  opacity: 0;
+}
+
 /* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1 ♥»). */
 .battle-intent-cost {
   display: block;
@@ -2195,7 +2206,7 @@ textarea:focus-visible,
   border-radius: 999px;
   background: #ffd23f;
   color: var(--ink);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.4;
 }
@@ -2382,6 +2393,33 @@ textarea:focus-visible,
     font-size: 1rem;
   }
 
+  /* El enunciado de un problema tiene tope: con la letra de las cuentas no
+     cabía el teclado (revisión del 13 dic, móvil en horizontal). */
+  .panel .exercise.exercise-story {
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+
+  /* Puzles: «¡Listo!», «Quitar» y «Empezar de nuevo» siempre a la vista. */
+  .puzzle-panel .puzzle-equation {
+    font-size: 1.5rem;
+  }
+
+  .puzzle-panel .puzzle-placed {
+    min-height: 0;
+    font-size: 1rem;
+  }
+
+  .puzzle-pieces .btn-piece {
+    min-width: 52px;
+    min-height: 48px;
+    padding: 2px 10px;
+    font-size: 1.2rem;
+  }
+
+  .puzzle-panel .row {
+    gap: 6px;
+  }
 }
 
 /* Columna de arriba a la izquierda del mapa (#253): la tarjeta del encargo y, debajo, los corazones.
@@ -2583,7 +2621,7 @@ textarea:focus-visible,
   border-top: 2px solid var(--info);
   border-radius: 50% 50% 0 0;
   color: var(--info);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-align: center;
 }
@@ -2718,7 +2756,7 @@ textarea:focus-visible,
 /* Lo que llevan los artilugios, junto al Chispómetro: el Trazo de la tiza y las gotas del cubo. */
 .meter-gadget {
   margin-left: 6px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -2878,7 +2916,7 @@ textarea:focus-visible,
 }
 
 .mania-option small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -3131,4 +3169,9 @@ html[data-motion='less'] .curtain-alive span {
   50% {
     opacity: 0.35;
   }
+}
+
+/* Sin pista ni Uni, la fila de ayudas no ocupa sitio. */
+.panel-help:empty {
+  display: none;
 }

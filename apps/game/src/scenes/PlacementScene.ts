@@ -139,7 +139,7 @@ export class PlacementScene extends Phaser.Scene {
         this.settingsOpen = false;
         this.scene.start('nickname');
       },
-    });
+    }, { inBattle: true });
   }
 
   private submit(answer: string): void {

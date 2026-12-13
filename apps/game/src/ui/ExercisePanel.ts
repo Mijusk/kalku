@@ -277,17 +277,20 @@ export class ExercisePanel {
     const keypad = el('div', 'keypad');
     for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
       const action = key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
-      keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
+      keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : key === '✓' ? tr('check', this.locale) : undefined));
     }
     return keypad;
   }
 
-  /** Los botones de debajo del teclado: pista, Uni y comprobar (como mucho 3). */
+  /**
+   * Los botones de debajo del teclado: pista y Uni. Comprobar es la tecla ✓
+   * del teclado; antes había también un botón «Comprobar» que hacía lo mismo
+   * (revisión del 13 dic: dos botones para una cosa).
+   */
   private helpRow(help: HelpView): HTMLElement {
     const node = row(
       ...(help.hint ? [button(tr('hint', this.locale), 'btn btn-small', () => this.callbacks.onHint())] : []),
       ...(help.uni ? [this.uniButton(help.uni, tr('uniButton', this.locale), 'btn btn-small btn-uni')] : []),
-      button(tr('check', this.locale), 'btn btn-primary', () => this.submit()),
     );
     node.classList.add('panel-help');
     return node;

@@ -65,7 +65,7 @@
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: rgb(255 255 255 / 88%);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -79,7 +79,7 @@
   border-width: 0;
   background: rgb(31 42 33 / 82%);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   letter-spacing: 0.03em;
 }
 
@@ -236,7 +236,7 @@
   border-radius: 4px;
   background: rgb(255 255 255 / 85%);
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;

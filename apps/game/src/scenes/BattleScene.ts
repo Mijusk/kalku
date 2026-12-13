@@ -3172,7 +3172,7 @@ export class BattleScene extends Phaser.Scene {
         this.settingsOpen = false;
         this.scene.start('nickname');
       },
-    });
+    }, { inBattle: true });
   }
 
   private refreshHud(): void {
