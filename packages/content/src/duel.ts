@@ -193,11 +193,12 @@ function cardWithFormat(skill: SkillId, slot: Slot, format: ExerciseFormat, rng:
  *   habilidad con el otro formato (resultado o número que falta), así el niño
  *   sigue eligiendo algo. Así la mezcla la protege el reparto, no una regla.
  */
-export function dealCards(profile: MasteryProfile, rng: Rng, options: { forced?: SkillId } = {}): Card[] {
+export function dealCards(profile: MasteryProfile, rng: Rng, options: { forced?: SkillId; focus?: SkillId } = {}): Card[] {
   if (options.forced) return [makeCard(options.forced, 'current', exerciseSeed(rng))];
-  const current = currentSkill(profile);
+  // «Lo de esta semana» (ya a su nivel) va en el sitio de lo que aprende.
+  const current = options.focus ?? currentSkill(profile);
   const first = makeCard(current, 'current', exerciseSeed(rng));
-  const pick = pickSkill(profile, rng);
+  const pick = pickSkill(profile, rng, options.focus);
   if (pick.slot !== 'current') return [first, makeCard(pick.skill, pick.slot, exerciseSeed(rng))];
   const other: ExerciseFormat = first.format === 'result' ? 'missing' : 'result';
   const twin = cardWithFormat(current, 'current', other, rng);

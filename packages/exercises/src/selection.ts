@@ -44,10 +44,13 @@ export function masteredSkills(profile: MasteryProfile): SkillId[] {
 
 /**
  * Elige la habilidad del próximo ejercicio. Si no hay nada que repasar o
- * no hay siguiente habilidad, se usa la actual.
+ * no hay siguiente habilidad, se usa la actual. Con `focus` («lo de esta
+ * semana», ya a su nivel), esa ocupa el sitio de la actual: repaso y reto
+ * siguen igual.
  */
-export function pickSkill(profile: MasteryProfile, rng: Rng): SkillPick {
-  const current = currentSkill(profile);
+export function pickSkill(profile: MasteryProfile, rng: Rng, focus?: SkillId): SkillPick {
+  // «Lo de esta semana» (revisión del 13 dic): la habilidad del docente, ya a su nivel, lleva el 60 %.
+  const current = focus ?? currentSkill(profile);
   const roll = rng.next();
 
   if (roll < SLOT_WEIGHTS.current) return { skill: current, slot: 'current' };

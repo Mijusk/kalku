@@ -1,5 +1,5 @@
-import { weeklyGoal, type WeeklyStatus } from '@kalku/content';
-import { createRng, randomSeed, type Locale } from '@kalku/exercises';
+import { weekStanding, weeklyGoal, type ClassWeek, type WeekStanding, type WeeklyStatus } from '@kalku/content';
+import { createRng, getSkill, randomSeed, SKILLS, type Locale, type SkillId } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
 import { addStudentWithCard, animalName, checkStudentNickname, regenerateStudentCard, STUDENT_NICKNAME_MAX, type ClassBackend, type ClassInfo, type StudentCard, type StudentInfo } from '../classes';
 import { toTeacherError } from '../teacher';
@@ -7,7 +7,7 @@ import type { ClassProgressBackend } from '../classProgress';
 import type { WeeklyBackend } from '../weeklyChallenge';
 import { ClassProgressPanel } from './ClassProgressPanel';
 import { classExportCsv, CONFIRM_WORD, confirmsDeletion, exportFileName, type SchoolDataBackend } from '../schoolData';
-import { confirmField, downloadFile, printReceipt } from './dataTools';
+import { confirmField, downloadFile, printLines, printReceipt } from './dataTools';
 import { printCards } from './cards';
 import { button, say, show, status, switchButton, text } from './dom';
 import { ERROR_TEXT } from './teacherErrors';
@@ -115,6 +115,65 @@ export class ClassPanel {
     ];
   }
 
+  /**
+   * «Lo de esta semana» (revisión del 13 dic, cambio 4): el docente elige la
+   * unidad que trabaja y hasta qué día; esa habilidad lleva la mezcla de cada
+   * niño (a su nivel). Con una hoja para imprimir de quién necesita ayuda.
+   */
+  private weekNodes(cls: ClassInfo, week: ClassWeek | null, feedback: HTMLElement): HTMLElement[] {
+    const { progressBackend } = this.options;
+    if (!progressBackend) return [];
+    const { locale } = this;
+    const nodes: HTMLElement[] = [text('panel-subtitle', tr('classWeekTitle', locale)), text('panel-feedback', tr('classWeekHelp', locale))];
+    if (week) {
+      const day = new Date(week.endsAt - 1).toLocaleDateString(locale === 'ca' ? 'ca-ES' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+      nodes.push(
+        text('panel-feedback', trf('classWeekNow', locale, { skill: getSkill(week.skill).name[locale], day })),
+        button('btn btn-primary', tr('classWeekPrint', locale), () =>
+          void this.run(feedback, async () => {
+            const rows = await progressBackend.mastery(cls.id);
+            printLines(weekSheet(cls.name, week.skill, rows, locale));
+          }),
+        ),
+        button('btn btn-small', tr('classWeekClear', locale), () =>
+          void this.run(feedback, async () => {
+            await progressBackend.setWeek(cls.id, null, null);
+            await this.showClass(cls);
+          }),
+        ),
+      );
+      return nodes;
+    }
+    const pick = document.createElement('select');
+    pick.className = 'nickname-input';
+    pick.setAttribute('aria-label', tr('classWeekSkill', locale));
+    for (const skill of SKILLS) {
+      const option = document.createElement('option');
+      option.value = skill.id;
+      option.textContent = skill.name[locale];
+      pick.append(option);
+    }
+    const until = document.createElement('input');
+    until.type = 'date';
+    until.className = 'nickname-input';
+    until.setAttribute('aria-label', tr('classWeekUntil', locale));
+    const today = new Date();
+    until.min = isoDay(today);
+    until.max = isoDay(new Date(today.getTime() + 21 * 86_400_000));
+    until.value = isoDay(nextFriday(today));
+    nodes.push(
+      pick,
+      until,
+      button('btn btn-primary', tr('classWeekSet', locale), () =>
+        void this.run(feedback, async () => {
+          await progressBackend.setWeek(cls.id, pick.value as SkillId, until.value || null);
+          await this.showClass(cls, tr('classWeekSaved', locale));
+        }),
+      ),
+    );
+    return nodes;
+  }
+
   /** Reto de la semana (#128): encenderlo o apagarlo y, encendido, el total de la clase. */
   private weeklyNodes(cls: ClassInfo, weekly: WeeklyStatus | null, feedback: HTMLElement): HTMLElement[] {
     const { weeklyBackend } = this.options;
@@ -149,6 +208,12 @@ export class ClassPanel {
       weekly = (await this.options.weeklyBackend?.status(cls.id)) ?? null;
     } catch {
       // Sin el reto: el resto de la clase sigue funcionando.
+    }
+    let week: ClassWeek | null = null;
+    try {
+      week = (await this.options.progressBackend?.week(cls.id)) ?? null;
+    } catch {
+      // Sin «lo de esta semana»: el resto de la clase sigue funcionando.
     }
     const nodes: HTMLElement[] = [text('panel-title', cls.name), text('panel-feedback', `${tr('classStudents', locale)}: ${students.length}/30`), feedback];
     if (students.length === 0) nodes.push(text('panel-feedback', tr('classNoStudents', locale)));
@@ -216,6 +281,7 @@ export class ClassPanel {
       print,
       text('panel-feedback', tr('classPrintHelp', locale)),
       ...this.progressButton(cls),
+      ...this.weekNodes(cls, week, feedback),
       ...this.weeklyNodes(cls, weekly, feedback),
       // Clase en directo (#127): la pizarra empieza el rato y enseña el total.
       button('btn btn-primary', tr('classLive', locale), () => window.location.assign(`/?pizarra&directo=${encodeURIComponent(cls.id)}&lang=${locale}`)),
@@ -275,4 +341,44 @@ export class ClassPanel {
     show(this.root, text('panel-title', cls.name), text('panel-feedback', trf('classEndConfirm', locale, { name: cls.name, n: students, word })), input, feedback, yes, back);
     back.focus();
   }
+}
+
+/** AAAA-MM-DD en la hora de este aparato. */
+function isoDay(d: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** El próximo viernes (hoy si es viernes): lo normal para «esta semana». */
+function nextFriday(d: Date): Date {
+  const days = (5 - d.getDay() + 7) % 7;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+const STANDING_ORDER: readonly WeekStanding[] = ['needsHelp', 'notYet', 'onTrack', 'mastered'];
+const STANDING_KEY = { needsHelp: 'classWeekNeedsHelp', notYet: 'classWeekNotYet', onTrack: 'classWeekOnTrack', mastered: 'classWeekMastered' } as const;
+
+/**
+ * La hoja de «lo de esta semana»: por grupos, con apodos y sin números de
+ * más (solo el docente la ve y la imprime).
+ */
+export function weekSheet(
+  className: string,
+  skill: SkillId,
+  rows: readonly { studentId: string; nickname: string; skill: SkillId | null; mastery: number | null; attempts: number | null; correct: number | null }[],
+  locale: Locale,
+): string[] {
+  const students = new Map<string, string>();
+  for (const r of rows) students.set(r.studentId, r.nickname);
+  const groups = new Map<WeekStanding, string[]>(STANDING_ORDER.map((k) => [k, []]));
+  for (const [id, nickname] of students) {
+    const row = rows.find((r) => r.studentId === id && r.skill === skill);
+    groups.get(row ? weekStanding(row) : 'notYet')?.push(nickname);
+  }
+  const lines = [`${tr('classWeekTitle', locale)} · ${className}`, getSkill(skill).name[locale]];
+  for (const key of STANDING_ORDER) {
+    const names = (groups.get(key) ?? []).sort((a, b) => a.localeCompare(b, locale));
+    lines.push(`${tr(STANDING_KEY[key], locale)} (${names.length}): ${names.length > 0 ? names.join(', ') : '—'}`);
+  }
+  return lines;
 }

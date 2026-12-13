@@ -1,7 +1,7 @@
 import { regionStory } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { activeClassId } from './classDevice';
-import { fetchMySession, readMySession, sessionChange, writeMySession, type SessionChange } from './classSession';
+import { fetchMySession, fetchMyWeek, ITEMS_OPEN_LAST_MS, readMySession, sessionChange, writeMySession, writeMyWeek, type SessionChange } from './classSession';
 import { tr, trf } from './i18n';
 import { loadProgress, saveProgress } from './progress';
 import { applyClassOwnPace, fetchClassOwnPace } from './ownPace';
@@ -12,6 +12,7 @@ const POLL_MS = 30_000;
 
 let started = false;
 let endTimer: ReturnType<typeof setTimeout> | undefined;
+let openTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Aviso arriba que no corta nada: ni la cuenta ni el combate. Se va solo. */
 function toast(message: string): void {
@@ -43,6 +44,10 @@ async function tick(): Promise<void> {
   // Solo en un aparato de clase con un alumno dentro (#53).
   if (activeClassId(window.sessionStorage) === null) return;
   void refreshOwnPace();
+  // Lo de esta semana: sin red se deja lo que hubiera.
+  void fetchMyWeek().then((week) => {
+    if (week !== undefined) writeMyWeek(week);
+  });
   const now = Date.now();
   const before = readMySession();
   const after = await fetchMySession();
@@ -53,7 +58,12 @@ async function tick(): Promise<void> {
   if (change) announce(change);
   // El final se avisa a su hora, sin esperar a la siguiente pregunta.
   if (endTimer) clearTimeout(endTimer);
+  if (openTimer) clearTimeout(openTimer);
   const current = readMySession();
+  // Modo aula: a 5 minutos del final se abren la tienda, el armario y la casa.
+  if (current && current.endsAt - now > ITEMS_OPEN_LAST_MS) {
+    openTimer = setTimeout(() => toast(tr('classItemsOpen', loadProgress().locale)), current.endsAt - ITEMS_OPEN_LAST_MS - now);
+  }
   if (current && current.endsAt > now) {
     endTimer = setTimeout(() => {
       writeMySession(null);

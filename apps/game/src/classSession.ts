@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { parseLiveStatus, parseMySession, type LiveStatus, type MySession } from '@kalku/content';
-import type { SkillId } from '@kalku/exercises';
+import { parseClassWeek, parseLiveStatus, parseMySession, weekFocus, type ClassWeek, type LiveStatus, type MySession } from '@kalku/content';
+import type { MasteryProfile, SkillId } from '@kalku/exercises';
 import { getAdultSupabase, getSupabase } from './supabase';
 import { TeacherError, toTeacherError } from './teacher';
 
@@ -112,6 +112,19 @@ export function activeSessionSkill(now = Date.now(), store: Store | undefined = 
   return session && session.endsAt > now ? session.skill : null;
 }
 
+/** Los últimos minutos del rato, en los que se abren la tienda, el armario y la casa (modo aula). */
+export const ITEMS_OPEN_LAST_MS = 5 * 60_000;
+
+/**
+ * Modo aula (revisión del 13 dic, cambio 4): durante un rato de clase, la
+ * tienda, el armario y la casa esperan a los últimos 5 minutos («se abren al
+ * final de la clase»). Sin rato en marcha, siempre abiertos.
+ */
+export function itemsWaitForClassEnd(now = Date.now(), store: Store | undefined = sessionStore()): boolean {
+  const session = readMySession(store);
+  return session !== null && session.endsAt - now > ITEMS_OPEN_LAST_MS;
+}
+
 /** Prueba de clase ya hecha en este aparato: `región@inicio`, para no repetirla en el mismo rato. */
 export const CLASS_EXAM_DONE_KEY = 'kalku:class-exam-done';
 
@@ -150,6 +163,45 @@ export async function fetchMySession(client: SupabaseClient | null = getSupabase
   } catch {
     return undefined;
   }
+}
+
+// ---------- «Lo de esta semana» (revisión del 13 dic, cambio 4) ----------
+
+/** En `sessionStorage`, como el rato de clase: se va al cerrar la pestaña. */
+export const WEEK_KEY = 'kalku:class-week';
+
+export function readMyWeek(store: Store | undefined = sessionStore()): ClassWeek | null {
+  try {
+    return parseClassWeek(JSON.parse(store?.getItem(WEEK_KEY) ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+export function writeMyWeek(week: ClassWeek | null, store: Store | undefined = sessionStore()): void {
+  try {
+    if (week) store?.setItem(WEEK_KEY, JSON.stringify(week));
+    else store?.removeItem?.(WEEK_KEY);
+  } catch {
+    // Sin almacenamiento: el niño juega lo suyo.
+  }
+}
+
+/** Pregunta al servidor lo de esta semana de su clase. Sin red, `undefined` (se deja lo que hubiera). */
+export async function fetchMyWeek(client: SupabaseClient | null = getSupabase()): Promise<ClassWeek | null | undefined> {
+  if (!client) return undefined;
+  try {
+    const { data, error } = await client.rpc('my_class_week');
+    if (error) return undefined;
+    return parseClassWeek(data);
+  } catch {
+    return undefined;
+  }
+}
+
+/** La habilidad que lleva su mezcla esta semana (a su nivel), o nada. */
+export function activeWeekFocus(profile: MasteryProfile, now = Date.now(), store: Store | undefined = sessionStore()): SkillId | undefined {
+  return weekFocus(profile, readMyWeek(store), now);
 }
 
 export type SessionChange = { kind: 'start'; session: MySession } | { kind: 'end' };

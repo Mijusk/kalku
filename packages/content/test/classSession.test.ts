@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile, getSkill, type MasteryProfile, type SkillId } from '@kalku/exercises';
-import { classSessionSkill, LIVE, liveBossHp, liveBossLeft, parseLiveStatus, parseMySession } from '../src/index.js';
+import { classSessionSkill, dealCards, LIVE, liveBossHp, liveBossLeft, parseClassWeek, parseLiveStatus, parseMySession, weekFocus, weekStanding } from '../src/index.js';
+import { createRng, pickSkill } from '@kalku/exercises';
 
 function mastered(...skills: SkillId[]): MasteryProfile {
   const profile = createProfile();
@@ -78,5 +79,38 @@ describe('clase en directo: lo que llega del servidor', () => {
     expect(s).toEqual({ skill: 'tens-units', endsAt: Date.parse('2026-12-01T09:20:00Z'), startedAt: Date.parse('2026-12-01T09:00:00Z'), exam: 'bosque-decenas' });
     expect(parseMySession({ skill: 'tens-units', ends_at: '2026-12-01T09:20:00Z', exam: null })?.exam).toBeUndefined();
     expect(parseMySession({ skill: 'tens-units', ends_at: '2026-12-01T09:20:00Z', exam: 'Bosque <b>' })?.exam).toBeUndefined();
+  });
+});
+
+describe('lo de esta semana (revisión del 13 dic, cambio 4)', () => {
+  it('lee la habilidad y la fecha del servidor sin fiarse', () => {
+    expect(parseClassWeek({ skill: 'mult-3-4', ends_at: '2026-12-19T23:00:00Z' })).toEqual({ skill: 'mult-3-4', endsAt: Date.parse('2026-12-19T23:00:00Z') });
+    expect(parseClassWeek({ skill: 'volar', ends_at: '2026-12-19T23:00:00Z' })).toBeNull();
+    expect(parseClassWeek(null)).toBeNull();
+  });
+
+  it('va a su nivel y se acaba sola', () => {
+    const week = { skill: 'add-within-10' as SkillId, endsAt: 1000 };
+    expect(weekFocus(createProfile(), week, 500)).toBe('add-within-10');
+    expect(weekFocus(createProfile(), week, 1000)).toBeUndefined();
+    // Algo que aún no tiene abierto: sigue con lo suyo.
+    expect(weekFocus(createProfile(), { skill: 'mult-8-9', endsAt: 1000 }, 500)).toBe('add-within-10');
+  });
+
+  it('lleva el 60 % de la mezcla y la primera carta', () => {
+    const profile = mastered('add-within-10', 'sub-within-10', 'add-within-20-no-carry');
+    const rng = createRng(4);
+    let focus = 0;
+    for (let i = 0; i < 2000; i++) if (pickSkill(profile, rng, 'sub-within-10').skill === 'sub-within-10') focus += 1;
+    expect(focus / 2000).toBeGreaterThan(0.55);
+    const cards = dealCards(profile, createRng(9), { focus: 'sub-within-10' });
+    expect(cards[0]?.skill).toBe('sub-within-10');
+  });
+
+  it('la hoja dice quién necesita ayuda', () => {
+    expect(weekStanding({ mastery: null, attempts: null, correct: null })).toBe('notYet');
+    expect(weekStanding({ mastery: 90, attempts: 20, correct: 19 })).toBe('mastered');
+    expect(weekStanding({ mastery: 20, attempts: 8, correct: 2 })).toBe('needsHelp');
+    expect(weekStanding({ mastery: 30, attempts: 3, correct: 1 })).toBe('onTrack');
   });
 });

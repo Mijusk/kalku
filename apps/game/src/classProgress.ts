@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SKILL_IDS, type SkillId } from '@kalku/exercises';
-import { asSkillId, type DayRow, type ExamRow, type MasteryRow } from '@kalku/content';
+import { asSkillId, parseClassWeek, type ClassWeek, type DayRow, type ExamRow, type MasteryRow } from '@kalku/content';
 import { getAdultSupabase } from './supabase';
 import { TeacherError, toTeacherError } from './teacher';
 
@@ -14,6 +14,10 @@ export interface ClassProgressBackend {
   startExam(classId: string, region: string, skill: SkillId): Promise<{ endsAt: number }>;
   /** Para el rato o la prueba de clase en marcha. */
   stopExam(classId: string): Promise<void>;
+  /** «Lo de esta semana» (revisión del 13 dic): la habilidad y hasta cuándo, o null. */
+  week(classId: string): Promise<ClassWeek | null>;
+  /** Elige (o quita, con null) lo de esta semana; `lastDay` en AAAA-MM-DD. */
+  setWeek(classId: string, skill: SkillId | null, lastDay: string | null): Promise<void>;
 }
 
 function asSkill(v: unknown): SkillId | null {
@@ -67,6 +71,15 @@ export function supabaseClassProgressBackend(adult: SupabaseClient): ClassProgre
     },
     async stopExam(classId) {
       const { error } = await adult.rpc('stop_class_session', { p_class: classId });
+      if (error) throw toTeacherError(error);
+    },
+    async week(classId) {
+      const { data, error } = await adult.rpc('class_week', { p_class: classId });
+      if (error) throw toTeacherError(error);
+      return parseClassWeek(data);
+    },
+    async setWeek(classId, skill, lastDay) {
+      const { error } = await adult.rpc('set_class_week', { p_class: classId, p_skill: skill, p_ends: lastDay });
       if (error) throw toTeacherError(error);
     },
   };

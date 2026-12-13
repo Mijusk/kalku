@@ -85,6 +85,7 @@ import { announceGadgets, homeNewsWaiting } from '../gadgetNews';
 import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
 import { voiceOn } from '../ownPace';
+import { activeWeekFocus, itemsWaitForClassEnd } from '../classSession';
 
 /**
  * Tamaño de las criaturas en el mapa: se dibujan a 32 px para el combate y
@@ -899,6 +900,8 @@ export class WorldScene extends Phaser.Scene {
   private openItems(mode: 'wardrobe' | 'shop'): void {
     const ui = document.getElementById('ui');
     if (!ui || this.encounterStarted || this.storyBusy) return;
+    // Modo aula: en un rato de clase se abre en los últimos 5 minutos.
+    if (itemsWaitForClassEnd()) return this.showMessage(tr('classItemsLater', loadProgress().locale));
     if (mode === 'shop') sfx('door');
     void this.tell(() =>
       openWardrobe(ui, {
@@ -1279,6 +1282,7 @@ export class WorldScene extends Phaser.Scene {
   /** Entra en su casa a decorarla (andando o con el botón «Mi casa»). Aquí no se cura. */
   private enterHome(): void {
     if (this.storyBusy || this.encounterStarted || dialogOpen()) return;
+    if (itemsWaitForClassEnd()) return this.showMessage(tr('classItemsLater', loadProgress().locale));
     this.state.tile = { ...this.tile };
     this.registry.set(WORLD_STATE_KEY, this.state);
     this.encounterStarted = true;
@@ -1687,7 +1691,7 @@ export class WorldScene extends Phaser.Scene {
     const inZone = this.zones.some((z) => z.interior.has(tileKey(tile)));
     const pick = inZone
       ? { skill: challengeSkill(profile) ?? currentSkill(profile), slot: 'challenge' as const }
-      : pickSkill(profile, rng);
+      : pickSkill(profile, rng, activeWeekFocus(profile));
     // Durante un evento de temporada, a veces sale su invitada; los ejercicios siguen siendo los que tocan.
     const event = currentEvent();
     const creature = event && rng.chance(GUEST_CHANCE) ? getCreature(event.guest) : rng.pick(creaturesForSkill(pick.skill));

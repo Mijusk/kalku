@@ -201,7 +201,7 @@ import { BATTLE_RESULT_KEY, CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, WORLD_STATE_
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
-import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
+import { activeClassExam, activeSessionSkill, activeWeekFocus, markClassExamDone } from '../classSession';
 import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, examQueueForChild, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
 import { examExercise, examQuestionSeed } from '@kalku/content';
 import { castleExamQueueAtLevel, castleExamQueueForChild, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
@@ -923,7 +923,9 @@ export class BattleScene extends Phaser.Scene {
   /** Reparte las cartas del turno (o la de la prueba). */
   private dealCards(): Card[] {
     const forced = this.forcedSkill();
-    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : {});
+    // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
+    const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
+    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
@@ -1191,7 +1193,7 @@ export class BattleScene extends Phaser.Scene {
       // La goma (una resta) o el reparto del Paraguas. En una prueba con nota la cuenta es la de la prueba: la goma cura igual.
       const twist = this.shieldTwistNow();
       if (twist.twist === 'share') this.gadgets = useShare(this.gadgets);
-      const skill = forced ?? twist.skill ?? currentSkill(profile);
+      const skill = forced ?? twist.skill ?? activeWeekFocus(profile) ?? currentSkill(profile);
       const slot: Slot = forced || skill === currentSkill(profile) ? 'current' : 'review';
       const seed = randomSeed();
       const exercise = generateExercise(skill, createRng(seed));

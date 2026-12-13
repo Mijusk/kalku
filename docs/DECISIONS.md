@@ -1184,3 +1184,12 @@ En 15 minutos un niño simulado leía de 800 a 1.240 palabras y la voz venía ap
 - **Instrucciones de puzle de 12 palabras como mucho** (puente, zarzas, sacos, muro, cuerda, piedras, peces).
 - **Un solo icono de «repetir»** (🔊) en la esquina de arriba a la derecha de cada globo, si el aparato tiene voz.
 - **Queda para más adelante:** recortar a 2 globos el resto de escenas de la historia (41 de 105 tienen 3 o más). Es texto de la historia en dos idiomas y conviene hacerlo con Luis.
+
+## Modo aula y «lo de esta semana» (revisión, 2026-12-13)
+
+- **En clase, sin música:** al entrar con la tarjeta de clase se apaga la música (se puede encender en Ajustes). Los sonidos cortos siguen. La voz va con «¿Te leo yo?»; el juego no sabe si hay auriculares, así que no se enciende sola en clase.
+- **La tienda, el armario y la casa se abren al final de la clase:** durante un rato de clase esperan a los últimos 5 minutos («se abren al final de la clase») y entonces sale un aviso. Sin rato en marcha, siempre abiertos.
+- **«🧺 Recogemos»:** el botón del docente para acabar el rato en la pizarra se llama así, y el aviso del final en los aparatos dice «¡Recogemos!».
+- **«Lo de esta semana»** (migración `20261213100000_lo_de_esta_semana.sql`): en «Mis clases» el docente elige una habilidad y hasta qué día (de hoy a 3 semanas; por defecto, el viernes). Mientras dura, **esa habilidad va en el sitio de «lo que aprende»** en la mezcla 60/25/15 (primera carta, Escudo, criaturas del mapa), siempre a su nivel: si aún no la tiene abierta, sigue con la suya (`classSessionSkill`). No obliga como el rato de clase, que sigue mandando cuando está en marcha. El servidor solo guarda la habilidad y la fecha de la clase.
+- **Hoja «Quién necesita ayuda»:** imprime los apodos en cuatro grupos para esa habilidad: necesitan ayuda (5 intentos o más y menos de la mitad bien), aún no lo han practicado, van bien y ya lo dominan.
+- **Pendiente:** «empezar en» por clase (la clase aún no guarda curso) y que el personaje se haga en un minuto al entrar con la tarjeta.
