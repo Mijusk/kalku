@@ -7,6 +7,9 @@ import {
   nextPlacementSkill,
   parseAnswerRequest,
   parsePlacementRequest,
+  parsePlacementStart,
+  placementStartFor,
+  PLACEMENT_DEFAULT_START,
   parseSeed,
   recordPlacement,
   startPlacement,
@@ -168,8 +171,8 @@ describe('parseAnswerRequest', () => {
 });
 
 /** Hace la prueba entera con `ok` decidiendo cada respuesta. */
-function placementAnswers(ok: (i: number) => boolean): PlacementAnswer[] {
-  let state = startPlacement();
+function placementAnswers(ok: (i: number) => boolean, start?: number): PlacementAnswer[] {
+  let state = startPlacement(start);
   const out: PlacementAnswer[] = [];
   for (;;) {
     const skill = nextPlacementSkill(state);
@@ -218,6 +221,23 @@ describe('validatePlacement', () => {
     // El orden esperado cambia (todo cuenta como fallo): o se rechaza o no da dominio alto.
     const result = validatePlacement(createProfile(), answers);
     if (result.ok) expect(Object.values(result.profile).every((s) => s.mastery <= 40)).toBe(true);
+  });
+
+  it('repite la prueba desde donde empezó según el curso', () => {
+    const start = placementStartFor(5);
+    const answers = placementAnswers(() => true, start);
+    expect(validatePlacement(createProfile(), answers, start).ok).toBe(true);
+    // Con otro inicio el orden no cuadra.
+    expect(validatePlacement(createProfile(), answers).ok).toBe(false);
+  });
+
+  it('parsePlacementStart: sin inicio, el de siempre; un número raro se rechaza', () => {
+    expect(parsePlacementStart({ answers: [] })).toEqual({ ok: true, value: PLACEMENT_DEFAULT_START });
+    expect(parsePlacementStart({ start: 17 })).toEqual({ ok: true, value: 17 });
+    expect(parsePlacementStart({ start: -1 }).ok).toBe(false);
+    expect(parsePlacementStart({ start: 2.5 }).ok).toBe(false);
+    expect(parsePlacementStart({ start: '3' }).ok).toBe(false);
+    expect(parsePlacementStart({ start: 999 }).ok).toBe(false);
   });
 
   it('parsePlacementRequest limita el tamaño', () => {

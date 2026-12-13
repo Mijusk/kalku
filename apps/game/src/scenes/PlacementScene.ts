@@ -16,6 +16,7 @@ import {
   PLACEMENT_LENGTH,
   randomSeed,
   recordPlacement,
+  placementStartFor,
   startPlacement,
   type Exercise,
   type Hint,
@@ -54,6 +55,8 @@ export class PlacementScene extends Phaser.Scene {
   private question: Question | undefined;
   private busy = false;
   private finished = false;
+  /** Dónde empezó la prueba (se manda al servidor para repetirla igual). */
+  private start = 0;
 
   constructor() {
     super('placement');
@@ -62,7 +65,9 @@ export class PlacementScene extends Phaser.Scene {
   create(): void {
     this.progress = loadProgress();
     this.answers = [];
-    this.state = startPlacement();
+    // Empieza cerca de su curso, con dos de calentamiento (revisión del 13 dic: 5.º sumaba hasta 20).
+    this.start = placementStartFor(this.progress.grade);
+    this.state = startPlacement(this.start);
     this.question = undefined;
     this.busy = false;
     this.finished = false;
@@ -208,7 +213,7 @@ export class PlacementScene extends Phaser.Scene {
   /** El servidor repite la prueba con las respuestas y manda sobre el dominio inicial; sin red se queda el local. */
   private reportPlacement(): void {
     const progress = this.progress;
-    void sendAnswer(progress, { kind: 'placement', answers: this.answers }).then((skills) => {
+    void sendAnswer(progress, { kind: 'placement', answers: this.answers, start: this.start }).then((skills) => {
       if (skills) applyServerSkills(progress, skills);
     });
   }

@@ -1,4 +1,4 @@
-import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
+import { createRng, getSkill, liftSkills, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
 import type { CastleStyle, MapSpriteId } from '@kalku/art';
 import { EXAM_QUESTIONS, queueOf, skillsAtLevel, type ExamBest } from './bossExam.js';
 import { CURRICULUM_BLOCKS } from './curriculum.js';
@@ -600,6 +600,11 @@ export function castleExamQueue(castleId: string, seed: number): SkillId[] {
     [queue[i], queue[j]] = [queue[j] as SkillId, queue[i] as SkillId];
   }
   return queue;
+}
+
+/** La prueba del castillo con los números de su nivel (`liftSkills`): el mismo castillo para todos. */
+export function castleExamQueueForChild(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
+  return queueOf(liftSkills(getCastle(castleId)?.skills ?? [], profile), seed);
 }
 
 /** La prueba del castillo a su nivel («a mi ritmo», #262): de sus habilidades, las que ya practica. */

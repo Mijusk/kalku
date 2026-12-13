@@ -201,9 +201,9 @@ import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, ty
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
 import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
-import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, examQueueForChild, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
 import { examExercise, examQuestionSeed } from '@kalku/content';
-import { castleExamQueue, castleExamQueueAtLevel, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { castleExamQueueAtLevel, castleExamQueueForChild, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 import { ownPaceOn, voiceOn } from '../ownPace';
@@ -501,12 +501,12 @@ export class BattleScene extends Phaser.Scene {
         this.round = { phase: this.bossPhase, asked: half.answers.length, sinceFree: 0 };
       } else {
         const seed = randomSeed();
-        const queue = rematch ? rematchQueue(saved.castles, id, seed) : this.ownPace ? castleExamQueueAtLevel(id, profile, seed) : castleExamQueue(id, seed);
+        const queue = rematch ? rematchQueue(saved.castles, id, seed) : this.ownPace ? castleExamQueueAtLevel(id, profile, seed) : castleExamQueueForChild(id, profile, seed);
         if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [], ...(rematch ? {} : { seed }) };
       }
     } else if (this.boss) {
       const region = saved.at;
-      const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueue(region, randomSeed());
+      const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueueForChild(region, profile, randomSeed());
       if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
     } else if (!this.tutorial) {
       // Prueba de clase: el siguiente combate normal empieza con la prueba que lanzó el docente, una vez por rato.

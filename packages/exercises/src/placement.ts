@@ -32,20 +32,54 @@ export interface PlacementState {
 }
 
 /**
- * La prueba recorre el currículo de Pradera Uno (hasta «Problemas hasta 10»).
- * Lo que va después (números hasta 100) llega jugando: quien lo acierta todo
- * empieza con todo eso dominado y sube rápido.
+ * La prueba recorre todo el currículo. Antes paraba en «Problemas hasta 10» y
+ * un niño de 5.º acababa sumando hasta 20 (revisión con niños simulados del
+ * 13 dic 2026): ahora empieza cerca de su curso y sube hasta donde llegue.
  */
-export const PLACEMENT_SKILLS = SKILLS.slice(0, SKILLS.findIndex((s) => s.id === 'word-problems-within-10') + 1);
+export const PLACEMENT_SKILLS = SKILLS;
 
 const LAST_LEVEL = PLACEMENT_SKILLS.length - 1;
 
-/** Empieza en «Sumas hasta 20 sin llevar», a mitad de las sumas y restas; los problemas, al final, no desplazan el inicio. */
-const START_LEVEL = 2;
+/** Sin curso (o con un cliente antiguo): «Sumas hasta 20 sin llevar», como siempre. */
+export const PLACEMENT_DEFAULT_START = 2;
 
-/** Empieza a mitad del currículo, no en la primera habilidad. */
-export function startPlacement(): PlacementState {
-  return { asked: 0, level: START_LEVEL, history: [] };
+/** Ejercicios de calentamiento: se empieza dos habilidades por debajo de su curso, para entrar acertando. */
+export const PLACEMENT_WARMUP = 2;
+
+/**
+ * Habilidad de su curso (LOMLOE, orientativo): donde debería estar tras el
+ * calentamiento. P5 y 1.º empiezan por el principio; 4.º, 5.º y 6.º, en las
+ * tablas y el reparto (el temario propio de 5.º y 6.º aún no existe).
+ */
+const GRADE_SKILL: Readonly<Record<number, SkillId>> = {
+  0: 'add-within-10',
+  1: 'add-within-10',
+  2: 'add-within-20-carry',
+  3: 'add-within-100-no-carry',
+  4: 'mult-2-5-10',
+  5: 'mult-8-9',
+  6: 'div-share',
+};
+
+/** Posición válida en `PLACEMENT_SKILLS` (lo de fuera, al inicio por defecto). */
+function clampLevel(level: number): number {
+  return Number.isInteger(level) && level >= 0 && level <= LAST_LEVEL ? level : PLACEMENT_DEFAULT_START;
+}
+
+/**
+ * Dónde empieza la prueba para un curso: dos habilidades por debajo de la de
+ * su curso (calentamiento seguro). `null` o un curso raro: el inicio de siempre.
+ */
+export function placementStartFor(grade: number | null | undefined): number {
+  const skill = grade === null || grade === undefined ? undefined : GRADE_SKILL[grade];
+  if (!skill) return PLACEMENT_DEFAULT_START;
+  const index = PLACEMENT_SKILLS.findIndex((s) => s.id === skill);
+  return Math.max(0, index - PLACEMENT_WARMUP);
+}
+
+/** Empieza en `start` (de `placementStartFor`); sin él, a mitad de las sumas y restas. */
+export function startPlacement(start: number = PLACEMENT_DEFAULT_START): PlacementState {
+  return { asked: 0, level: clampLevel(start), history: [] };
 }
 
 /** Ya está claro el nivel: rebota entre dos vecinas, o toca techo o suelo dos veces seguidas. */
@@ -83,7 +117,10 @@ export function nextPlacementSkill(state: PlacementState): SkillId | undefined {
 /** Estado nuevo tras responder; no muta el anterior. */
 export function recordPlacement(state: PlacementState, correct: boolean): PlacementState {
   const step: PlacementStep = { level: state.level, correct };
-  const level = Math.min(LAST_LEVEL, Math.max(0, state.level + (correct ? 1 : -1)));
+  // Dos fallos seguidos bajan dos: quien empieza alto (5.º, 6.º) encuentra su sitio antes de acabar.
+  const missedBefore = state.history.at(-1)?.correct === false;
+  const move = correct ? 1 : missedBefore ? -2 : -1;
+  const level = Math.min(LAST_LEVEL, Math.max(0, state.level + move));
   return { asked: state.asked + 1, level, history: [...state.history, step] };
 }
 
