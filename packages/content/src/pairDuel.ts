@@ -134,7 +134,7 @@ export function pairCreatureTurn(state: PairState, intent: Intent, parry: Parry 
 
 /** Criaturas que pueden hacer de jefe de pareja: las del mapa (ni jefes ni invitadas de temporada). */
 export function pairBossPool(creatures: readonly CreatureDefinition[] = CREATURES): CreatureDefinition[] {
-  return creatures.filter((c) => !c.boss && !c.guest);
+  return creatures.filter((c) => !c.boss && !c.guest && !c.visitor);
 }
 
 /** El jefe de pareja de este combate: cambia de familia según la semilla (siempre el mismo con la misma). */

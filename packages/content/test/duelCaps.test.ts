@@ -37,7 +37,8 @@ function profileAt(upTo: SkillId): MasteryProfile {
   return profile;
 }
 
-const WILD = CREATURES.filter((c) => c.boss !== true);
+// Las del mapa: sin jefes ni el visitante Brinco, con el que no se combate (#180).
+const WILD = CREATURES.filter((c) => c.boss !== true && c.visitor !== true);
 const POLICIES: readonly Policy[] = ['careful', 'careless', 'weakChaser'];
 const ACCURACIES = [0.7, 0.75, 0.85] as const;
 const CASES = [

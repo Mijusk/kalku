@@ -5,6 +5,13 @@ export const DEV_WEATHER_KEY = 'kalku:dev-tiempo';
 export const DEV_DAYTIME_KEY = 'kalku:dev-hora';
 /** Día de visita de Bartola forzado desde el panel DEV (#180): `AAAA-MM-DD`. */
 export const DEV_MERCHANT_KEY = 'kalku:dev-bartola';
+/** Brinco forzado en la región actual desde el panel DEV (#180). */
+export const DEV_BRINCO_KEY = 'kalku:dev-brinco';
+
+/** ¿Ha forzado el panel DEV que Brinco esté en esta región? */
+export function brincoForced(): boolean {
+  return forced(DEV_BRINCO_KEY) !== null;
+}
 
 function forced(key: string): string | null {
   if (!__DEV_TOOLS__) return null;

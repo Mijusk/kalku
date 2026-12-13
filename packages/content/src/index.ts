@@ -29,6 +29,8 @@ export * from './shiny.js';
 export * from './companion.js';
 export * from './growth.js';
 export * from './merchant.js';
+export * from './brinco.js';
+export * from './treasure.js';
 export * from './home.js';
 export * from './sky.js';
 export * from './hearts.js';

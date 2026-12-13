@@ -258,3 +258,15 @@
   margin: 0;
   font-weight: 700;
 }
+
+/* El tesoro de hoy (#180): un círculo dibujado a mano donde están los montones. */
+.map-treasure-ring {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 3px dashed #c0392b;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.map-treasure {
+  font-weight: 600;
+}

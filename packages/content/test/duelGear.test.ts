@@ -268,7 +268,8 @@ describe('tiza, goma, Paraguas y pequeños', () => {
 
 // ---------------------------------------------------------------- jugador simulado
 
-const WILD = CREATURES.filter((c) => c.boss !== true);
+// Las del mapa: sin jefes ni el visitante Brinco, con el que no se combate (#180).
+const WILD = CREATURES.filter((c) => c.boss !== true && c.visitor !== true);
 
 /** Mochilas que se pueden llevar a esa altura del curso (lo que da cada castillo ganado y su revancha). */
 const LOADOUTS: { band: 'young' | 'older'; profile: MasteryProfile; packs: Backpack[] }[] = [

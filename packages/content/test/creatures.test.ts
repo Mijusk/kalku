@@ -16,7 +16,7 @@ describe('criaturas de Pradera Uno', () => {
   });
 
   it('hay una criatura por habilidad, en orden de currículo (sin contar las invitadas)', () => {
-    expect(CREATURES.filter((c) => c.guest === undefined).map((c) => c.skill)).toEqual(SKILL_IDS);
+    expect(CREATURES.filter((c) => c.guest === undefined && c.visitor !== true).map((c) => c.skill)).toEqual(SKILL_IDS);
   });
 
   it('todas las familias tienen nombre en los dos idiomas', () => {
@@ -48,6 +48,8 @@ describe('criaturas de Pradera Uno', () => {
       'problemus-copito',
       'problemus-roseta',
       'problemus-solete',
+      // Brinco, el visitante del mapa (#180): pendiente de que Luis lo vea.
+      'problemus-brinco',
     ]);
   });
 });

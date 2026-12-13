@@ -3,7 +3,7 @@ import { addToCollection, chooseCompanion, GROWTH, growthChange, growthOf, GEAR,
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
-import { DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_WEATHER_KEY } from '../sky';
+import { DEV_BRINCO_KEY, DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_WEATHER_KEY } from '../sky';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
@@ -212,6 +212,11 @@ export function mountDevTools(game: Phaser.Game): void {
     section('Bartola, la viajera (#180)');
     const merchantOn = readKey(DEV_MERCHANT_KEY) !== null;
     add(merchantOn ? '✓ Bartola viene hoy (quitar)' : 'Bartola viene hoy', () => forceKey(DEV_MERCHANT_KEY, merchantOn ? null : '1', merchantOn ? 'Bartola como siempre' : 'Bartola viene hoy'));
+
+    section('Brinco (#180)');
+    const brincoOn = readKey(DEV_BRINCO_KEY) !== null;
+    add(brincoOn ? '✓ Brinco en todas las regiones (quitar)' : 'Brinco en todas las regiones', () => forceKey(DEV_BRINCO_KEY, brincoOn ? null : '1', brincoOn ? 'Brinco como siempre' : 'Brinco aquí'));
+    add('Brinco otra vez hoy', () => apply((p) => void (p.brincoDay = null), 'Brinco otra vez'));
 
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);

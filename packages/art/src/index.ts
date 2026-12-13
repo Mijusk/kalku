@@ -20,3 +20,4 @@ export * from './castles.js';
 export * from './castleInside.js';
 export * from './scholars.js';
 export * from './gadgets.js';
+export * from './mound.js';
