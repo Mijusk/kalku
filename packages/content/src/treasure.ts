@@ -6,6 +6,7 @@ import { distanceToPlace, reachableFromEntrance } from './mapSpots.js';
 import { textSeed } from './missions.js';
 import { sparkSpots, type SparkTier } from './sparks.js';
 import { surpriseSpot } from './surprise.js';
+import { towerSpot } from './tower.js';
 
 /**
  * El cofre del día viene con mapa (#180; acta del debate de las sorpresas,
@@ -112,6 +113,7 @@ export function treasureToday(map: RegionMap, regionId: string, day: string, ban
   const { width, tiles } = map;
   const reach = reachableFromEntrance(map);
   const busy = new Set(sparkSpots(map, regionId).map((s) => s.tile.y * width + s.tile.x));
+  for (const t of towerSpot(map, regionId)?.tiles ?? []) busy.add(t.y * width + t.x);
   const picked: Point[] = [right];
   const near: Point[] = [];
   for (let y = right.y - TREASURE.maxApart; y <= right.y + TREASURE.maxApart; y++) {

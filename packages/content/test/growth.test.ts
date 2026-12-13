@@ -86,7 +86,7 @@ describe('tu equipo crece (#177)', () => {
     expect(companionStrike(3, 1)).toBe(0);
     expect(companionStrike(3, 0)).toBe(0);
     expect(companionStrikes('wild')).toBe(true);
-    for (const b of ['boss', 'guardian', 'exam', 'class', 'pair'] as const) expect(companionStrikes(b)).toBe(false);
+    for (const b of ['boss', 'guardian', 'exam', 'class', 'pair', 'tower'] as const) expect(companionStrikes(b)).toBe(false);
   });
 
   it('pega tras la 3.ª y la 6.ª cuenta resuelta, como mucho 2 veces', () => {

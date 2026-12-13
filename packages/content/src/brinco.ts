@@ -6,6 +6,7 @@ import { textSeed } from './missions.js';
 import { OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
 import { sparkSpots } from './sparks.js';
 import { surpriseSpot } from './surprise.js';
+import { towerSpot } from './tower.js';
 
 /**
  * Brinco / Saltiró, el visitante del mapa (#180; acta del debate de las
@@ -59,6 +60,7 @@ export function brincoTrail(map: RegionMap, regionId: string, day: string): Poin
   const busy = new Set(sparkSpots(map, regionId).map((s) => s.tile.y * width + s.tile.x));
   const chest = surpriseSpot(map, regionId, day);
   if (chest) busy.add(chest.y * width + chest.x);
+  for (const t of towerSpot(map, regionId)?.tiles ?? []) busy.add(t.y * width + t.x);
   const free: Point[] = [];
   for (let i = 0; i < tiles.length; i++) {
     if (!reach[i] || !FREE.has(tiles[i] ?? '') || busy.has(i)) continue;

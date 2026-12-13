@@ -34,6 +34,7 @@ import {
   drawCreature,
   drawMapSprite,
   drawMound,
+  drawTower,
   drawPortrait,
   MAP_SPRITES,
   PORTRAITS,
@@ -77,6 +78,11 @@ export const SURPRISE_TEXTURES = { closed: 'surprise-chest-closed', open: 'surpr
 /** El montoncito del cofre del día (#180): sin piedras, o con `n` piedras (2 a 10, de 5 a 8 años). */
 export function moundTexture(stones = 0): string {
   return stones > 0 ? `treasure-mound-${stones}` : 'treasure-mound';
+}
+
+/** La Torre del día (#181) con `lit` pisos subidos hoy (ventanas encendidas). */
+export function towerTexture(lit = 0): string {
+  return `tower-day-${Math.max(0, Math.min(10, Math.floor(lit)))}`;
 }
 
 /** Cuánto dura cada fotograma de las animaciones (ms). */
@@ -149,6 +155,7 @@ export function createArtTextures(scene: Phaser.Scene): void {
   addSheet(scene, SURPRISE_TEXTURES.open, toSheet([drawChest(true, MATERIAL.runa)]));
   addSheet(scene, moundTexture(0), toSheet([drawMound(0)]));
   for (let n = 1; n <= 10; n++) addSheet(scene, moundTexture(n), toSheet([drawMound(n)]));
+  for (let n = 0; n <= 10; n++) addSheet(scene, towerTexture(n), toSheet([drawTower(n)]));
   for (const creature of CREATURES) {
     addSheet(scene, creature.sprite, toSheet(drawCreature(creature.look)));
     // Versión brillante: las mismas piezas con otros colores.

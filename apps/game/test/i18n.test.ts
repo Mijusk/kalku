@@ -172,6 +172,20 @@ describe('nadie te echa de menos con pena (#263)', () => {
     }
   });
 
+  it('cada regla de la torre tiene nombre y frase corta: ≤ 6 palabras de 5 a 8 años, ≤ 10 de 8 a 12 (#181)', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { TOWER_RULES } = await import('@kalku/content');
+    const { towerRuleName, towerRuleText } = await import('../src/towerText');
+    const words = (t: string): number => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+    for (const rule of [...TOWER_RULES, 'top' as const]) {
+      for (const [key, max] of [[towerRuleName(rule), 3], [towerRuleText(rule, true), 6], [towerRuleText(rule, false), 10]] as const) {
+        const value = STRINGS[key];
+        expect(value, key).toBeDefined();
+        for (const text of [value.es, value.ca]) expect(words(text), `${key}: ${text}`).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
   it('ningún texto de la interfaz señala al que va por detrás («abierto por tu maestra», «pendientes») (#261)', async () => {
     const { STRINGS } = await import('../src/i18n');
     const { singlesOut } = await import('@kalku/content');

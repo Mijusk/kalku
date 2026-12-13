@@ -170,7 +170,8 @@ export function cardExercise(card: { skill: SkillId; seed: number }): Exercise {
   return generateExercise(card.skill, createRng(card.seed));
 }
 
-function makeCard(skill: SkillId, slot: Slot, seed: number): Card {
+/** Una carta de esa habilidad con esa semilla (la usan también las reglas de la torre, `tower.ts`). */
+export function makeCard(skill: SkillId, slot: Slot, seed: number): Card {
   const operator = operatorOf(skill);
   return { skill, slot, operator, icon: operator ? OPERATOR_ICON[operator] : 'think', seed, format: cardExercise({ skill, seed }).format };
 }

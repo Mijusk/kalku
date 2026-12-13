@@ -1,4 +1,4 @@
-import type { CreatureId } from '@kalku/content';
+import type { CreatureId, MeterState, TowerRule } from '@kalku/content';
 import type { Rng, Slot, SkillId } from '@kalku/exercises';
 import type { Point, WildlifeState } from '@kalku/world';
 
@@ -46,7 +46,36 @@ export interface EncounterData {
   wandererId: number;
   data: WildData;
   story?: StoryBattle;
+  /** Un piso de la Torre del día (#181). */
+  tower?: TowerBattle;
 }
+
+/** Piso de la Torre del día que se combate: el día de la torre, el piso y la regla que vale en este intento. */
+export interface TowerBattle {
+  day: string;
+  floor: number;
+  rule: TowerRule | 'top' | undefined;
+  losses: number;
+}
+
+/** Cómo acabó el piso, para que la pantalla de la torre lo cuente (y celebre la cumbre). */
+export interface TowerResult {
+  day: string;
+  floor: number;
+  won: boolean;
+  /** Llegó arriba: el regalo (id de la pieza) o las Cifras. */
+  summit?: { piece?: string; coins: number };
+}
+
+export const TOWER_RESULT_KEY = 'towerResult';
+
+/** El Chispómetro de la torre: pasa de piso a piso y se vacía al salir (registro de Phaser, en memoria). */
+export interface TowerMeter {
+  day: string;
+  meter: MeterState;
+}
+
+export const TOWER_METER_KEY = 'towerMeter';
 
 /** Cómo acabó el último combate, para que el mapa lo cuente en la historia al volver. */
 export interface BattleResult {

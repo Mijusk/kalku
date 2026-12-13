@@ -29,6 +29,8 @@ export type LockReason =
   | { readonly kind: 'sparks'; readonly price: number }
   /** La regala Brinco al alcanzarle (#180). */
   | { readonly kind: 'brinco' }
+  /** Regalo de la cumbre de la Torre del día (#181). */
+  | { readonly kind: 'tower' }
   /** La trae Bartola, la viajera, los miércoles y sábados (#180). */
   | { readonly kind: 'merchant'; readonly price: number }
   /** Se puede comprar ya: solo falta pagarla. */
@@ -47,6 +49,7 @@ export function ownsPiece(piece: Ownable, state: WardrobeState): boolean {
     case 'sparks':
     case 'merchant':
     case 'brinco':
+    case 'tower':
       return state.owned.includes(piece.id);
     case 'treasure':
       return state.treasures.includes(get.treasure);
@@ -81,6 +84,8 @@ export function lockReason(piece: Ownable, state: WardrobeState): LockReason | u
       return { kind: 'merchant', price: get.price };
     case 'brinco':
       return { kind: 'brinco' };
+    case 'tower':
+      return { kind: 'tower' };
   }
 }
 
@@ -140,7 +145,7 @@ export function parseOwned(raw: unknown): string[] {
   for (const id of raw) {
     if (typeof id !== 'string' || out.includes(id)) continue;
     const kind = getPiece(id)?.get?.kind;
-    if (kind === 'shop' || kind === 'gift' || kind === 'sparks' || kind === 'merchant' || kind === 'brinco') out.push(id);
+    if (kind === 'shop' || kind === 'gift' || kind === 'sparks' || kind === 'merchant' || kind === 'brinco' || kind === 'tower') out.push(id);
   }
   return out;
 }

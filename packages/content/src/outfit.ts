@@ -39,7 +39,8 @@ export type PieceSource =
   | { readonly kind: 'gift' }
   | { readonly kind: 'sparks'; readonly price: number }
   | { readonly kind: 'merchant'; readonly price: number }
-  | { readonly kind: 'brinco' };
+  | { readonly kind: 'brinco' }
+  | { readonly kind: 'tower' };
 
 /** Qué pieza lleva el personaje en cada capa (por id). */
 export type Outfit = Readonly<Record<OutfitLayer, string>>;
@@ -340,6 +341,22 @@ const PIECES: readonly OutfitPiece[] = [
     '.....dd...dd....',
     '.....dd...dd....',
   ], { kind: 'merchant', price: 550 }),
+
+  // La Torre del día las da al llegar arriba, una por cumbre y en este orden (#181).
+  hat('gorro-veleta', 'Gorro de veleta', 'Barret de penell', { y: '#ffd84d', b: '#3a7bd5' }, ['.......kyk......', '........k.......', '.....kbbbbk.....', '...kkkkkkkkkk...'], { kind: 'tower' }),
+  cape('capa-banderines', 'Capa de banderines', 'Capa de banderetes', '#3a7bd5', { kind: 'tower' }, '#ffd84d'),
+  accessory('bufanda-ladrillos', 'Bufanda de ladrillos', 'Bufanda de maons', { r: '#c0573a', w: '#e8d8c0' }, [...Array<string>(8).fill(BLANK), '....krrwrrwrk...', '....krk.........', '....kwk.........', '....krk.........', '....kkk.........'], { kind: 'tower' }),
+  clothes('ropa-peldanos', 'Peto de peldaños', "Pitet d'esglaons", { g: '#8a8f9c', l: '#c9ccd4', d: '#4a4f5c' }, [
+    '....gggggggg....',
+    '...gllllllllg...',
+    '...gggggggggg...',
+    '...gllllllllg...',
+    '.....dd...dd....',
+    '.....dd...dd....',
+    '.....dd...dd....',
+  ], { kind: 'tower' }),
+  accessory('banderin-cumbre', 'Banderín de la cumbre', 'Banderí del cim', { r: '#ff6b4a', w: '#fff3e0' }, [...Array<string>(5).fill(BLANK), '.............rr.', '.............rwr', '.............k..', '.............k..', '.............k..'], { kind: 'tower' }),
+  hat('corona-almenas', 'Corona de almenas', 'Corona de merlets', { g: '#b8b2a6', y: '#ffd84d' }, ['................', '....kgk..kgk....', '....kgggyggk....', '...kkkkkkkkkk...'], { kind: 'tower' }),
 ];
 
 export const OUTFIT_PIECES: readonly OutfitPiece[] = PIECES;

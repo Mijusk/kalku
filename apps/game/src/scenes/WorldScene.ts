@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -47,13 +47,15 @@ import { openMerchantPanel } from '../ui/MerchantPanel';
 import { readMySession } from '../classSession';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { fitWorldView } from './worldViewport';
-import { brincoForced, currentDayTime, currentWeather, merchantDay } from '../sky';
+import { brincoForced, currentDayTime, currentWeather, merchantDay, towerForced } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
 /** Para decir solo una vez por partida «Esta es tu casa» al pasar cerca. */
 const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
+/** Uni ya ha presentado la Torre del día en esta sesión (#181). */
+const TOWER_HINT_KEY = 'towerHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
 
@@ -79,7 +81,7 @@ import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, ty
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
 import { flushGrowthNews } from '../growthNews';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, moundTexture, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, moundTexture, towerTexture, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
 import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
@@ -206,6 +208,8 @@ export class WorldScene extends Phaser.Scene {
   private treasure: TreasureToday | undefined;
   /** Bartola, la viajera, los días que viene (#180): se habla con ella pisando la casilla de delante. */
   private merchant: { talk: Point; day: string } | undefined;
+  /** La Torre del día (#181): las casillas delante de su puerta. */
+  private towerDoors: Point[] = [];
   /** Brinco, el visitante que salta y espera (#180): su rastro de hoy y por qué salto va. */
   private brinco: { trail: Point[]; index: number; sprite: Phaser.GameObjects.Image; key: string } | undefined;
   /** Salas de una idea (#118): portales en el mapa. */
@@ -259,6 +263,7 @@ export class WorldScene extends Phaser.Scene {
     this.createZones();
     this.createSurprise();
     this.createMerchant();
+    this.createTower();
     this.createBrinco();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
@@ -998,6 +1003,14 @@ export class WorldScene extends Phaser.Scene {
       return true;
     }
     if (this.checkDecoy()) return true;
+    if (this.route.length === 0 && this.towerDoors.some((d) => d.x === this.tile.x && d.y === this.tile.y) && !dialogOpen()) {
+      this.state.tile = { ...this.tile };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      sfx('door');
+      this.scene.start('tower', { day: dateKey(new Date()) });
+      return true;
+    }
     const merchant = this.merchant;
     if (merchant && this.route.length === 0 && merchant.talk.x === this.tile.x && merchant.talk.y === this.tile.y && !dialogOpen()) {
       void this.openMerchant(merchant.day);
@@ -1289,6 +1302,28 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(at.x + TILE_SIZE, at.y, mapSpriteKey('merchant-cart')).setDepth(1);
     this.add.image(at.x, at.y, mapSpriteKey('bartola')).setDepth(2);
     this.merchant = { talk: spot.talk, day: today };
+  }
+
+  /**
+   * Torre del día (#181): desde que se gana el Castillo de las Sumas, junto al
+   * sitio principal de cada región (siempre el mismo sitio). Las ventanas de los
+   * pisos subidos hoy, encendidas. No sale en un rato de clase. Uni la presenta
+   * hasta que se entra por primera vez.
+   */
+  private createTower(): void {
+    this.towerDoors = [];
+    const progress = loadProgress();
+    if ((!towerOpen(progress.castles) && !towerForced()) || readMySession() !== null) return;
+    const spot = towerSpot(this.region, this.spec.id);
+    if (!spot) return;
+    const [left] = spot.doors;
+    const lit = towerToday(progress.tower, dateKey(new Date())).floor;
+    this.add.image((left.x + 1) * TILE_SIZE, left.y * TILE_SIZE, towerTexture(lit)).setOrigin(0.5, 1).setDepth(1);
+    this.towerDoors = [...spot.doors];
+    if (progress.tower === null && progress.towerSummits === 0 && !this.registry.get(TOWER_HINT_KEY)) {
+      this.registry.set(TOWER_HINT_KEY, true);
+      this.time.delayedCall(1200, () => this.showMessage(tr('towerAppears', progress.locale)));
+    }
   }
 
   /**
