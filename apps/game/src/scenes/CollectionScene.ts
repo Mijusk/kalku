@@ -500,7 +500,7 @@ export class CollectionScene extends Phaser.Scene {
     const locale = this.locale;
     const progress = loadProgress();
     const goal = rescueProgress(progress.collection.find((e) => e.id === creature.id));
-    if (goal.shiny) return undefined;
+    if (goal.shiny || creature.visitor === true) return undefined;
     const box = document.createElement('p');
     box.className = 'album-shiny-goal';
     if (goal.due) {
@@ -675,7 +675,7 @@ export class CollectionScene extends Phaser.Scene {
       const event = creature.guest === undefined ? undefined : getEvent(creature.guest);
       const hint = document.createElement('p');
       hint.className = 'album-detail-hint';
-      hint.textContent = event ? `${tr('guestHint', locale)}: ${event.name[locale]}` : `${tr('studyHint', locale)}: ${getSkill(creature.skill).name[locale]}`;
+      hint.textContent = creature.visitor === true ? tr('brincoHint', locale) : event ? `${tr('guestHint', locale)}: ${event.name[locale]}` : `${tr('studyHint', locale)}: ${getSkill(creature.skill).name[locale]}`;
       out.push(hint);
     }
 

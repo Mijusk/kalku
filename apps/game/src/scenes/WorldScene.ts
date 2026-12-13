@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, merchantSpot, merchantVisits, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -47,7 +47,7 @@ import { openMerchantPanel } from '../ui/MerchantPanel';
 import { readMySession } from '../classSession';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { fitWorldView } from './worldViewport';
-import { currentDayTime, currentWeather, merchantDay } from '../sky';
+import { brincoForced, currentDayTime, currentWeather, merchantDay } from '../sky';
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
@@ -79,7 +79,7 @@ import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, ty
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
 import { flushGrowthNews } from '../growthNews';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, SURPRISE_TEXTURES, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, moundTexture, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
 import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
@@ -202,8 +202,12 @@ export class WorldScene extends Phaser.Scene {
   private companion: Phaser.GameObjects.Image | undefined;
   /** El cofre sorpresa de hoy en este mapa, si aún no se ha abierto. */
   private surprise: { tile: Point; sprite: Phaser.GameObjects.Image } | undefined;
+  /** El tesoro de hoy (#180): la pista del mapa y, de 5 a 8 años, los montones que no son. */
+  private treasure: TreasureToday | undefined;
   /** Bartola, la viajera, los días que viene (#180): se habla con ella pisando la casilla de delante. */
   private merchant: { talk: Point; day: string } | undefined;
+  /** Brinco, el visitante que salta y espera (#180): su rastro de hoy y por qué salto va. */
+  private brinco: { trail: Point[]; index: number; sprite: Phaser.GameObjects.Image; key: string } | undefined;
   /** Salas de una idea (#118): portales en el mapa. */
   private rooms!: WorldRooms;
   /** Chispitas perdidas que quedan por recoger en esta región (#119). */
@@ -255,6 +259,7 @@ export class WorldScene extends Phaser.Scene {
     this.createZones();
     this.createSurprise();
     this.createMerchant();
+    this.createBrinco();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
     this.posts = new WorldPosts(this, this.region, this.spec.id);
@@ -992,6 +997,7 @@ export class WorldScene extends Phaser.Scene {
       this.scene.start('surprise');
       return true;
     }
+    if (this.checkDecoy()) return true;
     const merchant = this.merchant;
     if (merchant && this.route.length === 0 && merchant.talk.x === this.tile.x && merchant.talk.y === this.tile.y && !dialogOpen()) {
       void this.openMerchant(merchant.day);
@@ -1285,6 +1291,79 @@ export class WorldScene extends Phaser.Scene {
     this.merchant = { talk: spot.talk, day: today };
   }
 
+  /**
+   * Brinco (#180): algunos días está en la región (igual para todos), después
+   * del primer rescate y si hoy aún no se le ha alcanzado. Sin aviso.
+   */
+  private createBrinco(): void {
+    this.brinco = undefined;
+    const progress = loadProgress();
+    const today = dateKey(new Date());
+    if (progress.collection.length === 0 || !brincoAvailable(progress.brincoDay, today)) return;
+    if (!brincoForced() && !brincoVisits(this.spec.id, today)) return;
+    const trail = brincoTrail(this.region, this.spec.id, today);
+    if (!trail) return;
+    const key = `brinco:${this.spec.id}:${today}`;
+    const index = Math.min(BRINCO.hops, Math.max(0, Number(this.registry.get(key) ?? 0)));
+    for (const p of trail.slice(0, index)) this.brincoSteps(p);
+    const at = this.centerOf(trail[index] as Point);
+    const sprite = this.add.image(at.x, at.y, getCreature(BRINCO_ID).sprite).setScale(0.75).setDepth(2);
+    if (!reducedMotionNow()) this.tweens.add({ targets: sprite, y: at.y - 3, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.brinco = { trail, index, sprite, key };
+  }
+
+  /** Unas huellas donde estaba Brinco. */
+  private brincoSteps(p: Point): void {
+    const c = this.centerOf(p);
+    this.add.image(c.x, c.y, mapSpriteKey('brinco-steps')).setDepth(1).setAlpha(0.85);
+  }
+
+  /** Cada paso: si te acercas, Brinco salta y espera; tras el último salto, al tocarlo se le alcanza. */
+  private brincoStep(): boolean {
+    const b = this.brinco;
+    if (!b) return false;
+    const at = b.trail[b.index] as Point;
+    const d = Math.abs(at.x - this.tile.x) + Math.abs(at.y - this.tile.y);
+    if (b.index >= BRINCO.hops) {
+      if (d > 1 || dialogOpen()) return false;
+      this.state.tile = { ...this.tile };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      this.route = [];
+      sfx('quest');
+      this.scene.start('surprise', { brinco: true });
+      return true;
+    }
+    if (d > BRINCO.wakeDistance) return false;
+    this.brincoSteps(at);
+    b.index += 1;
+    this.registry.set(b.key, b.index);
+    const to = this.centerOf(b.trail[b.index] as Point);
+    sfx('spark');
+    this.tweens.killTweensOf(b.sprite);
+    if (reducedMotionNow()) {
+      b.sprite.setPosition(to.x, to.y);
+      return false;
+    }
+    // Un salto en arco y luego vuelve a botar quieto, esperando.
+    const from = { x: b.sprite.x, y: b.sprite.y };
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 520,
+      ease: 'Sine.easeInOut',
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        b.sprite.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * 26);
+      },
+      onComplete: () => {
+        b.sprite.setPosition(to.x, to.y);
+        this.tweens.add({ targets: b.sprite, y: to.y - 3, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      },
+    });
+    return false;
+  }
+
   /** El carro de Bartola: lo que se compra se pone y se ve en el mapa. */
   private async openMerchant(day: string): Promise<void> {
     const ui = document.getElementById('ui');
@@ -1320,23 +1399,52 @@ export class WorldScene extends Phaser.Scene {
    */
   private createSurprise(): void {
     this.surprise = undefined;
+    this.treasure = undefined;
     const progress = loadProgress();
     const today = dateKey(new Date());
     if (!surpriseAvailable(progress.surpriseDay, today)) return;
-    const tile = surpriseSpot(this.region, this.spec.id, today);
+    // El cofre del día viene con mapa (#180): un montoncito discreto, sin chispas ni balanceo.
+    const treasure = treasureToday(this.region, this.spec.id, today, progress.band, sparkTier(progress.grade, progress.band));
+    const tile = treasure?.mounds.find((m) => m.right)?.tile ?? surpriseSpot(this.region, this.spec.id, today);
     if (!tile) return;
-    const sprite = this.add.image(this.centerOf(tile).x, this.centerOf(tile).y, SURPRISE_TEXTURES.closed).setDepth(1);
-    this.surprise = { tile, sprite };
-    if (!reducedMotionNow()) {
-      this.tweens.add({ targets: sprite, y: sprite.y - 2, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.time.addEvent({ delay: 2400, loop: true, callback: () => burst(this, sprite.x, sprite.y - 4, 'star', 6) });
+    this.treasure = treasure;
+    const young = progress.band === 'young';
+    for (const m of treasure?.mounds ?? []) {
+      if (m.right) continue;
+      this.add.image(this.centerOf(m.tile).x, this.centerOf(m.tile).y, moundTexture(young ? m.number : 0)).setDepth(1);
     }
+    const right = treasure?.mounds.find((m) => m.right);
+    const sprite = this.add.image(this.centerOf(tile).x, this.centerOf(tile).y, moundTexture(young && right ? right.number : 0)).setDepth(1);
+    this.surprise = { tile, sprite };
     if (this.registry.get(SURPRISE_HINT_KEY) !== today) {
       this.registry.set(SURPRISE_HINT_KEY, today);
       this.time.delayedCall(1500, () => {
         if (!this.storyBusy) this.showMessage(tr('surpriseHint', progress.locale));
       });
     }
+  }
+
+  /** De 5 a 8 años, pisar un montón que no es solo dice cuántas piedras tiene y la pista otra vez (#180). */
+  private checkDecoy(): boolean {
+    const t = this.treasure;
+    if (!t || this.route.length > 0 || t.clue.kind !== 'mounds') return false;
+    const here = t.mounds.find((m) => !m.right && m.tile.x === this.tile.x && m.tile.y === this.tile.y);
+    if (!here) return false;
+    sfx('tap');
+    this.showMessage(trf('treasureNotThis', loadProgress().locale, { n: here.number, a: t.clue.a, b: t.clue.b }));
+    return true;
+  }
+
+  /** La pista de la pantalla de mapa (#180). */
+  private treasureView(locale: 'es' | 'ca'): MapView['treasure'] {
+    const t = this.treasure;
+    if (!t || !this.surprise) return undefined;
+    if (t.clue.kind === 'cell') return { text: trf('treasureClueOlder', locale, { column: t.clue.column, row: t.clue.rowText }) };
+    const xs = t.mounds.map((m) => m.tile.x);
+    const ys = t.mounds.map((m) => m.tile.y);
+    const center = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    const r = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 3;
+    return { text: trf('treasureClueYoung', locale, { a: t.clue.a, b: t.clue.b }), circle: { ...center, r } };
   }
 
   /**
@@ -1516,6 +1624,7 @@ export class WorldScene extends Phaser.Scene {
       heartPieces: heartPieces(progress.roomsDone),
       posts: this.posts.marks(locale),
       hidden: this.hiddenView(progress.band === 'older', locale),
+      treasure: this.treasureView(locale),
     };
     sfx('tap');
     let to: Point | undefined;
@@ -1758,6 +1867,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Lo que pasa al llegar a una casilla (o al tocar lo que hay al lado): medallas, encargos, favores, historia y lugares. */
   private arriveHere(): void {
+    if (this.brincoStep()) return;
     if (!this.handleMedals() && !this.handleQuestStep() && !this.handleFavor() && !this.handleStory() && !this.checkPlaces()) this.checkEncounter();
   }
 

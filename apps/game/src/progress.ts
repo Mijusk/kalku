@@ -90,6 +90,8 @@ export interface PlayerProgress {
   owned: string[];
   /** Día (AAAA-MM-DD, Madrid) del último cofre sorpresa abierto, o `null`. */
   surpriseDay: string | null;
+  /** Día (AAAA-MM-DD) en que alcanzó a Brinco por última vez (#180). */
+  brincoDay: string | null;
   /** Cifras de habilidades ya dominadas que lleva hoy (límite diario, #13). */
   coinDay: CoinDay | null;
   /** Criatura rescatada que le acompaña por el mapa y le anima en el combate (solo compañía). */
@@ -171,6 +173,7 @@ export function defaultProgress(): PlayerProgress {
     missions: null,
     owned: [],
     surpriseDay: null,
+    brincoDay: null,
     coinDay: null,
     companion: null,
     home: DEFAULT_HOME,
@@ -243,7 +246,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const backpack = parseBackpack(parsed.backpack, gadgets, backpackSlots(band, castles));
   // Con la Bola de ábaco puesta cabe una bola más en la reserva.
   const meter = parseMeter(parsed.meter, band, backpack.small.includes('bola-abaco') ? 1 : 0);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), brincoDay: parseSurpriseDay(parsed.brincoDay), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -299,6 +302,8 @@ export interface ExtraData {
   missions: MissionsState | null;
   owned: string[];
   surpriseDay: string | null;
+  /** Día (AAAA-MM-DD) en que alcanzó a Brinco por última vez (#180). */
+  brincoDay: string | null;
   coinDay: CoinDay | null;
   companion: Companion | null;
   home: Home;

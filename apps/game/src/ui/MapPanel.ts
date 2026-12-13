@@ -35,6 +35,8 @@ export interface MapView {
     grid?: { columns: readonly { label: string; start: number; center: number }[]; rows: readonly { label: string; start: number; center: number }[] };
     clue?: string;
   };
+  /** La pista del tesoro de hoy (#180): la frase y, de 5 a 8 años, un círculo donde están los montones. */
+  treasure?: { text: string; circle?: { x: number; y: number; r: number } };
 }
 
 /** Color de cada casilla en el mapa pequeño (un píxel por casilla). */
@@ -158,6 +160,15 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       }
     }
     for (const spot of view.hidden?.spots ?? []) board.append(at(el('span', 'map-hidden'), spot));
+    const circle = view.treasure?.circle;
+    if (circle) {
+      const ring = el('span', 'map-treasure-ring');
+      ring.style.left = `${((circle.x + 0.5) / map.width) * 100}%`;
+      ring.style.top = `${((circle.y + 0.5) / map.height) * 100}%`;
+      ring.style.width = `${((circle.r * 2) / map.width) * 100}%`;
+      ring.style.height = `${((circle.r * 2) / map.height) * 100}%`;
+      board.append(ring);
+    }
     for (const post of view.posts ?? []) {
       const mark = at(el('span', `map-post map-post-${post.lit ? 'on' : 'off'}`), post.at);
       mark.title = post.name;
@@ -209,11 +220,12 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       ...(view.hidden && view.hidden.total > 0 ? [trf('mapHidden', locale, { n: view.hidden.found, total: view.hidden.total })] : []),
     ].join(' · ');
     const clue = view.hidden?.clue ? el('p', 'map-clue', view.hidden.clue) : undefined;
+    const treasure = view.treasure ? el('p', 'map-clue map-treasure', view.treasure.text) : undefined;
 
     const closeButton = el('button', 'btn btn-primary', tr('mapClose', locale)) as HTMLButtonElement;
     closeButton.type = 'button';
     closeButton.addEventListener('click', () => close());
-    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(clue ? [clue] : []), ...(lit.length > 0 ? [travel] : []), closeButton);
+    root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(treasure ? [treasure] : []), ...(clue ? [clue] : []), ...(lit.length > 0 ? [travel] : []), closeButton);
     container.append(root);
     keepLabelsInside(board, tags);
     closeButton.focus();

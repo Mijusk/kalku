@@ -41,7 +41,7 @@ function everything(): StudyState {
 describe('ficha de estudio (#145): los datos', () => {
   it('son coherentes: de 4 a 6 tareas distintas, dato curioso en es y ca, debilidad solo donde la hay', () => {
     expect(validateStudy()).toEqual([]);
-    for (const c of CREATURES) if (c.boss !== true) expect(studyCard(NEW_STUDY, c.id)).toBeDefined();
+    for (const c of CREATURES) if (c.boss !== true && c.visitor !== true) expect(studyCard(NEW_STUDY, c.id)).toBeDefined();
   });
 
   it('cada tarea tiene texto en los dos idiomas', () => {

@@ -10,6 +10,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
 export type MapSpriteId =
   | 'tecla'
   | 'bartola'
+  | 'brinco-steps'
   | 'merchant-cart'
   | 'bruno'
   | 'lina'
@@ -192,6 +193,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '...kkkk..kkkk...',
     ],
     palette: { k: K, b: '#7a5a8c', r: '#e8a33c', s: '#d9a07a', o: '#e8a33c', p: '#8a6a9c', y: '#f2d27a', d: '#3b2a20' },
+  },
+  // Huellas de Brinco (#180): dos patitas en la hierba.
+  'brinco-steps': {
+    rows: [
+      '................',
+      '................',
+      '..o.o...........',
+      '.ooooo..........',
+      '..ooo...........',
+      '................',
+      '..........o.o...',
+      '.........ooooo..',
+      '..........ooo...',
+      '................',
+      '...o.o..........',
+      '..ooooo.........',
+      '...ooo..........',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { o: '#b8662e' },
   },
   // Su carro: toldo de rayas y la ropa colgada.
   'merchant-cart': {

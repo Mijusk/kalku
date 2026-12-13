@@ -28,6 +28,7 @@ export interface OutfitPiece {
  * - `gem`: se gana con la gema de dominio de esa habilidad.
  * - `gift`: sale en el cofre sorpresa del día, en el orden de la lista.
  * - `sparks`: la abuela Tecla la cambia por chispitas perdidas (`sparks.ts`).
+ * - `brinco`: la regala Brinco al alcanzarle, en el orden de la lista (`brinco.ts`, #180).
  * - `merchant`: la vende Bartola, la viajera, los días que viene (`merchant.ts`, #180).
  */
 export type PieceSource =
@@ -37,7 +38,8 @@ export type PieceSource =
   | { readonly kind: 'gem'; readonly gem: SkillId }
   | { readonly kind: 'gift' }
   | { readonly kind: 'sparks'; readonly price: number }
-  | { readonly kind: 'merchant'; readonly price: number };
+  | { readonly kind: 'merchant'; readonly price: number }
+  | { readonly kind: 'brinco' };
 
 /** Qué pieza lleva el personaje en cada capa (por id). */
 export type Outfit = Readonly<Record<OutfitLayer, string>>;
@@ -308,6 +310,20 @@ const PIECES: readonly OutfitPiece[] = [
     '.....bb...bb....',
   ], { kind: 'sparks', price: 5 }),
   cape('capa-chispitas', 'Capa de chispitas', "Capa d'espurnetes", '#c2185b', { kind: 'sparks', price: 8 }, '#ffe14d'),
+
+  // Brinco las regala al alcanzarle, en este orden (#180).
+  hat('orejas-brinco', 'Orejas de Brinco', 'Orelles de Saltiró', { o: '#f0954a', p: '#ffc9a8' }, ['...kk......kk...', '..kopk....kopk..', '..kopk....kopk..', '...kkkkkkkkkk...'], { kind: 'brinco' }),
+  cape('capa-pelusa', 'Capa de pelusa', 'Capa de borrissol', '#f0954a', { kind: 'brinco' }, '#fff1e0'),
+  accessory('bufanda-cascabeles', 'Bufanda de cascabeles', 'Bufanda de picarols', { r: '#d9453a', y: '#ffd84d' }, [...Array<string>(8).fill(BLANK), '....krrrrrrrrk..', '....kyk..kyk....', '.....k....k.....'], { kind: 'brinco' }),
+  clothes('ropa-huellas', 'Jersey de huellas', 'Jersei de petjades', { o: '#f0954a', w: '#fff1e0', d: '#6e4527' }, [
+    '....oooooooo....',
+    '...oowoooowoo...',
+    '....ooowoooo....',
+    '....owooooow....',
+    '.....dd...dd....',
+    '.....dd...dd....',
+    '.....dd...dd....',
+  ], { kind: 'brinco' }),
 
   // Bartola, la viajera, las trae en su carro los miércoles y sábados (#180): solo por Cifras.
   hat('sombrero-viajero', 'Sombrero de viajera', 'Barret de viatgera', { b: '#7a5a8c', r: '#e8a33c' }, ['................', '.....kbbbbk.....', '....krrrrrrk....', '.kkbbbbbbbbbbkk.'], { kind: 'merchant', price: 200 }),

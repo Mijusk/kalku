@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { dateKey, openSurprise, setPiece } from '@kalku/content';
+import { BRINCO, catchBrinco, dateKey, getCreature, openSurprise, setPiece, BRINCO_ID } from '@kalku/content';
 import {
   applyAnswer,
   checkAnswer,
@@ -34,7 +34,9 @@ import { voiceOn } from '../ownPace';
 const MAX_TRIES = 3;
 
 /**
- * Cofre sorpresa del día: una cuenta de su nivel y el cofre se abre. Dentro
+ * Cofre sorpresa del día: una cuenta de su nivel y el cofre se abre. Con
+ * `{ brinco: true }`, Brinco alcanzado (#180): `BRINCO.counts` cuentas de su
+ * nivel, sin corazones, y da lo de `catchBrinco`. Dentro
  * está siempre el siguiente regalo de la lista (nada de rarezas ni azar en lo
  * que toca: docs/DECISIONS.md). Fallar da pista y otra oportunidad.
  */
@@ -49,12 +51,26 @@ export class SurpriseScene extends Phaser.Scene {
   private tries = 0;
   private hintLevel: 0 | Hint['level'] = 0;
   private busy = false;
+  /** Es Brinco, no el cofre (#180). */
+  private brinco = false;
+  /** Cuentas ya resueltas con Brinco. */
+  private solved = 0;
 
   constructor() {
     super('surprise');
   }
 
+  init(data: { brinco?: boolean } | undefined): void {
+    this.brinco = data?.brinco === true;
+  }
+
+  /** Cuántas cuentas hay que resolver: 1 en el cofre, `BRINCO.counts` con Brinco. */
+  private get need(): number {
+    return this.brinco ? BRINCO.counts : 1;
+  }
+
   create(): void {
+    this.solved = 0;
     this.progress = loadProgress();
     applySettings(this.progress.settings);
     this.busy = false;
@@ -62,10 +78,13 @@ export class SurpriseScene extends Phaser.Scene {
     playMusic('story');
     clearFx();
     drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT);
-    this.chest = this.add.image(GAME_WIDTH / 2 + 60, 165, SURPRISE_TEXTURES.closed).setScale(6);
+    this.chest = this.brinco
+      ? this.add.image(GAME_WIDTH / 2 + 60, 165, getCreature(BRINCO_ID).sprite).setScale(4).setFlipX(true)
+      : this.add.image(GAME_WIDTH / 2 + 60, 165, SURPRISE_TEXTURES.closed).setScale(6);
     this.hero = this.add.image(GAME_WIDTH / 2 - 110, 180, HERO_KEY, 0).setScale(4);
     if (!reducedMotion()) {
-      this.tweens.add({ targets: this.chest, angle: { from: -4, to: 4 }, duration: 260, yoyo: true, repeat: -1, repeatDelay: 900 });
+      if (this.brinco) this.tweens.add({ targets: this.chest, y: 150, duration: 220, yoyo: true, repeat: -1, repeatDelay: 1100, ease: 'Quad.easeOut' });
+      else this.tweens.add({ targets: this.chest, angle: { from: -4, to: 4 }, duration: 260, yoyo: true, repeat: -1, repeatDelay: 900 });
     }
 
     const ui = document.getElementById('ui');
@@ -95,9 +114,9 @@ export class SurpriseScene extends Phaser.Scene {
     this.busy = false;
     const locale = this.progress.locale;
     this.panel.showExercise(this.exercise, undefined, {
-      title: tr('surpriseTitle', locale),
-      progressLabel: tr('surpriseAsk', locale),
-      progress: 0,
+      title: tr(this.brinco ? 'brincoTitle' : 'surpriseTitle', locale),
+      progressLabel: this.brinco ? `${tr('brincoAsk', locale)} · ${trf('brincoProgress', locale, { n: this.solved + 1, total: this.need })}` : tr('surpriseAsk', locale),
+      progress: this.solved / this.need,
       skipLabel: tr('backToMap', locale),
       onSkip: () => this.leave(),
     });
@@ -172,6 +191,18 @@ export class SurpriseScene extends Phaser.Scene {
     const before = levelForXp(this.progress.xp);
     this.progress.xp += xpForAnswer({ correct: true, difficulty: ex.difficulty, helped });
     this.record(ex, true, given);
+    this.solved += 1;
+    if (this.solved < this.need) {
+      // Brinco: otra cuenta (sin corazones; fallar solo da pista).
+      saveProgress(this.progress);
+      this.levelUpCheck(before);
+      sfx('correct');
+      this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}`);
+      if (!reducedMotion()) this.tweens.add({ targets: this.hero, y: this.hero.y - 12, duration: 160, yoyo: true });
+      this.time.delayedCall(1100, () => this.ask());
+      return;
+    }
+    if (this.brinco) return this.catchBrinco(before, earned.coins);
 
     const today = dateKey(new Date());
     const gift = openSurprise(this.progress.owned, this.progress.surpriseDay, today);
@@ -183,12 +214,7 @@ export class SurpriseScene extends Phaser.Scene {
       if (gift.gift) this.progress.outfit = setPiece(this.progress.outfit, gift.gift.layer, gift.gift.id);
     }
     saveProgress(this.progress);
-    if (levelForXp(this.progress.xp) > before) {
-      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
-      const healed = healOnLevelUp(this.progress);
-      const ui = document.getElementById('ui');
-      if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
-    }
+    this.levelUpCheck(before);
 
     sfx('correct');
     this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}`);
@@ -212,6 +238,51 @@ export class SurpriseScene extends Phaser.Scene {
       if (gift?.gift) void showItemGet([gotPiece(gift.gift, 'itemGotWearing')]);
       else banner(tr('surpriseTitle', locale), 'win', 1600);
       this.time.delayedCall(900, () => this.panel.showResult(detail, tr('surpriseTomorrow', locale), tr('backToMap', locale)));
+    });
+  }
+
+  /** Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3). */
+  private levelUpCheck(before: number): void {
+    if (levelForXp(this.progress.xp) <= before) return;
+    const healed = healOnLevelUp(this.progress);
+    saveProgress(this.progress);
+    const ui = document.getElementById('ui');
+    if (ui) showLevelUp(ui, levelForXp(this.progress.xp), this.progress.locale, voiceOn(this.progress), healed);
+  }
+
+  /** Brinco alcanzado: se une a la colección, regala la siguiente pieza o da unas Cifras (#180). */
+  private catchBrinco(before: number, coins: number): void {
+    const locale = this.progress.locale;
+    const today = dateKey(new Date());
+    const prize = catchBrinco(this.progress, this.progress.brincoDay, today);
+    this.progress.brincoDay = today;
+    if (prize?.kind === 'join') this.progress.collection = [...prize.collection];
+    if (prize?.kind === 'piece') {
+      this.progress.owned = prize.owned;
+      this.progress.outfit = setPiece(this.progress.outfit, prize.piece.layer, prize.piece.id);
+    }
+    if (prize?.kind === 'coins') this.progress.coins += prize.coins;
+    saveProgress(this.progress);
+    this.levelUpCheck(before);
+    sfx('correct');
+    this.panel.showCasting(`${tr('correct', locale)} +${coins} ${tr('coins', locale)}`);
+    this.time.delayedCall(700, () => {
+      sfx('rescue');
+      confetti(60);
+      if (!reducedMotion()) {
+        burst(this, this.chest.x, this.chest.y - 20, 'star', 20);
+        this.tweens.add({ targets: this.chest, scale: 4.6, duration: 160, yoyo: true });
+      }
+      let detail = tr('brincoAgain', locale);
+      if (prize?.kind === 'join') detail = tr('brincoJoin', locale);
+      if (prize?.kind === 'piece') {
+        createHeroTexture(this, this.progress.outfit);
+        this.hero.setTexture(HERO_KEY, 0);
+        detail = trf('brincoGift', locale, { item: prize.piece.name[locale] });
+        void showItemGet([gotPiece(prize.piece, 'itemGotWearing')]);
+      }
+      if (prize?.kind === 'coins') detail = trf('brincoCoins', locale, { n: prize.coins });
+      this.time.delayedCall(900, () => this.panel.showResult(detail, tr('brincoAgain', locale), tr('backToMap', locale)));
     });
   }
 

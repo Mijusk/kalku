@@ -345,6 +345,6 @@ export function validateStudy(entries: readonly StudyEntry[] = STUDY): string[] 
     }
     if (!e.fact.es.trim() || !e.fact.ca.trim()) errors.push(`${e.creature}: falta el dato curioso en es o ca`);
   }
-  for (const c of CREATURES) if (c.boss !== true && !seen.has(c.id)) errors.push(`${c.id}: no tiene ficha`);
+  for (const c of CREATURES) if (c.boss !== true && c.visitor !== true && !seen.has(c.id)) errors.push(`${c.id}: no tiene ficha`);
   return errors;
 }

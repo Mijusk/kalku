@@ -77,7 +77,8 @@ function run(ctx: Partial<IntentContext>, turns = 2000, seed = 7): Intent[] {
 }
 
 /** Criaturas que puede encontrarse un niño (los jefes van aparte). */
-const WILD = CREATURES.filter((c) => c.boss !== true);
+// Las del mapa: sin jefes ni el visitante Brinco, con el que no se combate (#180).
+const WILD = CREATURES.filter((c) => c.boss !== true && c.visitor !== true);
 
 const cases = [
   { band: 'young' as const, profile: BEGINNER },

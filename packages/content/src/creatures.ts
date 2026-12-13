@@ -61,7 +61,8 @@ export type CreatureId =
   | 'repartus-concha'
   | 'repartus-nenufar'
   | 'repartus-ola'
-  | 'problemus-barca';
+  | 'problemus-barca'
+  | 'problemus-brinco';
 
 export interface CreatureDefinition {
   id: CreatureId;
@@ -90,6 +91,12 @@ export interface CreatureDefinition {
   guest?: string;
   /** Su manía en el duelo (#216), si no es la de su familia (`FAMILY_MANIA`). */
   mania?: ManiaId;
+  /**
+   * Visitante del mapa (#180, Brinco): no sale en la hierba ni se combate con
+   * ella; se alcanza siguiéndole las huellas. Va en la página de invitados,
+   * nunca sale brillante y no tiene ficha de estudio.
+   */
+  visitor?: boolean;
 }
 
 /** Página del álbum de las criaturas invitadas de los eventos. */
@@ -458,6 +465,20 @@ export const CREATURES: readonly CreatureDefinition[] = [
     album: EVENTS_ALBUM,
     guest: 'fin-de-curso',
   },
+  // Visitante del mapa (#180): salta y espera; se le alcanza siguiendo sus huellas.
+  {
+    id: 'problemus-brinco',
+    family: 'problemus',
+    skill: 'word-problems-within-10',
+    name: { es: 'Brinco', ca: 'Saltiró' },
+    description: { es: 'Nunca huye: salta, se para y te espera. Le encanta que le sigan las huellas.', ca: 'Mai no fuig: salta, s’atura i t’espera. Li encanta que li segueixin les petjades.' },
+    hp: 30,
+    sprite: 'creature-problemus-brinco',
+    look: { ramp: 'naranja', body: 'bean', top: 'ears', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: EVENTS_ALBUM,
+    visitor: true,
+  },
 ];
 
 export function getCreature(id: CreatureId): CreatureDefinition {
@@ -505,12 +526,13 @@ export function validateCreatures(creatures: readonly CreatureDefinition[]): str
       errors.push(`${c.id}: el símbolo «${c.look.sign}» no es el de la familia ${c.family}`);
     }
     if (!Number.isInteger(c.hp) || c.hp <= 0) errors.push(`${c.id}: la vida tiene que ser un entero positivo`);
-    if ((c.guest !== undefined) !== (c.album === EVENTS_ALBUM)) errors.push(`${c.id}: solo las invitadas van en la página de eventos`);
+    if ((c.guest !== undefined || c.visitor === true) !== (c.album === EVENTS_ALBUM)) errors.push(`${c.id}: solo las invitadas y los visitantes van en la página de eventos`);
+    if (c.guest !== undefined && c.visitor === true) errors.push(`${c.id}: no puede ser invitada y visitante a la vez`);
   }
   return errors;
 }
 
-/** Las criaturas con las que se practica una habilidad (puede haber varias). Las invitadas nunca. */
+/** Las criaturas con las que se practica una habilidad (puede haber varias). Las invitadas y los visitantes nunca. */
 export function creaturesForSkill(skill: SkillId): CreatureDefinition[] {
-  return CREATURES.filter((c) => c.skill === skill && c.guest === undefined);
+  return CREATURES.filter((c) => c.skill === skill && c.guest === undefined && c.visitor !== true);
 }
