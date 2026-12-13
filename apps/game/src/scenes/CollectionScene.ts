@@ -22,6 +22,7 @@ import {
   scholarPlace,
   scholarsInGame,
   shinySprite,
+  rescueProgress,
   studyCard,
   studyPoints,
   studyTaskText,
@@ -470,6 +471,30 @@ export class CollectionScene extends Phaser.Scene {
    * siguiente; de 5 a 8, hojitas sin números. Debajo, las tres formas (las que
    * aún no tiene, en silueta). Nunca se compara con nadie.
    */
+  /** Hacia la brillante (#180): cuántas veces se ha rescatado; de 5 a 8, puntitos en vez de números. */
+  private shinyGoal(creature: CreatureDefinition): HTMLElement | undefined {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const goal = rescueProgress(progress.collection.find((e) => e.id === creature.id));
+    if (goal.shiny) return undefined;
+    const box = document.createElement('p');
+    box.className = 'album-shiny-goal';
+    if (goal.due) {
+      box.textContent = trf('shinyGoalDue', locale, { name: creature.name[locale] });
+      return box;
+    }
+    const young = progress.band === 'young';
+    box.textContent = young ? tr('shinyGoalYoung', locale) : trf('shinyGoal', locale, { need: goal.need, done: goal.done });
+    if (young) {
+      const dots = document.createElement('span');
+      dots.className = 'album-shiny-dots';
+      dots.setAttribute('aria-label', `${goal.done} / ${goal.need}`);
+      dots.textContent = '●'.repeat(goal.done) + '○'.repeat(goal.need - goal.done);
+      box.append(dots);
+    }
+    return box;
+  }
+
   private growthSection(creature: CreatureDefinition, shiny: boolean): HTMLElement {
     const locale = this.locale;
     const progress = loadProgress();
@@ -619,6 +644,8 @@ export class CollectionScene extends Phaser.Scene {
       note.className = 'album-detail-note';
       note.textContent = tr('companionNote', locale);
       out.push(pick, note, this.growthSection(creature, shiny));
+      const goal = this.shinyGoal(creature);
+      if (goal) out.push(goal);
     } else {
       // Pista de dónde sale: el evento de las invitadas o lo que hay que practicar.
       const event = creature.guest === undefined ? undefined : getEvent(creature.guest);

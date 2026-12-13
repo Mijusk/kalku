@@ -28,6 +28,7 @@ export interface OutfitPiece {
  * - `gem`: se gana con la gema de dominio de esa habilidad.
  * - `gift`: sale en el cofre sorpresa del día, en el orden de la lista.
  * - `sparks`: la abuela Tecla la cambia por chispitas perdidas (`sparks.ts`).
+ * - `merchant`: la vende Bartola, la viajera, los días que viene (`merchant.ts`, #180).
  */
 export type PieceSource =
   | { readonly kind: 'shop'; readonly price: number; readonly minLevel?: number; readonly gem?: SkillId }
@@ -35,7 +36,8 @@ export type PieceSource =
   | { readonly kind: 'level'; readonly level: number }
   | { readonly kind: 'gem'; readonly gem: SkillId }
   | { readonly kind: 'gift' }
-  | { readonly kind: 'sparks'; readonly price: number };
+  | { readonly kind: 'sparks'; readonly price: number }
+  | { readonly kind: 'merchant'; readonly price: number };
 
 /** Qué pieza lleva el personaje en cada capa (por id). */
 export type Outfit = Readonly<Record<OutfitLayer, string>>;
@@ -306,6 +308,22 @@ const PIECES: readonly OutfitPiece[] = [
     '.....bb...bb....',
   ], { kind: 'sparks', price: 5 }),
   cape('capa-chispitas', 'Capa de chispitas', "Capa d'espurnetes", '#c2185b', { kind: 'sparks', price: 8 }, '#ffe14d'),
+
+  // Bartola, la viajera, las trae en su carro los miércoles y sábados (#180): solo por Cifras.
+  hat('sombrero-viajero', 'Sombrero de viajera', 'Barret de viatgera', { b: '#7a5a8c', r: '#e8a33c' }, ['................', '.....kbbbbk.....', '....krrrrrrk....', '.kkbbbbbbbbbbkk.'], { kind: 'merchant', price: 200 }),
+  accessory('bufanda-caracol', 'Bufanda de caracol', 'Bufanda de cargol', { g: '#5fae8a', y: '#f2d27a' }, [...Array<string>(8).fill(BLANK), '....kgygygygk...', '....kgk.........', '....kyk.........', '....kgk.........', '....kkk.........'], { kind: 'merchant', price: 250 }),
+  accessory('gafas-redondas', 'Gafas redondas', 'Ulleres rodones', { c: '#bfe6ff', d: '#3a2a1a' }, [...Array<string>(4).fill(BLANK), '...dccd.dccd....'], { kind: 'merchant', price: 300 }),
+  hat('pluma-calma', 'Pluma de Calma', 'Ploma de Calma', { t: '#4fb3a9', w: '#f6f1e3' }, ['.........t......', '........tw......', '........t.......', '...kkkkkkkkkk...'], { kind: 'merchant', price: 350 }),
+  cape('capa-remiendos', 'Capa de remiendos', 'Capa de pedaços', '#8a6a9c', { kind: 'merchant', price: 450 }, '#f2d27a'),
+  clothes('ropa-poncho', 'Poncho de rayas', 'Ponxo de ratlles', { r: '#d96a3c', y: '#f2d27a', b: '#4a6fa5', d: '#6e4527' }, [
+    '....rrrrrrrr....',
+    '...ryyyyyyyyr...',
+    '...rbbbbbbbbr...',
+    '...ryyyyyyyyr...',
+    '.....dd...dd....',
+    '.....dd...dd....',
+    '.....dd...dd....',
+  ], { kind: 'merchant', price: 550 }),
 ];
 
 export const OUTFIT_PIECES: readonly OutfitPiece[] = PIECES;

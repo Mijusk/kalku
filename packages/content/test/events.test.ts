@@ -18,8 +18,11 @@ import {
   parseCollection,
   REGION_STORIES,
   refreshMissions,
-  rollShiny,
-  SHINY_CHANCE,
+  recordRescue,
+  rescuesOf,
+  rescueProgress,
+  shinyDue,
+  SHINY_RESCUES,
   shinyLook,
   shinySprite,
   validateEvents,
@@ -93,16 +96,43 @@ describe('criaturas brillantes', () => {
     }
   });
 
-  it('son poco frecuentes, con semilla', () => {
-    const rng = createRng(2026);
-    let shiny = 0;
-    const n = 20_000;
-    for (let i = 0; i < n; i++) if (rollShiny(rng)) shiny += 1;
-    expect(shiny / n).toBeGreaterThan(SHINY_CHANCE * 0.8);
-    expect(shiny / n).toBeLessThan(SHINY_CHANCE * 1.2);
-    const again = createRng(2026);
-    const first = createRng(2026);
-    expect(Array.from({ length: 50 }, () => rollShiny(again))).toEqual(Array.from({ length: 50 }, () => rollShiny(first)));
+  it('se ganan rescatando: a los SHINY_RESCUES rescates de una especie, nunca antes (#180)', () => {
+    let col = recordRescue([], 'sumus-brote', '2026-11-01');
+    for (let i = 1; i < SHINY_RESCUES; i++) {
+      expect(shinyDue(col.find((e) => e.id === 'sumus-brote'))).toBe(false);
+      col = recordRescue(col, 'sumus-brote', '2026-11-02');
+    }
+    const entry = col.find((e) => e.id === 'sumus-brote');
+    expect(rescuesOf(entry)).toBe(SHINY_RESCUES);
+    expect(shinyDue(entry)).toBe(true);
+    expect(rescueProgress(entry)).toEqual({ done: SHINY_RESCUES, need: SHINY_RESCUES, shiny: false, due: true });
+    // Otra especie no se entera.
+    expect(shinyDue(col.find((e) => e.id === 'restus-gota'))).toBe(false);
+    // Rescatada la brillante, ya no toca más; la fecha del primer rescate no cambia.
+    col = recordRescue(col, 'sumus-brote', '2026-11-30', true);
+    const after = col.find((e) => e.id === 'sumus-brote');
+    expect(after?.shiny).toBe('2026-11-30');
+    expect(after?.date).toBe('2026-11-01');
+    expect(shinyDue(after)).toBe(false);
+  });
+
+  it('las brillantes ya ganadas y los rescates se guardan sin fiarse del guardado', () => {
+    // Una brillante de antes (por suerte) se queda.
+    const old = parseCollection([{ id: 'sumus-brote', date: '2026-11-01', shiny: '2026-11-05' }]);
+    expect(old[0]?.shiny).toBe('2026-11-05');
+    expect(rescuesOf(old[0])).toBe(1);
+    const parsed = parseCollection([
+      { id: 'restus-gota', date: '2026-11-01', rescues: 7 },
+      { id: 'restus-gota', date: '2026-11-01', rescues: 3 },
+      { id: 'sumus-trebol', date: '2026-11-01', rescues: -4 },
+      { id: 'sumus-roble', date: '2026-11-01', rescues: 2.5 },
+      { id: 'restus-bruma', date: '2026-11-01', rescues: 1e9 },
+    ]);
+    expect(rescuesOf(parsed.find((e) => e.id === 'restus-gota'))).toBe(7);
+    expect(rescuesOf(parsed.find((e) => e.id === 'sumus-trebol'))).toBe(1);
+    expect(rescuesOf(parsed.find((e) => e.id === 'sumus-roble'))).toBe(1);
+    expect(rescuesOf(parsed.find((e) => e.id === 'restus-bruma'))).toBe(999);
+    expect(rescuesOf(undefined)).toBe(0);
   });
 
   it('rescatar una brillante apunta la pegatina sin tocar la fecha del primer rescate', () => {

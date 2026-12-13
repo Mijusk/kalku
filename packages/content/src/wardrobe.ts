@@ -27,6 +27,8 @@ export type LockReason =
   | { readonly kind: 'gift' }
   /** Se cambia por chispitas con la abuela Tecla. */
   | { readonly kind: 'sparks'; readonly price: number }
+  /** La trae Bartola, la viajera, los miércoles y sábados (#180). */
+  | { readonly kind: 'merchant'; readonly price: number }
   /** Se puede comprar ya: solo falta pagarla. */
   | { readonly kind: 'price'; readonly price: number };
 
@@ -41,6 +43,7 @@ export function ownsPiece(piece: Ownable, state: WardrobeState): boolean {
     case 'shop':
     case 'gift':
     case 'sparks':
+    case 'merchant':
       return state.owned.includes(piece.id);
     case 'treasure':
       return state.treasures.includes(get.treasure);
@@ -71,6 +74,8 @@ export function lockReason(piece: Ownable, state: WardrobeState): LockReason | u
       return { kind: 'gift' };
     case 'sparks':
       return { kind: 'sparks', price: get.price };
+    case 'merchant':
+      return { kind: 'merchant', price: get.price };
   }
 }
 
@@ -130,7 +135,7 @@ export function parseOwned(raw: unknown): string[] {
   for (const id of raw) {
     if (typeof id !== 'string' || out.includes(id)) continue;
     const kind = getPiece(id)?.get?.kind;
-    if (kind === 'shop' || kind === 'gift' || kind === 'sparks') out.push(id);
+    if (kind === 'shop' || kind === 'gift' || kind === 'sparks' || kind === 'merchant') out.push(id);
   }
   return out;
 }
