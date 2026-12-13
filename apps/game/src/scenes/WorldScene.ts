@@ -223,6 +223,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.heartsCache = undefined;
     // El mapa llena su hueco de la pantalla, también con el móvil en vertical (#253).
     fitWorldView(this, document.getElementById('game'));
     // El mapa solo usa la interfaz HTML para el botón de la colección.
@@ -703,6 +704,14 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     this.scene.start(scene, data);
   }
+
+  /** Corazones guardados (sin dato, llenos). Se lee de la partida guardada una vez por cambio de escena. */
+  private heartsLeft(): number | undefined {
+    if (this.heartsCache === undefined) this.heartsCache = { value: loadProgress().hearts ?? undefined };
+    return this.heartsCache.value;
+  }
+
+  private heartsCache: { value: number | undefined } | undefined;
 
   /** Sin corazones no se lucha (salvo el primer combate): hay que ir a casa a descansar. */
   private canFightNow(data?: EncounterData): boolean {
@@ -1578,6 +1587,8 @@ export class WorldScene extends Phaser.Scene {
       this.allowTile,
     );
     this.syncWild();
+    // Sin corazones, la flecha lleva a Olivia (red de corazones, 13 dic).
+    this.story.healTarget = this.healDoor && !canFight(this.heartsLeft()) ? this.healDoor : undefined;
     this.story.update(this.tile, this.state.wildlife.wanderers);
     // El encuentro se comprueba al llegar, para no cortar la animación del paso.
     if (this.moving || this.storyBusy || dialogOpen()) return;

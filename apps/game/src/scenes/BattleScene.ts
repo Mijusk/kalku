@@ -296,6 +296,9 @@ interface Fighter {
 }
 
 /** Color de la burbuja según el escudo: azul, rojo o dorado. */
+/** Combates contados en los que el Escudo late cuando viene un golpe. */
+const EARLY_SHIELD_FIGHTS = 6;
+
 const SHIELD_COLOR: Record<DuelKit['shield'], number> = { blue: 0x7fc8ff, red: 0xff7a6b, gold: 0xffd23f };
 
 /** El Gran Borrón: tres fases, cada una más pequeño. */
@@ -932,6 +935,17 @@ export class BattleScene extends Phaser.Scene {
     return out.cards;
   }
 
+  /**
+   * Red de corazones: en los primeros combates (el del prólogo y los cinco
+   * siguientes) el Escudo late cuando la criatura anuncia un golpe, para que
+   * el niño aprenda que parar el golpe es lo que guarda los corazones.
+   */
+  private earlyFights(): boolean {
+    if (this.tutorial) return true;
+    const seen = Object.values(this.progress.encounters ?? {}).reduce((sum: number, n) => sum + (n ?? 0), 0);
+    return seen <= EARLY_SHIELD_FIGHTS;
+  }
+
   /** La debilidad de la criatura (el jefe y los Problemus no tienen). */
   private get weakTo(): Operator | undefined {
     return this.creature ? weakOperator(this.creature) : undefined;
@@ -959,7 +973,7 @@ export class BattleScene extends Phaser.Scene {
                   ? trf('shieldReturns', locale, { n })
                   : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);

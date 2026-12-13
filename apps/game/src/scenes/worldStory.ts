@@ -407,8 +407,15 @@ export class WorldStory {
     return this.story.step === index && this.story.crystals.includes(i);
   }
 
+  /**
+   * Red de corazones (revisión del 13 dic, cambio 5): sin corazones, la flecha
+   * y la marca llevan a la casa del corazón, donde Olivia cura con una cuenta fácil.
+   */
+  healTarget: Point | undefined;
+
   /** Dónde está el objetivo de ahora (para la flecha y la marca «!»). `wild` = la criatura más cercana. */
   target(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
+    if (this.healTarget) return this.healTarget;
     const step = currentStep(this.story);
     if (!step) return this.questTarget(wanderers, from);
     switch (step.kind) {
@@ -455,6 +462,7 @@ export class WorldStory {
 
   /** Si el objetivo es una criatura del mapa (sin marca «!» encima). */
   private targetIsWild(): boolean {
+    if (this.healTarget) return false;
     const step = currentStep(this.story);
     if (step) return step.kind === 'collect';
     const kind = this.quest?.kind;

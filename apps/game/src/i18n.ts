@@ -328,6 +328,8 @@ export const STRINGS = {
   castleFight: { es: '¡A por {guardian}!', ca: 'A per {guardian}!' },
   castleRematch: { es: 'Revancha (sin nota)', ca: 'Revenja (sense nota)' },
   castleRetest: { es: 'Repetir la prueba', ca: 'Repetir la prova' },
+  castleNextAsk: { es: '¿Revancha o seguimos la historia?', ca: 'Revenja o seguim la història?' },
+  castleNextStory: { es: '🧭 Seguir la historia', ca: '🧭 Seguir la història' },
   castleWonLabel: { es: '¡Castillo ganado!', ca: 'Castell guanyat!' },
   castleBack: { es: 'Salir al mapa', ca: 'Sortir al mapa' },
   castleGo: { es: '¡Vamos!', ca: 'Som-hi!' },

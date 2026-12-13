@@ -505,14 +505,15 @@ describe('duelo con el Guardián (simulado)', () => {
           }
         }
       }
-      // Lo que pasa después de la prueba casi no cuenta: como mucho 3 puntos de diferencia.
+      // Lo que pasa después de la prueba casi no cuenta: como mucho 4 puntos de diferencia (eran 3; con la red
+      // de corazones del 13 dic los duelos duran algo más y el reto tiene un turno más para notarse).
       const plain = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES });
       const sabio = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES, kit: strong });
-      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.03);
+      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.04);
     }
   });
 
-  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 92 %', () => {
+  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 93 %', () => {
     const all = CASTLES.reduce<CastlesState>((state, c) => winCastle(state, c.id), {});
     const kit = duelKit(all, knowledgeMax());
     expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 });
@@ -521,11 +522,13 @@ describe('duelo con el Guardián (simulado)', () => {
       // Igual con el reto a 14 que a 20: lo que sube es por los corazones de más, no por Saber.
       const sabio = guardianWins(band, 0.4, 'weakChaser', extra);
       const plain = guardianWins(band, 0.4, 'weakChaser', { ...extra, kit: { ...kit, challenge: BASE_KIT.challenge } });
-      expect(Math.abs(sabio - plain), `${band} 40 %`).toBeLessThanOrEqual(0.03);
+      // 4 puntos como mucho (eran 3 antes de la red de corazones del 13 dic: los duelos duran algo más).
+      expect(Math.abs(sabio - plain), `${band} 40 %`).toBeLessThanOrEqual(0.04);
       expect(guardianWins(band, 0.75, 'weakChaser', extra), `${band} 75 %`).toBeGreaterThanOrEqual(0.95);
       // Acta del Guardián (golpe de 4): 76 % de 5 a 8 y 70 % de 8 a 12. Con el Guardián que pregunta (#217), del
       // 81 al 89 %: fallar una pregunta ya no le deja pegar. Lo que se mira es que el kit no lo regale.
-      expect(guardianWins(band, 0.4, 'weakChaser', { ...extra, castles: LATER }), `${band} 40 %`).toBeLessThanOrEqual(0.92);
+      // Con la red de corazones (13 dic, un golpe no deja a 0 con 3 o más) sube medio punto: tope 93 %.
+      expect(guardianWins(band, 0.4, 'weakChaser', { ...extra, castles: LATER }), `${band} 40 %`).toBeLessThanOrEqual(0.93);
     }
   });
 

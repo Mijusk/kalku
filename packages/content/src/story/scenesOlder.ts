@@ -291,7 +291,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('aina', 'Duelo y prueba: doce cuentas, sin prisa y sin trampas. En guardia, Calculista.', 'Duel i prova: dotze comptes, sense pressa i sense trampes. En guàrdia, Calculista.'),
   ],
   'aina-phase': [
-    l('aina', 'Interesante. Segunda ronda: aquí es donde la mayoría se rinde.', 'Interessant. Segona ronda: aquí és on la majoria es rendeix.'),
+    l('aina', 'Interesante. Segunda ronda: vamos a ver lo que sabes.', 'Interessant. Segona ronda: a veure què saps.'),
   ],
   'aina-bell': [
     l('aina', 'Lo has merecido. El Sello de la Suma, con tus estrellas. Y la campana.', 'T’ho has merescut. El Segell de la Suma, amb les teves estrelles. I la campana.'),

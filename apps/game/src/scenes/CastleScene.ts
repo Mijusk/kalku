@@ -892,7 +892,12 @@ export class CastleScene extends Phaser.Scene {
       ...(tip && !won ? [uni] : this.scholarTip()),
       ...(best ? [el('p', 'castle-best', `${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}`)] : []),
       ...(won
-        ? [row(button(tr('castleRematch', locale), 'btn btn-primary', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true })))]
+        ? [
+            // Ya ganado: lo primero es seguir la historia (red de corazones: nadie se queda atascado repitiendo).
+            el('p', 'castle-line castle-next-ask', tr('castleNextAsk', locale)),
+            button(tr('castleNextStory', locale), 'btn btn-primary', () => this.leave()),
+            row(button(tr('castleRematch', locale), 'btn', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true }))),
+          ]
         : [button(trf('castleFight', locale, { guardian }), 'btn btn-primary', () => void this.startGuardian({}))]),
       row(button(`🎒 ${tr('backpackOpen', locale)}`, 'btn', () => void this.openBackpack()), button(tr('back', locale), 'btn btn-quiet', () => this.closePanel())),
     ]);

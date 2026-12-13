@@ -30,6 +30,11 @@ describe('corazones del niño', () => {
     expect(s.hearts).toBe(0);
     expect(outOfHearts(s)).toBe(true);
     expect(takeHit({ ...s, hearts: 1 }, 2).state.hearts).toBe(0);
+    // Red de corazones (13 dic): con 3 o más, un golpe nunca deja a 0.
+    expect(takeHit({ ...s, hearts: 3 }, 5).state.hearts).toBe(1);
+    expect(takeHit({ ...s, hearts: HEARTS.safetyFrom }, 99).state.hearts).toBe(1);
+    expect(takeHit({ ...s, hearts: 2 }, 2).state.hearts).toBe(0);
+    expect(takeHit({ ...s, hearts: 6 }, 2).state.hearts).toBe(4);
   });
 
   it('el escudo para el golpe entero (también el fuerte) y se gasta', () => {

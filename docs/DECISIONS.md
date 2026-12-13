@@ -1193,3 +1193,14 @@ En 15 minutos un niño simulado leía de 800 a 1.240 palabras y la voz venía ap
 - **«Lo de esta semana»** (migración `20261213100000_lo_de_esta_semana.sql`): en «Mis clases» el docente elige una habilidad y hasta qué día (de hoy a 3 semanas; por defecto, el viernes). Mientras dura, **esa habilidad va en el sitio de «lo que aprende»** en la mezcla 60/25/15 (primera carta, Escudo, criaturas del mapa), siempre a su nivel: si aún no la tiene abierta, sigue con la suya (`classSessionSkill`). No obliga como el rato de clase, que sigue mandando cuando está en marcha. El servidor solo guarda la habilidad y la fecha de la clase.
 - **Hoja «Quién necesita ayuda»:** imprime los apodos en cuatro grupos para esa habilidad: necesitan ayuda (5 intentos o más y menos de la mitad bien), aún no lo han practicado, van bien y ya lo dominan.
 - **Pendiente:** «empezar en» por clase (la clase aún no guarda curso) y que el personaje se haga en un minuto al entrar con la tarjeta.
+
+## Red de corazones (revisión, 2026-12-13)
+
+El niño despistado de la revisión se quedaba sin corazones en dos golpes, no sabía ir a curarse y volvía a perder contra el mismo Guardián. Lo aprobó Luis con los seis cambios del comité (tarjeta «¿Empiezo a programar los seis cambios que propone el comité?», opción «Sí, los seis en orden»). **Cambia la regla del 10 dic** («el corazón solo se pierde por no parar el golpe anunciado»): esa regla sigue, pero ahora con red.
+
+- **Un golpe nunca te deja a cero si tenías 3 o más corazones** (`HEARTS.safetyFrom`, `takeHit` en `hearts.ts`): te quedas en 1. Con 1 o 2, el golpe quita lo que quite. Así hacen falta al menos dos golpes sin parar para que la criatura se escape. Las tolerancias del simulador de castillos se ajustan un punto (Saber 0,03 → 0,04; tope del 40 % ante el Guardián 0,92 → 0,93).
+- **El Escudo late en los primeros combates** cuando la criatura anuncia un golpe y no lo tienes puesto: el del prólogo y los seis primeros encuentros contados. Con «Menos movimiento», un borde blanco quieto.
+- **Sin corazones, la flecha del mapa apunta a la casa del corazón** (`healTarget` en `worldStory.ts`) hasta que te curas, en vez de al siguiente objetivo.
+- **Olivia pide una cuenta fácil:** la habilidad anterior a la suya (`easierSkill`), como en «una cuenta fácil» de Uni. El portero del castillo sigue pidiendo una de su nivel.
+- **Castillo ya ganado:** el trono pregunta «¿Revancha o seguimos la historia?» y el botón principal es «🧭 Seguir la historia»; la revancha y repetir la prueba quedan al lado.
+- **Aina sin presión:** su frase de la segunda ronda ya no dice que «la mayoría se rinde», sino «vamos a ver lo que sabes».
