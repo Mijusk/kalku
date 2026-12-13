@@ -27,6 +27,13 @@ export interface DialogOptions {
 const TYPE_MS = 22;
 
 let open: HTMLElement | undefined;
+/** Cierra el globo que está abierto (como si se acabara): lo usa el «Saltar» del prólogo. */
+let closeOpen: (() => void) | undefined;
+
+/** Cierra el diálogo abierto, si hay, y resuelve su promesa. */
+export function closeDialog(): void {
+  closeOpen?.();
+}
 
 /** true mientras hay un diálogo en pantalla (el mapa no mueve al personaje). */
 export function dialogOpen(): boolean {
@@ -117,6 +124,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     }
     (host ?? document.getElementById('app'))?.append(root);
     open = root;
+    closeOpen = () => finish();
 
     let index = 0;
     let full = '';
@@ -179,7 +187,10 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       window.removeEventListener('keydown', onKey, true);
       stopSpeaking();
       root.remove();
-      if (open === root) open = undefined;
+      if (open === root) {
+        open = undefined;
+        closeOpen = undefined;
+      }
       resolve();
     }
 

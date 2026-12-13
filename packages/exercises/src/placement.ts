@@ -9,8 +9,16 @@ import type { SkillId } from './types.js';
  * lento nunca cambia el resultado) y nunca quita dominio a nadie.
  */
 
-/** Ejercicios normales de la prueba. */
+/** Ejercicios normales de la prueba (lo que hace un cliente antiguo, que no dice cuántos). */
 export const PLACEMENT_LENGTH = 10;
+/**
+ * La entrada al juego (debate del 13 dic 2026): tras el primer minuto, diez
+ * cuentas quietas pesan. Brote (P5–2.º) hace 6 y Aventura (3.º–6.º), 8. Nunca
+ * menos de 6, para que el nivel salga bien.
+ */
+export const PLACEMENT_MIN_LENGTH = 6;
+const LENGTH_YOUNG = 6;
+const LENGTH_OLDER = 8;
 /** Tope duro: nunca se pasa de aquí. */
 export const PLACEMENT_MAX = 12;
 /** Dominio de la habilidad del nivel detectado. */
@@ -26,6 +34,8 @@ export interface PlacementStep {
 
 export interface PlacementState {
   asked: number;
+  /** Cuántas cuentas tiene esta prueba (`placementLengthFor`); sin él, `PLACEMENT_LENGTH`. */
+  length?: number;
   /** Posición (en `PLACEMENT_SKILLS`) de la habilidad del próximo ejercicio. */
   level: number;
   history: readonly PlacementStep[];
@@ -77,9 +87,25 @@ export function placementStartFor(grade: number | null | undefined): number {
   return Math.max(0, index - PLACEMENT_WARMUP);
 }
 
-/** Empieza en `start` (de `placementStartFor`); sin él, a mitad de las sumas y restas. */
-export function startPlacement(start: number = PLACEMENT_DEFAULT_START): PlacementState {
-  return { asked: 0, level: clampLevel(start), history: [] };
+/** Cuántas cuentas tiene la prueba según el curso: 6 hasta 2.º, 8 desde 3.º; sin curso, las 10 de siempre. */
+export function placementLengthFor(grade: number | null | undefined): number {
+  if (grade === null || grade === undefined || !Number.isInteger(grade)) return PLACEMENT_LENGTH;
+  return grade <= 2 ? LENGTH_YOUNG : LENGTH_OLDER;
+}
+
+/** Una longitud válida: entera, entre `PLACEMENT_MIN_LENGTH` y `PLACEMENT_LENGTH`. */
+export function isPlacementLength(length: unknown): length is number {
+  return typeof length === 'number' && Number.isInteger(length) && length >= PLACEMENT_MIN_LENGTH && length <= PLACEMENT_LENGTH;
+}
+
+/** Empieza en `start` (de `placementStartFor`); sin él, a mitad de las sumas y restas. `length` de `placementLengthFor`. */
+export function startPlacement(start: number = PLACEMENT_DEFAULT_START, length: number = PLACEMENT_LENGTH): PlacementState {
+  return { asked: 0, length: isPlacementLength(length) ? length : PLACEMENT_LENGTH, level: clampLevel(start), history: [] };
+}
+
+/** Cuántas cuentas tiene esta prueba. */
+export function placementLength(state: PlacementState): number {
+  return state.length ?? PLACEMENT_LENGTH;
 }
 
 /** Ya está claro el nivel: rebota entre dos vecinas, o toca techo o suelo dos veces seguidas. */
@@ -105,7 +131,7 @@ function isClear(history: readonly PlacementStep[]): boolean {
 }
 
 export function isPlacementDone(state: PlacementState): boolean {
-  return state.asked >= PLACEMENT_LENGTH || state.asked >= PLACEMENT_MAX || isClear(state.history);
+  return state.asked >= placementLength(state) || state.asked >= PLACEMENT_MAX || isClear(state.history);
 }
 
 /** Habilidad del siguiente ejercicio, o `undefined` si la prueba ha terminado. */
@@ -121,7 +147,7 @@ export function recordPlacement(state: PlacementState, correct: boolean): Placem
   const missedBefore = state.history.at(-1)?.correct === false;
   const move = correct ? 1 : missedBefore ? -2 : -1;
   const level = Math.min(LAST_LEVEL, Math.max(0, state.level + move));
-  return { asked: state.asked + 1, level, history: [...state.history, step] };
+  return { ...state, asked: state.asked + 1, level, history: [...state.history, step] };
 }
 
 /**

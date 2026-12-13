@@ -8,7 +8,10 @@ import {
   parseAnswerRequest,
   parsePlacementRequest,
   parsePlacementStart,
+  placementLengthFor,
   placementStartFor,
+  parsePlacementLength,
+  PLACEMENT_LENGTH,
   PLACEMENT_DEFAULT_START,
   parseSeed,
   recordPlacement,
@@ -171,8 +174,8 @@ describe('parseAnswerRequest', () => {
 });
 
 /** Hace la prueba entera con `ok` decidiendo cada respuesta. */
-function placementAnswers(ok: (i: number) => boolean, start?: number): PlacementAnswer[] {
-  let state = startPlacement(start);
+function placementAnswers(ok: (i: number) => boolean, start?: number, length?: number): PlacementAnswer[] {
+  let state = startPlacement(start, length);
   const out: PlacementAnswer[] = [];
   for (;;) {
     const skill = nextPlacementSkill(state);
@@ -238,6 +241,27 @@ describe('validatePlacement', () => {
     expect(parsePlacementStart({ start: 2.5 }).ok).toBe(false);
     expect(parsePlacementStart({ start: '3' }).ok).toBe(false);
     expect(parsePlacementStart({ start: 999 }).ok).toBe(false);
+  });
+
+  it('repite una prueba corta (6 en Brote, 8 en Aventura) si el cliente dice su longitud', () => {
+    for (const grade of [1, 4]) {
+      const start = placementStartFor(grade);
+      const length = placementLengthFor(grade);
+      // Alterna acierto y fallo en la misma habilidad para que no acabe antes por estar claro.
+      const answers = placementAnswers((i) => i % 2 === 0, start, length);
+      expect(answers.length).toBeLessThanOrEqual(length);
+      expect(validatePlacement(createProfile(), answers, start, length).ok).toBe(true);
+    }
+  });
+
+  it('parsePlacementLength: sin longitud, las 10 de siempre; fuera de 6–10 se rechaza', () => {
+    expect(parsePlacementLength({ answers: [] })).toEqual({ ok: true, value: PLACEMENT_LENGTH });
+    expect(parsePlacementLength({ length: 6 })).toEqual({ ok: true, value: 6 });
+    expect(parsePlacementLength({ length: 8 })).toEqual({ ok: true, value: 8 });
+    expect(parsePlacementLength({ length: 5 }).ok).toBe(false);
+    expect(parsePlacementLength({ length: 11 }).ok).toBe(false);
+    expect(parsePlacementLength({ length: 7.5 }).ok).toBe(false);
+    expect(parsePlacementLength({ length: '8' }).ok).toBe(false);
   });
 
   it('parsePlacementRequest limita el tamaño', () => {
