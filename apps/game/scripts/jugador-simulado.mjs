@@ -651,6 +651,19 @@ async function solveStones(st) {
   if (!m || stones.some((x) => !Number.isFinite(x.value))) return tapBox(pick(stones).b);
   const target = Number(m[1]);
   const picked = stones.filter((x) => x.b.pressed);
+  // Con multiplicar (desde 4.º): justo 2 piedras cuyo producto sea la chispa justa.
+  if (/multiplica/i.test(st.text)) {
+    await wait(level === 'fuerte' ? 250 : 600);
+    const product = picked.reduce((a, x) => a * x.value, 1);
+    if (picked.length === 2 && product === target && check) return tapBox(check);
+    if (picked.length >= 2 || (picked.length === 1 && target % picked[0].value !== 0)) return tapBox(pick(picked).b);
+    const free = stones.filter((x) => !x.b.pressed);
+    const thinks = level === 'fuerte' ? rand() < 0.9 : rand() < 0.6;
+    let good;
+    if (picked.length === 1) good = free.find((x) => x.value * picked[0].value === target);
+    else for (const a of free) if (!good && free.some((c) => c !== a && a.value * c.value === target)) good = a;
+    return tapBox((good && thinks ? good : pick(free)).b);
+  }
   const sum = picked.reduce((a, x) => a + x.value, 0);
   await wait(level === 'fuerte' ? 250 : 600);
   if (picked.length >= 2 && sum === target && check) return tapBox(check);

@@ -214,6 +214,13 @@ describe('cuentas de las llaves', () => {
     }
   });
 
+  it('con una sola cuenta manda la mezcla del motor: quien domina lo de antes no ve solo repaso', () => {
+    const profile = profileAt('mult-2-5-10');
+    let review = 0;
+    for (let seed = 1; seed <= 400; seed++) if (keyPicks(profile, createRng(seed), 1)[0]?.slot === 'review') review += 1;
+    expect(review / 400).toBeLessThan(0.4);
+  });
+
   it('quien empieza no tiene repaso que mezclar: todo sale del motor', () => {
     const picks = keyPicks(createProfile(), createRng(4), 3);
     expect(picks.every((p) => p.slot !== 'review')).toBe(true);
