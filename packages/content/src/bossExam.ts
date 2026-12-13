@@ -1,4 +1,4 @@
-import { SKILL_IDS, createRng, type MasteryProfile, type SkillId } from '@kalku/exercises';
+import { SKILL_IDS, createRng, liftSkills, type MasteryProfile, type SkillId } from '@kalku/exercises';
 import { CURRICULUM_BLOCKS, blockOfSkill } from './curriculum.js';
 
 /**
@@ -69,6 +69,11 @@ export interface ExamResult extends ExamPart {
 /** Las preguntas de la prueba: todas las habilidades por turnos, mezcladas con la semilla. */
 export function examQueue(region: string, seed: number): SkillId[] {
   return queueOf(BOSS_EXAM_SKILLS[region] ?? [], seed);
+}
+
+/** La prueba del jefe con los números de su nivel (`liftSkills`): misma región, misma historia. */
+export function examQueueForChild(region: string, profile: MasteryProfile, seed: number): SkillId[] {
+  return queueOf(liftSkills(BOSS_EXAM_SKILLS[region] ?? [], profile), seed);
 }
 
 /** Mezcla 12 preguntas de estas habilidades por turnos, con la semilla. */

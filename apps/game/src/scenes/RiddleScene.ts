@@ -170,7 +170,7 @@ export class RiddleScene extends Phaser.Scene {
     const plain = this.castle?.plain === true;
     this.exercise = plain
       ? generateExercise(keyPicks(this.progress.profile, createRng(this.seed), 1)[0]?.skill ?? 'add-within-10', createRng(this.seed))
-      : riddleExercise(createRng(this.seed), this.solved);
+      : riddleExercise(createRng(this.seed), this.solved, this.progress.profile);
     this.tries = 0;
     this.hintLevel = 0;
     this.busy = false;

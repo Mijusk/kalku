@@ -129,7 +129,7 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
     const fresh = button('btn btn-small', tr('pizarraNew', locale), () => again({ resumeOnly: false }));
     nodes.push(go, fresh, button('btn btn-small', tr('pizarraExit', locale), () => callbacks.onExit()));
     root.replaceChildren(...nodes);
-    go.focus();
+    focusTop(root, go);
     return;
   }
 
@@ -212,7 +212,7 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
     // Hasta saber qué clase, no se puede empezar.
     go.disabled = true;
     void fillLive();
-  } else go.focus();
+  } else focusTop(root, go);
 
   /** Con aparatos: hace falta la sesión del docente y una clase suya. */
   async function fillLive(): Promise<void> {
@@ -356,7 +356,7 @@ export function showPizarraTurn(root: HTMLElement, cards: readonly PizarraCard[]
     const go = button('btn btn-primary pizarra-reveal', tr('pizarraReveal', locale), () => callbacks.onReveal());
     actions.append(go);
     root.replaceChildren(head, grid, actions);
-    go.focus();
+    focusTop(root, go);
     return;
   }
   // Cuántos equipos acertaron: de 0 a todos. Ningún botón resta.
@@ -519,3 +519,14 @@ export class PizarraTopBar {
   }
 }
 
+
+/**
+ * Pone el foco en «¡Empezar!» sin bajar la página: el docente tiene que ver
+ * el principio (en la revisión del 13 dic la pizarra cargaba desplazada abajo).
+ */
+function focusTop(root: HTMLElement, el: HTMLElement): void {
+  el.focus({ preventScroll: true });
+  root.scrollTop = 0;
+  root.parentElement?.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0 });
+}

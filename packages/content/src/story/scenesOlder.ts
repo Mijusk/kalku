@@ -46,14 +46,21 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('tecla', 'Primera pista: un Sumus Brote ha visto algo esta noche. Está gris y muerto de miedo en la hierba alta.', 'Primera pista: un Sumus Brot ha vist alguna cosa aquesta nit. És gris i mort de por a l’herba alta.'),
     l('uni', 'Devuélvele la chispa y quizá hable. Yo te cubro.', 'Torna-li l’espurna i potser parlarà. Jo et cobreixo.'),
   ],
+  // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
     l('uni', 'Sin chispa ni te reconoce. Cada turno te salen dos cartas de cuentas: lanza la «Suma» y resuélvela.', 'Sense espurna ni et reconeix. Cada torn et surten dues cartes de comptes: llança la «Suma» i resol-la.'),
     l('uni', 'El bocadillo avisa de su ataque. Si no lo paras con el Escudo, pierdes un corazón. Sin corazones, se escapa.', 'La bafarada avisa del seu atac. Si no l’atures amb l’Escut, perds un cor. Sense cors, s’escapa.'),
-    l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
-    l('uni', 'Cada acierto a la primera carga el ⚡. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega el ⚡. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
+  ],
+  'first-battle-miss': [
     l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame 🤝 y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m 🤝 i el fem junts: 2 vegades per combat.'),
   ],
-  'first-battle-hit': [l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.')],
+  'first-battle-chain': [
+    l('uni', 'Cada acierto a la primera carga el ⚡. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega el ⚡. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
+  ],
+  'first-battle-hit': [
+    l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.'),
+    l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
+  ],
   'first-battle-rescue': [
     l('uni', 'Ya casi brilla. «Rescatar»: junta las piedras que hacen su chispa justa y tenemos testigo.', 'Ja gairebé brilla. «Rescatar»: ajunta les pedres que fan la seva espurna justa i tenim testimoni.'),
   ],
@@ -284,7 +291,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('aina', 'Duelo y prueba: doce cuentas, sin prisa y sin trampas. En guardia, Calculista.', 'Duel i prova: dotze comptes, sense pressa i sense trampes. En guàrdia, Calculista.'),
   ],
   'aina-phase': [
-    l('aina', 'Interesante. Segunda ronda: aquí es donde la mayoría se rinde.', 'Interessant. Segona ronda: aquí és on la majoria es rendeix.'),
+    l('aina', 'Interesante. Segunda ronda: vamos a ver lo que sabes.', 'Interessant. Segona ronda: a veure què saps.'),
   ],
   'aina-bell': [
     l('aina', 'Lo has merecido. El Sello de la Suma, con tus estrellas. Y la campana.', 'T’ho has merescut. El Segell de la Suma, amb les teves estrelles. I la campana.'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeClassExam, activeSessionSkill, markClassExamDone, readMySession, sessionChange, SESSION_KEY, writeMySession } from '../src/classSession';
+import { activeClassExam, activeSessionSkill, itemsWaitForClassEnd, markClassExamDone, readMySession, sessionChange, SESSION_KEY, writeMySession } from '../src/classSession';
 
 class MemoryStore {
   data = new Map<string, string>();
@@ -66,5 +66,21 @@ describe('rato de clase en el aparato del alumno (#127)', () => {
 
   it('avisa cuando un rato pasa a ser prueba', () => {
     expect(sessionChange(ON, { ...ON, exam: 'pradera-uno' }, NOW)).toMatchObject({ kind: 'start' });
+  });
+});
+
+describe('modo aula: tienda, armario y casa al final de la clase (revisión del 13 dic)', () => {
+  const memory = () => new MemoryStore();
+
+  it('sin rato de clase, siempre abiertos', () => {
+    expect(itemsWaitForClassEnd(Date.now(), memory())).toBe(false);
+  });
+
+  it('en un rato de clase, esperan a los últimos 5 minutos', () => {
+    const store = memory();
+    const now = 1_000_000;
+    writeMySession({ skill: 'add-within-10', endsAt: now + 15 * 60_000 }, store);
+    expect(itemsWaitForClassEnd(now, store)).toBe(true);
+    expect(itemsWaitForClassEnd(now + 10 * 60_000 + 1, store)).toBe(false);
   });
 });

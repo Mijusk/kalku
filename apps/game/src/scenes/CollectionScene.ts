@@ -47,6 +47,7 @@ import { sfx } from '../audio/sound';
 import { creatureStageTexture } from '../art/textures';
 import { stageName } from '../growthNews';
 import { banner } from '../ui/fx';
+import { reducedMotion } from '../ui/motion';
 import { gemCanvas } from '../ui/gemCanvas';
 import { scholarCardCanvas } from '../ui/scholarCanvas';
 import { speak } from '../speech';
@@ -86,6 +87,8 @@ interface Sticker {
  */
 /** Ya se le ha dicho en esta sesión que puede elegir un compañero que crezca con él. */
 const PICK_TIP_KEY = 'kalku:aviso-companero';
+/** Las pestañas ya se han deslizado para enseñar que hay más (una vez por sesión). */
+const TABS_PEEK_KEY = 'kalku:pestanas-vistas';
 
 export class CollectionScene extends Phaser.Scene {
   private locale: Locale = 'es';
@@ -150,8 +153,10 @@ export class CollectionScene extends Phaser.Scene {
     this.page = page;
     this.detail = detail;
 
-    book.append(this.topBar(), this.tabBar(), spread);
+    const tabs = this.tabBar();
+    book.append(this.topBar(), tabs, spread);
     ui.append(book);
+    this.peekTabs(tabs);
     // Tiene criaturas y ninguna le acompaña: se le dice una vez (#177).
     if (progress.collection.length > 0 && !progress.companion && sessionStorage.getItem(PICK_TIP_KEY) === null) {
       sessionStorage.setItem(PICK_TIP_KEY, '1');
@@ -278,6 +283,25 @@ export class CollectionScene extends Phaser.Scene {
       return { id: section.id, button };
     });
     return nav;
+  }
+
+  /**
+   * Si las pestañas no caben, se deslizan un poco y vuelven, una vez por sesión:
+   * así se ve que hay más (en la revisión del 13 dic nadie lo descubría).
+   */
+  private peekTabs(nav: HTMLElement): void {
+    // Con «Menos movimiento» no se mueve: queda la última pestaña difuminada.
+    if (reducedMotion() || sessionStorage.getItem(TABS_PEEK_KEY) !== null) return;
+    this.time.delayedCall(700, () => {
+      const vertical = nav.scrollHeight > nav.clientHeight + 4 && nav.scrollWidth <= nav.clientWidth + 4;
+      const room = vertical ? nav.scrollHeight - nav.clientHeight : nav.scrollWidth - nav.clientWidth;
+      if (room < 24 || !nav.isConnected) return;
+      sessionStorage.setItem(TABS_PEEK_KEY, '1');
+      const by = Math.min(room, 72);
+      const back = { left: nav.scrollLeft, top: nav.scrollTop };
+      nav.scrollBy(vertical ? { top: by, behavior: 'smooth' } : { left: by, behavior: 'smooth' });
+      this.time.delayedCall(700, () => nav.scrollTo({ ...back, behavior: 'smooth' }));
+    });
   }
 
   private sectionIndex(id = this.section): number {

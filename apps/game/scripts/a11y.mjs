@@ -38,7 +38,7 @@ async function stuckInBattle() {
   await page.waitForSelector('.keypad');
   for (let i = 0; i < 2; i++) {
     for (let k = 0; k < 3; k++) await page.locator('.keypad .key', { hasText: /^9$/ }).click({ force: true });
-    await page.locator('.panel-help .btn-primary').click({ force: true });
+    await page.locator('.keypad .key-ok').click({ force: true });
   }
   await page.waitForSelector('.btn-uni');
 }

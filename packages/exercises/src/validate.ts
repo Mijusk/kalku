@@ -1,7 +1,7 @@
 import { checkAnswer, parseAnswer } from './check.js';
 import { generateExercise } from './generators.js';
 import { applyAnswer, type MasteryProfile, type Slot } from './mastery.js';
-import { isPlacementDone, nextPlacementSkill, recordPlacement, startPlacement, applyPlacement, placementResult, PLACEMENT_MAX } from './placement.js';
+import { isPlacementDone, nextPlacementSkill, recordPlacement, startPlacement, applyPlacement, placementResult, PLACEMENT_DEFAULT_START, PLACEMENT_MAX } from './placement.js';
 import { createRng } from './rng.js';
 import { SKILL_IDS } from './skills.js';
 import type { Exercise, SkillId } from './types.js';
@@ -164,6 +164,17 @@ export function parsePlacementRequest(raw: unknown): Parsed<PlacementAnswer[]> {
   return { ok: true, value: out };
 }
 
+/**
+ * Dónde empezó la prueba (depende del curso, `placementStartFor`). Un cliente
+ * antiguo no lo manda: el inicio de siempre. Un número raro se rechaza.
+ */
+export function parsePlacementStart(raw: unknown): Parsed<number> {
+  if (!isRecord(raw) || raw.start === undefined) return { ok: true, value: PLACEMENT_DEFAULT_START };
+  const start = raw.start;
+  if (typeof start !== 'number' || !Number.isInteger(start) || start < 0 || start >= SKILL_IDS.length) return { ok: false, error: 'start' };
+  return { ok: true, value: start };
+}
+
 /** Regenera el ejercicio desde la semilla; `undefined` si lo que vio el cliente no coincide. */
 function regenerate(answer: { skill: SkillId; seed: string; exercise: ExerciseClaim }): Exercise | undefined {
   const exercise = generateExercise(answer.skill, createRng(Number(answer.seed)));
@@ -199,8 +210,8 @@ export function validateAnswer(profile: MasteryProfile, request: AnswerRequest):
  * (cada ejercicio tiene que ser el que tocaba) y se da el dominio inicial que
  * ganan, que nunca baja nada (`applyPlacement`).
  */
-export function validatePlacement(profile: MasteryProfile, answers: readonly PlacementAnswer[]): Validation {
-  let state = startPlacement();
+export function validatePlacement(profile: MasteryProfile, answers: readonly PlacementAnswer[], start: number = PLACEMENT_DEFAULT_START): Validation {
+  let state = startPlacement(start);
   const records: AnswerRecord[] = [];
   const seeds = new Set<string>();
   for (const answer of answers) {

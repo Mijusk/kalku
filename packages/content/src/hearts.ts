@@ -18,6 +18,8 @@ import type { Band } from './story/scenes.js';
  *   rescate. **No se pierde nada de lo ganado** (Cifras, XP, dominio,
  *   colección): la regla 2 se mantiene.
  * - El único escudo es el gesto Escudo, y solo para el golpe de ese turno.
+ * - Red de corazones (13 dic, revisión con niños simulados): con 3 o más, un
+ *   solo golpe nunca deja a 0. Sin corazones, la flecha lleva a Olivia.
  * - Combate perfecto (28 nov): ganar sin perder ningún corazón en ese combate
  *   da unas Cifras de más.
  * - Subir de nivel cura 1 (10 dic, #225; acta del Guardián, tema 3): en un
@@ -35,6 +37,11 @@ export const HEARTS = {
   perfectBonus: { normal: 10, boss: 25 },
   /** Corazones que se pueden recuperar en un combate (rescatar, Escudo dorado, subir de nivel). */
   healPerBattle: 1,
+  /**
+   * Red de corazones (revisión con niños simulados del 13 dic 2026, cambio 5):
+   * con esta cantidad o más, un solo golpe nunca deja a 0; se queda en 1.
+   */
+  safetyFrom: 3,
 } as const;
 
 export interface HeartsState {
@@ -72,11 +79,13 @@ export type HitResult = { readonly state: HeartsState; readonly blocked: boolean
 
 /**
  * La criatura ataca: el escudo lo para entero; si no, se pierden `power`
- * corazones (1, o 2 con el golpe fuerte), nunca por debajo de 0.
+ * corazones (1, o 2 con el golpe fuerte), nunca por debajo de 0. Red de
+ * corazones: con `HEARTS.safetyFrom` o más, un solo golpe deja al menos 1.
  */
 export function takeHit(state: HeartsState, power = 1): HitResult {
   if (state.shield) return { state: { ...state, shield: false }, blocked: true };
-  return { state: { ...state, hearts: Math.max(0, state.hearts - Math.max(1, Math.floor(power))) }, blocked: false };
+  const floor = state.hearts >= HEARTS.safetyFrom ? 1 : 0;
+  return { state: { ...state, hearts: Math.max(floor, state.hearts - Math.max(1, Math.floor(power))) }, blocked: false };
 }
 
 /** El Escudo del duelo: se levanta para el golpe de este turno (nunca hay dos). */

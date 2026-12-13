@@ -9,6 +9,9 @@ import {
   placementResult,
   PLACEMENT_LENGTH,
   PLACEMENT_MAX,
+  PLACEMENT_DEFAULT_START,
+  PLACEMENT_WARMUP,
+  placementStartFor,
   recordPlacement,
   SKILLS,
   startPlacement,
@@ -17,8 +20,8 @@ import {
 } from '../src/index.js';
 
 /** Hace la prueba entera; `answer` decide cada respuesta. */
-function run(answer: (index: number) => boolean): PlacementState {
-  let state = startPlacement();
+function run(answer: (index: number) => boolean, start?: number): PlacementState {
+  let state = startPlacement(start);
   while (nextPlacementSkill(state)) state = recordPlacement(state, answer(state.asked));
   return state;
 }
@@ -36,22 +39,62 @@ describe('prueba de nivel', () => {
     expect(recordPlacement(s0, true).level).toBe(s0.level + 1);
     expect(recordPlacement(s0, false).level).toBe(s0.level - 1);
     let up = s0;
-    for (let i = 0; i < 20; i++) up = recordPlacement(up, true);
+    for (let i = 0; i < 40; i++) up = recordPlacement(up, true);
     expect(up.level).toBe(PLACEMENT_SKILLS.length - 1);
     let down = s0;
     for (let i = 0; i < 20; i++) down = recordPlacement(down, false);
     expect(down.level).toBe(0);
   });
 
-  it('solo pregunta lo de Pradera Uno: los números hasta 100 llegan jugando', () => {
-    expect(PLACEMENT_SKILLS.map((s) => s.id)).not.toContain('tens-units');
-    expect(PLACEMENT_SKILLS.at(-1)?.id).toBe('word-problems-within-10');
-    let up = startPlacement();
-    for (let i = 0; i < 20; i++) {
-      const skill = nextPlacementSkill(up);
-      if (skill) expect(PLACEMENT_SKILLS.some((s) => s.id === skill)).toBe(true);
-      up = recordPlacement(up, true);
+  it('recorre todo el currículo: quien lo acierta todo llega a la última habilidad', () => {
+    expect(PLACEMENT_SKILLS.at(-1)?.id).toBe(SKILLS.at(-1)?.id);
+    let up = startPlacement(placementStartFor(6));
+    for (let i = 0; i < 20; i++) up = recordPlacement(up, true);
+    expect(up.level).toBe(PLACEMENT_SKILLS.length - 1);
+  });
+
+  it('empieza según el curso, dos habilidades por debajo (calentamiento)', () => {
+    const at = (grade: number | null) => nextPlacementSkill(startPlacement(placementStartFor(grade)));
+    expect(at(null)).toBe(SKILLS[2]?.id);
+    expect(at(1)).toBe('add-within-10');
+    expect(at(0)).toBe('add-within-10');
+    // 3.º calienta con problemas hasta 10 y decenas, y llega a las sumas hasta 100.
+    const third = SKILLS.findIndex((s) => s.id === 'add-within-100-no-carry');
+    expect(placementStartFor(3)).toBe(third - PLACEMENT_WARMUP);
+    // 5.º y 6.º empiezan en las tablas: nunca en sumas hasta 20 (revisión del 13 dic).
+    for (const grade of [4, 5, 6]) {
+      const skill = SKILLS[placementStartFor(grade)];
+      expect(skill?.operator === '*' || skill?.operator === '/' || skill?.operator === 'mixed').toBe(true);
     }
+    // Curso de más a menos, nunca al revés.
+    for (let g = 1; g < 6; g++) expect(placementStartFor(g + 1)).toBeGreaterThanOrEqual(placementStartFor(g));
+  });
+
+  it('dos fallos seguidos bajan dos, para encontrar su sitio antes', () => {
+    let s = startPlacement(placementStartFor(6));
+    const from = s.level;
+    s = recordPlacement(s, false);
+    expect(s.level).toBe(from - 1);
+    s = recordPlacement(s, false);
+    expect(s.level).toBe(from - 3);
+    s = recordPlacement(s, true);
+    s = recordPlacement(s, false);
+    expect(s.level).toBe(from - 3);
+  });
+
+  it('un niño de 6.º que lo acierta todo no ve sumas hasta 20 nunca más', () => {
+    let s = startPlacement(placementStartFor(6));
+    while (nextPlacementSkill(s)) s = recordPlacement(s, true);
+    const profile = applyPlacement(createProfile(), placementResult(s));
+    for (const id of ['add-within-20-carry', 'sub-within-20-borrow', 'add-within-100-carry', 'mult-8-9'] as const) {
+      expect(isMastered(profile[id])).toBe(true);
+    }
+  });
+
+  it('un inicio raro vuelve al de siempre', () => {
+    expect(startPlacement(-3).level).toBe(PLACEMENT_DEFAULT_START);
+    expect(startPlacement(999).level).toBe(PLACEMENT_DEFAULT_START);
+    expect(startPlacement(1.5).level).toBe(PLACEMENT_DEFAULT_START);
   });
 
   it('no muta el estado anterior', () => {
@@ -76,8 +119,8 @@ describe('prueba de nivel', () => {
   });
 
   it('termina antes si ya está claro', () => {
-    // Acierta hasta el techo y se queda ahí.
-    expect(run(() => true).asked).toBeLessThan(PLACEMENT_LENGTH);
+    // Acierta hasta el techo y se queda ahí (6.º empieza cerca del final).
+    expect(run(() => true, placementStartFor(6)).asked).toBeLessThan(PLACEMENT_LENGTH);
     // Acierta a la primera, falla la siguiente, y repite.
     const bounce = run((i) => i % 2 === 0);
     expect(bounce.asked).toBeLessThanOrEqual(PLACEMENT_LENGTH);

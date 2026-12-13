@@ -1,4 +1,4 @@
-import { createRng, getSkill, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
+import { createRng, getSkill, liftSkills, masteredSkills, pickSkill, SKILL_IDS, type Localized, type MasteryProfile, type PuzzleFamily, type Rng, type SkillId, type SkillPick } from '@kalku/exercises';
 import type { CastleStyle, MapSpriteId } from '@kalku/art';
 import { EXAM_QUESTIONS, queueOf, skillsAtLevel, type ExamBest } from './bossExam.js';
 import { CURRICULUM_BLOCKS } from './curriculum.js';
@@ -581,7 +581,9 @@ export function castleSkill(castle: CastleDefinition, current: SkillId): SkillId
 export function keyPicks(profile: MasteryProfile, rng: Rng, count: number): SkillPick[] {
   const picks = Array.from({ length: Math.max(1, count) }, () => pickSkill(profile, rng));
   const review = masteredSkills(profile);
-  if (review.length > 0 && !picks.some((p) => p.slot === 'review')) {
+  // Con una sola cuenta manda la mezcla 60/25/15 de siempre: si el repaso fuera
+  // obligado, quien ya domina lo de antes (5.º, 6.º) solo vería sumas de repaso.
+  if (count >= 2 && review.length > 0 && !picks.some((p) => p.slot === 'review')) {
     picks[picks.length - 1] = { skill: rng.pick(review), slot: 'review' };
   }
   return picks;
@@ -600,6 +602,11 @@ export function castleExamQueue(castleId: string, seed: number): SkillId[] {
     [queue[i], queue[j]] = [queue[j] as SkillId, queue[i] as SkillId];
   }
   return queue;
+}
+
+/** La prueba del castillo con los números de su nivel (`liftSkills`): el mismo castillo para todos. */
+export function castleExamQueueForChild(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
+  return queueOf(liftSkills(getCastle(castleId)?.skills ?? [], profile), seed);
 }
 
 /** La prueba del castillo a su nivel («a mi ritmo», #262): de sus habilidades, las que ya practica. */

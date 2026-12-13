@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { describe, expect, it } from 'vitest';
-import { BASE_GAME_SIZE, fitWorldView, worldGameSize, WORLD_SHORT_SIDE } from '../src/scenes/worldViewport';
+import { BASE_GAME_SIZE, closeShortSide, fitWorldView, HERO_MIN_SCREEN_PX, worldCloseSize, worldGameSize, WORLD_SHORT_SIDE } from '../src/scenes/worldViewport';
 
 describe('el mapa llena la pantalla (#253)', () => {
   it('en el ordenador (16:9) se ve lo mismo que antes: 480 × 270', () => {
@@ -62,14 +62,37 @@ function fakeScene() {
   return { scene: scene as unknown as Phaser.Scene, calls, shutdown: () => onShutdown?.() };
 }
 
+describe('mundo de cerca', () => {
+  it('en tableta y ordenador el personaje mide al menos 56 px', () => {
+    for (const [w, h] of [[1280, 720], [1366, 650], [1024, 768], [1920, 1080]] as const) {
+      const size = worldCloseSize(w, h);
+      const shown = (16 * Math.min(w, h)) / Math.min(size.width, size.height);
+      expect(shown).toBeGreaterThanOrEqual(HERO_MIN_SCREEN_PX - 0.5);
+    }
+  });
+
+  it('en el móvil, ×3 y nunca menos de 8 casillas en el lado corto', () => {
+    expect(closeShortSide(390, 844)).toBe(130);
+    expect(closeShortSide(320, 568)).toBe(128);
+  });
+
+  it('nunca más lejos que antes y conserva la forma de la pantalla', () => {
+    expect(closeShortSide(4000, 3000)).toBe(WORLD_SHORT_SIDE);
+    const size = worldCloseSize(844, 390);
+    expect(size.height).toBe(130);
+    expect(size.width).toBe(Math.round(130 * (844 / 390)));
+    expect(worldCloseSize(0, 0)).toEqual(BASE_GAME_SIZE);
+  });
+});
+
 describe('fitWorldView', () => {
   it('al volver de otra pantalla mira el hueco de nuevo y recoloca el lienzo, y al salir deja 480 × 270', () => {
     const { scene, calls, shutdown } = fakeScene();
     const parent = { getBoundingClientRect: () => ({ width: 390, height: 844 }) } as unknown as HTMLElement;
     fitWorldView(scene, parent);
     // Primero lee el hueco de ahora (si no, el mapa se quedaba pequeño en el centro), luego cambia y recoloca.
-    expect(calls.slice(0, 3)).toEqual(['bounds', 'size 270x584', 'refresh']);
-    expect(calls).toContain('camera 270x584');
+    expect(calls.slice(0, 3)).toEqual(['bounds', 'size 130x281', 'refresh']);
+    expect(calls).toContain('camera 130x281');
     shutdown();
     expect(calls.slice(-2)).toEqual([`size ${BASE_GAME_SIZE.width}x${BASE_GAME_SIZE.height}`, `camera ${BASE_GAME_SIZE.width}x${BASE_GAME_SIZE.height}`]);
   });

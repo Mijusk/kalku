@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { characterName, extraHearts, getCastle, getFurniture, heartPieces, HOME, maxHearts, outfitPieces, type CastleDefinition, type Outfit, type SceneId } from '@kalku/content';
+import { characterName, easierSkill, extraHearts, getCastle, getFurniture, heartPieces, HOME, maxHearts, outfitPieces, type CastleDefinition, type Outfit, type SceneId } from '@kalku/content';
 import { TILE_PX, type MapSpriteId } from '@kalku/art';
 import {
   applyAnswer,
   checkAnswer,
   createRng,
+  currentSkill,
   generateExercise,
   getHint,
   levelForXp,
@@ -178,11 +179,19 @@ export class RestScene extends Phaser.Scene {
   }
 
   private ask(): void {
-    // Una cuenta de su nivel, con la misma mezcla que en los combates.
-    const pick = pickSkill(this.progress.profile, createRng(randomSeed()));
-    this.slot = pick.slot;
+    // Red de corazones: Olivia pide una cuenta fácil (la habilidad anterior a la
+    // suya), para que curarse nunca sea otro muro. El portero de un castillo
+    // sigue pidiendo una de su nivel, con la mezcla de los combates.
     this.seed = randomSeed();
-    this.exercise = generateExercise(pick.skill, createRng(this.seed));
+    if (this.doorman) {
+      const pick = pickSkill(this.progress.profile, createRng(randomSeed()));
+      this.slot = pick.slot;
+      this.exercise = generateExercise(pick.skill, createRng(this.seed));
+    } else {
+      const skill = easierSkill(this.progress.profile, currentSkill(this.progress.profile));
+      this.slot = 'review';
+      this.exercise = generateExercise(skill, createRng(this.seed));
+    }
     this.tries = 0;
     this.hintLevel = 0;
     this.busy = false;

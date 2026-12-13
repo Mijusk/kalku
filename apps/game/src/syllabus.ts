@@ -1,5 +1,5 @@
 import { parseSyllabus, questionExercise, syllabusQuestions, type Syllabus } from '@kalku/content';
-import { generateExercise, type Exercise, type Rng } from '@kalku/exercises';
+import { generateExercise, liftSkills, type Exercise, type MasteryProfile, type Rng } from '@kalku/exercises';
 
 /**
  * Temarios de los centros (docs/TEMARIO.md). Cada JSON de
@@ -47,10 +47,12 @@ export function activeSyllabus(): Syllabus | undefined {
 }
 
 /** El acertijo número `index`: del temario del centro si tiene preguntas; si no, un problema generado. */
-export function riddleExercise(rng: Rng, index: number): Exercise {
+export function riddleExercise(rng: Rng, index: number, profile?: MasteryProfile): Exercise {
   const syllabus = activeSyllabus();
   const questions = syllabus ? syllabusQuestions(syllabus) : [];
   const question = questions[index % Math.max(1, questions.length)];
   if (syllabus && question) return questionExercise(syllabus, question, index % questions.length);
-  return generateExercise('word-problems-within-10', rng);
+  // Cada niño con sus números: el problema sube a lo más alto que ya alcanza (misma historia para todos).
+  const skill = profile ? (liftSkills(['word-problems-within-10'], profile)[0] ?? 'word-problems-within-10') : 'word-problems-within-10';
+  return generateExercise(skill, rng);
 }

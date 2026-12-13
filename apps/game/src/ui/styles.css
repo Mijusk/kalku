@@ -132,7 +132,7 @@ body {
   border-radius: 999px;
   background: var(--danger);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -580,7 +580,8 @@ a.btn {
 }
 
 .gem-celebration {
-  position: fixed;
+  /* Dentro del juego, no a pantalla entera: nunca tapa el teclado (revisión del 13 dic). */
+  position: absolute;
   inset: 0;
   z-index: 30;
   display: flex;
@@ -595,8 +596,8 @@ a.btn {
 }
 
 .gem-big {
-  width: 160px;
-  height: 160px;
+  width: min(160px, 40vmin);
+  height: min(160px, 40vmin);
   image-rendering: pixelated;
   animation: gem-pop 1.2s ease-out both, gem-spin 1.2s ease-in-out 0.2s both;
 }
@@ -725,11 +726,12 @@ a.btn {
   line-height: 1;
 }
 
-/* Cartel de las zonas cerradas del mapa: letra clara, nunca pixel. */
+/* Cartel de las zonas cerradas del mapa: letra clara, nunca pixel. Va por
+   encima de «Correr» y «Bici» (56 px + márgenes) para no taparlos nunca. */
 .zone-sign {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: 76px;
   transform: translateX(-50%);
   z-index: 5;
   display: flex;
@@ -960,7 +962,34 @@ a.btn {
   cursor: pointer;
 }
 
+/* «Volver a escuchar»: siempre arriba a la derecha del globo. */
+.dialog-repeat {
+  position: absolute;
+  top: -18px;
+  right: 10px;
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+/* En el combate, el globo va sobre el juego (el bocadillo de la escena) y deja libre el panel. */
+.dialog.dialog-in-scene {
+  position: absolute;
+  z-index: 6;
+  padding: 8px;
+}
+
+.dialog.dialog-in-scene .dialog-box {
+  max-width: 100%;
+}
+
 .dialog-box {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1075,7 +1104,7 @@ a.btn {
 }
 
 .create-label {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-weight: 700;
 }
@@ -2026,6 +2055,16 @@ textarea:focus-visible,
   display: none;
 }
 
+/* Una cosa a la vez: mientras sale un aviso grande («¡Sumus Brote!»), el
+   bocadillo espera y vuelve al quitarse (en el iPhone se pisaban, revisión del 13 dic). */
+.battle-intent {
+  transition: opacity 0.15s ease-out;
+}
+
+#game:has(> .fx-banner) .battle-intent {
+  opacity: 0;
+}
+
 /* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1 ♥»). */
 .battle-intent-cost {
   display: block;
@@ -2195,7 +2234,7 @@ textarea:focus-visible,
   border-radius: 999px;
   background: #ffd23f;
   color: var(--ink);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.4;
 }
@@ -2382,6 +2421,33 @@ textarea:focus-visible,
     font-size: 1rem;
   }
 
+  /* El enunciado de un problema tiene tope: con la letra de las cuentas no
+     cabía el teclado (revisión del 13 dic, móvil en horizontal). */
+  .panel .exercise.exercise-story {
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+
+  /* Puzles: «¡Listo!», «Quitar» y «Empezar de nuevo» siempre a la vista. */
+  .puzzle-panel .puzzle-equation {
+    font-size: 1.5rem;
+  }
+
+  .puzzle-panel .puzzle-placed {
+    min-height: 0;
+    font-size: 1rem;
+  }
+
+  .puzzle-pieces .btn-piece {
+    min-width: 52px;
+    min-height: 48px;
+    padding: 2px 10px;
+    font-size: 1.2rem;
+  }
+
+  .puzzle-panel .row {
+    gap: 6px;
+  }
 }
 
 /* Columna de arriba a la izquierda del mapa (#253): la tarjeta del encargo y, debajo, los corazones.
@@ -2583,7 +2649,7 @@ textarea:focus-visible,
   border-top: 2px solid var(--info);
   border-radius: 50% 50% 0 0;
   color: var(--info);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-align: center;
 }
@@ -2718,7 +2784,7 @@ textarea:focus-visible,
 /* Lo que llevan los artilugios, junto al Chispómetro: el Trazo de la tiza y las gotas del cubo. */
 .meter-gadget {
   margin-left: 6px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -2878,7 +2944,7 @@ textarea:focus-visible,
 }
 
 .mania-option small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -3130,5 +3196,126 @@ html[data-motion='less'] .curtain-alive span {
 @keyframes curtain-dot-fade {
   50% {
     opacity: 0.35;
+  }
+}
+
+/* Sin pista ni Uni, la fila de ayudas no ocupa sitio. */
+.panel-help:empty {
+  display: none;
+}
+
+/* Red de corazones: en los primeros combates el Escudo late cuando viene un golpe. */
+.btn-face-pulse {
+  animation: shield-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes shield-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.85), 0 4px 0 var(--ink); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0), 0 4px 0 var(--ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-face-pulse {
+    animation: none;
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+html[data-motion='less'] .btn-face-pulse {
+  animation: none;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---------- Mundo de cerca y mapa limpio (revisión del 13 dic) ---------- */
+
+/* Un solo botón, «🎒 Mochila», arriba a la derecha; la lista se despliega debajo. */
+.world-bag {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--ink);
+  animation: fx-dialog-in 0.2s ease-out;
+}
+
+.world-bag[hidden] {
+  display: none;
+}
+
+.world-bag-item {
+  min-height: 48px;
+  min-width: 150px;
+  text-align: left;
+}
+
+/* Algo nuevo espera (en casa o en el mapa): un punto dorado, sin número. */
+.world-button-bag.world-bag-has-new::after,
+.world-bag-item.world-bag-new::after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #f4c542;
+  vertical-align: middle;
+}
+
+/* La tarjeta del encargo, corta: el objetivo y el contador en la misma fila,
+   el capítulo solo para el lector de pantalla, y los corazones al lado si caben. */
+.world-hud-left {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: min(520px, calc(100vw - 170px));
+}
+
+.world-hud-left > .quest-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: min(340px, 100%);
+}
+
+.quest-card .quest-chapter {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quest-card .quest-title {
+  margin: 0;
+}
+
+.quest-card .quest-counter,
+.quest-card .quest-why {
+  margin: 0;
+}
+
+.quest-card .quest-why {
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+}
+
+@media (max-width: 480px) {
+  .world-hud-left {
+    max-width: calc(100vw - 150px);
   }
 }

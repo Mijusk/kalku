@@ -1152,3 +1152,78 @@ Luis: «que la transición de pantalla y pantalla sea fluida, agradable, que se 
 - **Nada pasa de 0,3 s en un sentido** y nunca hay cortina entre un ejercicio y su corrección. Solo se animan `transform` y `opacity` (y el radio del círculo), por los Chromebooks.
 - **Reducir movimiento:** con `prefers-reduced-motion` **o el nuevo ajuste «Menos movimiento»** (en los Chromebooks de clase casi nunca se puede cambiar el del sistema), todo es un fundido de opacidad de 110 ms: sin círculo ni deslizamientos. El ajuste también para el agua, la respiración de las criaturas y los efectos que ya miraban «reducir movimiento».
 - **Descartado:** «whoosh» en cada cambio (cansa en un aula), que el juego encoja suavemente al salir el panel (es un zoom y marea), deslizar pantallas enteras.
+
+## Cada niño con sus números (revisión con niños simulados, 2026-12-13)
+
+La revisión con 18 niños simulados y el comité de 4 (`/mnt/project-files/revision-ninos-simulados/`) vio que el curso no cambiaba las cuentas: la prueba de nivel paraba en «Problemas hasta 10» y un niño de 5.º sumaba hasta 20 durante 15 minutos. Luis aprobó los seis cambios del comité («Sí, los seis en orden»). Este es el primero:
+
+- **La prueba de nivel recorre todo el currículo** (antes, solo Pradera Uno) y **empieza según el curso**: dos habilidades por debajo de la de su curso, como calentamiento para entrar acertando. Habilidad de cada curso: P5 y 1.º sumas hasta 10, 2.º sumas hasta 20 llevando, 3.º sumas hasta 100, 4.º tablas del 2, 5 y 10, 5.º tablas del 8 y 9, 6.º reparto. Sin curso, el inicio de siempre (sumas hasta 20 sin llevar).
+- **Baja al fallar sin decirlo** (como antes) y **dos fallos seguidos bajan dos**, para que quien empieza alto encuentre su sitio en 10 ejercicios. Sigue sin tiempo y con tope de 12.
+- **El servidor repite la prueba desde el mismo inicio:** el juego manda `start` con las respuestas; un cliente antiguo sin `start` usa el de siempre y un número raro se rechaza.
+- **Castillo y jefe con los números de cada niño** (`liftSkills`): misma historia y misma operación para todos, pero si el niño ya domina las habilidades de una familia (sumas, restas, problemas…) que pide la prueba, se cambian por las más altas de esa familia hasta su nivel. La Torre de las Restas sigue siendo de restas: hasta 20 para uno, hasta 100 para otro. Nunca baja ni pasa de su habilidad actual. La prueba de clase que lanza el docente no cambia (es la unidad que ha elegido) y «a mi ritmo» sigue igual.
+- Las cartas, Olivia, los acertijos y las llaves ya salían del motor (`pickSkill`), así que suben solas con la prueba de nivel.
+- **El Guardián en papel** (fichas imprimibles) hoy es una sola versión con las habilidades del castillo. Para que valga para toda la clase necesitaría **2 o 3 niveles** (por ejemplo, hasta 20, hasta 100 y con llevadas); queda apuntado para cuando se rehaga.
+- **Pendiente:** «empezar en» elegido por el docente para su clase. Se hará con «lo de esta semana» (cambio 4), que ya toca la configuración de la clase.
+
+## Arreglos pequeños de pantalla (revisión, 2026-12-13)
+
+- El aviso del mapa («Hoy hay un cofre sorpresa…») sube por encima de «Correr» y «Bici».
+- En el móvil en horizontal, el enunciado de un problema tiene tope de letra y los puzles compactan piezas y botones: el teclado, «¡Listo!», «Quitar» y «Empezar de nuevo» caben sin desplazar.
+- «Salir de casa» se queda pegado abajo en la casa; el armario lleva sombra encima de «Volver» para que se note que hay más piezas.
+- **Letra mínima de 14 px** en todo el juego (antes había textos de 12 y 13 px, como «×1,5» o los barrios del mapa).
+- Mientras sale un aviso grande en el combate («¡Sumus Brote!»), el bocadillo de lo que va a hacer la criatura espera.
+- Las pestañas del álbum se deslizan un poco y vuelven la primera vez si no caben (sin «Menos movimiento»).
+- El modo pizarra carga arriba (el foco en «¡Empezar!» ya no baja la página).
+- Los Ajustes abiertos en un combate o en la prueba de nivel no llevan el cambio de historia.
+- **Un solo «Comprobar»:** se quita el botón «Comprobar» de debajo del teclado; comprueba la tecla ✓ (verde, con «Comprobar» como nombre para lectores de pantalla).
+
+## Una cosa por pantalla (revisión, 2026-12-13)
+
+- **Celebraciones en fila** (`ui/celebrations.ts`): avisos grandes, la gema y subir de nivel salen uno detrás de otro, nunca dos a la vez, y **nunca encima de un fallo** (mientras el panel enseña «Así se hace» o el atasco, esperan). Lo que espera más de 6 s se pierde (era del momento), salvo la gema y subir de nivel. La racha «×N» no hace cola. Al cambiar de escena solo siguen la gema y subir de nivel.
+- **La gema sale sobre el juego**, no a pantalla entera: nunca tapa el teclado.
+- **Uni habla sobre el juego en el combate** (el bocadillo de la escena): los consejos del primer combate ya no tapan el panel ni se tragan los toques.
+- **Cartas que se distinguen sin leer:** si las dos son de lo que aprende, una lleva «= ?» (el resultado) y la otra «? +» (el número que falta); el lector de pantalla dice las palabras. **Nunca dos cartas iguales:** si no hay otro formato (los problemas), la segunda es un repaso o un reto, y si no hay ninguno, sale una sola carta.
+
+## Menos lectura, más voz (revisión, 2026-12-13)
+
+En 15 minutos un niño simulado leía de 800 a 1.240 palabras y la voz venía apagada.
+
+- **«¿Te leo yo?»** justo después de elegir curso, con dos botones grandes («🔊 Sí, léemelo» y «📖 Leo yo»). La pregunta se dice en voz alta. **Hasta 2.º viene marcado el sí** (lo aprobó Luis con los seis cambios); de 3.º en adelante, «Leo yo». Se guarda en el ajuste «Voz automática» y se cambia en Ajustes.
+- **Dos globos antes de jugar en el primer combate:** el consejo de 5 globos se parte. Al empezar, qué tocar y el bocadillo/Escudo; al primer fallo, que fallar no quita nada y que Uni ayuda; a la segunda casilla del ⚡, la Cadena (en la historia de 8 a 12, la debilidad sale con «Recupera color»). Cada regla, cuando aparece. Si hay otro globo en pantalla, espera a la siguiente vez.
+- **Lo ya visto, en un globo:** una escena que ya se vio entera en ese aparato se enseña solo con su último globo (el que dice qué hacer). Se apunta en `kalku:escenas-vistas` (no es progreso; se borra con los datos).
+- **Instrucciones de puzle de 12 palabras como mucho** (puente, zarzas, sacos, muro, cuerda, piedras, peces).
+- **Un solo icono de «repetir»** (🔊) en la esquina de arriba a la derecha de cada globo, si el aparato tiene voz.
+- **Queda para más adelante:** recortar a 2 globos el resto de escenas de la historia (41 de 105 tienen 3 o más). Es texto de la historia en dos idiomas y conviene hacerlo con Luis.
+
+## Modo aula y «lo de esta semana» (revisión, 2026-12-13)
+
+- **En clase, sin música:** al entrar con la tarjeta de clase se apaga la música (se puede encender en Ajustes). Los sonidos cortos siguen. La voz va con «¿Te leo yo?»; el juego no sabe si hay auriculares, así que no se enciende sola en clase.
+- **La tienda, el armario y la casa se abren al final de la clase:** durante un rato de clase esperan a los últimos 5 minutos («se abren al final de la clase») y entonces sale un aviso. Sin rato en marcha, siempre abiertos.
+- **«🧺 Recogemos»:** el botón del docente para acabar el rato en la pizarra se llama así, y el aviso del final en los aparatos dice «¡Recogemos!».
+- **«Lo de esta semana»** (migración `20261213100000_lo_de_esta_semana.sql`): en «Mis clases» el docente elige una habilidad y hasta qué día (de hoy a 3 semanas; por defecto, el viernes). Mientras dura, **esa habilidad va en el sitio de «lo que aprende»** en la mezcla 60/25/15 (primera carta, Escudo, criaturas del mapa), siempre a su nivel: si aún no la tiene abierta, sigue con la suya (`classSessionSkill`). No obliga como el rato de clase, que sigue mandando cuando está en marcha. El servidor solo guarda la habilidad y la fecha de la clase.
+- **Hoja «Quién necesita ayuda»:** imprime los apodos en cuatro grupos para esa habilidad: necesitan ayuda (5 intentos o más y menos de la mitad bien), aún no lo han practicado, van bien y ya lo dominan.
+- **Pendiente:** «empezar en» por clase (la clase aún no guarda curso) y que el personaje se haga en un minuto al entrar con la tarjeta.
+
+## Red de corazones (revisión, 2026-12-13)
+
+El niño despistado de la revisión se quedaba sin corazones en dos golpes, no sabía ir a curarse y volvía a perder contra el mismo Guardián. Lo aprobó Luis con los seis cambios del comité (tarjeta «¿Empiezo a programar los seis cambios que propone el comité?», opción «Sí, los seis en orden»). **Cambia la regla del 10 dic** («el corazón solo se pierde por no parar el golpe anunciado»): esa regla sigue, pero ahora con red.
+
+- **Un golpe nunca te deja a cero si tenías 3 o más corazones** (`HEARTS.safetyFrom`, `takeHit` en `hearts.ts`): te quedas en 1. Con 1 o 2, el golpe quita lo que quite. Así hacen falta al menos dos golpes sin parar para que la criatura se escape. Las tolerancias del simulador de castillos se ajustan un punto (Saber 0,03 → 0,04; tope del 40 % ante el Guardián 0,92 → 0,93).
+- **El Escudo late en los primeros combates** cuando la criatura anuncia un golpe y no lo tienes puesto: el del prólogo y los seis primeros encuentros contados. Con «Menos movimiento», un borde blanco quieto.
+- **Sin corazones, la flecha del mapa apunta a la casa del corazón** (`healTarget` en `worldStory.ts`) hasta que te curas, en vez de al siguiente objetivo.
+- **Olivia pide una cuenta fácil:** la habilidad anterior a la suya (`easierSkill`), como en «una cuenta fácil» de Uni. El portero del castillo sigue pidiendo una de su nivel.
+- **Castillo ya ganado:** el trono pregunta «¿Revancha o seguimos la historia?» y el botón principal es «🧭 Seguir la historia»; la revancha y repetir la prueba quedan al lado.
+- **Aina sin presión:** su frase de la segunda ronda ya no dice que «la mayoría se rinde», sino «vamos a ver lo que sabes».
+
+## Mundo de cerca y mapa limpio (revisión, 2026-12-13)
+
+En la tableta y el Chromebook el personaje medía unos 40 px y en el iPhone 23; Ona daba vueltas sin ver adónde ir y en el castillo había bandas negras. Aprobado por Luis con los seis cambios del comité.
+
+- **Cámara de cerca** (`worldCloseSize` en `worldViewport.ts`): en el mapa y dentro del castillo, el personaje mide al menos 56 px en pantalla en tableta y ordenador, y 48 px (×3) en el móvil. Nunca se ven menos de 8 casillas en el lado corto ni más lejos que antes. El combate, los puzles y el prólogo siguen con su tamaño (`worldGameSize`).
+- **Flecha en el borde:** si el objetivo queda fuera de la pantalla, una flecha dorada en el borde, en la línea hacia él (`placeEdge` en `worldStory.ts`). La flecha pequeña junto al personaje sigue.
+- **Castillo sin bandas negras:** el castillo toma la forma de la pantalla como el mapa (los castillos pequeños quedan centrados). Para verlo entero está «Plano».
+- **«Ir» siempre a la vista** abajo a la derecha del castillo; si ya no queda nada que hacer dentro, lleva de vuelta al mapa (a seguir la historia).
+- **Un solo botón, «🎒 Mochila»,** arriba a la derecha, en vez de cinco. Despliega Artilugios, Colección, Misiones, Armario, Mi casa y Mapa. Si algo nuevo espera (en casa o en el mapa), un punto dorado en la Mochila, sin número. La tienda, la casa del corazón y el cofre siguen en el mundo con su letrero.
+- **Tarjeta de misión más corta:** objetivo y contador en la misma fila; el capítulo queda para el lector de pantalla; los corazones van al lado si caben.
+- **Queda para más adelante:** acortar los textos de objetivo a una frase de 3–5 palabras («Habla con Bruno»), que es texto de la historia en dos idiomas; el barrido de cámara de 2 s hasta el objetivo nuevo; y el creador de personaje a ×6 sin bandas.
+- **Arreglo tras repetir la prueba con los 18 niños:** las llaves del castillo y los acertijos seguían en sumas de repaso para 4.º–6.º. Con una sola cuenta, `keyPicks` ya no obliga a que sea de repaso (manda la mezcla 60/25/15) y los problemas de los acertijos suben con `liftSkills` a lo más alto que el niño alcanza.

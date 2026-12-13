@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { castleHintPicture } from '../ui/motifHint';
 import { showGemCelebration } from '../ui/gemCelebration';
+import { dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
   applyAnswer,
@@ -203,10 +204,10 @@ import { BATTLE_RESULT_KEY, CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, WORLD_STATE_
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
-import { activeClassExam, activeSessionSkill, markClassExamDone } from '../classSession';
-import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
+import { activeClassExam, activeSessionSkill, activeWeekFocus, markClassExamDone } from '../classSession';
+import { bestExam, CURRICULUM_BLOCKS, EXAM_HALF, examHighlights, examQueue, examQueueAtLevel, examQueueForChild, gradeExam, type ExamAnswer, type ExamResult } from '@kalku/content';
 import { examExercise, examQuestionSeed } from '@kalku/content';
-import { castleExamQueue, castleExamQueueAtLevel, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
+import { castleExamQueueAtLevel, castleExamQueueForChild, castleProgress, getCastle, GUARDIAN, guardianLosses, guardianSmash, loseGuardian, rematchQueue, winCastle, type CastleDefinition } from '@kalku/content';
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 import { ownPaceOn, voiceOn } from '../ownPace';
@@ -298,6 +299,9 @@ interface Fighter {
 }
 
 /** Color de la burbuja según el escudo: azul, rojo o dorado. */
+/** Combates contados en los que el Escudo late cuando viene un golpe. */
+const EARLY_SHIELD_FIGHTS = 6;
+
 const SHIELD_COLOR: Record<DuelKit['shield'], number> = { blue: 0x7fc8ff, red: 0xff7a6b, gold: 0xffd23f };
 
 /** El Gran Borrón: tres fases, cada una más pequeño. */
@@ -504,12 +508,12 @@ export class BattleScene extends Phaser.Scene {
         this.round = { phase: this.bossPhase, asked: half.answers.length, sinceFree: 0 };
       } else {
         const seed = randomSeed();
-        const queue = rematch ? rematchQueue(saved.castles, id, seed) : this.ownPace ? castleExamQueueAtLevel(id, profile, seed) : castleExamQueue(id, seed);
+        const queue = rematch ? rematchQueue(saved.castles, id, seed) : this.ownPace ? castleExamQueueAtLevel(id, profile, seed) : castleExamQueueForChild(id, profile, seed);
         if (queue.length > 0) this.exam = { kind: rematch ? 'rematch' : 'castle', id: crypto.randomUUID(), region: id, queue, asked: 0, answers: [], ...(rematch ? {} : { seed }) };
       }
     } else if (this.boss) {
       const region = saved.at;
-      const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueue(region, randomSeed());
+      const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueueForChild(region, profile, randomSeed());
       if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
     } else if (!this.tutorial) {
       // Prueba de clase: el siguiente combate normal empieza con la prueba que lanzó el docente, una vez por rato.
@@ -705,6 +709,12 @@ export class BattleScene extends Phaser.Scene {
     const wasFull = meterFull(this.meter, this.progress.band);
     this.meter = chargeMeter(this.meter, this.progress.band, gain, this.kit);
     this.saveMeter();
+    // La primera casilla del ⚡ en el primer combate: entonces se explica la Cadena.
+    // Después de «¡Recupera el color!» y sin pisar otro globo (si hay uno, a la siguiente casilla).
+    if (this.tutorial && this.tutorial.hit && !this.tutorial.chain && !dialogOpen()) {
+      this.tutorial.chain = true;
+      void playScenes(['first-battle-chain'], { inScene: true });
+    }
     if (!wasFull && meterFull(this.meter, this.progress.band)) banner(tr('chainReady', this.progress.locale), 'streak', 1200);
   }
 
@@ -854,7 +864,7 @@ export class BattleScene extends Phaser.Scene {
     this.announceStartGadgets();
     if (this.tutorial && !this.tutorial.tip) {
       this.tutorial.tip = true;
-      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip']));
+      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip'], { inScene: true }));
     }
   }
 
@@ -879,7 +889,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.rescuable && this.tutorial && !this.tutorial.rescue) {
       this.tutorial.rescue = true;
-      void playScenes(['first-battle-rescue']);
+      void playScenes(['first-battle-rescue'], { inScene: true });
     }
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
@@ -919,11 +929,24 @@ export class BattleScene extends Phaser.Scene {
   /** Reparte las cartas del turno (o la de la prueba). */
   private dealCards(): Card[] {
     const forced = this.forcedSkill();
-    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : {});
+    // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
+    const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
+    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
     return out.cards;
+  }
+
+  /**
+   * Red de corazones: en los primeros combates (el del prólogo y los cinco
+   * siguientes) el Escudo late cuando la criatura anuncia un golpe, para que
+   * el niño aprenda que parar el golpe es lo que guarda los corazones.
+   */
+  private earlyFights(): boolean {
+    if (this.tutorial) return true;
+    const seen = Object.values(this.progress.encounters ?? {}).reduce((sum: number, n) => sum + (n ?? 0), 0);
+    return seen <= EARLY_SHIELD_FIGHTS;
   }
 
   /** La debilidad de la criatura (el jefe y los Problemus no tienen). */
@@ -953,7 +976,7 @@ export class BattleScene extends Phaser.Scene {
                   ? trf('shieldReturns', locale, { n })
                   : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);
@@ -984,7 +1007,7 @@ export class BattleScene extends Phaser.Scene {
       : card.special
         ? tr(SPECIAL_DETAIL[card.special], locale)
         : twin
-        ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
+        ? twinGlyph(card)
         : card.slot === 'review'
           ? tr('cardReview', locale)
           : card.slot === 'challenge'
@@ -1002,7 +1025,7 @@ export class BattleScene extends Phaser.Scene {
       detail,
       face: star ? `${card.icon} btn-face-star` : card.special ? `${card.icon} btn-face-gadget` : card.icon,
       ...(badge ? { badge } : {}),
-      aria: `${label}: ${big}${detail ? ` (${detail})` : ''}`,
+      aria: `${label}: ${big}${twin && !effect.guarded && !card.special ? ` (${tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)})` : detail ? ` (${detail})` : ''}`,
     };
   }
 
@@ -1187,7 +1210,7 @@ export class BattleScene extends Phaser.Scene {
       // La goma (una resta) o el reparto del Paraguas. En una prueba con nota la cuenta es la de la prueba: la goma cura igual.
       const twist = this.shieldTwistNow();
       if (twist.twist === 'share') this.gadgets = useShare(this.gadgets);
-      const skill = forced ?? twist.skill ?? currentSkill(profile);
+      const skill = forced ?? twist.skill ?? activeWeekFocus(profile) ?? currentSkill(profile);
       const slot: Slot = forced || skill === currentSkill(profile) ? 'current' : 'review';
       const seed = randomSeed();
       const exercise = generateExercise(skill, createRng(seed));
@@ -1309,6 +1332,11 @@ export class BattleScene extends Phaser.Scene {
     }
     // Cada fallo trae la siguiente pista automáticamente.
     this.showNextHint(tr('wrong', locale));
+    // El primer fallo del primer combate: Uni cuenta entonces que fallar no quita nada (cada regla cuando aparece).
+    if (this.tutorial && !this.tutorial.miss && !dialogOpen()) {
+      this.tutorial.miss = true;
+      void playScenes(['first-battle-miss'], { inScene: true });
+    }
   }
 
   /**
@@ -1552,7 +1580,7 @@ export class BattleScene extends Phaser.Scene {
       this.panel.showCasting(tr('correct', locale));
       sfx('correct');
       this.buddyCheer();
-      if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
+      if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100, 'small');
       // Tres seguidas (y seis, nueve…): ataque especial, solo de verse y oírse (#178). Sin reloj.
       if (this.streak % 3 === 0) this.specialFx();
     }
@@ -2306,7 +2334,7 @@ export class BattleScene extends Phaser.Scene {
     this.cards = this.dealCards();
     if (this.tutorial && !this.tutorial.hit && (this.enemy.hp < this.enemy.maxHp || hadParry)) {
       this.tutorial.hit = true;
-      void playScenes(['first-battle-hit']);
+      void playScenes(['first-battle-hit'], { inScene: true });
     }
     this.busy = false;
     this.turn = undefined;
@@ -3019,7 +3047,7 @@ export class BattleScene extends Phaser.Scene {
   private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
-  private tutorial: { tip: boolean; hit: boolean; rescue: boolean } | undefined;
+  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
   private async nextBossPhase(): Promise<void> {
@@ -3179,7 +3207,7 @@ export class BattleScene extends Phaser.Scene {
         this.settingsOpen = false;
         this.scene.start('nickname');
       },
-    });
+    }, { inBattle: true });
   }
 
   private refreshHud(): void {
@@ -3193,4 +3221,16 @@ export class BattleScene extends Phaser.Scene {
       mastery: this.progress.profile[skill].mastery,
     });
   }
+}
+
+const OP_GLYPH: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+/**
+ * Cómo se distinguen dos cartas de lo mismo sin leer (revisión del 13 dic):
+ * «= ?» pide el resultado y «? +» el número que falta. El lector de pantalla
+ * dice las palabras.
+ */
+function twinGlyph(card: Card): string {
+  const op = card.operator ? OP_GLYPH[card.operator] : '+';
+  return card.format === 'missing' ? `? ${op}` : '= ?';
 }

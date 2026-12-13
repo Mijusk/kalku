@@ -1,4 +1,4 @@
-import { currentSkill, isMastered, getSkill, SKILL_IDS, skillDifficulty, type MasteryProfile, type SkillId } from '@kalku/exercises';
+import { currentSkill, isMastered, getSkill, MASTERY_THRESHOLD, SKILL_IDS, skillDifficulty, type MasteryProfile, type SkillId } from '@kalku/exercises';
 
 /**
  * Sesión corta del docente y clase en directo (#127). El docente marca un rato
@@ -94,4 +94,44 @@ export function parseMySession(raw: unknown): MySession | null {
   const startedAt = toMs(r.startedAt ?? r.started_at);
   if (Number.isFinite(startedAt)) session.startedAt = startedAt;
   return session;
+}
+
+/**
+ * «Lo de esta semana» (revisión del 13 dic, cambio 4): la habilidad que el
+ * docente trabaja estos días y hasta cuándo (ms). Lleva la mezcla del niño,
+ * siempre a su nivel (`classSessionSkill`), sin obligar como el rato de clase.
+ */
+export interface ClassWeek {
+  skill: SkillId;
+  endsAt: number;
+}
+
+export function parseClassWeek(raw: unknown): ClassWeek | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const skill = typeof r.skill === 'string' && (SKILL_IDS as readonly string[]).includes(r.skill) ? (r.skill as SkillId) : null;
+  const endsAt = toMs(r.endsAt ?? r.ends_at);
+  if (!skill || !Number.isFinite(endsAt)) return null;
+  return { skill, endsAt };
+}
+
+/** Lo que más le sale esta semana: la habilidad del docente a su nivel, o nada si no hay o ya acabó. */
+export function weekFocus(profile: MasteryProfile, week: ClassWeek | null, now: number): SkillId | undefined {
+  if (!week || week.endsAt <= now) return undefined;
+  return classSessionSkill(profile, week.skill);
+}
+
+/**
+ * La hoja para imprimir de «lo de esta semana»: quién lo domina, quién va
+ * bien, quién necesita ayuda y quién aún no lo ha practicado. Con
+ * 5 intentos o más y menos de la mitad bien, «necesita ayuda».
+ */
+export type WeekStanding = 'mastered' | 'onTrack' | 'needsHelp' | 'notYet';
+
+export function weekStanding(row: { mastery: number | null; attempts: number | null; correct: number | null }): WeekStanding {
+  const attempts = row.attempts ?? 0;
+  if (attempts === 0) return 'notYet';
+  if ((row.mastery ?? 0) >= MASTERY_THRESHOLD) return 'mastered';
+  const ratio = (row.correct ?? 0) / attempts;
+  return attempts >= 5 && ratio < 0.5 ? 'needsHelp' : 'onTrack';
 }

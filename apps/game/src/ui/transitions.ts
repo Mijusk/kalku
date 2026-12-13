@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { clearCelebrations } from './celebrations';
 import { motionLevel } from './motion';
 import { curtainPlan, EASE_AWAY, EASE_IN_PLACE, MOTION_MS, panelFrames, sheetFrames, type CurtainKind, type CurtainPlan, type MotionLevel } from './transitionPlan';
 
@@ -154,6 +155,8 @@ function patchSceneStart(game: Phaser.Game): void {
   proto.start = function patchedStart(this: Phaser.Scenes.ScenePlugin, key?: string | Phaser.Scene, data?: object): Phaser.Scenes.ScenePlugin {
     const from = this.key;
     const to = typeof key === 'string' ? key : key === undefined ? from : key.sys.settings.key;
+    // Los avisos que esperaban eran de la escena vieja (la gema y subir de nivel, no).
+    if (to !== from) clearCelebrations();
     const plan = curtainPlan(from, to, motionLevel());
     if (plan.close === 'none' || !canAnimate(document.body)) return original.call(this, key, data);
     // Ya se está cerrando la cortina (doble toque, dos avisos a la vez): gana el primero.

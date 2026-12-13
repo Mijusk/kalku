@@ -131,7 +131,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: rgb(27 42 31 / 0.12);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -299,7 +299,7 @@
 }
 
 .album-stickers[data-kind='gems'] .album-slot-name {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 /* La pegatina tocada, en grande. */
@@ -413,7 +413,7 @@
   }
 
   .album-top .study-rank {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   /* En el móvil en vertical los cuatro botones no caben en una fila y
@@ -476,7 +476,7 @@
   }
 
   .album-top .study-rank {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .album-tab-icon {
@@ -638,7 +638,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 

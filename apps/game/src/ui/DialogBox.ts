@@ -3,7 +3,7 @@ import { characterName, fillText, PORTRAITS_BY_CHARACTER, type DialogLine } from
 import type { Locale, Localized } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr } from '../i18n';
-import { speak, stopSpeaking } from '../speech';
+import { hasVoice, speak, stopSpeaking } from '../speech';
 import { reducedMotion } from './fx';
 
 export interface DialogOptions {
@@ -15,6 +15,12 @@ export interface DialogOptions {
   skippable?: boolean;
   /** Se llama al enseñar cada globo (el prólogo cambia de viñeta). */
   onLine?: (index: number) => void;
+  /**
+   * En el bocadillo de la escena (sobre el juego) en vez de abajo a pantalla
+   * entera: en el combate, Uni habla sin tapar el teclado ni las cartas
+   * (revisión del 13 dic, «una cosa por pantalla»).
+   */
+  inScene?: boolean;
 }
 
 /** Velocidad del texto letra a letra (ms por letra). */
@@ -65,7 +71,8 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     }
     const { locale } = options;
     const root = document.createElement('div');
-    root.className = 'dialog';
+    const host = options.inScene ? document.getElementById('game') : null;
+    root.className = host ? 'dialog dialog-in-scene' : 'dialog';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-live', 'polite');
     const box = document.createElement('div');
@@ -83,6 +90,19 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     next.className = 'btn btn-primary dialog-next';
     body.append(name, text);
     box.append(portrait, body, next);
+    // Un solo icono de «repetir», siempre en la misma esquina del globo (revisión del 13 dic).
+    if (hasVoice(locale)) {
+      const repeat = document.createElement('button');
+      repeat.type = 'button';
+      repeat.className = 'dialog-repeat';
+      repeat.textContent = '🔊';
+      repeat.setAttribute('aria-label', tr('dialogRepeat', locale));
+      repeat.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speak(full, locale);
+      });
+      box.append(repeat);
+    }
     root.append(box);
     if (options.skippable) {
       const skip = document.createElement('button');
@@ -95,7 +115,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       });
       root.append(skip);
     }
-    document.getElementById('app')?.append(root);
+    (host ?? document.getElementById('app'))?.append(root);
     open = root;
 
     let index = 0;

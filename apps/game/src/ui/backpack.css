@@ -162,7 +162,7 @@
 }
 
 .backpack-slot-place {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -320,7 +320,7 @@
 
 .trick-tag {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--muted);
 }
