@@ -34,7 +34,7 @@ import {
   type Seat,
 } from '@kalku/content';
 import { checkAnswer, createRng, currentSkill, generateExercise, getHint, levelForXp, randomSeed, uniGuide, xpForAnswer, type Exercise, type Rng, type Slot } from '@kalku/exercises';
-import { sfx } from '../audio/sound';
+import { playMusic, sfx } from '../audio/sound';
 import { characterTexture, HERO_KEY } from '../art/textures';
 import { isClassDevice } from '../classDevice';
 import { tr, trf, type StringKey } from '../i18n';
@@ -43,7 +43,7 @@ import { addPairProfile, loadPairProfiles, savePairProfile, type PairProfile } f
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, NICKNAME_KEY, sendAnswer } from '../sync';
 import { ExercisePanel, type DuelChoice } from '../ui/ExercisePanel';
-import { banner, clearFx, confetti, floatText } from '../ui/fx';
+import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
 import { burst, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
 import { battleGameSize, battleLayout, fitGameView } from './battleLayout';
 import { GRADE_NAMES } from './GradeScene';
@@ -251,6 +251,7 @@ export class PairScene extends Phaser.Scene {
     this.uni = [1, 1];
     this.xp = [0, 0];
     sfx('quest');
+    playMusic('boss');
     this.buildStage();
     this.nextTurn();
   }
@@ -265,7 +266,7 @@ export class PairScene extends Phaser.Scene {
     characterTexture(this, PARTNER_KEY, outfitPieces(PARTNER_OUTFIT).map((p) => p.art));
     this.heroes = [this.add.image(0, 0, HERO_KEY, 0).setScale(4), this.add.image(0, 0, PARTNER_KEY, 0).setScale(4)];
     this.enemy = this.add.image(0, 0, this.boss.sprite, 0).setScale(5.5);
-    this.tweens.add({ targets: this.enemy, y: '-=4', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (!reducedMotion()) this.tweens.add({ targets: this.enemy, y: '-=4', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     const label = (cls: string): HTMLElement => {
       const e = document.createElement('div');
       e.className = cls;
@@ -335,7 +336,7 @@ export class PairScene extends Phaser.Scene {
     this.chain = undefined;
     this.refreshLabels();
     for (const [i, h] of this.heroes.entries()) h.setAlpha(i === seat ? 1 : 0.75);
-    if (this.enemy) this.tweens.add({ targets: this.heroes[seat], y: '-=8', duration: 140, yoyo: true });
+    if (this.enemy && !reducedMotion()) this.tweens.add({ targets: this.heroes[seat], y: '-=8', duration: 140, yoyo: true });
     const locale = this.locale;
     const buttons: DuelButton[] = ['shield', 'card0', 'card1', ...(pairChainReady(this.state) ? (['chain'] as const) : [])];
     this.panel?.showActions({
@@ -553,10 +554,16 @@ export class PairScene extends Phaser.Scene {
 
   private strike(damage: number): void {
     if (damage <= 0 || !this.enemy) return;
+    const phase = this.state.phase;
     this.state = hitPairBoss(this.state, damage);
+    // Última parte: la música sube como en el jefe de la historia (#178).
+    if (this.state.phase !== phase && this.state.phase === PAIR.phases - 1) {
+      sfx('rise');
+      playMusic('bossFinal');
+    }
     burst(this, this.enemy.x, this.enemy.y, 'spark');
     floatText(this.enemy.x, this.enemy.y - 40, `−${damage}`, 'damage', this.scale.width);
-    this.tweens.add({ targets: this.enemy, x: '+=8', duration: 60, yoyo: true, repeat: 2 });
+    if (!reducedMotion()) this.tweens.add({ targets: this.enemy, x: '+=8', duration: 60, yoyo: true, repeat: 2 });
     this.refreshLabels();
   }
 
@@ -581,7 +588,7 @@ export class PairScene extends Phaser.Scene {
       banner('🛡️', 'tip', 700);
     } else if (out.state.hearts < before) {
       sfx('wrong');
-      this.cameras.main.shake(160, 0.006);
+      if (!reducedMotion()) this.cameras.main.shake(160, 0.006);
     }
     this.refreshLabels();
     this.later(() => this.nextTurn());

@@ -175,13 +175,13 @@ import { ANIMATION_MS } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
-import { playMusic, sfx, sfxNote } from '../audio/sound';
+import { playMusic, sfx, sfxNote, type TuneId } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
 import { ExercisePanel, type DuelChoice, type ManiaOption, type ManiaView, type UniView } from '../ui/ExercisePanel';
 import { hasVoice, speak } from '../speech';
 import { noteSessionAnswer, noteSessionRescue } from '../session';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
-import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
+import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { battleGameSize, battleLayout, fitGameView, SHORT_BATTLE } from './battleLayout';
 import { Hud } from '../ui/Hud';
 import { showLevelUp } from '../ui/LevelUp';
@@ -231,6 +231,8 @@ const BATTLE = {
 } as const;
 
 /** Icono y nombre de cada carta (la operación de su cuenta). */
+/** El mismo dibujo de la operación que llevan las cartas. */
+const OP_ICON: Record<Operator, string> = { '+': '➕', '-': '➖', '*': '✖️', '/': '➗' };
 const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡', chalk: '🪄', lens: '🔍', drum: '🥁' };
 const CARD_NAME: Record<CardIcon, StringKey> = {
   add: 'spellAdd',
@@ -505,6 +507,7 @@ export class BattleScene extends Phaser.Scene {
     this.creature = this.encounter && !this.boss ? getCreature(this.encounter.data.creature) : undefined;
     this.turn = undefined;
     this.streak = 0;
+    this.spinning = false;
     this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
@@ -534,7 +537,7 @@ export class BattleScene extends Phaser.Scene {
     this.animateEnemy();
     this.animateHeroIdle();
     this.createBuddy();
-    playMusic(this.boss ? 'boss' : 'battle');
+    playMusic(this.battleTune());
     clearFx();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       clearFx();
@@ -1532,6 +1535,8 @@ export class BattleScene extends Phaser.Scene {
       sfx('correct');
       this.buddyCheer();
       if (this.streak >= 3 && !this.young) banner(`${tr('streak', locale)} ×${this.streak}!`, 'streak', 1100);
+      // Tres seguidas (y seis, nueve…): ataque especial, solo de verse y oírse (#178). Sin reloj.
+      if (this.streak % 3 === 0) this.specialFx();
     }
     if (turn.easy && correct) return this.easyWin();
     if (turn.gesture === 'chain') return this.finishLink(turn, correct);
@@ -1579,7 +1584,8 @@ export class BattleScene extends Phaser.Scene {
       if (card.special === 'chalk') this.time.delayedCall(700, () => floatText(this.player.home.x, this.player.home.y - 70, tr('chalkWritten', locale), 'info', this.gameWidth));
       // El número de la respuesta vuela hasta la criatura y se convierte en el golpe (#213).
       sfx(strong ? 'bolt' : 'spark');
-      this.landHit(dealt, { firstTry, strong, label: String(turn.given ?? turn.exercise.answer) }, () => {
+      const weak = effect.weak && effect.damage > 0 ? this.weakTo : undefined;
+      this.landHit(dealt, { firstTry, strong, weak, label: String(turn.given ?? turn.exercise.answer) }, () => {
         if (!effect.guarded) return false;
         floatText(this.enemy.home.x, this.enemy.home.y - 50, tr('duelGuarded', locale), 'info', this.gameWidth);
         burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 10);
@@ -1682,7 +1688,7 @@ export class BattleScene extends Phaser.Scene {
    * instante. Los números ya están puestos: esto solo es lo que se ve.
    * `guarded` pinta otra cosa al llegar (se protege) y devuelve true si lo ha hecho.
    */
-  private landHit(dealt: number, o: { firstTry: boolean; strong: boolean; label: string }, guarded?: () => boolean): void {
+  private landHit(dealt: number, o: { firstTry: boolean; strong: boolean; weak?: Operator; label: string }, guarded?: () => boolean): void {
     const from = this.flyFrom;
     this.flyFrom = undefined;
     this.heroCast();
@@ -1691,6 +1697,7 @@ export class BattleScene extends Phaser.Scene {
       if (guarded?.()) return;
       if (o.firstTry) sfxNote(streakNote(this.streak));
       if (dealt > 0) this.hitFx(this.enemy, dealt, o.strong, o.firstTry);
+      if (dealt > 0 && o.weak) this.weakFx(o.weak);
       if (!o.firstTry || reducedMotion()) return;
       // Destello y un parón cortito: el golpe a la primera se siente.
       this.cameras.main.flash(90, 255, 236, 160);
@@ -2457,7 +2464,78 @@ export class BattleScene extends Phaser.Scene {
   private heroCast(): void {
     if (reducedMotion()) return;
     const hero = this.player.sprite;
+    // Si está dando la vuelta del ataque especial, que no se pisen.
+    if (this.spinning) return;
     this.tweens.add({ targets: hero, y: this.player.home.y - 14, duration: 140, yoyo: true, ease: 'Quad.easeOut', onComplete: () => hero.setY(this.player.home.y) });
+  }
+
+  /**
+   * Golpe a su debilidad (#178): además del número, el signo de la operación
+   * con «×1,5» en azul, un anillo de estrellas y un sonido que sube. El daño
+   * ya está puesto; esto solo se ve y se oye.
+   */
+  private weakFx(op: Operator): void {
+    const home = this.enemy.home;
+    sfx('super');
+    // A la izquierda de la criatura, donde no pisa el número ni lo que anuncia.
+    floatText(home.x - 96, home.y - 20, `${OP_ICON[op]} ×1,5`, 'weak', this.gameWidth);
+    if (reducedMotion()) return;
+    this.starRing(home.x, home.y - 10, 10, 70);
+  }
+
+  /**
+   * Ataque especial al acertar tres seguidas (#178): el personaje da una
+   * vuelta en el aire, le sale un anillo de estrellas y suena un arpegio.
+   * Con «menos movimiento», solo las estrellitas de texto y el sonido.
+   */
+  private specialFx(): void {
+    const home = this.player.home;
+    sfx('special');
+    floatText(home.x, home.y - 92, '⭐⭐⭐', 'info', this.gameWidth);
+    if (reducedMotion()) return;
+    const hero = this.player.sprite;
+    this.spinning = true;
+    hero.setPosition(home.x, home.y).setAngle(0);
+    this.tweens.add({ targets: hero, y: home.y - 26, duration: 220, yoyo: true, ease: 'Quad.easeOut', onComplete: () => hero.setY(home.y) });
+    this.tweens.add({
+      targets: hero,
+      angle: 360,
+      duration: 440,
+      ease: 'Cubic.easeInOut',
+      onComplete: () => {
+        hero.setAngle(0);
+        this.spinning = false;
+      },
+    });
+    this.starRing(home.x, home.y - 10, 8, 56);
+  }
+
+  /** Estrellas que salen en corro desde un punto y se apagan girando. */
+  private starRing(x: number, y: number, count: number, radius: number): void {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const star = this.add.image(x, y, FX_TEXTURES.star).setScale(2).setDepth(21);
+      this.tweens.add({
+        targets: star,
+        x: x + Math.cos(a) * radius,
+        y: y + Math.sin(a) * radius * 0.7,
+        angle: 180,
+        alpha: 0,
+        scale: 1,
+        duration: 520,
+        ease: 'Quad.easeOut',
+        onComplete: () => star.destroy(),
+      });
+    }
+  }
+
+  /** El personaje está dando la vuelta del ataque especial. */
+  private spinning = false;
+
+  /** La música del combate: la del jefe sube en su última fase (#178). */
+  private battleTune(): TuneId {
+    if (!this.boss) return 'battle';
+    return this.bossScales.length > 1 && this.bossPhase >= this.bossScales.length - 1 ? 'bossFinal' : 'boss';
   }
 
   /**
@@ -2847,6 +2925,11 @@ export class BattleScene extends Phaser.Scene {
     this.bossPhase += 1;
     const scale = BOSS.scales[this.bossPhase] ?? 2.5;
     sfx('enemyHit');
+    // Última fase: la música sube un tono y va más deprisa, con un aviso que sube (#178).
+    if (this.battleTune() === 'bossFinal') {
+      this.time.delayedCall(350, () => sfx('rise'));
+      playMusic('bossFinal');
+    }
     burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 30);
     if (!reducedMotion()) {
       this.cameras.main.shake(300, 0.01);
