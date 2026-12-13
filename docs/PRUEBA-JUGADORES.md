@@ -101,3 +101,15 @@ Al terminar, dime en cinco líneas lo más importante y dónde están los inform
 - El niño simulado sabe dónde está el objetivo de la historia (lo mismo que señala la flecha), pero no lee los textos como un niño de verdad: si un texto confunde, lo tiene que ver Claude en las capturas.
 - Algunos puzles de piezas los resuelve probando; un niño de verdad pensaría más.
 - La partida empieza siempre desde cero (sin cuenta ni clase).
+
+## Revisión con 18 niños y perfiles (13 dic 2026)
+
+`apps/game/scripts/revision-ninos.mjs` lanza 3 niños por curso de 1.º a 6.º, cada uno con su forma de jugar (`--perfil`): **explorador** (abre menús, se sale del camino, personaliza mucho), **metódico** (sigue la flecha y lee los textos a la velocidad de su curso) y **despistado** (acierta menos, se distrae, toca al azar, se salta la historia y a veces contesta «Mal» a Uni). Los aparatos rotan (también `tablet` e `iphone`) y 6 juegan en catalán (`--idioma ca`). Cada `informe.json` guarda además las cuentas que le salieron (`exercises`), los textos que tuvo que leer (`dialogs`) y los corazones (`hearts`).
+
+```bash
+npm run dev
+npm run revision -w @kalku/game -- --minutos 15 --a-la-vez 4
+npm run revision -w @kalku/game -- --solo 3-arnau-metodico   # uno suelto
+```
+
+Las capturas quedan en `prueba-jugadores/revision/`. El informe de la primera revisión, con el debate de cuatro perfiles, está en la carpeta del proyecto `revision-ninos-simulados/`.

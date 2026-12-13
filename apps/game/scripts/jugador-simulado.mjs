@@ -8,7 +8,10 @@
  *
  * Opciones:
  *   --curso 1..6           curso del niño (elige la historia y el nivel de partida)
- *   --aparato ordenador | movil | movil-horizontal
+ *   --aparato ordenador | movil | movil-horizontal | iphone | tablet
+ *   --perfil metodico | explorador | despistado   (forma de jugar; ver revision-ninos.mjs)
+ *   --acierto 0..1         probabilidad de acertar a la primera (si no, sale del nivel)
+ *   --idioma es | ca       pulsa «Català» en la portada si es ca
  *   --nivel fuerte | justito   (dentro de su curso: acierta más o menos)
  *   --modo recorrido | juego   recorrido = pasa por todas las pantallas a propósito (fase 1);
  *                              juego = juega libre un rato (fase 2)
@@ -33,6 +36,8 @@ const args = Object.fromEntries(
 const grade = Number(args.curso ?? 3);
 const device = args.aparato ?? 'ordenador';
 const level = args.nivel ?? 'fuerte';
+/** Forma de jugar (revisión de 18 niños): metodico sigue la flecha y lee; explorador abre todo y se sale del camino; despistado se distrae, toca al azar y se salta textos. */
+const profile = args.perfil ?? 'metodico';
 const mode = args.modo ?? 'juego';
 const minutes = Number(args.minutos ?? 6);
 const seed = Number(args.semilla ?? grade * 1000 + (device === 'ordenador' ? 0 : device === 'movil' ? 100 : 200) + (level === 'fuerte' ? 1 : 2));
@@ -53,11 +58,14 @@ const rand = () => {
 const pick = (list) => list[Math.floor(rand() * list.length)];
 
 /** Cuánto acierta a la primera: fuerte ≈ 85-90 %, justito ≈ 60-65 % (con un poco menos en problemas con texto). */
-const baseRight = level === 'fuerte' ? 0.88 : 0.62;
+const baseRight = args.acierto ? Number(args.acierto) : level === 'fuerte' ? 0.88 : 0.62;
 
 // ---------- Lo que se apunta ----------
 const report = {
-  id, grade, device, level, mode, seed, minutes,
+  id, grade, device, level, profile, baseRight, mode, seed, minutes,
+  exercises: [], // [segundos, escena, pregunta, respuesta, dada, bien, intento]
+  dialogs: [], // [segundos, escena, texto] (lo que tendría que leer)
+  distractions: 0, randomTaps: 0, detours: 0, maxWrongStreak: 0, hearts: [],
   startedAt: new Date().toISOString(),
   views: {}, // vista → { first: captura, visits, layout: [problemas] }
   answers: { asked: 0, firstTryRight: 0, wrong: 0, hintsSeen: 0, byPlace: {} },
@@ -76,7 +84,11 @@ const note = (text) => {
 // ---------- Navegador ----------
 const browser = await chromium.launch();
 const contextOptions =
-  device === 'movil'
+  device === 'iphone'
+    ? { ...devices['iPhone 13'], viewport: { width: 390, height: 664 } }
+    : device === 'tablet'
+      ? { ...devices['iPad (gen 7) landscape'] }
+      : device === 'movil'
     ? { ...devices['Pixel 7'] }
     : device === 'movil-horizontal'
       ? { ...devices['Pixel 7 landscape'] }
@@ -317,6 +329,7 @@ async function visit(st) {
 
 // ---------- Cómo decide el niño ----------
 const tries = new Map(); // ejercicio → intentos
+let wrongStreak = 0;
 let lastPrompt = '';
 
 /** Pulsa un botón por su selector; si está fuera de la pantalla, el niño desplaza para verlo (y se apunta). */
@@ -389,6 +402,9 @@ async function answerExercise(st) {
   const right = rand() < chance;
   if (n === 1 && right) report.answers.firstTryRight += 1;
   if (!right) report.answers.wrong += 1;
+  wrongStreak = right ? 0 : wrongStreak + 1;
+  report.maxWrongStreak = Math.max(report.maxWrongStreak, wrongStreak);
+  report.exercises.push([secs(), st.scenes.find((k) => k !== 'boot') ?? '?', (st.question || st.text.slice(0, 80)).trim(), answer, right ? answer : 'mal', right, n]);
   if (n > 6) note(`Ejercicio repetido más de 6 veces sin salir (${viewName(st)}).`);
   lastPrompt = prompt;
   await wait(level === 'fuerte' ? 300 : 700);
@@ -444,7 +460,7 @@ const findButton = (st, re) => st.buttons.find((b) => re.test(b.text));
  * de Bruno cada vez que quería tocar «¡Listo!» o «Siguiente»).
  */
 async function pressForward(st) {
-  const forward = st.buttons.filter((x) => /^(Seguir|Continuar|Vale|¡Vale|Entendido|Listo|¡Listo|¡A jugar|Empezar|Aceptar|¡Genial|Genial|Cerrar|OK)/i.test(x.text));
+  const forward = st.buttons.filter((x) => /^(Seguir|Continuar|Vale|¡Vale|Entendido|Listo|¡Listo|¡A jugar|Empezar|Aceptar|¡Genial|Genial|Cerrar|OK|D'acord|Entesos|Fet|Som-hi|Començar|Acceptar|Tancar|Molt bé)/i.test(x.text));
   const b =
     forward.find((x) => x.cls.includes('btn-primary')) ??
     st.buttons.find((x) => x.cls.includes('btn-primary') && !/DEV/.test(x.text)) ??
@@ -459,7 +475,7 @@ async function pressForward(st) {
 
 /** Sale de una pantalla de menú (álbum, armario, tienda, casa…). */
 async function pressBack(st) {
-  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
+  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando|Tornar|Sortir|Tancar|Al mapa|Seguir jugant)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
   if (b) {
     await tapBox(b);
     return true;
@@ -506,7 +522,7 @@ async function inWorld(st) {
   const w = st.world;
   worldTicks += 1;
   // Recorrido: cada 12 vueltas en el mapa, abre la siguiente cosa del plan.
-  const wantsMenu = mode === 'recorrido' ? worldTicks > 20 && worldTicks % 8 === 0 : rand() < 0.04;
+  const wantsMenu = mode === 'recorrido' ? worldTicks > 20 && worldTicks % 8 === 0 : rand() < (profile === 'explorador' ? 0.12 : profile === 'despistado' ? 0.05 : 0.02);
   if (wantsMenu) {
     const next = mode === 'recorrido' ? tourPlan.find((p) => !tourDone.has(p)) : pick(['Colección', 'Misiones', 'Armario', 'Mapa', 'Mi casa', 'tienda']);
     if (next) {
@@ -535,6 +551,13 @@ async function inWorld(st) {
     return walkUntil('heal', 'la casa del corazón');
   }
   healing = false;
+  if (w.target && profile === 'explorador' && rand() < 0.25) {
+    // Se sale del camino: va a ver otra cosa (la tienda, su casa, hierba al azar).
+    report.detours += 1;
+    const other = pick([w.shop, w.home, w.heal].filter(Boolean));
+    if (other && rand() < 0.5) return walkTowards(st, other);
+    return tapAt(w.canvas.x + w.canvas.w * (0.1 + rand() * 0.8), w.canvas.y + w.canvas.h * (0.1 + rand() * 0.8));
+  }
   if (w.target) return walkTowards(st, w.target);
   // Sin objetivo: pasea hacia algo (la tienda, la casa) o al azar.
   const somewhere = pick([w.shop, w.heal, w.home].filter(Boolean));
@@ -672,6 +695,41 @@ async function solvePick(st) {
   await tapBox(pick(free).b);
 }
 
+/**
+ * Puzles de piezas (puente, balanza, carro): mira el puzle de la escena y
+ * pone la pieza que acerca sin pasarse; el que va justito a veces pone una
+ * cualquiera. Si se pasa o se queda sin clavos, empieza de nuevo.
+ */
+async function solvePiecePuzzle(st) {
+  const info = await page.evaluate(() => {
+    const sc = window.kalkuGame?.scene.getScene('puzzle');
+    const p = sc?.puzzle;
+    if (!p || !['bridge', 'scale', 'cart'].includes(p.family)) return null;
+    return { answer: p.answer, pieces: [...p.pieces], limit: p.limit ?? null, placed: [...(sc.placed ?? [])] };
+  }).catch(() => null);
+  if (!info) return false;
+  const pieceBtns = st.buttons.filter((b) => b.cls.includes('btn-piece'));
+  const restart = findButton(st, /^(Empezar de nuevo|Tornar a començar)/i);
+  const sum = info.placed.reduce((a, b) => a + b, 0);
+  await wait(level === 'fuerte' ? 300 : 700);
+  if (sum === info.answer) return pressForward(st);
+  const full = info.limit !== null && info.placed.length >= info.limit;
+  if (sum > info.answer || full) {
+    if (restart) await tapBox(restart);
+    return true;
+  }
+  const left = info.answer - sum;
+  const room = info.limit === null ? 99 : info.limit - info.placed.length;
+  const minPieces = (n) => { let c = 0; for (const v of [...info.pieces].sort((a, b) => b - a)) { while (n >= v) { n -= v; c++; } } return n === 0 ? c : 99; };
+  const best = [...info.pieces].sort((a, b) => b - a).find((v) => v <= left && minPieces(left - v) <= room - 1);
+  const thinks = rand() < (level === 'fuerte' ? 0.9 : 0.6);
+  const value = best !== undefined && thinks ? best : pick(info.pieces);
+  const btn = pieceBtns.find((b) => b.text.trim().startsWith(String(value))) ?? pieceBtns.find((b) => (b.text.match(/\d+/) ?? [])[0] === String(value));
+  if (!btn) return false;
+  await tapBox(btn);
+  return true;
+}
+
 /** La puerta de la zona de adultos: en el recorrido entra un adulto, mira y sale; un niño no sabe la cuenta. */
 async function adultGate(st) {
   const m = st.text.match(/(\d+)\s*×\s*(\d+)/);
@@ -738,9 +796,46 @@ while (Date.now() < deadline) {
   }
 
   const scene = st.scenes.find((k) => k !== 'boot') ?? '';
+  if (st.world?.hearts && report.hearts.at(-1)?.[1] !== st.world.hearts) report.hearts.push([secs(), st.world.hearts]);
+  if (profile === 'despistado' && scene !== 'title' && rand() < 0.06) {
+    // Se distrae: mira a otro lado unos segundos o toca cualquier cosa.
+    if (rand() < 0.5) {
+      report.distractions += 1;
+      await wait(3000 + rand() * 6000);
+    } else {
+      report.randomTaps += 1;
+      await tapAt(st.vw * (0.05 + rand() * 0.9), st.vh * (0.05 + rand() * 0.9));
+      await wait(400);
+    }
+    continue;
+  }
   if (process.env.DEBUG) console.log(secs(), view, JSON.stringify(st.world ?? st.buttons.map((b) => b.text)).slice(-500));
   try {
     if (st.dialog) {
+      const readDialog = () => page.evaluate(() => (document.querySelector('.dialog-text')?.textContent ?? document.querySelector('.dialog')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+      // Espera a que el texto termine de escribirse (sale letra a letra).
+      let said = await readDialog();
+      for (let i = 0; i < 10; i++) {
+        await wait(300);
+        const again = await readDialog().catch(() => said);
+        if (again === said) break;
+        said = again;
+      }
+      if (said && report.dialogs.at(-1)?.[2] !== said) {
+        report.dialogs.push([secs(), scene, said.slice(0, 400)]);
+        // Leer: el metódico lee todo; el explorador, por encima; el despistado casi nada (y a veces se lo salta).
+        const cps = 4 + grade * 3; // letras por segundo según el curso
+        const factor = profile === 'metodico' ? 1 : profile === 'explorador' ? 0.5 : 0.15;
+        await wait(Math.min(5000, (said.length / cps) * 1000 * factor));
+      }
+      if (profile === 'despistado' && rand() < 0.3) {
+        const skip = st.buttons.find((x) => /Saltar|Saltar-ho|⏭/.test(x.text));
+        if (skip) {
+          note('Se ha saltado la historia con «Saltar».');
+          await tapBox(skip);
+          continue;
+        }
+      }
       await wait(level === 'fuerte' ? 200 : 500);
       const b = st.buttons.find((x) => x.y > st.vh * 0.4 && /Seguir|▸|Saltar/.test(x.text)) ?? st.buttons.find((x) => /Seguir|▸/.test(x.text));
       if (b) await tapBox(b);
@@ -773,6 +868,16 @@ while (Date.now() < deadline) {
       else await pressBack(st);
     } else if (st.panelState === 'choice' && st.buttons.some((b) => b.cls.includes('btn-choice'))) {
       await answerChoice(st, st.buttons.filter((b) => b.cls.includes('btn-choice')));
+    } else if (st.buttons.some((b) => b.cls.includes('prologue-rescue-choice'))) {
+      // Prólogo tierno (1.º-2.º): contar estrellas. Si ya las han contado juntos, toca el último número dicho.
+      const opts = st.buttons.filter((b) => b.cls.includes('prologue-rescue-choice'));
+      const countText = await page.evaluate(() => document.querySelector('.prologue-rescue-count')?.textContent ?? '');
+      const counted = countText.match(/\d+/g);
+      await wait(profile === 'metodico' ? 1500 : 600);
+      const last = counted ? counted.at(-1) : null;
+      const right = last ? opts.find((b) => b.text === last) : null;
+      await tapBox(right && rand() < 0.95 ? right : pick(opts));
+      await wait(1500);
     } else if (st.buttons.some((b) => b.cls.includes('mania-option'))) {
       // La manía (#216): elige la buena según su nivel (la apunta testHook.ts); si no, una al azar.
       const options = st.buttons.filter((b) => b.cls.includes('mania-option'));
@@ -785,14 +890,17 @@ while (Date.now() < deadline) {
       await chooseOption(st, st.buttons.filter((b) => /spark-choice|spark-stone|spark-number|btn-choice/.test(b.cls)));
     } else if (scene === 'title') {
       const play = st.buttons.find((b) => b.cls.includes('btn-play'));
-      if (mode === 'recorrido' && !tourDone.has('adultos')) {
+      const lang = st.buttons.find((b) => b.text === 'Català');
+      if (args.idioma === 'ca' && lang) await tapBox(lang);
+      else if (mode === 'recorrido' && !tourDone.has('adultos')) {
         tourDone.add('adultos');
         const adults = findButton(st, /Familias y docentes/);
         if (adults) await tapBox(adults);
       } else if (play) await tapBox(play);
     } else if (scene === 'grade') {
       const names = ['Infantil 5 años', '1.º', '2.º', '3.º', '4.º', '5.º', '6.º'];
-      const b = st.buttons.find((x) => x.text === names[grade]);
+      const namesCa = ['P5', '1r', '2n', '3r', '4t', '5è', '6è'];
+      const b = st.buttons.find((x) => x.text === names[grade] || x.text === namesCa[grade]);
       if (b) await tapBox(b);
     } else if (scene === 'nickname') {
       const choice = st.buttons.find((b) => b.cls.includes('btn-small') && !/Volver/.test(b.text));
@@ -802,11 +910,19 @@ while (Date.now() < deadline) {
       if (go) await tapBox(go);
     } else if (scene === 'create') {
       const arrows = st.buttons.filter((b) => b.cls.includes('create-arrow'));
-      if (arrows.length && rand() < 0.6) await tapBox(pick(arrows));
+      if (arrows.length && rand() < (profile === 'explorador' ? 0.85 : profile === 'metodico' ? 0.5 : 0.3)) await tapBox(pick(arrows));
       else await pressForward(st);
     } else if (scene === 'world' && st.world) {
       // Un panel abierto encima del mapa (armario, tienda, misiones, mapa, colección…).
       const panelOpen = st.layer.length > 0 || Boolean(st.overlay);
+      const faces = st.buttons.filter((b) => b.cls.includes('uni-care-face-btn'));
+      if (faces.length) {
+        // «¿Cómo vas?»: el despistado a veces dice que mal (así se prueba lo que ofrece Uni).
+        const mood = profile === 'despistado' ? pick(['happy', 'ok', 'sad', 'sad']) : pick(['happy', 'happy', 'ok']);
+        note(`Uni le pregunta cómo va y contesta «${mood}».`);
+        await tapBox(faces.find((b) => b.cls.includes(`uni-care-${mood}`)) ?? faces[0]);
+        continue;
+      }
       if (panelOpen) {
         menuTicks += 1;
         // «Seguir explorando», «Continuar»…: el botón grande de seguir se pulsa antes que nada.
@@ -830,10 +946,21 @@ while (Date.now() < deadline) {
       if (menuTicks === 2) {
         const inside = st.buttons.filter((b) => !/Volver|Salir|Seguir|DEV/.test(b.text) && !b.cls.includes('btn-primary'));
         if (inside.length) await tapBox(pick(inside));
-      } else if (menuTicks >= 5) {
+      } else if (profile === 'explorador' && menuTicks > 2 && menuTicks < 7) {
+        const inside = st.buttons.filter((b) => !/Volver|Salir|Seguir|DEV/.test(b.text) && !b.cls.includes('btn-primary'));
+        if (inside.length && rand() < 0.6) await tapBox(pick(inside));
+      } else if (menuTicks >= (profile === 'explorador' ? 7 : 5)) {
         if (!(await pressBack(st))) await pressForward(st);
         menuTicks = 0;
       }
+    } else if (scene === 'pair' && !st.keypad && !st.spells) {
+      // «Jugar con alguien» sin nadie al lado: vuelve (dos veces si hace falta).
+      note('Ha entrado en «Jugar con alguien» y ha vuelto.');
+      const back = st.buttons.find((b) => /^(Volver|Tornar)/.test(b.text));
+      if (back) await tapBox(back);
+      else await pressBack(st);
+    } else if (st.pieces && scene === 'puzzle' && (await solvePiecePuzzle(st))) {
+      // resuelto un paso del puzle de piezas
     } else if (st.pieces && scene === 'pick') {
       await solvePick(st);
     } else if (st.pieces) {
