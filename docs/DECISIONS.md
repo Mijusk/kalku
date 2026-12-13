@@ -1204,3 +1204,15 @@ El niño despistado de la revisión se quedaba sin corazones en dos golpes, no s
 - **Olivia pide una cuenta fácil:** la habilidad anterior a la suya (`easierSkill`), como en «una cuenta fácil» de Uni. El portero del castillo sigue pidiendo una de su nivel.
 - **Castillo ya ganado:** el trono pregunta «¿Revancha o seguimos la historia?» y el botón principal es «🧭 Seguir la historia»; la revancha y repetir la prueba quedan al lado.
 - **Aina sin presión:** su frase de la segunda ronda ya no dice que «la mayoría se rinde», sino «vamos a ver lo que sabes».
+
+## Mundo de cerca y mapa limpio (revisión, 2026-12-13)
+
+En la tableta y el Chromebook el personaje medía unos 40 px y en el iPhone 23; Ona daba vueltas sin ver adónde ir y en el castillo había bandas negras. Aprobado por Luis con los seis cambios del comité.
+
+- **Cámara de cerca** (`worldCloseSize` en `worldViewport.ts`): en el mapa y dentro del castillo, el personaje mide al menos 56 px en pantalla en tableta y ordenador, y 48 px (×3) en el móvil. Nunca se ven menos de 8 casillas en el lado corto ni más lejos que antes. El combate, los puzles y el prólogo siguen con su tamaño (`worldGameSize`).
+- **Flecha en el borde:** si el objetivo queda fuera de la pantalla, una flecha dorada en el borde, en la línea hacia él (`placeEdge` en `worldStory.ts`). La flecha pequeña junto al personaje sigue.
+- **Castillo sin bandas negras:** el castillo toma la forma de la pantalla como el mapa (los castillos pequeños quedan centrados). Para verlo entero está «Plano».
+- **«Ir» siempre a la vista** abajo a la derecha del castillo; si ya no queda nada que hacer dentro, lleva de vuelta al mapa (a seguir la historia).
+- **Un solo botón, «🎒 Mochila»,** arriba a la derecha, en vez de cinco. Despliega Artilugios, Colección, Misiones, Armario, Mi casa y Mapa. Si algo nuevo espera (en casa o en el mapa), un punto dorado en la Mochila, sin número. La tienda, la casa del corazón y el cofre siguen en el mundo con su letrero.
+- **Tarjeta de misión más corta:** objetivo y contador en la misma fila; el capítulo queda para el lector de pantalla; los corazones van al lado si caben.
+- **Queda para más adelante:** acortar los textos de objetivo a una frase de 3–5 palabras («Habla con Bruno»), que es texto de la historia en dos idiomas; el barrido de cámara de 2 s hasta el objetivo nuevo; y el creador de personaje a ×6 sin bandas.

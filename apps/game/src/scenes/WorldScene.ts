@@ -25,6 +25,7 @@ import { ARRIVAL_KEY, WORLD_STATE_KEY, BATTLE_RESULT_KEY, PENDING_OUTCOME_KEY, P
 import { applyQuestEvent, applyStoryEvent, nickname, playScenes, type QuestOutcome } from '../storyFlow';
 import { dialogOpen, playDialog } from '../ui/DialogBox';
 import { openMissionsPanel } from '../ui/MissionsPanel';
+import { openBackpackPanel } from '../ui/BackpackPanel';
 import { banner, confetti, reducedMotion } from '../ui/fx';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
@@ -368,7 +369,10 @@ export class WorldScene extends Phaser.Scene {
       nickname: nickname(),
       voice: voiceOn(progress),
     });
-    if (this.scene.isActive()) document.querySelector('.world-button-map')?.classList.add('world-button-new');
+    if (this.scene.isActive()) {
+      document.querySelector('.world-button-map')?.classList.add('world-bag-new');
+      document.querySelector('.world-button-bag')?.classList.add('world-bag-has-new');
+    }
   }
 
   /** Al entrar al mapa durante un evento de temporada, un cartel lo anuncia (una vez por partida). */
@@ -730,52 +734,79 @@ export class WorldScene extends Phaser.Scene {
     this.scene.start('battle', data);
   }
 
-  /** Botón «Colección» arriba a la derecha. Se abre desde el mapa, no desde el combate. */
+  /**
+   * Mundo de cerca y mapa limpio (revisión del 13 dic): un solo botón,
+   * «🎒 Mochila», arriba a la derecha. Al tocarlo se despliegan Artilugios,
+   * Colección, Misiones, Armario, Mi casa y Mapa. Si algo nuevo espera (en
+   * casa o en el mapa), un punto dorado en la Mochila, sin número.
+   */
   private createCollectionButton(): void {
     const ui = document.getElementById('ui');
     if (!ui) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn btn-small world-button';
-    button.textContent = tr('collection', loadProgress().locale);
-    // El toque en el botón no debe mover al personaje.
-    button.addEventListener('pointerdown', (e) => e.stopPropagation());
-    button.addEventListener('click', () => this.openCollection());
-    const missions = document.createElement('button');
-    missions.type = 'button';
-    missions.className = 'btn btn-small world-button world-button-missions';
-    missions.textContent = tr('missions', loadProgress().locale);
-    missions.addEventListener('pointerdown', (e) => e.stopPropagation());
-    missions.addEventListener('click', () => {
+    const locale = loadProgress().locale;
+    const bag = document.createElement('button');
+    bag.type = 'button';
+    bag.className = 'btn btn-small world-button world-button-bag';
+    bag.textContent = `🎒 ${tr('bagButton', locale)}`;
+    bag.setAttribute('aria-expanded', 'false');
+    bag.setAttribute('aria-controls', 'world-bag');
+    const list = document.createElement('div');
+    list.id = 'world-bag';
+    list.className = 'world-bag';
+    list.hidden = true;
+    const close = (): void => {
+      list.hidden = true;
+      bag.setAttribute('aria-expanded', 'false');
+    };
+    bag.addEventListener('pointerdown', (e) => e.stopPropagation());
+    bag.addEventListener('click', () => {
+      if (this.encounterStarted || this.storyBusy) return;
+      sfx('tap');
+      list.hidden = !list.hidden;
+      bag.setAttribute('aria-expanded', String(!list.hidden));
+      if (!list.hidden) list.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    });
+    list.addEventListener('pointerdown', (e) => e.stopPropagation());
+    list.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      close();
+      bag.focus({ preventScroll: true });
+    });
+    // Tocar el mapa fuera de la lista la cierra (y el toque sigue moviendo al personaje).
+    this.input.on('pointerdown', close);
+    const item = (cls: string, label: string, run: () => void): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn world-bag-item ${cls}`;
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        close();
+        run();
+      });
+      return b;
+    };
+    const gadgets = item('world-bag-gadgets', `✨ ${tr('bagGadgets', locale)}`, () => {
+      if (this.encounterStarted || this.storyBusy) return;
+      void this.tell(() => openBackpackPanel(ui));
+    });
+    const collection = item('world-bag-collection', tr('collection', locale), () => this.openCollection());
+    const missions = item('world-button-missions', tr('missions', locale), () => {
       if (this.encounterStarted || this.storyBusy) return;
       void this.tell(() => openMissionsPanel(ui, loadProgress()));
     });
-    const wardrobe = document.createElement('button');
-    wardrobe.type = 'button';
-    wardrobe.className = 'btn btn-small world-button world-button-wardrobe';
-    wardrobe.textContent = tr('wardrobe', loadProgress().locale);
-    wardrobe.addEventListener('pointerdown', (e) => e.stopPropagation());
-    wardrobe.addEventListener('click', () => this.openItems('wardrobe'));
-    const home = document.createElement('button');
-    home.type = 'button';
-    home.className = 'btn btn-small world-button world-button-home';
-    home.textContent = tr('homeButton', loadProgress().locale);
-    home.addEventListener('pointerdown', (e) => e.stopPropagation());
-    home.addEventListener('click', () => this.enterHome());
-    // Brote (#260): lo nuevo espera en casa, y el botón brilla para que se note.
+    const wardrobe = item('world-button-wardrobe', tr('wardrobe', locale), () => this.openItems('wardrobe'));
+    const home = item('world-button-home', tr('homeButton', locale), () => this.enterHome());
+    // Brote (#260): lo nuevo espera en casa, y se nota en la Mochila y en «Mi casa».
     if (homeNewsWaiting(loadProgress())) {
-      home.classList.add('world-button-new');
-      home.setAttribute('aria-label', tr('homeHasNews', loadProgress().locale));
+      home.classList.add('world-bag-new');
+      home.setAttribute('aria-label', tr('homeHasNews', locale));
+      bag.classList.add('world-bag-has-new');
     }
-    const map = document.createElement('button');
-    map.type = 'button';
-    map.className = 'btn btn-small world-button world-button-map';
-    map.textContent = tr('mapButton', loadProgress().locale);
-    map.addEventListener('pointerdown', (e) => e.stopPropagation());
-    map.addEventListener('click', () => {
-      map.classList.remove('world-button-new');
+    const map = item('world-button-map', tr('mapButton', locale), () => {
+      map.classList.remove('world-bag-new');
       void this.openMap();
     });
+    list.append(gadgets, collection, missions, wardrobe, home, map);
     // Corazones que le quedan (se guardan entre combates): se llenan en casa.
     const progress = loadProgress();
     const max = maxHearts(progress.band, extraHearts(heartPieces(progress.roomsDone)));
@@ -794,7 +825,7 @@ export class WorldScene extends Phaser.Scene {
     const column = document.createElement('div');
     column.className = 'world-hud-left';
     column.append(hearts);
-    ui.replaceChildren(button, missions, wardrobe, home, map, column);
+    ui.replaceChildren(bag, list, column);
     // El mapa llena la pantalla también con el móvil en vertical (#253): ya no hace falta pedir que se gire.
     // En un aparato de clase (#53), «Salir» deja el aparato limpio para el siguiente alumno.
     if (activeClassId(sessionStorage) !== null) {

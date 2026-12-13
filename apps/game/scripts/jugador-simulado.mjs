@@ -517,11 +517,25 @@ const tourDone = new Set();
 let worldTicks = 0;
 let healing = false;
 let menuTicks = 0;
+// Lo que fue a buscar en la Mochila: al tick siguiente toca esa casilla.
+let bagWant;
 
 async function inWorld(st) {
   const w = st.world;
   worldTicks += 1;
   // Recorrido: cada 12 vueltas en el mapa, abre la siguiente cosa del plan.
+  if (bagWant) {
+    const want = bagWant;
+    bagWant = undefined;
+    const item = findButton(st, new RegExp(`^${want}`, 'i'));
+    if (item) {
+      tourDone.add(want);
+      await tapBox(item);
+      menuTicks = 0;
+      return;
+    }
+    note(`Abre la Mochila y no encuentra «${want}».`);
+  }
   const wantsMenu = mode === 'recorrido' ? worldTicks > 20 && worldTicks % 8 === 0 : rand() < (profile === 'explorador' ? 0.12 : profile === 'despistado' ? 0.05 : 0.02);
   if (wantsMenu) {
     const next = mode === 'recorrido' ? tourPlan.find((p) => !tourDone.has(p)) : pick(['Colección', 'Misiones', 'Armario', 'Mapa', 'Mi casa', 'tienda']);
@@ -538,7 +552,16 @@ async function inWorld(st) {
       if (b) {
         await tapBox(b);
         menuTicks = 0;
-      } else note(`En el mapa no se encuentra el botón «${next}».`);
+      } else {
+        // Mapa limpio: Colección, Misiones, Armario, Mi casa y Mapa están dentro de la Mochila.
+        const bag = findButton(st, /Mochila|Motxilla/i);
+        if (bag) {
+          tourDone.delete(next);
+          worldTicks -= 1;
+          bagWant = next;
+          await tapBox(bag);
+        } else note(`En el mapa no se encuentra el botón «${next}».`);
+      }
       return;
     }
   }

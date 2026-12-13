@@ -141,6 +141,8 @@ export const STRINGS = {
   // 🎒 La mochila y el cuaderno de trucos.
   backpackOpen: { es: 'Mochila', ca: 'Motxilla' },
   backpackTitle: { es: 'Mochila', ca: 'Motxilla' },
+  bagButton: { es: 'Mochila', ca: 'Motxilla' },
+  bagGadgets: { es: 'Artilugios', ca: 'Artefactes' },
   backpackTabPack: { es: 'Artilugios', ca: 'Artefactes' },
   backpackTabTricks: { es: 'Cuaderno de trucos', ca: 'Quadern de trucs' },
   backpackWorn: { es: 'Llevas', ca: 'Portes' },

@@ -120,6 +120,8 @@ export class WorldStory {
   private readonly uni: Phaser.GameObjects.Image;
   private readonly alert: Phaser.GameObjects.Image;
   private readonly arrow: Phaser.GameObjects.Image;
+  /** Con la cámara de cerca, la flecha del borde de la pantalla que señala el objetivo cuando queda fuera. */
+  private readonly edge: Phaser.GameObjects.Image;
   private card: HTMLElement | undefined;
   /** Último personaje con el que se ha hablado; no repite hasta alejarse. */
   private lastTalk: MapNpc | undefined;
@@ -234,6 +236,7 @@ export class WorldStory {
     this.alert = scene.add.image(0, 0, FX_TEXTURES.alert).setDepth(4).setVisible(false);
     if (!reducedMotion()) scene.tweens.add({ targets: this.alert, scale: 1.25, duration: 350, yoyo: true, repeat: -1 });
     this.arrow = scene.add.image(0, 0, FX_TEXTURES.arrow).setDepth(4).setVisible(false);
+    this.edge = scene.add.image(0, 0, FX_TEXTURES.arrow).setDepth(6).setScale(1.5).setTint(0xffd23f).setVisible(false);
     this.refresh();
   }
 
@@ -469,6 +472,33 @@ export class WorldStory {
     return this.quest !== null && this.quest.accepted && (kind === 'collect' || kind === 'rescue' || kind === 'battles');
   }
 
+  /**
+   * Mundo de cerca: si el objetivo queda fuera de lo que se ve, una flecha
+   * dorada en el borde de la pantalla, en la línea que va del centro hacia él.
+   */
+  private placeEdge(target: Point | undefined): void {
+    const view = this.scene.cameras.main.worldView;
+    if (!target || view.width <= 0) {
+      this.edge.setVisible(false);
+      return;
+    }
+    const x = this.cx(target);
+    const y = this.cy(target);
+    if (view.contains(x, y)) {
+      this.edge.setVisible(false);
+      return;
+    }
+    const margin = 14;
+    const mx = view.centerX;
+    const my = view.centerY;
+    const dx = x - mx;
+    const dy = y - my;
+    const halfW = view.width / 2 - margin;
+    const halfH = view.height / 2 - margin;
+    const k = Math.min(dx === 0 ? Infinity : halfW / Math.abs(dx), dy === 0 ? Infinity : halfH / Math.abs(dy));
+    this.edge.setVisible(true).setRotation(Math.atan2(dy, dx)).setPosition(mx + dx * k, my + dy * k);
+  }
+
   /** Mueve a Uni detrás del personaje, la marca «!» y la flecha. Se llama cada fotograma. */
   update(heroTile: Point, wanderers: readonly { tile: Point }[]): void {
     const tx = this.hero.x - (this.hero.flipX ? -10 : 10);
@@ -488,6 +518,7 @@ export class WorldStory {
       const angle = Math.atan2(this.cy(to) - this.hero.y, this.cx(to) - this.hero.x);
       this.arrow.setVisible(true).setRotation(angle).setPosition(this.hero.x + Math.cos(angle) * 18, this.hero.y + Math.sin(angle) * 18);
     } else this.arrow.setVisible(false);
+    this.placeEdge(target);
     if (this.lastTalk) {
       const t = this.npcTiles.get(this.lastTalk);
       if (!t || dist(t, heroTile) > 2) this.lastTalk = undefined;

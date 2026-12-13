@@ -24,7 +24,8 @@ export class CanvasTags {
   private items: readonly CanvasTag[] = [];
   private lastRect = '';
 
-  constructor(private readonly gameWidth: number) {}
+  /** `gameWidth`: ancho del juego, o una función si cambia (el mapa y el castillo toman la forma de la pantalla). */
+  constructor(private readonly gameWidth: number | (() => number)) {}
 
   /** Pone exactamente estas etiquetas (crea, cambia o quita las que haga falta). */
   set(items: readonly CanvasTag[]): void {
@@ -63,7 +64,7 @@ export class CanvasTags {
     const key = `${rect.left - hostRect.left},${rect.top - hostRect.top},${rect.width}`;
     if (key === this.lastRect) return;
     this.lastRect = key;
-    const scale = rect.width / this.gameWidth;
+    const scale = rect.width / (typeof this.gameWidth === 'number' ? this.gameWidth : this.gameWidth());
     for (const item of this.items) {
       const node = this.nodes.get(item.id);
       if (!node) continue;

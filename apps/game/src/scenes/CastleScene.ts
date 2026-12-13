@@ -66,11 +66,11 @@ import { gridCanvas, portraitCanvas, spriteCanvas } from '../ui/spriteCanvas';
 import { CASTLE_RESULT_KEY, type CastleResult, type EncounterData } from '../worldState';
 import type { RestSceneData } from './RestScene';
 import { ensureFxTextures, FX_TEXTURES } from './battleFx';
-import { GAME_HEIGHT as H, GAME_WIDTH as W } from './BattleScene';
 import '../ui/castle.css';
 import '../ui/scholars.css';
 import { announceGadgets } from '../gadgetNews';
 import { openBackpackPanel } from '../ui/BackpackPanel';
+import { fitWorldView } from './worldViewport';
 
 export interface CastleSceneData {
   castle: string;
@@ -245,7 +245,7 @@ export class CastleScene extends Phaser.Scene {
     this.inMoment = false;
     this.skipped = false;
     this.momentDone = undefined;
-    this.tags = new CanvasTags(W);
+    this.tags = new CanvasTags(() => this.scale.width);
 
     // Lo que pasó en el último reto (llave, puerta o Guardián): se apunta antes de dibujar.
     const result = this.takeResult();
@@ -264,10 +264,14 @@ export class CastleScene extends Phaser.Scene {
     this.setupInput();
 
     const camera = this.cameras.main;
-    const mapW = this.inside.width * TILE_SIZE;
-    const mapH = this.inside.height * TILE_SIZE;
     camera.setBackgroundColor('#1b1820');
-    camera.setBounds(Math.min(0, (mapW - W) / 2), Math.min(0, (mapH - H) / 2), Math.max(mapW, W), Math.max(mapH, H));
+    // Mundo de cerca (revisión del 13 dic): el castillo llena la pantalla sin bandas negras y
+    // con el personaje grande, como el mapa. Para verlo entero está «Plano».
+    // Se deja de escuchar antes de que `fitWorldView` devuelva el juego a 480 × 270 al cerrar.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitBounds, this));
+    fitWorldView(this, document.getElementById('game'));
+    this.fitBounds();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitBounds, this);
     camera.startFollow(this.hero, true);
     camera.setRoundPixels(true);
 
@@ -695,6 +699,18 @@ export class CastleScene extends Phaser.Scene {
     this.refreshKeys();
   }
 
+  /** Límites de la cámara: si el castillo es más pequeño que lo que se ve, queda centrado. */
+  private fitBounds(): void {
+    const camera = this.cameras?.main;
+    // Al cerrarse la escena (estado posterior a RUNNING) ya no hay cámara que colocar.
+    if (!camera || this.sys.settings.status > Phaser.Scenes.RUNNING) return;
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const mapW = this.inside.width * TILE_SIZE;
+    const mapH = this.inside.height * TILE_SIZE;
+    camera.setBounds(Math.min(0, (mapW - w) / 2), Math.min(0, (mapH - h) / 2), Math.max(mapW, w), Math.max(mapH, h));
+  }
+
   /** Las cerraduras del trono en el HUD: un dado de cuatro y el número que cuentan las encendidas. `bump`: la última acaba de encenderse. */
   private refreshKeys(bump = false): void {
     if (!this.keysLabel) return;
@@ -707,7 +723,8 @@ export class CastleScene extends Phaser.Scene {
     const count = n > 0 ? el('span', `castle-count${bump ? ' castle-count-new' : ''}`, String(this.inside.locks[n - 1] ?? n)) : el('span', 'castle-count');
     count.setAttribute('aria-hidden', 'true');
     this.keysLabel.replaceChildren(dice, count);
-    if (this.goButton) this.goButton.hidden = insideTarget(this.inside, this.progress.castles) === undefined;
+    // «Ir» siempre a la vista (revisión del 13 dic): sin nada que hacer dentro, lleva de vuelta a la historia.
+    if (this.goButton) this.goButton.hidden = false;
   }
 
   /** Abre el panel de abajo con estos hijos (el personaje se para). */
@@ -1042,8 +1059,8 @@ export class CastleScene extends Phaser.Scene {
   private goNext(): void {
     if (this.busy || this.moving || dialogOpen()) return;
     const target = insideTarget(this.inside, this.progress.castles);
-    if (!target) return;
     sfx('tap');
+    if (!target) return this.leave();
     const section = target.thing.kind === 'giver' ? target.thing.room : target.thing.kind === 'guardian' ? this.inside.throneSection : undefined;
     this.lastTalk = undefined;
     this.uniAhead = true;
@@ -1093,7 +1110,7 @@ export class CastleScene extends Phaser.Scene {
         y: m.at.y * TILE_SIZE - 3 - camera.scrollY,
         kind: 'small' as const,
       }))
-      .filter((t) => t.x > 4 && t.x < W - 4 && t.y > 4 && t.y < H - 4);
+      .filter((t) => t.x > 4 && t.x < this.scale.width - 4 && t.y > 4 && t.y < this.scale.height - 4);
     this.tags.set(items);
   }
 
@@ -1219,7 +1236,7 @@ export class CastleScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const hostRect = host.getBoundingClientRect();
     const rect = canvas.getBoundingClientRect();
-    const scale = rect.width / W;
+    const scale = rect.width / this.scale.width;
     node.style.left = `${rect.left - hostRect.left + (this.cx(p) - camera.scrollX) * scale}px`;
     node.style.top = `${rect.top - hostRect.top + (this.cy(p) - 12 - camera.scrollY) * scale}px`;
     host.append(node);
