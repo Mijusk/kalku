@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { castleHintPicture } from '../ui/motifHint';
 import { showGemCelebration } from '../ui/gemCelebration';
+import { dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
   applyAnswer,
@@ -702,6 +703,12 @@ export class BattleScene extends Phaser.Scene {
     const wasFull = meterFull(this.meter, this.progress.band);
     this.meter = chargeMeter(this.meter, this.progress.band, gain, this.kit);
     this.saveMeter();
+    // La primera casilla del ⚡ en el primer combate: entonces se explica la Cadena.
+    // Después de «¡Recupera el color!» y sin pisar otro globo (si hay uno, a la siguiente casilla).
+    if (this.tutorial && this.tutorial.hit && !this.tutorial.chain && !dialogOpen()) {
+      this.tutorial.chain = true;
+      void playScenes(['first-battle-chain'], { inScene: true });
+    }
     if (!wasFull && meterFull(this.meter, this.progress.band)) banner(tr('chainReady', this.progress.locale), 'streak', 1200);
   }
 
@@ -1306,6 +1313,11 @@ export class BattleScene extends Phaser.Scene {
     }
     // Cada fallo trae la siguiente pista automáticamente.
     this.showNextHint(tr('wrong', locale));
+    // El primer fallo del primer combate: Uni cuenta entonces que fallar no quita nada (cada regla cuando aparece).
+    if (this.tutorial && !this.tutorial.miss && !dialogOpen()) {
+      this.tutorial.miss = true;
+      void playScenes(['first-battle-miss'], { inScene: true });
+    }
   }
 
   /**
@@ -3012,7 +3024,7 @@ export class BattleScene extends Phaser.Scene {
   private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
-  private tutorial: { tip: boolean; hit: boolean; rescue: boolean } | undefined;
+  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
   private async nextBossPhase(): Promise<void> {

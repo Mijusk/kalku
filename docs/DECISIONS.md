@@ -1173,3 +1173,14 @@ La revisión con 18 niños simulados y el comité de 4 (`/mnt/project-files/revi
 - **La gema sale sobre el juego**, no a pantalla entera: nunca tapa el teclado.
 - **Uni habla sobre el juego en el combate** (el bocadillo de la escena): los consejos del primer combate ya no tapan el panel ni se tragan los toques.
 - **Cartas que se distinguen sin leer:** si las dos son de lo que aprende, una lleva «= ?» (el resultado) y la otra «? +» (el número que falta); el lector de pantalla dice las palabras. **Nunca dos cartas iguales:** si no hay otro formato (los problemas), la segunda es un repaso o un reto, y si no hay ninguno, sale una sola carta.
+
+## Menos lectura, más voz (revisión, 2026-12-13)
+
+En 15 minutos un niño simulado leía de 800 a 1.240 palabras y la voz venía apagada.
+
+- **«¿Te leo yo?»** justo después de elegir curso, con dos botones grandes («🔊 Sí, léemelo» y «📖 Leo yo»). La pregunta se dice en voz alta. **Hasta 2.º viene marcado el sí** (lo aprobó Luis con los seis cambios); de 3.º en adelante, «Leo yo». Se guarda en el ajuste «Voz automática» y se cambia en Ajustes.
+- **Dos globos antes de jugar en el primer combate:** el consejo de 5 globos se parte. Al empezar, qué tocar y el bocadillo/Escudo; al primer fallo, que fallar no quita nada y que Uni ayuda; a la segunda casilla del ⚡, la Cadena (en la historia de 8 a 12, la debilidad sale con «Recupera color»). Cada regla, cuando aparece. Si hay otro globo en pantalla, espera a la siguiente vez.
+- **Lo ya visto, en un globo:** una escena que ya se vio entera en ese aparato se enseña solo con su último globo (el que dice qué hacer). Se apunta en `kalku:escenas-vistas` (no es progreso; se borra con los datos).
+- **Instrucciones de puzle de 12 palabras como mucho** (puente, zarzas, sacos, muro, cuerda, piedras, peces).
+- **Un solo icono de «repetir»** (🔊) en la esquina de arriba a la derecha de cada globo, si el aparato tiene voz.
+- **Queda para más adelante:** recortar a 2 globos el resto de escenas de la historia (41 de 105 tienen 3 o más). Es texto de la historia en dos idiomas y conviene hacerlo con Luis.

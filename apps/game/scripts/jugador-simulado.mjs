@@ -900,8 +900,15 @@ while (Date.now() < deadline) {
     } else if (scene === 'grade') {
       const names = ['Infantil 5 años', '1.º', '2.º', '3.º', '4.º', '5.º', '6.º'];
       const namesCa = ['P5', '1r', '2n', '3r', '4t', '5è', '6è'];
-      const b = st.buttons.find((x) => x.text === names[grade] || x.text === namesCa[grade]);
-      if (b) await tapBox(b);
+      // «¿Te leo yo?» (13 dic): el niño acepta lo que viene marcado.
+      const read = st.buttons.find((x) => x.cls.includes('btn-read-choice') && x.cls.includes('btn-primary'));
+      if (read) {
+        report.voice = /🔊/.test(read.text);
+        await tapBox(read);
+      } else {
+        const b = st.buttons.find((x) => x.text === names[grade] || x.text === namesCa[grade]);
+        if (b) await tapBox(b);
+      }
     } else if (scene === 'nickname') {
       const choice = st.buttons.find((b) => b.cls.includes('btn-small') && !/Volver/.test(b.text));
       if (choice) await tapBox(choice);

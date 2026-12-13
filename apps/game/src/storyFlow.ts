@@ -54,6 +54,33 @@ export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = lo
   return outcome;
 }
 
+const SEEN_KEY = 'kalku:escenas-vistas';
+
+function seenScenes(): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** ¿Ya ha visto esta escena entera en este aparato? (Solo es para no repetir globos: no es progreso.) */
+function sceneSeen(id: SceneId): boolean {
+  return seenScenes().has(id);
+}
+
+function markSceneSeen(id: SceneId): void {
+  const seen = seenScenes();
+  if (seen.has(id)) return;
+  seen.add(id);
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+  } catch {
+    // Sin sitio o sin permiso: se repite entera, sin más.
+  }
+}
+
 /**
  * Enseña los diálogos de la historia uno detrás de otro. Si con uno se gana
  * una herramienta, al acabarlo el personaje la levanta («¡Has conseguido…!»).
@@ -61,7 +88,11 @@ export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = lo
 export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void; inScene?: boolean } = {}): Promise<void> {
   for (const id of ids) {
     const progress = loadProgress();
-    await playDialog(sceneLines(id, progress.band), {
+    const all = sceneLines(id, progress.band);
+    // Lo ya visto, en un globo (el último, que dice qué hacer): revisión del 13 dic, cambio 3.
+    const seen = !options.onLine && sceneSeen(id);
+    markSceneSeen(id);
+    await playDialog(seen ? all.slice(-1) : all, {
       locale: progress.locale,
       nickname: nickname(),
       voice: voiceOn(progress),

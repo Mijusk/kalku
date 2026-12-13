@@ -5,6 +5,7 @@ import { tr, trf } from '../i18n';
 import { button, stepTag } from '../ui/dom';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { goToStory } from '../storyFlow';
+import { speak, stopSpeaking } from '../speech';
 
 /** Cómo se dice cada curso (0 = Infantil 5 años). */
 export const GRADE_NAMES: Readonly<Record<Locale, readonly string[]>> = {
@@ -65,6 +66,43 @@ export class GradeScene extends Phaser.Scene {
     progress.grade = grade;
     progress.band = bandForGrade(grade);
     saveProgress(progress);
-    void goToStory(this);
+    const root = document.querySelector<HTMLElement>('.grade-panel');
+    if (!root) return void goToStory(this);
+    this.askRead(root, progress);
   }
+
+  /**
+   * «¿Te leo yo?» (revisión del 13 dic, cambio 3 del comité): en 15 minutos un
+   * niño leía de 800 a 1.240 palabras y la voz venía apagada. Hasta 2.º la
+   * respuesta marcada es «sí»; la pregunta se dice en voz alta.
+   */
+  private askRead(root: HTMLElement, progress: PlayerProgress): void {
+    const locale = progress.locale;
+    const young = readsForThem(progress.grade);
+    const title = document.createElement('p');
+    title.className = 'panel-title';
+    title.textContent = tr('readAskTitle', locale);
+    const hint = document.createElement('p');
+    hint.className = 'panel-feedback';
+    hint.textContent = tr('readAskHint', locale);
+    const pick = (on: boolean) => () => {
+      stopSpeaking();
+      progress.settings = { ...progress.settings, autoVoice: on };
+      saveProgress(progress);
+      void goToStory(this);
+    };
+    const yes = button(`btn btn-grade btn-read-choice${young ? ' btn-primary' : ''}`, tr('readYes', locale), pick(true));
+    const no = button(`btn btn-grade btn-read-choice${young ? '' : ' btn-primary'}`, tr('readNo', locale), pick(false));
+    const grid = document.createElement('div');
+    grid.className = 'grade-grid read-grid';
+    grid.append(yes, no);
+    root.replaceChildren(title, hint, grid);
+    (young ? yes : no).focus();
+    speak(tr('readAskTitle', locale), locale);
+  }
+}
+
+/** Hasta 2.º, «¿Te leo yo?» viene marcado en «sí» (y la voz, encendida por defecto). */
+export function readsForThem(grade: number | null): boolean {
+  return grade !== null && grade <= 2;
 }

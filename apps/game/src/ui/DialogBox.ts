@@ -3,7 +3,7 @@ import { characterName, fillText, PORTRAITS_BY_CHARACTER, type DialogLine } from
 import type { Locale, Localized } from '@kalku/exercises';
 import { sfx } from '../audio/sound';
 import { tr } from '../i18n';
-import { speak, stopSpeaking } from '../speech';
+import { hasVoice, speak, stopSpeaking } from '../speech';
 import { reducedMotion } from './fx';
 
 export interface DialogOptions {
@@ -90,6 +90,19 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     next.className = 'btn btn-primary dialog-next';
     body.append(name, text);
     box.append(portrait, body, next);
+    // Un solo icono de «repetir», siempre en la misma esquina del globo (revisión del 13 dic).
+    if (hasVoice(locale)) {
+      const repeat = document.createElement('button');
+      repeat.type = 'button';
+      repeat.className = 'dialog-repeat';
+      repeat.textContent = '🔊';
+      repeat.setAttribute('aria-label', tr('dialogRepeat', locale));
+      repeat.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speak(full, locale);
+      });
+      box.append(repeat);
+    }
     root.append(box);
     if (options.skippable) {
       const skip = document.createElement('button');
