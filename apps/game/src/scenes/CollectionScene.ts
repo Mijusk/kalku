@@ -29,6 +29,13 @@ import {
   type CastleDefinition,
   type CreatureDefinition,
   type ScholarDefinition,
+  growthLeaves,
+  growthLevel,
+  growthOf,
+  growthStage,
+  nextLevelAt,
+  GROWTH,
+  type GrowthStage,
 } from '@kalku/content';
 import { getSkill } from '@kalku/exercises';
 import { drawCastle, drawChest, drawMapSprite, gridToRgba, OBJECT_PX, type Grid } from '@kalku/art';
@@ -36,6 +43,9 @@ import type { Locale } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress } from '../progress';
 import { sfx } from '../audio/sound';
+import { creatureStageTexture } from '../art/textures';
+import { stageName } from '../growthNews';
+import { banner } from '../ui/fx';
 import { gemCanvas } from '../ui/gemCanvas';
 import { scholarCardCanvas } from '../ui/scholarCanvas';
 import { speak } from '../speech';
@@ -73,6 +83,9 @@ interface Sticker {
  * grande, con su ficha de estudio. En pantallas estrechas se ve una página y la
  * pegatina se abre encima. Solo se mira: no da ventaja en el combate.
  */
+/** Ya se le ha dicho en esta sesión que puede elegir un compañero que crezca con él. */
+const PICK_TIP_KEY = 'kalku:aviso-companero';
+
 export class CollectionScene extends Phaser.Scene {
   private locale: Locale = 'es';
   private book: HTMLElement | undefined;
@@ -138,6 +151,11 @@ export class CollectionScene extends Phaser.Scene {
 
     book.append(this.topBar(), this.tabBar(), spread);
     ui.append(book);
+    // Tiene criaturas y ninguna le acompaña: se le dice una vez (#177).
+    if (progress.collection.length > 0 && !progress.companion && sessionStorage.getItem(PICK_TIP_KEY) === null) {
+      sessionStorage.setItem(PICK_TIP_KEY, '1');
+      this.time.delayedCall(600, () => banner(tr('companionPickTip', this.locale), 'info', 3600));
+    }
     this.showSection(this.section, 0);
 
     window.addEventListener('keydown', this.onKey);
@@ -447,6 +465,69 @@ export class CollectionScene extends Phaser.Scene {
     this.slots[this.picked]?.focus();
   }
 
+  /**
+   * Cómo crece (#177): su forma y, de 8 a 12, el nivel y la barra hasta el
+   * siguiente; de 5 a 8, hojitas sin números. Debajo, las tres formas (las que
+   * aún no tiene, en silueta). Nunca se compara con nadie.
+   */
+  private growthSection(creature: CreatureDefinition, shiny: boolean): HTMLElement {
+    const locale = this.locale;
+    const progress = loadProgress();
+    const young = progress.band === 'young';
+    const count = growthOf(progress.collection, creature.id);
+    const stage = growthStage(count);
+    const box = document.createElement('section');
+    box.className = 'album-growth';
+    const title = document.createElement('h3');
+    title.className = 'album-growth-title';
+    title.textContent = `🌱 ${tr('growthHowTitle', locale)} · ${stageName(stage, locale)}${young ? '' : ` · ${trf('growthLevel', locale, { n: growthLevel(count) })}`}`;
+    box.append(title);
+    if (count >= GROWTH.max) {
+      const full = document.createElement('p');
+      full.className = 'album-growth-full';
+      full.textContent = `⭐ ${tr('growthFull', locale)}`;
+      box.append(full);
+    } else if (young) {
+      const leaves = growthLeaves(count);
+      if (leaves) {
+        const row = document.createElement('p');
+        row.className = 'album-growth-leaves';
+        row.setAttribute('role', 'img');
+        row.setAttribute('aria-label', trf('growthLeaves', locale, { n: leaves.filled, total: leaves.total }));
+        row.textContent = '🍃'.repeat(leaves.filled) + '·'.repeat(leaves.total - leaves.filled);
+        box.append(row);
+      }
+    } else {
+      const next = nextLevelAt(count);
+      if (next) {
+        const bar = document.createElement('progress');
+        bar.className = 'album-growth-bar';
+        bar.max = next.to - next.from;
+        bar.value = count - next.from;
+        bar.setAttribute('aria-label', trf('growthLevel', locale, { n: growthLevel(count) + 1 }));
+        box.append(bar);
+      }
+    }
+    const forms = document.createElement('div');
+    forms.className = 'album-growth-forms';
+    for (const s of [1, 2, 3] as const) {
+      const fig = document.createElement('figure');
+      fig.className = 'album-growth-form';
+      fig.dataset.reached = String(s <= stage);
+      const pic = this.drawCreature(creature, s <= stage, shiny, s);
+      pic.setAttribute('aria-label', s <= stage ? stageName(s, locale) : '?');
+      const cap = document.createElement('figcaption');
+      cap.textContent = s <= stage ? stageName(s, locale) : '?';
+      fig.append(pic, cap);
+      forms.append(fig);
+    }
+    const how = document.createElement('p');
+    how.className = 'album-detail-note';
+    how.textContent = tr('growthHowNote', locale);
+    box.append(forms, how);
+    return box;
+  }
+
   /** Las pegatinas de una página del álbum. */
   private stickersFor(section: AlbumSection): Sticker[] {
     switch (section.kind) {
@@ -537,7 +618,7 @@ export class CollectionScene extends Phaser.Scene {
       const note = document.createElement('p');
       note.className = 'album-detail-note';
       note.textContent = tr('companionNote', locale);
-      out.push(pick, note);
+      out.push(pick, note, this.growthSection(creature, shiny));
     } else {
       // Pista de dónde sale: el evento de las invitadas o lo que hay que practicar.
       const event = creature.guest === undefined ? undefined : getEvent(creature.guest);
@@ -893,8 +974,11 @@ export class CollectionScene extends Phaser.Scene {
   }
 
   /** Primer fotograma de la criatura en un canvas HTML; en silueta si no está rescatada. */
-  private drawCreature(creature: CreatureDefinition, rescued: boolean, shiny = false): HTMLCanvasElement {
-    const frame = this.textures.getFrame(rescued && shiny ? shinySprite(creature.sprite) : creature.sprite, 0);
+  private drawCreature(creature: CreatureDefinition, rescued: boolean, shiny = false, stage?: GrowthStage): HTMLCanvasElement {
+    // Rescatada, en la forma que tiene (#177); sin rescatar, la silueta de siempre.
+    const form = stage ?? (rescued ? growthStage(growthOf(loadProgress().collection, creature.id)) : 1);
+    const key = creatureStageTexture(this, creature.id, form, rescued && shiny) ?? (rescued && shiny ? shinySprite(creature.sprite) : creature.sprite);
+    const frame = this.textures.getFrame(key, 0);
     const canvas = document.createElement('canvas');
     canvas.className = 'collection-sprite';
     canvas.width = frame.cutWidth;

@@ -34,6 +34,10 @@ export interface GotItem {
   readonly hint?: StringKey;
   /** O lo que hace, con sus palabras (los artilugios): va en vez de `hint`. */
   readonly line?: { readonly es: string; readonly ca: string };
+  /** Otro título en vez de «Has conseguido» (el compañero que crece, #177); entonces el nombre va tal cual. */
+  readonly title?: { readonly es: string; readonly ca: string };
+  /** Cuánto se queda (sin dato, lo de siempre). */
+  readonly ms?: number;
 }
 
 /** Una pieza de ropa: se dibuja suelta, sin el personaje. */
@@ -167,10 +171,10 @@ function present(item: GotItem): Promise<void> {
   card.className = 'item-get-card';
   const title = document.createElement('p');
   title.className = 'item-get-title';
-  title.textContent = tr('itemGotTitle', locale);
+  title.textContent = item.title ? item.title[locale] : tr('itemGotTitle', locale);
   const name = document.createElement('p');
   name.className = 'item-get-name';
-  name.textContent = trf('itemGotName', locale, { item: item.name[locale] });
+  name.textContent = item.title ? item.name[locale] : trf('itemGotName', locale, { item: item.name[locale] });
   card.append(title, name);
   const hintText = item.line ? item.line[locale] : item.hint ? tr(item.hint, locale) : undefined;
   if (hintText) {
@@ -187,7 +191,7 @@ function present(item: GotItem): Promise<void> {
   root.append(stage, card);
   document.body.append(root);
   sfx('itemGet');
-  if (voiceOn(progress)) speak(`${tr('itemGotTitle', locale)} ${item.name[locale]}`, locale);
+  if (voiceOn(progress)) speak(`${item.title ? item.title[locale] : tr('itemGotTitle', locale)} ${item.name[locale]}`, locale);
 
   return new Promise((resolve) => {
     let gone = false;
@@ -204,7 +208,7 @@ function present(item: GotItem): Promise<void> {
         still ? 0 : LEAVE_MS,
       );
     };
-    const timer = setTimeout(leave, SHOW_MS);
+    const timer = setTimeout(leave, item.ms ?? SHOW_MS);
     // Tocar en cualquier sitio lo quita antes; el toque no llega al juego de debajo.
     root.addEventListener('pointerdown', (e) => {
       e.preventDefault();

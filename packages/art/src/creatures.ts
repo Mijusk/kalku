@@ -63,8 +63,34 @@ function triangle(ax: number, ay: number, bx: number, by: number, cx: number, cy
   };
 }
 
-/** Un fotograma (0–7) de la criatura, de 32×32. Mismo look y fotograma → mismo dibujo. */
-export function drawCreatureFrame(look: CreatureLook, frame: number): Grid {
+/** Forma de la criatura (#177): 1 Cría, 2 Valiente (pañuelo), 3 Gigante (pañuelo, medalla y cabeza crecida). */
+export type CreatureStage = 1 | 2 | 3;
+
+/**
+ * Color del pañuelo y la medalla: una escala que contraste con la del cuerpo,
+ * para que se distinga siempre (también en las brillantes, que cambian de escala).
+ */
+export const ACCENT_RAMP: Readonly<Record<RampName, RampName>> = {
+  verde: 'naranja',
+  azul: 'amarillo',
+  gris: 'rosa',
+  rosa: 'azul',
+  naranja: 'azul',
+  morado: 'amarillo',
+  amarillo: 'morado',
+  marron: 'verde',
+};
+
+const MEDAL = 0xf3c435;
+const MEDAL_RIM = 0x8a6a12;
+
+/**
+ * Un fotograma (0–7) de la criatura, de 32×32. Mismo look, fotograma y forma
+ * → mismo dibujo. La forma nunca cambia el cuerpo, los ojos, la cara ni el
+ * color: solo añade el pañuelo, la medalla y una cabeza más crecida.
+ */
+export function drawCreatureFrame(look: CreatureLook, frame: number, stage: CreatureStage = 1): Grid {
+  const big = stage === 3;
   const f = ((Math.floor(frame) % CREATURE_FRAMES) + CREATURE_FRAMES) % CREATURE_FRAMES;
   const R = CREATURE_RAMPS[look.ramp];
   const outline = tone(R, 4);
@@ -97,22 +123,26 @@ export function drawCreatureFrame(look: CreatureLook, frame: number): Grid {
 
   // Piezas que van detrás del cuerpo.
   if (look.top === 'puff') {
-    for (const [px, dy, r] of [[9.5, 3, 4.2], [16, 0.5, 5], [22.5, 3, 4.2]] as const) {
+    const grow = big ? 1.1 : 0;
+    for (const [px, dy, r0] of [[9.5, 3, 4.2], [16, 0.5, 5], [22.5, 3, 4.2]] as const) {
+      const r = r0 + grow;
       shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - px) ** 2 + (y - (top + dy)) ** 2 <= r * r,
         (x, y, qx, qy) => tone(R, Math.max(0, light((x - px) / r, (y - top - dy) / r, qx, qy) - 1)), outline);
     }
   }
   if (look.top === 'ears') {
-    const left = triangle(7, top - 4, 8, top + 7, 14, top + 3);
-    const right = triangle(25, top - 4, 24, top + 7, 18, top + 3);
+    const tip = big ? 6 : 4;
+    const left = triangle(7 - (big ? 1 : 0), top - tip, 8, top + 7, 14, top + 3);
+    const right = triangle(25 + (big ? 1 : 0), top - tip, 24, top + 7, 18, top + 3);
     shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => left(x, y) || right(x, y), (x) => (x < 16 ? tone(R, 1) : tone(R, 2)), outline);
     const innerLeft = triangle(8.5, top - 0.5, 9.5, top + 5, 12, top + 3);
     const innerRight = triangle(23.5, top - 0.5, 22.5, top + 5, 20, top + 3);
     shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => innerLeft(x, y) || innerRight(x, y), () => 0xff9bb5, null);
   }
   if (look.top === 'horns') {
-    const left = triangle(9, top - 4, 9, top + 4, 14, top + 3);
-    const right = triangle(23, top - 4, 23, top + 4, 18, top + 3);
+    const tip = big ? 6 : 4;
+    const left = triangle(9 - (big ? 1 : 0), top - tip, 9, top + 4, 14, top + 3);
+    const right = triangle(23 + (big ? 1 : 0), top - tip, 23, top + 4, 18, top + 3);
     shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => left(x, y) || right(x, y), (_x, y) => (y < top ? 0xfff6dc : 0xead7a4), OUTLINE);
   }
 
@@ -130,8 +160,9 @@ export function drawCreatureFrame(look: CreatureLook, frame: number): Grid {
       return tone(R, light(u, v, px, py));
     }, outline);
 
-  // Símbolo de la familia en la tripa.
+  // Símbolo de la familia en la tripa (en la forma 3, sobre una medalla dorada).
   const signY = Math.round(cy + bodyH * 0.25);
+  if (big) shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - 16) ** 2 + (y - signY) ** 2 <= 12.5, (x, y) => (x + y < 16 + signY - 1 ? 0xffe470 : MEDAL), MEDAL_RIM);
   // «×»: dos diagonales que se cruzan. Los demás llevan la raya de en medio.
   if (look.sign === '×') {
     for (let i = -2; i <= 2; i++) {
@@ -183,35 +214,71 @@ export function drawCreatureFrame(look: CreatureLook, frame: number): Grid {
   setPx(g, 16, eyeY + 5, outline);
   setPx(g, 17, eyeY + 4, outline);
 
+  // Pañuelo en la cabeza (forma 2 y 3): una cinta de dos píxeles con el nudo a un lado.
+  if (stage >= 2) {
+    const A = CREATURE_RAMPS[ACCENT_RAMP[look.ramp]];
+    const bandY = top + 2;
+    for (let y = bandY; y <= bandY + 1; y++) {
+      for (let x = 0; x < CREATURE_PX; x++) {
+        const [u, v] = uv(x, y);
+        if (u * u + v * v <= 0.92) setPx(g, x, y, y === bandY ? tone(A, 1) : tone(A, 2));
+      }
+    }
+    const kx = Math.round(cx + bodyW / 2) - 2;
+    const knot: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [1, -1]];
+    for (const [dx, dy] of knot) setPx(g, kx + dx, bandY + dy, tone(A, 2));
+    setPx(g, kx + 3, bandY + 3, tone(A, 4));
+    setPx(g, kx + 2, bandY + 3, tone(A, 4));
+  }
+
   // Piezas que van delante.
   const sway = SWAY[f] ?? 0;
   if (look.top === 'sprout') {
     for (let i = 0; i < 4; i++) setPx(g, 16 + (i > 2 ? sway : 0), top - i, SPROUT_STEM);
     const leaf = CREATURE_RAMPS.verde;
-    shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => ((x - (12.5 + sway)) / 3.2) ** 2 + ((y - (top - 4.5)) / 1.7) ** 2 <= 1, () => tone(leaf, 1), tone(leaf, 4));
-    shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => ((x - (19.5 + sway)) / 3.2) ** 2 + ((y - (top - 5.5)) / 1.7) ** 2 <= 1, () => tone(leaf, 2), tone(leaf, 4));
+    // Gigante: hojas más grandes y una florecita entre ellas.
+    const lw = big ? 4.2 : 3.2;
+    const spread = big ? 1 : 0;
+    shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => ((x - (12.5 + sway - spread)) / lw) ** 2 + ((y - (top - 4.5)) / 1.7) ** 2 <= 1, () => tone(leaf, 1), tone(leaf, 4));
+    shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => ((x - (19.5 + sway + spread)) / lw) ** 2 + ((y - (top - 5.5)) / 1.7) ** 2 <= 1, () => tone(leaf, 2), tone(leaf, 4));
+    if (big) shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - (16 + sway)) ** 2 + (y - (top - 4)) ** 2 <= 2.3, () => 0xfff6dc, tone(CREATURE_RAMPS.amarillo, 3));
   }
   if (look.top === 'antenna') {
-    for (let i = 1; i < 5; i++) setPx(g, 16 + (i > 3 ? sway : 0), top - i, outline);
-    shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - (16 + sway)) ** 2 + (y - (top - 6)) ** 2 <= 3.2, () => tone(CREATURE_RAMPS.amarillo, 1), OUTLINE);
+    if (big) {
+      // Gigante: dos antenas abiertas en V.
+      for (const side of [-1, 1] as const) {
+        for (let i = 1; i < 5; i++) setPx(g, 16 + side * (1 + Math.floor(i / 2)) + (i > 3 ? sway : 0), top - i, outline);
+        shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - (16 + side * 4 + sway)) ** 2 + (y - (top - 5)) ** 2 <= 3.2, () => tone(CREATURE_RAMPS.amarillo, 1), OUTLINE);
+      }
+    } else {
+      for (let i = 1; i < 5; i++) setPx(g, 16 + (i > 3 ? sway : 0), top - i, outline);
+      shape(g, 0, 0, CREATURE_PX, CREATURE_PX, (x, y) => (x - (16 + sway)) ** 2 + (y - (top - 6)) ** 2 <= 3.2, () => tone(CREATURE_RAMPS.amarillo, 1), OUTLINE);
+    }
+  }
+  if (look.top === 'none' && big) {
+    // Gigante sin nada en la cabeza: un remolino de pelo.
+    for (const [dx, dy] of [[0, -1], [1, -2], [2, -2], [3, -1], [-1, -1]] as const) setPx(g, 15 + dx + sway, top + dy, outline);
   }
   if (look.top === 'droplet') {
-    const dx = 25;
-    const dy = top + 1 + (BOB[f] ?? 0);
     const blue = CREATURE_RAMPS.azul;
-    shape(g, 0, 0, CREATURE_PX, CREATURE_PX,
-      (x, y) => {
-        const u = (x - dx) / 2.6;
-        const v = (y - dy) / 3.4;
-        const w = v < 0 ? 0.15 + 0.85 * Math.sqrt(Math.max(0, 1 + v)) : 1;
-        return (u / w) ** 2 + v * v <= 1;
-      },
-      (x, y) => (x < dx && y < dy + 1 ? tone(blue, 0) : tone(blue, 1)), tone(blue, 4));
+    // Gigante: una gota más, al otro lado.
+    const drops: readonly (readonly [number, number, number])[] = big ? [[25, 1, 1.2], [7, 3, 0.8]] : [[25, 1, 1]];
+    for (const [dx, lift, k] of drops) {
+      const dy = top + lift + (BOB[f] ?? 0);
+      shape(g, 0, 0, CREATURE_PX, CREATURE_PX,
+        (x, y) => {
+          const u = (x - dx) / (2.6 * k);
+          const v = (y - dy) / (3.4 * k);
+          const w = v < 0 ? 0.15 + 0.85 * Math.sqrt(Math.max(0, 1 + v)) : 1;
+          return (u / w) ** 2 + v * v <= 1;
+        },
+        (x, y) => (x < dx && y < dy + 1 ? tone(blue, 0) : tone(blue, 1)), tone(blue, 4));
+    }
   }
   return g;
 }
 
-/** Los 8 fotogramas de la animación. */
-export function drawCreature(look: CreatureLook): Grid[] {
-  return Array.from({ length: CREATURE_FRAMES }, (_, f) => drawCreatureFrame(look, f));
+/** Los 8 fotogramas de la animación, en la forma que se diga (sin dato, la primera). */
+export function drawCreature(look: CreatureLook, stage: CreatureStage = 1): Grid[] {
+  return Array.from({ length: CREATURE_FRAMES }, (_, f) => drawCreatureFrame(look, f, stage));
 }

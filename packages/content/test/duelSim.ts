@@ -1,6 +1,10 @@
 import { createRng, currentSkill, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
 import {
   BASE_KIT,
+  companionStrike,
+  companionStrikeDue,
+  companionStrikes,
+  type GrowthStage,
   canIdle,
   canRescue,
   cardEffect,
@@ -147,6 +151,12 @@ export interface SimOptions {
   guardian?: boolean;
   /** Manías (#216): la criatura hace la suya (como en el juego). Sin dato, sí si es una criatura sin prueba. */
   mania?: boolean;
+  /**
+   * Forma del compañero (#177): en los combates normales pega a la 3.ª y la
+   * 6.ª cuenta resuelta (`companionStrikeDue`, `companionStrike`), como la
+   * escena. En el jefe, el Guardián y las pruebas no hace nada. Sin dato, sin compañero.
+   */
+  companion?: GrowthStage;
 }
 
 export interface SimResult {
@@ -181,6 +191,8 @@ export interface SimResult {
   /** Manías que ha hecho la criatura y las que se han pillado. */
   manias: number;
   maniasCaught: number;
+  /** Lo que ha quitado el compañero (#177). */
+  companionDamage: number;
 }
 
 export function simulate(o: SimOptions): SimResult {
@@ -215,8 +227,12 @@ export function simulate(o: SimOptions): SimResult {
     hearts = healSaved(hearts, saved).state;
     const after = endBattleGear(g, gear, { won, lostHeart: lostHeart });
     meter = chargeMeter(meter, o.band, after.meterGain, kit);
-    return { won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved, gadgetDamage, damage, gadgets: g, maxIdle, exercises: slots.length + exercises, manias, maniasCaught };
+    return { won, rescued, turns, slots, hearts: hearts.hearts, meter, healed, answers, chains, intents, wildcardsUsed, unsolved, solved, gadgetDamage, damage, gadgets: g, maxIdle, exercises: slots.length + exercises, manias, maniasCaught, companionDamage };
   };
+  /** El compañero (#177): solo en combates normales, sin prueba. */
+  const buddy = o.companion !== undefined && !o.boss && !o.guardian && o.queue === undefined && companionStrikes('wild') ? o.companion : undefined;
+  let strikes = 0;
+  let companionDamage = 0;
   let lostHeart = false;
   /** Manías y rescates (las demás cuentas se cuentan en `slots`). */
   let exercises = 0;
@@ -419,6 +435,14 @@ export function simulate(o: SimOptions): SimResult {
         }
       }
       if (hp <= 0) return 'on';
+      // El compañero echa una mano tras el gesto del niño, antes de que actúe la criatura. Nunca remata.
+      if (buddy !== undefined && companionStrikeDue(solved, strikes)) {
+        const d = companionStrike(buddy, hp);
+        hp -= d;
+        damage += d;
+        companionDamage += d;
+        strikes += 1;
+      }
       const raw = creatureAction(intent.id, parry, cut, o.smash);
       const bounced = gearBounce(raw, g, gear);
       g = bounced.state;
