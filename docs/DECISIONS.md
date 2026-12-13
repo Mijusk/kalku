@@ -1227,3 +1227,11 @@ En la tableta y el Chromebook el personaje medía unos 40 px y en el iPhone 23; 
 - **Tarjeta de misión más corta:** objetivo y contador en la misma fila; el capítulo queda para el lector de pantalla; los corazones van al lado si caben.
 - **Queda para más adelante:** acortar los textos de objetivo a una frase de 3–5 palabras («Habla con Bruno»), que es texto de la historia en dos idiomas; el barrido de cámara de 2 s hasta el objetivo nuevo; y el creador de personaje a ×6 sin bandas.
 - **Arreglo tras repetir la prueba con los 18 niños:** las llaves del castillo y los acertijos seguían en sumas de repaso para 4.º–6.º. Con una sola cuenta, `keyPicks` ya no obliga a que sea de repaso (manda la mezcla 60/25/15) y los problemas de los acertijos suben con `liftSkills` a lo más alto que el niño alcanza.
+
+## Historia más corta (revisión, 2026-12-13)
+
+Lo que quedaba del cambio 3 del comité («menos lectura»), con el «sigamos» de Luis tras fusionar el PR #277.
+
+- **Las 39 escenas de 3 o más globos de cada historia pasan a 2 globos** (los finales de región, a 3). Se queda lo que hace falta para jugar (el consejo del Escudo de cada portero, qué poder da cada sello, adónde ir) y el hilo de la historia (el cero que firma, Nora, «alguien muy redondo»). El prólogo no cambia: sus 4 globos van con las viñetas.
+- **Ningún globo pasa de 20 palabras en Brote ni de 22 en Aventura**, en los dos idiomas (lo pide `storyMissions.test.ts`).
+- **Objetivos de la tarjeta de misión de 2 a 6 palabras** («Arregla el puente de Bruno», «Calma al Gran Alud»). El detalle lo cuentan la escena y la pista.

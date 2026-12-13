@@ -39,7 +39,7 @@ export const STORY: readonly StoryStep[] = [
     outro: 'remo-palace',
     helps: 'remo',
     why: 'remo-hello',
-    objective: { es: 'Ayuda a las criaturas del lago y recupera los mimbres de Remo', ca: "Ajuda les criatures de l'estany i recupera els vims d'en Remo" },
+    objective: { es: 'Recupera los mimbres de Remo', ca: 'Recupera els vims d’en Remo' },
   },
   {
     id: 'castle-reparto',
@@ -47,7 +47,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'castle',
     castle: 'palacio-reparto',
     outro: 'mitad-bell',
-    objective: { es: 'Gana las llaves del Palacio del Reparto', ca: 'Guanya les claus del Palau del Repartiment' },
+    objective: { es: 'Gana las llaves del Palacio', ca: 'Guanya les claus del Palau' },
   },
   {
     // Con la cesta se reparten los peces en partes iguales y la compuerta se abre (#167).
@@ -75,7 +75,7 @@ export const STORY: readonly StoryStep[] = [
     outro: 'lake-lit',
     helps: 'nacar',
     why: 'sluices-open',
-    objective: { es: 'Enciende los farolillos para que Nácar vea la orilla', ca: 'Encén els fanalets perquè la Nàcar vegi la vora' },
+    objective: { es: 'Enciende los farolillos de la cala', ca: 'Encén els fanalets de la cala' },
   },
   {
     id: 'meet-nacar',
@@ -92,6 +92,6 @@ export const STORY: readonly StoryStep[] = [
     kind: 'boss',
     intro: 'remolino-appears',
     outro: 'lake-finale',
-    objective: { es: 'Cruza la pasarela hasta el remolino y calma al Gran Remolino', ca: 'Creua la passarel·la fins al remolí i calma el Gran Remolí' },
+    objective: { es: 'Calma al Gran Remolino', ca: 'Calma el Gran Remolí' },
   },
 ];

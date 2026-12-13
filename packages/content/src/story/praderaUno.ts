@@ -61,7 +61,7 @@ export const STORY: readonly StoryStep[] = [
     opensZone: 'puente-roto',
     helps: 'bruno',
     why: 'bruno-bridge',
-    objective: { es: 'Cierra los huecos del puente con los tablones de Bruno', ca: "Tanca els forats del pont amb els taulons d'en Bruno" },
+    objective: { es: 'Arregla el puente de Bruno', ca: 'Arregla el pont d’en Bruno' },
   },
   {
     id: 'meet-pedrolo',
@@ -69,7 +69,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'talk',
     npc: 'pedrolo',
     outro: 'pedrolo-castle',
-    objective: { es: 'Habla con Pedrolo en la puerta del castillo', ca: 'Parla amb en Pedrolo a la porta del castell' },
+    objective: { es: 'Habla con Pedrolo', ca: 'Parla amb en Pedrolo' },
   },
   {
     id: 'castle-sumas',
@@ -77,7 +77,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'castle',
     castle: 'castillo-sumas',
     outro: 'aina-bell',
-    objective: { es: 'Gana las llaves del Castillo de las Sumas', ca: 'Guanya les claus del Castell de les Sumes' },
+    objective: { es: 'Gana las llaves del castillo', ca: 'Guanya les claus del castell' },
   },
   {
     id: 'tecla-trufa',
@@ -85,7 +85,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'talk',
     npc: 'tecla',
     outro: 'tecla-trufa',
-    objective: { es: 'Escucha la campana con la abuela Tecla', ca: "Escolta la campana amb l'àvia Tecla" },
+    objective: { es: 'Escucha la campana con Tecla', ca: 'Escolta la campana amb la Tecla' },
   },
   {
     id: 'meet-lina',
@@ -128,7 +128,7 @@ export const STORY: readonly StoryStep[] = [
     opensZone: 'muralla-zarzas',
     helps: 'trufa',
     why: 'trufa-freed',
-    objective: { es: 'Dale a Trufa las zarzas justas para su hambre', ca: 'Dona a la Trufa els esbarzers justos per a la seva gana' },
+    objective: { es: 'Dale a Trufa sus zarzas', ca: 'Dona a la Trufa els seus esbarzers' },
   },
   {
     id: 'lina-tower',
@@ -136,7 +136,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'talk',
     npc: 'lina',
     outro: 'lina-tower',
-    objective: { es: 'Habla con Lina en la puerta de la torre', ca: 'Parla amb la Lina a la porta de la torre' },
+    objective: { es: 'Habla con Lina en la torre', ca: 'Parla amb la Lina a la torre' },
   },
   {
     id: 'castle-restas',
@@ -144,7 +144,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'castle',
     castle: 'torre-restas',
     outro: 'quito-bell',
-    objective: { es: 'Gana las llaves de la Torre de las Restas', ca: 'Guanya les claus de la Torre de les Restes' },
+    objective: { es: 'Gana las llaves de la Torre', ca: 'Guanya les claus de la Torre' },
   },
   {
     id: 'boss',
@@ -152,6 +152,6 @@ export const STORY: readonly StoryStep[] = [
     kind: 'boss',
     intro: 'borron-appears',
     outro: 'finale',
-    objective: { es: 'Encuentra al Gran Borrón en el claro del este', ca: "Troba el Gran Borrón a la clariana de l'est" },
+    objective: { es: 'Encuentra al Gran Borrón', ca: 'Troba el Gran Borrón' },
   },
 ];

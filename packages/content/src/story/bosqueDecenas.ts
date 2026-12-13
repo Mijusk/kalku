@@ -38,7 +38,7 @@ export const STORY: readonly StoryStep[] = [
     opensZone: 'claro-farolillos',
     helps: 'olma',
     why: 'olma-hello',
-    objective: { es: 'Ayuda a Olma a llenar los sacos de bellotas', ca: "Ajuda l'Olma a omplir els sacs de glans" },
+    objective: { es: 'Llena los sacos de bellotas', ca: 'Omple els sacs de glans' },
   },
   {
     // Cada farolillo encendido, una cría vuelve a su madriguera; con luz se ve el camino al Árbol Hueco.
@@ -54,7 +54,7 @@ export const STORY: readonly StoryStep[] = [
     outro: 'olma-lanterns',
     helps: 'olma',
     why: 'olma-path',
-    objective: { es: 'Enciende los farolillos para que las crías vuelvan a casa', ca: 'Encén els fanalets perquè les cries tornin a casa' },
+    objective: { es: 'Enciende los farolillos del claro', ca: 'Encén els fanalets de la clariana' },
   },
   {
     id: 'meet-cuco',
@@ -63,7 +63,7 @@ export const STORY: readonly StoryStep[] = [
     npc: 'cuco',
     outro: 'cuco-castle',
     opensZone: 'arbol-hueco',
-    objective: { es: 'Busca a Cuco en el Árbol Hueco', ca: "Busca en Cuco a l'Arbre Buit" },
+    objective: { es: 'Busca a Cuco', ca: 'Busca en Cuco' },
   },
   {
     id: 'castle-decenas',
@@ -71,7 +71,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'castle',
     castle: 'castillo-decenas',
     outro: 'decimon-bell',
-    objective: { es: 'Gana las llaves del Castillo de las Decenas', ca: 'Guanya les claus del Castell de les Desenes' },
+    objective: { es: 'Gana las llaves del castillo', ca: 'Guanya les claus del castell' },
   },
   {
     id: 'boss',
@@ -79,6 +79,6 @@ export const STORY: readonly StoryStep[] = [
     kind: 'boss',
     intro: 'enredo-appears',
     outro: 'forest-finale',
-    objective: { es: 'Encuentra al Gran Enredo en el corazón del bosque', ca: 'Troba el Gran Embolic al cor del bosc' },
+    objective: { es: 'Encuentra al Gran Enredo', ca: 'Troba el Gran Embolic' },
   },
 ];
