@@ -40,7 +40,7 @@ export const STORY: readonly StoryStep[] = [
     outro: 'cima-fortress',
     helps: 'cima',
     why: 'cima-hello',
-    objective: { es: 'Ayuda a las criaturas saltarinas y recupera los muelles de la puerta', ca: 'Ajuda les criatures saltadores i recupera les molles de la porta' },
+    objective: { es: 'Recupera los tres muelles', ca: 'Recupera les tres molles' },
   },
   {
     id: 'castle-tablas',
@@ -48,7 +48,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'castle',
     castle: 'fortaleza-tablas',
     outro: 'multina-bell',
-    objective: { es: 'Gana las llaves de la Fortaleza de las Tablas', ca: 'Guanya les claus de la Fortalesa de les Taules' },
+    objective: { es: 'Gana las llaves de la Fortaleza', ca: 'Guanya les claus de la Fortalesa' },
   },
   {
     // Con las botas se sube de n en n escribiendo el número de cada piedra (#140).
@@ -61,7 +61,7 @@ export const STORY: readonly StoryStep[] = [
     opensZone: 'paso-cristales',
     helps: 'cima',
     why: 'cima-stones',
-    objective: { es: 'Sube los saltos de piedra con las botas', ca: 'Puja els salts de pedra amb les botes' },
+    objective: { es: 'Sube los saltos de piedra', ca: 'Puja els salts de pedra' },
   },
   {
     id: 'ice-crystals',
@@ -76,7 +76,7 @@ export const STORY: readonly StoryStep[] = [
     outro: 'ice-lit',
     helps: 'eco',
     why: 'stones-climbed',
-    objective: { es: 'Enciende los cristales para despertar a las marmotas', ca: 'Encén els cristalls per despertar les marmotes' },
+    objective: { es: 'Despierta a las marmotas', ca: 'Desperta les marmotes' },
   },
   {
     id: 'meet-eco',
@@ -85,7 +85,7 @@ export const STORY: readonly StoryStep[] = [
     npc: 'eco',
     outro: 'eco-opens',
     opensZone: 'cueva-eco',
-    objective: { es: 'Saluda a Eco, que se acaba de despertar', ca: "Saluda l'Eco, que s'acaba de despertar" },
+    objective: { es: 'Saluda a Eco', ca: 'Saluda l’Eco' },
   },
   {
     id: 'boss',
@@ -93,6 +93,6 @@ export const STORY: readonly StoryStep[] = [
     kind: 'boss',
     intro: 'alud-appears',
     outro: 'mountain-finale',
-    objective: { es: 'Sube a la cima y calma al Gran Alud', ca: 'Puja al cim i calma la Gran Allau' },
+    objective: { es: 'Calma al Gran Alud', ca: 'Calma la Gran Allau' },
   },
 ];
