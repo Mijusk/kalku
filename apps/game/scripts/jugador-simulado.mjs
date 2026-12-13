@@ -652,7 +652,7 @@ async function solveStones(st) {
   const target = Number(m[1]);
   const picked = stones.filter((x) => x.b.pressed);
   // Con multiplicar (desde 4.º): justo 2 piedras cuyo producto sea la chispa justa.
-  if (/multiplica/i.test(st.text)) {
+  if (/multiplica|×/i.test(st.text)) {
     await wait(level === 'fuerte' ? 250 : 600);
     const product = picked.reduce((a, x) => a * x.value, 1);
     if (picked.length === 2 && product === target && check) return tapBox(check);
