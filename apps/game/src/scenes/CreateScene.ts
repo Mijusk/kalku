@@ -23,6 +23,7 @@ import { playMusic, sfx } from '../audio/sound';
 import { characterTexture, createHeroTexture, HERO_KEY } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
 import { stepTag } from '../ui/dom';
+import { pixelIcon, type PixelIconId } from '../ui/pixelIcons';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { speak } from '../speech';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
@@ -34,12 +35,12 @@ type PaintLayer = 'body' | 'hair' | 'clothes' | 'accessory';
 const PAINT_LAYERS: readonly PaintLayer[] = ['body', 'hair', 'clothes', 'accessory'];
 
 type Tab = 'models' | PaintLayer;
-const TABS: readonly { id: Tab; label: StringKey; icon: string }[] = [
-  { id: 'models', label: 'createTabModels', icon: '⭐' },
-  { id: 'body', label: 'createTabSkin', icon: '✋' },
-  { id: 'hair', label: 'createTabHair', icon: '💇' },
-  { id: 'clothes', label: 'createTabClothes', icon: '👕' },
-  { id: 'accessory', label: 'createTabDetail', icon: '✨' },
+const TABS: readonly { id: Tab; label: StringKey; icon: PixelIconId }[] = [
+  { id: 'models', label: 'createTabModels', icon: 'models' },
+  { id: 'body', label: 'createTabSkin', icon: 'skin' },
+  { id: 'hair', label: 'createTabHair', icon: 'hair' },
+  { id: 'clothes', label: 'createTabClothes', icon: 'clothes' },
+  { id: 'accessory', label: 'createTabDetail', icon: 'detail' },
 ];
 
 const LIFT_KEY = 'hero-create-lift';
@@ -169,10 +170,7 @@ export class CreateScene extends Phaser.Scene {
       b.className = 'create-tab';
       b.dataset.tab = t.id;
       b.setAttribute('role', 'tab');
-      const icon = document.createElement('span');
-      icon.className = 'create-tab-icon';
-      icon.textContent = t.icon;
-      icon.setAttribute('aria-hidden', 'true');
+      const icon = pixelIcon(t.icon, 'create-tab-icon');
       const name = document.createElement('span');
       name.textContent = tr(t.label, locale);
       b.append(icon, name);
@@ -216,7 +214,9 @@ export class CreateScene extends Phaser.Scene {
       const dice = document.createElement('button');
       dice.type = 'button';
       dice.className = 'btn create-surprise';
-      dice.textContent = `🎲 ${tr('createSurprise', locale)}`;
+      const label = document.createElement('span');
+      label.textContent = tr('createSurprise', locale);
+      dice.append(pixelIcon('dice', 'create-dice-icon'), label);
       dice.addEventListener('click', () => {
         this.apply(randomOutfit(createRng(randomSeed()), this.progress.outfit), PAINT_LAYERS);
         say(tr('createSurprise', locale));

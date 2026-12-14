@@ -1110,9 +1110,19 @@ a.btn {
   cursor: pointer;
 }
 
+.pixel-icon {
+  image-rendering: pixelated;
+  flex: none;
+}
+
 .create-tab-icon {
-  font-size: 1.25rem;
-  line-height: 1;
+  width: 24px;
+  height: 24px;
+}
+
+.create-dice-icon {
+  width: 32px;
+  height: 32px;
 }
 
 .create-tab.is-on {
@@ -1187,6 +1197,9 @@ a.btn {
 
 .create-surprise {
   min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .create-cheer {
