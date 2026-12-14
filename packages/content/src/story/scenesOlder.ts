@@ -65,9 +65,12 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
-    l('uni', 'Sin chispa ni te reconoce. Cada turno te salen dos cartas de cuentas: lanza la «Suma» y resuélvela.', 'Sense espurna ni et reconeix. Cada torn et surten dues cartes de comptes: llança la «Suma» i resol-la.'),
-    l('uni', 'El bocadillo avisa de su ataque. Si no lo paras con el Escudo, pierdes un corazón. Sin corazones, se escapa.', 'La bafarada avisa del seu atac. Si no l’atures amb l’Escut, perds un cor. Sense cors, s’escapa.'),
+    l('uni', 'Sin chispa ni te reconoce. Cada turno salen cartas de cuentas: lanza la que brilla y resuélvela.', 'Sense espurna ni et reconeix. Cada torn surten cartes de comptes: llança la que brilla i resol-la.'),
   ],
+  'first-battle-shield': [
+    l('uni', 'El bocadillo avisa de un golpe. Para con la tapa de Tecla, tu Escudo, o pierdes un corazón.', 'La bafarada avisa d’un cop. Atura’l amb la tapa de la Tecla, el teu Escut, o perds un cor.'),
+  ],
+  'color-back': [l('uni', 'El gris se retira. Cada cuenta tuya le devuelve un trozo de color a Kalku.', 'El gris es retira. Cada compte teu retorna un tros de color a Kalku.')],
   'first-battle-miss': [
     l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame 🤝 y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m 🤝 i el fem junts: 2 vegades per combat.'),
   ],

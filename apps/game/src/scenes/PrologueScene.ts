@@ -5,6 +5,7 @@ import {
   coldOpenCounts,
   coldOpenDuel,
   coldOpenPraise,
+  coldOpenSaid,
   coldOpenStrikes,
   COLD_OPEN_BOSS_HP,
   COLD_OPEN_GROWTH,
@@ -18,7 +19,7 @@ import { playMusic, sfx } from '../audio/sound';
 import { buildingTexture, mapSpriteKey } from '../art/textures';
 import { tr } from '../i18n';
 import { voiceOn } from '../ownPace';
-import { applySettings, loadProgress, type PlayerProgress } from '../progress';
+import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import '../ui/uniCare.css';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
@@ -90,6 +91,8 @@ export class PrologueScene extends Phaser.Scene {
   private finished = false;
   /** Si en alguna de las dos cuentas hizo falta pista o ayuda: Tecla lo dice con verdad. */
   private helped = false;
+  /** Lo que hizo el niño en las dos cuentas («7 + 5» o las estrellas), para recordarlo al ganar al Borrón. */
+  private said: string[] = [];
   /** Las chispas que le han dado: la muesca se queda en su vida. */
   private readonly hits: ColdOpenStrike[] = [];
 
@@ -101,6 +104,7 @@ export class PrologueScene extends Phaser.Scene {
     this.progress = loadProgress();
     this.finished = false;
     this.helped = false;
+    this.said = [];
     this.hits.length = 0;
     this.borronScale = BORRON_SCALE;
     applySettings(this.progress.settings);
@@ -153,6 +157,12 @@ export class PrologueScene extends Phaser.Scene {
     this.finished = true;
     closeDialog();
     stopSpeaking();
+    // Solo si las hizo (saltar antes no guarda nada): se queda en el aparato, no cuenta para el nivel.
+    if (this.said.length > 0) {
+      const progress = loadProgress();
+      progress.coldOpen = { said: [...this.said], helped: this.helped };
+      saveProgress(progress);
+    }
     applyStoryEvent({ type: 'prologueSeen' });
     void goToStory(this);
   }
@@ -424,6 +434,7 @@ export class PrologueScene extends Phaser.Scene {
       let busy = false;
       const finish = (): void => {
         busy = true;
+        this.said.push(String(stars));
         sfx('correct');
         row.replaceChildren();
         count.textContent = `${stars}!`;
@@ -683,13 +694,17 @@ export class PrologueScene extends Phaser.Scene {
         if (busy || this.finished) return;
         const result = checkAnswer(exercise, answer);
         if (result.status === 'invalid') return panel.showFeedback(tr('invalid', locale), 'info');
-        if (result.status === 'correct') return fire();
+        if (result.status === 'correct') {
+          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
+          return fire();
+        }
         tries += 1;
         panel.clearAnswer();
         // Aquí no se puede fallar: a la tercera Uni la hace contigo y la chispa sale igual.
         if (tries >= MAX_TRIES) {
           busy = true;
           this.helped = true;
+          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
           panel.showFeedback(`${tr('reveal', locale)} ${exercise.answer}.`, 'info');
           this.time.delayedCall(1400, () => {
             busy = false;
@@ -744,7 +759,7 @@ export class PrologueScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const label = tr('shieldSpell', locale);
     panel.showActions({
-      choices: [{ id: 'shield', icon: '🛡️', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
+      choices: [{ id: 'shield', icon: '🛡️', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
       intent: { title: tr('coldOpenErase', locale), note: '' },
       plain: true,
     });

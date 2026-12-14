@@ -3,6 +3,15 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-14 · Remates de la entrada: los gestos uno a uno, la tapa en el Escudo, el gris amable y el recuerdo de aquella noche
+
+- **Contexto:** tras fusionar la entrada nueva (#282), quedaban cuatro ideas apartadas en su debate. Se decidieron en otro debate de cuatro perfiles simulados (acta en `/mnt/project-files/debate-entrada/remates/acta.md`).
+- **Sin patio de Tecla** (unánime): nada de pantalla de reglas ni combate de práctica. En el primer combate se enseña un gesto cada vez y cuando hace falta: el Escudo la primera vez que la criatura anuncia un golpe, si no la carta, y la Cadena cuando aparece. Ese botón late y los demás se apagan un poco (siguen funcionando). Globos más cortos (`first-battle-tip`, `first-battle-shield`).
+- **La tapa en el botón Escudo:** el 🛡️ pasa a ser la tapa de olla de Tecla dibujada por código (`ui/lidIcon.ts`), con el color del Escudo y un detalle de forma por color (el color nunca es la única pista). En la entrada, solo la silueta a trazos. La goma y el Paraguas siguen con su icono.
+- **Gris del mapa:** en Brote empieza en 0,45 en vez de 0,7 (a los 5 años el gris no puede apagar el mundo). Cuando baja al terminar un capítulo, Uni: «¡Mira, vuelve el color! Lo has hecho tú.» El rastro dibujado por donde se fue el Borrón, para más adelante.
+- **El recuerdo de aquella noche:** se guardan en el aparato las dos cuentas de la entrada tal como se vieron («7 + 5», o las estrellas en Brote) y si hubo ayuda (`progress.coldOpen`). No se suben al servidor (`toServerRows` las quita; test en `progress.test.ts`) ni cuentan para el nivel. Al ganar al Gran Borrón, antes de Borroncito, una frase recuerda el esfuerzo, nunca la derrota ni un fallo; con ayuda se dice con verdad («con ayuda, sin rendirte»), sin «hoy, tú solo». Sin recuerdo (otro aparato, saltó la entrada), una frase sin números. Test: `coldOpenMemory.test.ts`.
+- **Descartado o después:** el patio con muñeco y bellotas, flechas o manos que señalan, el rastro dibujado hacia el castillo, el color que vuelve zona a zona, sacar al personaje del filtro gris, y la hoja de cuaderno animada con el número que vuelve.
+
 ## 2026-12-13 · La entrada al juego: se empieza perdiendo, pero pierde el mundo, no el niño
 
 - **Contexto:** Luis pidió una entrada más épica: historieta, un par de ejercicios nada más empezar y perder para dar ganas de revancha. El duelo del primer minuto (PR #193) nunca llegó a entrar, y el 11 dic se había quitado de Brote («lo primero que vive un niño de 5 años no puede ser perder», #259). Se decidió en un debate de cuatro perfiles simulados, como pide Luis: una maestra, un diseñador de juegos, una directora de arte y una psicóloga infantil (acta en `/mnt/project-files/debate-entrada/debate.md`, dos rondas). La psicóloga revisa su postura del 11 dic: lo que no puede pasar es que el niño sienta que ha fallado; que el malo gane la primera vez es como empiezan los cuentos.

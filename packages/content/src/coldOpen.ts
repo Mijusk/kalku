@@ -1,7 +1,7 @@
 import type { SkillId } from '@kalku/exercises';
 import { firstRescue, type FirstRescue } from './firstRescue.js';
 import { sparkTier } from './sparks.js';
-import type { Band, SceneId } from './story/scenes.js';
+import type { Band, DialogLine, SceneId } from './story/scenes.js';
 
 /**
  * El primer minuto (debate de la entrada, 13 dic 2026; acta en
@@ -94,3 +94,56 @@ export const COLD_OPEN_SCENES = [
   'cold-open-praise-helped',
   'cold-open-lid',
 ] as const satisfies readonly SceneId[];
+
+/**
+ * Lo que se recuerda de aquella noche (remates de la entrada, 14 dic 2026;
+ * acta en `debate-entrada/remates/acta.md`). Solo en el aparato y solo esto:
+ * las dos cuentas tal como se vieron («7 + 5», o las estrellas contadas en
+ * Brote) y si hubo ayuda. No sale del aparato ni cuenta para el nivel.
+ */
+export interface ColdOpenMemory {
+  /** Lo que hizo el niño, tal como se vio: «7 + 5» o «6» (estrellas). Dos como mucho. */
+  readonly said: readonly string[];
+  readonly helped: boolean;
+}
+
+const SAID = /^[0-9]{1,4}( [+−×÷] [0-9]{1,4})?$/;
+
+/** Lee lo guardado; lo que no cuadra no se recuerda (y sale la frase sin números). */
+export function parseColdOpenMemory(raw: unknown): ColdOpenMemory | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { said, helped } = raw as { said?: unknown; helped?: unknown };
+  if (!Array.isArray(said)) return null;
+  const clean = said.filter((s): s is string => typeof s === 'string' && SAID.test(s)).slice(0, 2);
+  if (clean.length === 0) return null;
+  return { said: clean, helped: helped === true };
+}
+
+const GLYPH: Readonly<Record<'+' | '-' | '*' | '/', string>> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+/** Una cuenta como se vio («7 + 5»), sin el resultado: el recuerdo es lo que hizo, no un examen. */
+export function coldOpenSaid(a: number, operator: '+' | '-' | '*' | '/', b: number): string {
+  return `${a} ${GLYPH[operator]} ${b}`;
+}
+
+const memoryLine = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
+
+/**
+ * Al ganar al Gran Borrón, antes de Borroncito: se recuerda el esfuerzo de
+ * aquella noche, nunca la derrota ni un fallo (Elena). Si hubo ayuda se dice
+ * con verdad, sin «hoy, tú solo» (hoy también puede haberla). Sin recuerdo,
+ * una frase sin números.
+ */
+export function coldOpenMemoryLines(memory: ColdOpenMemory | null, band: Band): readonly DialogLine[] {
+  const both = (list: readonly string[], and: string): string => list.join(` ${and} `);
+  if (band === 'young') {
+    if (!memory) return [memoryLine('uni', '¿Te acuerdas de las estrellas de aquella tarde? ¡Hoy brillan por ti!', 'Te’n recordes, de les estrelles d’aquella tarda? Avui brillen per tu!')];
+    if (memory.helped) return [memoryLine('uni', 'Aquella tarde contamos juntos las estrellas. ¡Hoy brillan por ti!', 'Aquella tarda vam comptar junts les estrelles. Avui brillen per tu!')];
+    return [memoryLine('uni', `¿Te acuerdas? Aquella tarde contaste ${both(memory.said, 'y')} estrellas. ¡Hoy brillan por ti!`, `Te’n recordes? Aquella tarda vas comptar ${both(memory.said, 'i')} estrelles. Avui brillen per tu!`)];
+  }
+  if (!memory) return [memoryLine('tecla', 'Aquella noche no teníamos escudo. Hoy sí, y mira todo lo que sabes ahora.', 'Aquella nit no teníem escut. Avui sí, i mira tot el que saps ara.')];
+  const sums = both(memory.said, 'y');
+  const sumsCa = both(memory.said, 'i');
+  if (memory.helped) return [memoryLine('tecla', `Aquella noche hiciste ${sums} con ayuda, sin rendirte. Hoy has parado al Borrón.`, `Aquella nit vas fer ${sumsCa} amb ajuda, sense rendir-te. Avui has aturat el Borrón.`)];
+  return [memoryLine('tecla', `Aquella noche ya hiciste ${sums}. ¡Mira todo lo que sabes ahora!`, `Aquella nit ja vas fer ${sumsCa}. Mira tot el que saps ara!`)];
+}

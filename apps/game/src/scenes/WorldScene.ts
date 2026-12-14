@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -402,7 +402,7 @@ export class WorldScene extends Phaser.Scene {
   /** Gris de la región del mapa según sus capítulos terminados. */
   private greyTarget(): number {
     const progress = loadProgress();
-    return greyFor(storyIn(progress.story, progress.at));
+    return greyFor(storyIn(progress.story, progress.at), progress.band);
   }
 
   /** Primera vez en una región: su nombre y lo que cuenta Uni al llegar. */
@@ -531,6 +531,8 @@ export class WorldScene extends Phaser.Scene {
         }));
         await this.wait(1200);
       } else if (outcome.scenes.length > 0) {
+        // Al ganar al Gran Borrón, antes de Borroncito: el recuerdo de aquella noche (remates de la entrada).
+        if (outcome.scenes[0] === 'finale') await this.rememberColdOpen();
         await playScenes(outcome.scenes);
       }
       if (outcome.chapterDone !== undefined) await this.chapterDone();
@@ -602,6 +604,14 @@ export class WorldScene extends Phaser.Scene {
     if (reducedMotionNow()) this.setGrey(target);
     else this.tweens.addCounter({ from, to: target, duration: 1600, onUpdate: (t) => this.setGrey(t.getValue() ?? target) });
     await this.wait(2000);
+    // El gris es «lo que yo arreglo»: Uni lo dice cuando baja (remates de la entrada).
+    if (target < from - 0.01) await playScenes(['color-back']);
+  }
+
+  /** Las dos cuentas de la entrada: se recuerda lo que hizo aquella noche, nunca la derrota. */
+  private async rememberColdOpen(): Promise<void> {
+    const progress = loadProgress();
+    await playDialog(coldOpenMemoryLines(progress.coldOpen, progress.band), { locale: progress.locale, nickname: nickname(), voice: voiceOn(progress) });
   }
 
   /** Final de la historia: fiesta en el pueblo. */

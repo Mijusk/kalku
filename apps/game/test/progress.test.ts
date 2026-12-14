@@ -135,6 +135,13 @@ describe('ida y vuelta con el servidor', () => {
     expect(back).toEqual(p);
   });
 
+  it('el recuerdo de la entrada no sale del aparato', () => {
+    const p = defaultProgress();
+    p.coldOpen = { said: ['7 + 5', '6 × 2'], helped: false };
+    expect(JSON.stringify(toServerRows(p).extra)).not.toContain('7 + 5');
+    expect('coldOpen' in toServerRows(p).extra).toBe(false);
+  });
+
   it('el extra no lleva el dominio ni datos personales', () => {
     const { extra } = toServerRows(defaultProgress());
     expect(Object.keys(extra).sort()).toEqual(['collection', 'coins', 'xp', 'encounters', 'gems', 'locale', 'placementDone', 'settings', 'zonesOpened', 'treasures', 'story', 'at', 'outfit', 'grade', 'band', 'quest', 'missions', 'owned', 'surpriseDay', 'brincoDay', 'tower', 'towerSummits', 'coinDay', 'companion', 'home', 'roomsSeen', 'roomsDone', 'sparks', 'exams', 'study', 'medals', 'favors', 'gear', 'riding', 'hearts', 'examHalf', 'castles', 'meter', 'knowledge', 'scholars', 'backpack', 'tricks', 'gadgetsSeen', 'gadgetsShiny', 'chalk', 'posts', 'shortcuts', 'hidden', 'mapVersion'].sort());

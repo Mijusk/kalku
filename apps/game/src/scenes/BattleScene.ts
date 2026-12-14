@@ -897,8 +897,15 @@ export class BattleScene extends Phaser.Scene {
     this.announceStartGadgets();
     if (this.tower) this.time.delayedCall(700, () => banner(this.towerRuleLine(), 'tip', 2600));
     if (this.tutorial && !this.tutorial.tip) {
-      this.tutorial.tip = true;
-      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip'], { inScene: true }));
+      const tutorial = this.tutorial;
+      tutorial.tip = true;
+      // Un gesto cada vez, cuando hace falta (remates de la entrada, 14 dic): si ya anuncia un golpe, primero el Escudo.
+      this.time.delayedCall(1300, () => {
+        if (this.teachFocus() === 'shield' && !tutorial.shieldTold) {
+          tutorial.shieldTold = true;
+          void playScenes(['first-battle-shield'], { inScene: true });
+        } else void playScenes(['first-battle-tip'], { inScene: true });
+      });
     }
   }
 
@@ -928,9 +935,14 @@ export class BattleScene extends Phaser.Scene {
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
     this.refreshIntent();
+    const focus = this.teachFocus();
+    if (focus === 'shield' && this.tutorial?.tip && !this.tutorial.shieldTold && !dialogOpen()) {
+      this.tutorial.shieldTold = true;
+      void playScenes(['first-battle-shield'], { inScene: true });
+    }
     // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
-      choices: this.buttons.map((b) => this.choiceOf(b)),
+      choices: this.buttons.map((b) => this.taught(this.choiceOf(b), focus)),
       ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
     this.speakIntent();
@@ -992,6 +1004,30 @@ export class BattleScene extends Phaser.Scene {
     return this.creature ? weakOperator(this.creature) : undefined;
   }
 
+  /**
+   * En el primer combate, el gesto que toca aprender ahora (remates de la
+   * entrada, 14 dic): rescatar si se puede; el Escudo la primera vez que
+   * anuncia un golpe; si no, la carta; la Cadena cuando aparece. Uno cada vez.
+   */
+  private teachFocus(): DuelButton | undefined {
+    const t = this.tutorial;
+    if (!t) return undefined;
+    const used = t.used ?? {};
+    const buttons = this.buttons;
+    if (buttons.includes('rescue')) return 'rescue';
+    if (!used.shield && DUEL.hits[this.intent.id] > 0 && buttons.includes('shield')) return 'shield';
+    if (!used.card && buttons.includes('card0')) return 'card0';
+    if (!used.chain && buttons.includes('chain')) return 'chain';
+    return undefined;
+  }
+
+  /** El botón que se aprende late; los demás se apagan un poco (sin dejar de funcionar). */
+  private taught(choice: DuelChoice, focus: DuelButton | undefined): DuelChoice {
+    if (!focus) return choice;
+    if (choice.id === focus) return choice.face.includes('btn-face-pulse') ? choice : { ...choice, face: `${choice.face} btn-face-pulse` };
+    return { ...choice, face: `${choice.face} btn-face-dim` };
+  }
+
   /** Cómo se pinta cada botón: icono, número grande y una línea corta. Las mejoras se ven en la cara. */
   private choiceOf(button: DuelButton): DuelChoice {
     const locale = this.progress.locale;
@@ -1014,7 +1050,7 @@ export class BattleScene extends Phaser.Scene {
                   ? trf('shieldReturns', locale, { n })
                   : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', ...(twist ? {} : { lid: this.kit.shield }), label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);
@@ -1258,6 +1294,12 @@ export class BattleScene extends Phaser.Scene {
     if (!this.buttons.includes(action)) return;
     this.parry = undefined;
     this.cut = false;
+    if (this.tutorial) {
+      const used = (this.tutorial.used ??= {});
+      if (action === 'shield') used.shield = true;
+      else if (action === 'chain') used.chain = true;
+      else if (action === 'card0' || action === 'card1') used.card = true;
+    }
     if (action === 'chain') return this.startChain();
     if (action === 'mania') return this.startMania();
     if (action === 'rescue') return this.startSpark();
@@ -3160,7 +3202,7 @@ export class BattleScene extends Phaser.Scene {
   private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
-  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean } | undefined;
+  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean; shieldTold?: boolean; used?: { card?: boolean; shield?: boolean; chain?: boolean } } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
   private async nextBossPhase(): Promise<void> {

@@ -95,6 +95,8 @@ export type SceneId =
   | 'tecla-training'
   | 'tecla-training-done'
   | 'first-battle-tip'
+  | 'first-battle-shield'
+  | 'color-back'
   | 'first-battle-miss'
   | 'first-battle-chain'
   | 'first-battle-hit'
@@ -257,9 +259,14 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
-    l('uni', '¡Está gris: ha perdido su chispa! Toca «Suma» y resuelve la cuenta.', 'Està gris: ha perdut la seva espurna! Toca «Suma» i resol el compte.'),
-    l('uni', 'Mira el bocadillo: dice lo que hará. Si ataca y no paras, pierdes un corazón. ¡El Escudo lo para!', 'Mira la bafarada: diu què farà. Si ataca i no atures, perds un cor. L’Escut l’atura!'),
+    l('uni', '¡Está gris! Toca la carta que brilla y haz la cuenta.', 'Està gris! Toca la carta que brilla i fes el compte.'),
   ],
+  // El Escudo se enseña cuando hace falta: la primera vez que la criatura anuncia un golpe (remates del 14 dic).
+  'first-battle-shield': [
+    l('uni', '¡Va a atacar! Toca tu tapa: el Escudo lo para.', 'Atacarà! Toca la teva tapa: l’Escut l’atura.'),
+  ],
+  // Cuando el gris del mapa baja al terminar un capítulo (remates del 14 dic): el gris es «lo que yo arreglo».
+  'color-back': [l('uni', '¡Mira, vuelve el color! Lo has hecho tú.', 'Mira, torna el color! Ho has fet tu.')],
   'first-battle-miss': [
     l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
     l('uni', 'Si te atascas, toca mi cara 🤝 y la hacemos juntos. Me puedes llamar 3 veces por combate.', 'Si t’encalles, toca la meva cara 🤝 i el fem junts. Em pots cridar 3 vegades per combat.'),
