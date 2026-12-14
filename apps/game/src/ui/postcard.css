@@ -1,0 +1,175 @@
+/* ---------- 🖼️ Postal de mi casa (#183) ----------
+   Pantalla completa: la postal grande (para enseñarla en persona) y, al lado o
+   debajo, los marcos, el apodo y los botones. Letra redonda y clara; botones
+   de 48 px como mínimo. */
+
+.postcard {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: #3a2a1c;
+  color: #f6ecd2;
+}
+
+.postcard-title {
+  margin: 0;
+  font: 800 1.4rem/1.15 system-ui, sans-serif;
+  color: #fff;
+}
+
+.postcard-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.postcard-preview {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+  height: auto;
+  aspect-ratio: 1480 / 1050;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+}
+
+.postcard-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.postcard-frames {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.postcard-frame {
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 6px;
+  border-left: 10px solid var(--frame-band, #a8703e);
+}
+
+.postcard-frame[aria-checked='true'] {
+  outline: 3px solid #ffd84a;
+  outline-offset: 2px;
+}
+
+.postcard-nickname,
+.postcard-actions .btn,
+.postcard-back {
+  min-height: 48px;
+}
+
+.postcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.postcard-actions > .btn {
+  flex: 1 1 160px;
+}
+
+.postcard-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.postcard-gate-title,
+.postcard-gate-sum {
+  margin: 0;
+  font-weight: 700;
+}
+
+.postcard-gate-sum {
+  font-size: 1.6rem;
+}
+
+.postcard-family {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #e9dcc0;
+}
+
+/* Estrecho: los marcos, de dos en dos. */
+@media (max-width: 480px) {
+  .postcard-frames {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.postcard-actions > .btn {
+  white-space: nowrap;
+}
+
+/* Ancho y apaisado: la postal a la izquierda y los botones a la derecha. */
+@media (min-aspect-ratio: 4/3) and (min-width: 640px) {
+  .postcard-body {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .postcard-preview {
+    width: auto;
+    max-width: calc(100vw - 340px);
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+  }
+
+  .postcard-side {
+    width: 290px;
+    flex: 0 0 290px;
+  }
+
+  .postcard-frames {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.postcard-print {
+  display: none;
+}
+
+/* Imprimir: solo la postal, en A6 apaisado (148 × 105 mm). */
+@page postal {
+  size: 148mm 105mm;
+  margin: 0;
+}
+
+@media print {
+  body.printing-postcard #app {
+    display: none;
+  }
+
+  body.printing-postcard {
+    margin: 0;
+    background: #fff;
+  }
+
+  body.printing-postcard .postcard-print {
+    display: block;
+    page: postal;
+    width: 148mm;
+    height: 105mm;
+    image-rendering: pixelated;
+  }
+}

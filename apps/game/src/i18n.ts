@@ -1712,9 +1712,35 @@ export const STRINGS = {
   pairAdultsCardText: { es: 'Los que juegan en pareja en este aparato. Verlos o borrarlos.', ca: 'Els que juguen en parella en aquest aparell. Veure’ls o esborrar-los.' },
   pairAdultsNone: { es: 'No hay ninguno.', ca: 'No n’hi ha cap.' },
   pairAdultsDelete: { es: 'Borrar a {name}', ca: 'Esborrar {name}' },
+  // Postal de mi casa (#183)
+  postcardOpen: { es: '🖼️ Hacer postal', ca: '🖼️ Fer postal' },
+  postcardTitle: { es: 'Mi casa', ca: 'Casa meva' },
+  postcardBoth: { es: '{name} y {companion}', ca: '{name} i {companion}' },
+  postcardWith: { es: 'Con {companion}', ca: 'Amb {companion}' },
+  postcardDate: { es: '{month} de {year}', ca: '{month} de {year}' },
+  postcardNickname: { es: 'Poner mi apodo', ca: 'Posar el meu malnom' },
+  postcardNicknameOn: { es: 'Sale', ca: 'Hi surt' },
+  postcardNicknameOff: { es: 'No sale', ca: 'No hi surt' },
+  postcardFrame: { es: 'Marco', ca: 'Marc' },
+  postcardFrameWood: { es: 'Madera', ca: 'Fusta' },
+  postcardFrameFlowers: { es: 'Flores', ca: 'Flors' },
+  postcardFrameStars: { es: 'Estrellas', ca: 'Estrelles' },
+  postcardFrameWaves: { es: 'Olas', ca: 'Onades' },
+  postcardDownload: { es: 'Descargar', ca: 'Descarregar' },
+  postcardPrint: { es: 'Imprimir', ca: 'Imprimir' },
+  postcardBack: { es: 'Volver a mi casa', ca: 'Tornar a casa meva' },
+  postcardAskAdult: { es: 'Llama a un adulto para guardarla', ca: 'Crida un adult per desar-la' },
+  postcardFamily: { es: 'La postal no se envía a ningún sitio. Si la subís a redes, mejor sin apodo.', ca: 'La postal no s’envia enlloc. Si la pengeu a xarxes, millor sense malnom.' },
+  postcardAlt: { es: 'Postal de mi casa con mi personaje y mi compañero', ca: 'Postal de casa meva amb el meu personatge i el meu company' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StringKey = keyof typeof STRINGS;
+
+/** Los meses con letras, para escribir fechas sin `Intl` (cada navegador lo escribe distinto). */
+export const MONTH_NAMES: Readonly<Record<Locale, readonly string[]>> = {
+  es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+  ca: ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'],
+};
 
 export function tr(key: StringKey, locale: Locale): string {
   return STRINGS[key][locale];

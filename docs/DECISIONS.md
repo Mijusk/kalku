@@ -1270,3 +1270,14 @@ Lo que quedaba del cambio 3 del comité («menos lectura»), con el «sigamos» 
 - **Las 39 escenas de 3 o más globos de cada historia pasan a 2 globos** (los finales de región, a 3). Se queda lo que hace falta para jugar (el consejo del Escudo de cada portero, qué poder da cada sello, adónde ir) y el hilo de la historia (el cero que firma, Nora, «alguien muy redondo»). El prólogo no cambia: sus 4 globos van con las viñetas.
 - **Ningún globo pasa de 20 palabras en Brote ni de 22 en Aventura**, en los dos idiomas (lo pide `storyMissions.test.ts`).
 - **Objetivos de la tarjeta de misión de 2 a 6 palabras** («Arregla el puente de Bruno», «Calma al Gran Alud»). El detalle lo cuentan la escena y la pista.
+
+## Postal de mi casa (#183, 2026-12-14)
+
+Debate de tres (juegos, educación, privacidad): `/mnt/project-files/debate-postal/debate.md`. El apodo lo eligió Luis en una tarjeta («según de dónde sale»).
+
+- **Qué sale:** la habitación tal como está, el personaje con su ropa y el compañero en su forma de crecimiento (brillante si lo es). Arriba «Mi casa»; abajo «{apodo} y {compañero}» o «Con {compañero}», y el mes y el año con letras. **Nada más:** ni sellos, cumbres, castillos, nivel, Cifras, gemas, corazones, región ni el nombre de la forma («Gigante» compite con «Cría»). Lo prueba `postcard.test.ts`.
+- **El apodo, según de dónde sale** (`postcardNickname`): uno de la lista de apodos propuestos sale encendido y se puede quitar; uno escrito a mano de una palabra sale apagado y se puede poner; con dos palabras o más (puede ser un nombre real) no se ofrece; en un aparato de clase, nunca. La elección no se guarda.
+- **Formato:** PNG de 1480 × 1050 (A6 apaisado a unos 254 ppp), dibujado en un lienzo aparte a escala entera ×7 sin suavizar, nunca una captura del juego. El archivo se llama `kalku-postal-AAAA-MM.png`, nunca con el apodo. «Imprimir» saca solo la postal a 148 × 105 mm (`@page postal`). **Sin menú de compartir del sistema** (`navigator.share`): «no se envía a ningún sitio» y, con él, la imagen llegaría a un grupo en dos toques sin que la vea un adulto. Si las familias con iPhone se quejan, se puede añadir detrás de la cuenta de adultos.
+- **Brote (5–8):** el niño hace y mira la postal solo; «Descargar» e «Imprimir» van detrás de la cuenta de adultos con el texto «Llama a un adulto para guardarla» (una invitación a enseñarla, no un candado). En Aventura van directos. En las dos, una línea para la familia: «La postal no se envía a ningún sitio. Si la subís a redes, mejor sin apodo.»
+- **Marcos:** cuatro, todos libres desde el principio (Madera, Flores, Estrellas, Olas), sin región ni premio: un marco ganado sería otra colección con huecos y enseñaría por dónde va el niño. No se guarda cuál se eligió.
+- **De paso:** la casa dibuja al compañero en su forma (antes salía siempre como cría), igual que el mapa y la postal.
