@@ -4,6 +4,7 @@ import { OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
 import { textSeed } from './missions.js';
 import { distanceToPlace, reachableFromEntrance } from './mapSpots.js';
 import { sparkSpots } from './sparks.js';
+import { towerSpot } from './tower.js';
 
 /**
  * Cofre sorpresa del día (docs/DECISIONS.md, 27 nov 2026).
@@ -66,6 +67,8 @@ export function surpriseSpot(map: RegionMap, regionId: string, day: string): Poi
   const reach = reachableFromEntrance(map);
   // Nunca encima de una chispita perdida: si no, ese día no se podría recoger.
   const sparks = new Set(sparkSpots(map, regionId).map((s) => s.tile.y * width + s.tile.x));
+  // Ni debajo de la Torre del día (#181).
+  for (const t of towerSpot(map, regionId)?.tiles ?? []) sparks.add(t.y * width + t.x);
   const candidates: Point[] = [];
   for (let i = 0; i < tiles.length; i++) {
     if (!reach[i] || !FREE.has(tiles[i] ?? '') || sparks.has(i)) continue;

@@ -180,6 +180,8 @@ import {
   type TallyEntry,
 } from '@kalku/content';
 import { announceGadgets } from '../gadgetNews';
+import { climbFloor, EMPTY_METER, loseFloor, summitPrize, TOWER, towerCards, towerHp, towerIntent, towerToday, towerWildcards } from '@kalku/content';
+import { TOWER_RULE_ICON, towerRuleText } from '../towerText';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS, creatureStageTexture } from '../art/textures';
@@ -200,7 +202,7 @@ import { showLevelUp } from '../ui/LevelUp';
 import { showNewItems } from '../ui/itemToast';
 import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
 import { SettingsPanel } from '../ui/SettingsPanel';
-import { BATTLE_RESULT_KEY, CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, WORLD_STATE_KEY, type BattleResult, type CastleResult, type EncounterData, type StoryBattle, type WorldState } from '../worldState';
+import { BATTLE_RESULT_KEY, CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, TOWER_METER_KEY, TOWER_RESULT_KEY, WORLD_STATE_KEY, type BattleResult, type CastleResult, type EncounterData, type StoryBattle, type TowerBattle, type TowerMeter, type TowerResult, type WorldState } from '../worldState';
 import { characterName, CREATURES as ALL_CREATURES, regionStory, shinySprite, type BossInfo } from '@kalku/content';
 import { mapSpriteKey } from '../art/textures';
 import { playScenes } from '../storyFlow';
@@ -303,6 +305,9 @@ interface Fighter {
 const EARLY_SHIELD_FIGHTS = 6;
 
 const SHIELD_COLOR: Record<DuelKit['shield'], number> = { blue: 0x7fc8ff, red: 0xff7a6b, gold: 0xffd23f };
+
+/** El Vigía de la torre se ve más grande que una criatura (#181). */
+const TOWER_TOP_SCALE = 5;
 
 /** El Gran Borrón: tres fases, cada una más pequeño. */
 const BOSS = { scales: [4, 3.2, 2.5] } as const;
@@ -477,6 +482,8 @@ export class BattleScene extends Phaser.Scene {
   create(data?: EncounterData): void {
     this.encounter = data?.data ? data : undefined;
     this.storyBattle = this.encounter?.story;
+    this.tower = this.encounter?.tower;
+    this.lastSolved = undefined;
     this.guardian = this.storyBattle?.where === 'guardian' ? getCastle(this.storyBattle.castle) : undefined;
     this.toWorld = false;
     this.boss = this.storyBattle?.where === 'boss' || this.guardian !== undefined;
@@ -515,7 +522,7 @@ export class BattleScene extends Phaser.Scene {
       const region = saved.at;
       const queue = this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueueForChild(region, profile, randomSeed());
       if (queue.length > 0) this.exam = { kind: 'boss', id: crypto.randomUUID(), region, queue, asked: 0, answers: [] };
-    } else if (!this.tutorial) {
+    } else if (!this.tutorial && !this.tower) {
       // Prueba de clase: el siguiente combate normal empieza con la prueba que lanzó el docente, una vez por rato.
       const region = activeClassExam();
       const queue = region ? (this.ownPace ? examQueueAtLevel(region, profile, randomSeed()) : examQueue(region, randomSeed())) : [];
@@ -719,9 +726,28 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private saveMeter(): void {
-    this.progress.meter = this.meter;
-    saveProgress(this.progress);
+    if (this.tower) {
+      const saved: TowerMeter = { day: this.tower.day, meter: this.meter };
+      this.registry.set(TOWER_METER_KEY, saved);
+    } else {
+      this.progress.meter = this.meter;
+      saveProgress(this.progress);
+    }
     this.refreshMeter();
+  }
+
+  /** El Chispómetro de la torre de hoy (vacío al entrar). */
+  private towerMeter(): MeterState {
+    const saved = this.registry.get(TOWER_METER_KEY) as TowerMeter | undefined;
+    return saved && saved.day === this.tower?.day ? saved.meter : EMPTY_METER;
+  }
+
+  /** La regla del piso en una línea (icono y frase corta), para el cartel del principio. */
+  private towerRuleLine(): string {
+    const rule = this.tower?.rule;
+    const locale = this.progress.locale;
+    if (rule === undefined) return tr('towerRuleNone', locale);
+    return `${TOWER_RULE_ICON[rule]} ${tr(towerRuleText(rule, this.young), locale)}`;
   }
 
   /** El corazón que se acaba de perder late y se vacía. */
@@ -801,10 +827,10 @@ export class BattleScene extends Phaser.Scene {
       .setAlpha(1)
       .setFlipX(false)
       .setAngle(0)
-      .setScale(this.boss ? this.bossScales[this.bossPhase] ?? 4 : 4)
+      .setScale(this.boss ? this.bossScales[this.bossPhase] ?? 4 : this.tower?.rule === 'top' ? TOWER_TOP_SCALE : 4)
       .setPosition(this.enemy.home.x, this.enemy.home.y);
     this.enemy.bar.setVisible(true);
-    this.enemy.maxHp = this.guardian ? GUARDIAN.phaseHp : this.boss ? DUEL.bossPhaseHp : (this.creature?.hp ?? BATTLE.enemyHp);
+    this.enemy.maxHp = this.guardian ? GUARDIAN.phaseHp : this.boss ? DUEL.bossPhaseHp : this.tower ? towerHp(this.progress.band, this.tower.rule) : (this.creature?.hp ?? BATTLE.enemyHp);
     this.countEncounter();
     if (this.exam?.kind === 'class') banner(tr('classExamBanner', this.progress.locale), 'tip', 2600);
     if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'tip', 2400);
@@ -815,8 +841,13 @@ export class BattleScene extends Phaser.Scene {
     // Los artilugios de la mochila (#gadgets): niveles, combos y lo que cambian del kit (la Bola de ábaco).
     this.gear = duelGear({ pack: this.progress.backpack, band: this.progress.band, profile: this.progress.profile, shinyKept: this.progress.gadgetsShiny });
     this.kit = kitWithGear(duelKit(this.progress.castles, this.progress.knowledge), this.gear);
+    // Torre (#181), 🪞 Escudo prestado: el Escudo devuelve el golpe aunque aún sea azul.
+    if (this.tower?.rule === 'mirror' && this.kit.shield === 'blue') this.kit = { ...this.kit, shield: 'red' };
+    // En la torre, el Chispómetro es el suyo: pasa de piso a piso y se vacía al salir (⚡ Cadena lista: lleno).
+    const savedMeter = this.tower ? this.towerMeter() : this.progress.meter;
     // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro; y nunca más bolas de las que caben.
-    this.meter = this.kit.reserve ? { ...this.progress.meter, reserve: Math.min(this.progress.meter.reserve, reserveSize(this.progress.band, this.kit)) } : { ...this.progress.meter, reserve: 0 };
+    this.meter = this.kit.reserve ? { ...savedMeter, reserve: Math.min(savedMeter.reserve, reserveSize(this.progress.band, this.kit)) } : { ...savedMeter, reserve: 0 };
+    if (this.tower?.rule === 'chainReady') this.meter = { ...this.meter, sparks: meterSize(this.progress.band) };
     // Pizarra Llena: la tiza del combate anterior sigue escrita.
     this.gadgets = startGadgetBattle(this.gear, { chalk: this.progress.chalk });
     this.gomaFresh = false;
@@ -826,6 +857,8 @@ export class BattleScene extends Phaser.Scene {
     const start = startHearts(this.progress.band, this.progress.hearts ?? undefined, extra);
     // El mapa no deja luchar sin corazones; por si acaso (combate de prueba), nunca se empieza con 0.
     this.hearts = start.hearts > 0 ? start : { ...start, hearts: 1 };
+    // La torre tiene corazones propios, llenos en cada piso: los guardados no se tocan (#181).
+    if (this.tower) this.hearts = { hearts: TOWER.hearts[this.progress.band], max: TOWER.hearts[this.progress.band], shield: false };
     this.refreshHearts();
     this.drawBar(this.enemy);
     this.refreshGrey();
@@ -862,6 +895,7 @@ export class BattleScene extends Phaser.Scene {
     this.playIntro();
     this.showActions();
     this.announceStartGadgets();
+    if (this.tower) this.time.delayedCall(700, () => banner(this.towerRuleLine(), 'tip', 2600));
     if (this.tutorial && !this.tutorial.tip) {
       this.tutorial.tip = true;
       this.time.delayedCall(1300, () => void playScenes(['first-battle-tip'], { inScene: true }));
@@ -870,7 +904,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** ¿Se puede rescatar ahora? Con poca vida, si no es un jefe ni hay prueba de clase. */
   private get rescuable(): boolean {
-    return this.creature !== undefined && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp, rescueRatio(this.gear));
+    return this.creature !== undefined && !this.tower && !this.classExamRunning() && canRescue(this.creature, this.enemy.hp, this.enemy.maxHp, rescueRatio(this.gear));
   }
 
   /** Los botones del turno: Escudo, cartas, Cadena y rescatar (3 como mucho de 5 a 8 años, 5 de 8 a 12). */
@@ -929,9 +963,13 @@ export class BattleScene extends Phaser.Scene {
   /** Reparte las cartas del turno (o la de la prueba). */
   private dealCards(): Card[] {
     const forced = this.forcedSkill();
+    // Torre (#181): la regla del piso puede cambiar el reparto (una carta, repaso, reto, eco), nunca la habilidad.
+    const ruled = this.tower && !forced ? towerCards(this.tower.rule, this.progress.profile, this.rng, this.lastSolved) : undefined;
+    // 🃏 Una carta: solo la de lo que aprende, sin la del artilugio.
+    if (ruled && this.tower?.rule === 'oneCard') return ruled;
     // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
     const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
-    const cards = dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
+    const cards = ruled ?? dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
@@ -1106,8 +1144,31 @@ export class BattleScene extends Phaser.Scene {
       },
       this.rng,
     );
+    if (this.tower) this.applyTowerIntent(previous, stunned, forced);
     this.intentTurn += 1;
     this.refreshIntent();
+  }
+
+  /**
+   * Torre (#181): la regla del piso decide lo que anuncia en ciertos turnos
+   * (dormilona, golpe fuerte, con escudo, manía ya y el patrón del Vigía).
+   * Nunca más turnos sin actuar de los que se puede, ni una guardia sin nada
+   * de qué protegerse, ni una manía si no tiene.
+   */
+  private applyTowerIntent(previous: IntentId | undefined, stunned: boolean, forced: SkillId | undefined): void {
+    if (stunned || previous === 'charge') return;
+    const want = towerIntent(this.tower?.rule, this.intentTurn);
+    if (want === undefined) return;
+    if (want === 'rest' && !canIdle(this.idle)) return;
+    if (want === 'guard') {
+      const ops = guardableOperators(this.progress.profile, forced);
+      if (ops.length === 0) return;
+      const weak = this.weakTo;
+      this.intent = { id: 'guard', guard: weak !== undefined && ops.includes(weak) ? weak : this.rng.pick(ops) };
+      return;
+    }
+    if (want === 'mania' && (this.creature === undefined || forced !== undefined)) return;
+    this.intent = { id: want };
   }
 
   /** Lo que anuncia, en una línea («Va a atacar», «Se protege de las restas»…). */
@@ -1439,7 +1500,7 @@ export class BattleScene extends Phaser.Scene {
   private startWildcards(): void {
     // Las derrotas solo cuentan con un Guardián aún sin ganar (`guardianLosses` da 0 si ya se ganó).
     const losses = this.guardian ? guardianLosses(this.progress.castles, this.guardian.id) : 0;
-    this.wildcards = startWildcards({ band: this.progress.band, battle: this.wildcardBattle, losses });
+    this.wildcards = this.tower ? { left: towerWildcards(this.progress.band, this.tower.losses), extra: 0 } : startWildcards({ band: this.progress.band, battle: this.wildcardBattle, losses });
     this.wildcardsMax = wildcardsLeft(this.wildcards);
     this.refreshMeter();
     // Uni lo dice una vez al empezar (y lo lee con la voz automática). En el primer combate lo explica él en el diálogo.
@@ -1504,6 +1565,8 @@ export class BattleScene extends Phaser.Scene {
     // Para la nota solo cuenta acertar a la primera sin pista. El tiempo no se mira.
     if (turn.examIndex !== undefined) this.exam?.answers.push({ skill, firstTry: correct && !helped });
     this.tally.push({ skill, solved: correct, firstTry: correct && !helped });
+    // 🔗 Eco (torre): la carta siguiente puede empezar por este resultado.
+    if (correct) this.lastSolved = turn.exercise.answer;
 
     const skillBefore = this.progress.profile[skill];
     const wasMastered = isMastered(skillBefore);
@@ -2416,8 +2479,10 @@ export class BattleScene extends Phaser.Scene {
     if (out.healed === 0) return;
     this.healed += out.healed;
     this.hearts = out.state;
-    this.progress.hearts = this.hearts.hearts;
-    saveProgress(this.progress);
+    if (!this.tower) {
+      this.progress.hearts = this.hearts.hearts;
+      saveProgress(this.progress);
+    }
     this.refreshHearts();
     floatText(this.player.home.x, this.player.home.y - 70, tr('duelHealed', this.progress.locale), 'heal', this.gameWidth);
   }
@@ -2523,6 +2588,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Qué combate es, para la ayuda del compañero: solo pega en los del mapa (#177). */
   private get growthBattle(): GrowthBattle {
+    if (this.tower) return 'tower';
     if (this.guardian) return 'guardian';
     if (this.boss) return 'boss';
     if (this.exam !== undefined || this.forcedSkill() !== undefined) return 'exam';
@@ -2720,9 +2786,11 @@ export class BattleScene extends Phaser.Scene {
         this.time.delayedCall(900, () => banner(tr('gomaReady', locale), 'tip', 1800));
       }
       this.gadgets = gadgets;
-      // Se guardan al momento: cerrar el juego a mitad de combate no los devuelve.
-      this.progress.hearts = this.hearts.hearts;
-      saveProgress(this.progress);
+      // Se guardan al momento: cerrar el juego a mitad de combate no los devuelve. Los de la torre no se guardan.
+      if (!this.tower) {
+        this.progress.hearts = this.hearts.hearts;
+        saveProgress(this.progress);
+      }
     }
     // Lo que devuelve el escudo rojo o dorado se le quita ya; la animación llega después.
     const returned = bounce > 0 ? this.damageEnemy(bounce) : 0;
@@ -2844,7 +2912,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private rewardPerfect(): void {
-    if (!this.perfect) return;
+    // En la torre no hay Cifras por piso (acta de la torre, tema 5).
+    if (!this.perfect || this.tower) return;
     const bonus = perfectBonus(this.boss);
     this.progress.coins += bonus;
     saveProgress(this.progress);
@@ -2859,6 +2928,7 @@ export class BattleScene extends Phaser.Scene {
   /** Nombre de quien se enfrenta al niño (criatura o jefe). */
   private get enemyName(): string {
     const locale = this.progress.locale;
+    if (this.tower?.rule === 'top') return tr('towerTop', locale);
     return this.boss ? characterName(this.bossInfo.character)[locale] : (this.creature?.name[locale] ?? tr('creatureFallback', locale));
   }
 
@@ -2904,6 +2974,7 @@ export class BattleScene extends Phaser.Scene {
     const together = growth && !this.young && this.progress.companion ? trf('growthTogether', locale, { name: getCreature(growth.id).name[locale], n: growth.after - growth.before }) : undefined;
     const summary = [this.summaryText(), together].filter((x) => x !== undefined).join(' ') || undefined;
     this.sayTally(summary);
+    if (this.tower) return this.towerFloorDone(this.tower, won, summary);
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam, summary);
     if (won && this.boss) return this.bossDefeated(exam, summary);
     if (won) this.celebrate(this.rescuedNow !== undefined);
@@ -2926,6 +2997,36 @@ export class BattleScene extends Phaser.Scene {
       exam,
       summary,
     );
+  }
+
+  /**
+   * Piso de la torre acabado (#181): ganado, se sube uno (y arriba, el regalo de
+   * la cumbre); perdido, se queda en el mismo piso para probar otra vez. Nada
+   * más cambia: ni corazones guardados, ni Cifras, ni dominio.
+   */
+  private towerFloorDone(tower: TowerBattle, won: boolean, summary: string | undefined): void {
+    const locale = this.progress.locale;
+    const before = towerToday(this.progress.tower, tower.day);
+    // Si ya se había subido este piso (otro aparato, una vuelta atrás), no se cuenta dos veces.
+    const fresh = before.floor === tower.floor - 1;
+    const result: TowerResult = { day: tower.day, floor: tower.floor, won };
+    if (fresh) {
+      this.progress.tower = won ? climbFloor(before) : loseFloor(before);
+      if (won && tower.floor === TOWER.floors) {
+        const prize = summitPrize(this.progress.owned);
+        this.progress.owned = prize.owned;
+        this.progress.coins += prize.coins;
+        this.progress.towerSummits += 1;
+        result.summit = { ...(prize.piece ? { piece: prize.piece.id } : {}), coins: prize.coins };
+      }
+      saveProgress(this.progress);
+    }
+    this.registry.set(TOWER_RESULT_KEY, result);
+    if (won) this.celebrate(false);
+    else this.creatureEscapes();
+    const title = won ? trf('towerFloorWon', locale, { n: tower.floor }) : tr('towerFloorLost', locale);
+    const note = won ? (tower.floor === TOWER.floors ? tr('towerSummitNote', locale) : tr('towerFloorWonNote', locale)) : tr('towerFloorLostNote', locale);
+    this.panel.showResult(title, note, tr('towerBack', locale), undefined, summary);
   }
 
   /** Se vuelve al plano del castillo (una llave, la revancha, repetir la prueba o el Guardián sin ganar). */
@@ -2991,6 +3092,10 @@ export class BattleScene extends Phaser.Scene {
       saveProgress(this.progress);
     }
     later.forEach((text, i) => setTimeout(() => banner(text, 'win', 2200), i * 2400));
+    if (this.tower) {
+      this.scene.start('tower', { day: this.tower.day });
+      return;
+    }
     const castle = this.storyBattle?.castle;
     if (this.backToCastle && castle) {
       const result: CastleResult = {
@@ -3012,6 +3117,10 @@ export class BattleScene extends Phaser.Scene {
 
   /** Combate de la historia (primer rescate, cristal, jefe) o undefined. */
   private storyBattle: StoryBattle | undefined;
+  /** Piso de la Torre del día (#181), o undefined. */
+  private tower: TowerBattle | undefined;
+  /** Resultado de la última cuenta acertada (para 🔗 Eco en la torre). */
+  private lastSolved: number | undefined;
   private boss = false;
   /** El castillo del Guardián, si el combate es contra él (cuenta como jefe: dos fases y prueba). */
   private guardian: CastleDefinition | undefined;

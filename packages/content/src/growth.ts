@@ -19,7 +19,7 @@ import type { CreatureId } from './creatures.js';
 export type GrowthStage = 1 | 2 | 3;
 
 /** Dónde se juega el combate: el compañero solo pega en los del mapa. */
-export type GrowthBattle = 'wild' | 'boss' | 'guardian' | 'exam' | 'class' | 'pair';
+export type GrowthBattle = 'wild' | 'boss' | 'guardian' | 'exam' | 'class' | 'pair' | 'tower';
 
 export const GROWTH = {
   /** Cuentas resueltas para llegar a cada nivel (del 1 al 10). */

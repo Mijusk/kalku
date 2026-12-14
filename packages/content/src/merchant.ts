@@ -5,6 +5,7 @@ import { getPiece, OUTFIT_PIECES, type OutfitPiece } from './outfit.js';
 import { textSeed } from './missions.js';
 import { sparkSpots } from './sparks.js';
 import { surpriseSpot } from './surprise.js';
+import { towerSpot } from './tower.js';
 import { ownsPiece, type WardrobeState } from './wardrobe.js';
 
 /**
@@ -148,6 +149,7 @@ export function merchantSpot(map: RegionMap, regionId: string, day: string): { s
   const busy = new Set(sparkSpots(map, regionId).map((s) => s.tile.y * width + s.tile.x));
   const chest = surpriseSpot(map, regionId, day);
   if (chest) busy.add(chest.y * width + chest.x);
+  for (const t of towerSpot(map, regionId)?.tiles ?? []) busy.add(t.y * width + t.x);
   const ok = (x: number, y: number): boolean => {
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
     const i = y * width + x;

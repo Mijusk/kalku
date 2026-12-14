@@ -44,6 +44,8 @@ export function lockText(reason: LockReason, locale: Locale): string {
       return trf('lockMerchant', locale, { n: reason.price });
     case 'brinco':
       return tr('lockBrinco', locale);
+    case 'tower':
+      return tr('lockTower', locale);
     case 'price':
       return trf('lockPrice', locale, { n: reason.price });
   }

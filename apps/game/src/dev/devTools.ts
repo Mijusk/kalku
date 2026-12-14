@@ -3,7 +3,8 @@ import { addToCollection, chooseCompanion, GROWTH, growthChange, growthOf, GEAR,
 import type { Point, RegionMap } from '@kalku/world';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
-import { DEV_BRINCO_KEY, DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_WEATHER_KEY } from '../sky';
+import { DEV_BRINCO_KEY, DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_TOWER_KEY, DEV_WEATHER_KEY } from '../sky';
+import { climbFloor, dateKey, towerToday } from '@kalku/content';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
@@ -217,6 +218,23 @@ export function mountDevTools(game: Phaser.Game): void {
     const brincoOn = readKey(DEV_BRINCO_KEY) !== null;
     add(brincoOn ? '✓ Brinco en todas las regiones (quitar)' : 'Brinco en todas las regiones', () => forceKey(DEV_BRINCO_KEY, brincoOn ? null : '1', brincoOn ? 'Brinco como siempre' : 'Brinco aquí'));
     add('Brinco otra vez hoy', () => apply((p) => void (p.brincoDay = null), 'Brinco otra vez'));
+
+    section('Torre del día (#181)');
+    const towerOn = readKey(DEV_TOWER_KEY) !== null;
+    add(towerOn ? '✓ Torre abierta sin el castillo (quitar)' : 'Torre abierta sin el castillo', () => forceKey(DEV_TOWER_KEY, towerOn ? null : '1', towerOn ? 'Torre como siempre' : 'Torre abierta'));
+    add('Torre: subir un piso', () => apply((p) => void (p.tower = climbFloor(towerToday(p.tower, dateKey(new Date())))), 'Un piso más'));
+    add('Torre: al piso 9', () => apply((p) => void (p.tower = { day: dateKey(new Date()), floor: 9, losses: 0 }), 'Delante del Vigía'));
+    add('Torre: empezar abajo', () => apply((p) => void (p.tower = null), 'Torre desde abajo'));
+    add('Ir a la torre', () => {
+      if (active('battle')) return void banner('Acaba el combate primero', 'info');
+      const world = active('world') as (Phaser.Scene & { state?: WorldState; tile?: Point }) | undefined;
+      if (world?.state && world.tile) {
+        world.state.tile = { ...world.tile };
+        game.registry.set(WORLD_STATE_KEY, world.state);
+      }
+      (world ?? game.scene.getScenes(true)[0])?.scene.start('tower');
+      panel.hidden = true;
+    });
 
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);

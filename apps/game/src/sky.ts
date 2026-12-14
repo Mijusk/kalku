@@ -8,6 +8,14 @@ export const DEV_MERCHANT_KEY = 'kalku:dev-bartola';
 /** Brinco forzado en la región actual desde el panel DEV (#180). */
 export const DEV_BRINCO_KEY = 'kalku:dev-brinco';
 
+/** Torre del día abierta sin haber ganado el Castillo de las Sumas (panel DEV, #181). */
+export const DEV_TOWER_KEY = 'kalku:dev-torre';
+
+/** ¿Ha forzado el panel DEV que se vea la Torre del día? */
+export function towerForced(): boolean {
+  return forced(DEV_TOWER_KEY) !== null;
+}
+
 /** ¿Ha forzado el panel DEV que Brinco esté en esta región? */
 export function brincoForced(): boolean {
   return forced(DEV_BRINCO_KEY) !== null;

@@ -32,6 +32,7 @@ export * from './growth.js';
 export * from './merchant.js';
 export * from './brinco.js';
 export * from './treasure.js';
+export * from './tower.js';
 export * from './home.js';
 export * from './sky.js';
 export * from './hearts.js';
