@@ -40,6 +40,7 @@ import {
   npcAnchor,
   npcVisible,
   TOOLS,
+  type Band,
 } from '@kalku/content';
 import { pickSkill, type Rng } from '@kalku/exercises';
 import { waypointTo, type Point, type RegionMap } from '@kalku/world';
@@ -98,8 +99,10 @@ const key = (p: Point): string => `${p.x},${p.y}`;
 const dist = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /** Cuánto gris le queda al mundo: 70 % al principio y nada al final. `story` = la de la región del mapa (`storyIn`). */
-export function greyFor(story: StoryState): number {
-  return 0.7 * (1 - chaptersDone(story) / regionStory(story.region).chapters.length);
+export function greyFor(story: StoryState, band: Band = 'older'): number {
+  // En Brote empieza más suave: el gris no puede apagar el mundo a los 5 años (remates de la entrada, 14 dic).
+  const most = band === 'young' ? 0.45 : 0.7;
+  return most * (1 - chaptersDone(story) / regionStory(story.region).chapters.length);
 }
 
 /**

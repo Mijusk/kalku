@@ -20,6 +20,8 @@ export type MapSpriteId =
   | 'borroncito'
   | 'olma'
   | 'cuco'
+  | 'mia'
+  | 'campanero'
   | 'enredo'
   | 'ovillo'
   | 'cima'
@@ -421,6 +423,49 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '....kkkk.kkkk...',
     ],
     palette: { k: K, h: '#6fb55a', g: '#3f7d3a', s: '#b9825a', e: K, c: '#7a5230', b: '#d9b24a', d: '#3b2a20', l: '#8fd16a', t: '#8a5a2b' },
+  },
+  // La entrada (14 dic): Mía, la panadera, y el campanero, un búho viejo y sordo de la torre del reloj.
+  mia: {
+    rows: [
+      '.....kkkkkk.....',
+      '....kwwwwwwk....',
+      '...kwwwwwwwwk...',
+      '...kkkkkkkkkk...',
+      '...kssssssssk...',
+      '...kskssssksk...',
+      '...khsssssshk...',
+      '....kssppssk....',
+      '..kooooooooook..',
+      '.kowwwwwwwwwwok.',
+      '.ksowwwwwwwwosk.',
+      '.ksowwwwwwwwosk.',
+      '..kowwwwwwwwok..',
+      '...kddkkkkddk...',
+      '...kddk..kddk...',
+      '...kkkk..kkkk...',
+    ],
+    palette: { k: K, w: '#fff6e6', s: '#f0c39a', h: '#7a4a2a', p: '#e0705a', o: '#f08a2c', d: '#3b2a20' },
+  },
+  campanero: {
+    rows: [
+      '................',
+      '..kk........kk..',
+      '..kgk......kgk..',
+      '..kggkkkkkkggk..',
+      '.kggggggggggggk.',
+      '.kgkkkkggkkkkgk.',
+      '.kkwwkkggkkwwkk.',
+      '.kgkkkkookkkkgk.',
+      '.kgggggookggggk.',
+      '.kgllllllllllgk.',
+      '.kgllkllkllllgk.',
+      '..kgllllllllgk..',
+      '..kgglllllllgkyk',
+      '...kggggggggkyyk',
+      '....kokkkkok.kk.',
+      '...kokk..kkok...',
+    ],
+    palette: { k: K, g: '#8c8578', w: '#fffbe8', o: '#e8a23a', l: '#d8cfbd', y: '#f2c94c' },
   },
   cuco: {
     rows: [

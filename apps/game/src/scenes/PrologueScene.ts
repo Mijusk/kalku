@@ -1,15 +1,13 @@
 import Phaser from 'phaser';
 import {
-  characterName,
-  coldOpenBossHp,
   coldOpenCounts,
   coldOpenDuel,
   coldOpenPraise,
+  coldOpenSaid,
   coldOpenStrikes,
-  COLD_OPEN_BOSS_HP,
-  COLD_OPEN_GROWTH,
+  COLD_OPEN_HOUSES,
   CREATURES,
-  type ColdOpenStrike,
+  type ColdOpenHouse,
   type FirstRescue,
   type SceneId,
 } from '@kalku/content';
@@ -18,14 +16,13 @@ import { playMusic, sfx } from '../audio/sound';
 import { buildingTexture, mapSpriteKey } from '../art/textures';
 import { tr } from '../i18n';
 import { voiceOn } from '../ownPace';
-import { applySettings, loadProgress, type PlayerProgress } from '../progress';
+import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import '../ui/uniCare.css';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { closeDialog } from '../ui/DialogBox';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, floatText, reducedMotion } from '../ui/fx';
-import { holdSkipButton } from '../ui/holdSkip';
 import { expectAnswer } from '../testHook';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
@@ -43,10 +40,28 @@ const HORIZON = Math.round(GAME_HEIGHT * 0.58);
 const MAX_TRIES = 3;
 
 /** Dónde está cada uno en el primer minuto (coordenadas del escenario). */
-const HERO = { x: 110, y: 205 };
-const UNI = { x: 158, y: 160 };
-const BORRON = { x: 350, y: 112 };
-const BORRON_SCALE = 4;
+const HERO = { x: 64, y: 214 };
+const UNI = { x: 108, y: 176 };
+/** Tu casa, las tres casas del pueblo (x) y la torre del reloj. */
+const HOME = { x: 40 };
+const HOUSES: Readonly<Record<ColdOpenHouse, number>> = { mia: 178, bruno: 272, tower: 400 };
+const HOUSE_Y = 150;
+const TOWER_Y = 112;
+/** Donde se ponen a salvo los vecinos con su cubo: al lado del niño, donde la ola no llega. */
+const SAFE: Readonly<Record<ColdOpenHouse, { x: number; y: number }>> = { mia: { x: 20, y: 242 }, bruno: { x: 106, y: 244 }, tower: { x: 26, y: 186 } };
+/** Donde la tapa de Tecla para la ola: en tu puerta. */
+const STOP_AT = 134;
+/** En vertical: cuánto se acerca la cámara y a qué altura mira (la calle). */
+/** Dónde se pegan las estrellitas de tus chispas en el Borrón (escala 3), arriba a la derecha. */
+const MARK_SPOTS = [
+  { dx: 24, dy: -24 },
+  { dx: 32, dy: -12 },
+  { dx: 14, dy: -32 },
+  { dx: 34, dy: 1 },
+] as const;
+const PORTRAIT_ZOOM = 1.35;
+const FOCUS_Y = 170;
+const STAGE_HEIGHT = GAME_HEIGHT;
 /** En Brote el Borrón es más pequeño, cabe entero y flota en el cielo (Elena). */
 const BORRON_YOUNG = { x: 360, y: 74, scale: 3 };
 
@@ -76,22 +91,35 @@ export class PrologueScene extends Phaser.Scene {
   private grey: Phaser.FX.ColorMatrix | undefined;
   /** Lo que se ve ahora del escenario: el fondo de cada viñeta lo llena entero, sin bandas (#265). */
   private view: View = { zoom: 1, x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
+  /** Lo que se vería sin acercar la cámara (para pintar los fondos enteros). */
+  private baseView: View = { zoom: 1, x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
+  /** Hacia dónde mira la cámara en vertical (`undefined`: todo el escenario). */
+  private focusX: number | undefined;
   /** El fondo de cada viñeta y cómo se pinta (para repintarlo si cambia la pantalla). */
   private readonly backdrops = new Map<Phaser.GameObjects.Container, { g: Phaser.GameObjects.Graphics; paint: (view: View) => Phaser.GameObjects.Graphics }>();
   private borron: Phaser.GameObjects.Image | undefined;
   private hero: Phaser.GameObjects.Image | undefined;
   private uni: Phaser.GameObjects.Image | undefined;
   private uniGlow: Phaser.GameObjects.Arc | undefined;
-  private bossBar: HTMLElement | undefined;
   private exercisePanel: ExercisePanel | undefined;
-  private removeSkip: (() => void) | undefined;
-  private borronScale = BORRON_SCALE;
-  private eating: Phaser.Time.TimerEvent | undefined;
   private finished = false;
   /** Si en alguna de las dos cuentas hizo falta pista o ayuda: Tecla lo dice con verdad. */
   private helped = false;
-  /** Las chispas que le han dado: la muesca se queda en su vida. */
-  private readonly hits: ColdOpenStrike[] = [];
+  /** Lo que hizo el niño en las dos cuentas («7 + 5» o las estrellas), para recordarlo al ganar al Borrón. */
+  private said: string[] = [];
+  /** Las casas del primer minuto: el dibujo, su ventana encendida y dónde están. */
+  private readonly houses = new Map<ColdOpenHouse, { img: Phaser.GameObjects.Image; light: Phaser.GameObjects.Rectangle; x: number; y: number }>();
+  private bells: Phaser.GameObjects.Image[] = [];
+  private owl: Phaser.GameObjects.Image | undefined;
+  private owlAwake = false;
+  private zzz: Phaser.Time.TimerEvent | undefined;
+  /** Las muescas amarillas del Borrón (una por chispa), que le siguen. */
+  private readonly marks: { mark: Phaser.GameObjects.Star; dx: number; dy: number }[] = [];
+  /** Los vecinos ya a salvo con su cubo (para chocar los cubos). */
+  private readonly neighbours: Phaser.GameObjects.Image[] = [];
+  /** La amenaza en bucle mientras el niño piensa. */
+  private threat: Phaser.Tweens.Tween[] = [];
+  private threatBase: { scale: number; house: { img: Phaser.GameObjects.Image; light: Phaser.GameObjects.Rectangle; x: number } } | undefined;
 
   constructor() {
     super('prologue');
@@ -101,8 +129,12 @@ export class PrologueScene extends Phaser.Scene {
     this.progress = loadProgress();
     this.finished = false;
     this.helped = false;
-    this.hits.length = 0;
-    this.borronScale = BORRON_SCALE;
+    this.said = [];
+    this.marks.length = 0;
+    this.neighbours.length = 0;
+    this.threat = [];
+    this.threatBase = undefined;
+    this.owlAwake = false;
     applySettings(this.progress.settings);
     document.getElementById('ui')?.replaceChildren();
     ensureFxTextures(this);
@@ -112,12 +144,9 @@ export class PrologueScene extends Phaser.Scene {
     this.backdrops.clear();
     // El escenario es de 480 × 270; el juego toma la forma de la pantalla y el fondo llena lo que sobra (#265).
     fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
-    this.removeSkip = holdSkipButton(this.progress.locale, () => this.done());
+    // Sin «Saltar»: la entrada es corta y es lo que engancha (Luis, 14 dic).
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.removeSkip?.();
-      this.removeSkip = undefined;
-      this.bossBar?.remove();
-      this.bossBar = undefined;
+      this.zzz?.remove();
       this.exercisePanel?.destroy();
       this.exercisePanel = undefined;
       document.querySelectorAll('.prologue-rescue').forEach((e) => e.remove());
@@ -133,8 +162,9 @@ export class PrologueScene extends Phaser.Scene {
   /** El guion entero. «Saltar» lo corta en cualquier momento. */
   private async play(): Promise<void> {
     if (!(await this.say('prologue', (i) => this.showPanel(i)))) return;
-    if (this.young) await this.storyOpen();
-    else await this.duelOpen();
+    this.swapPanel((panel) => this.street(panel));
+    if (this.young) await this.youngSiege();
+    else await this.olderSiege();
     if (this.finished) return;
     if (!(await this.say(coldOpenPraise(this.helped)))) return;
     if (!(await this.say('cold-open-lid'))) return;
@@ -153,6 +183,12 @@ export class PrologueScene extends Phaser.Scene {
     this.finished = true;
     closeDialog();
     stopSpeaking();
+    // Solo si las hizo (saltar antes no guarda nada): se queda en el aparato, no cuenta para el nivel.
+    if (this.said.length > 0) {
+      const progress = loadProgress();
+      progress.coldOpen = { said: this.said.slice(0, 2), helped: this.helped };
+      saveProgress(progress);
+    }
     applyStoryEvent({ type: 'prologueSeen' });
     void goToStory(this);
   }
@@ -161,17 +197,55 @@ export class PrologueScene extends Phaser.Scene {
 
   /** La cámara enseña todo el ancho del escenario y el fondo de la viñeta de ahora se repinta para llenar la pantalla. */
   private fitView(size: { width: number; height: number }): void {
-    const view = stageView(size);
-    this.view = view;
-    const camera = this.cameras.main;
-    camera.setZoom(view.zoom);
-    camera.centerOn(view.x + view.width / 2, view.y + view.height / 2);
+    this.baseView = stageView(size);
+    this.applyView(false);
     const panel = this.panel;
     const entry = panel ? this.backdrops.get(panel) : undefined;
     if (!panel || !entry) return;
     entry.g.destroy();
-    entry.g = entry.paint(view);
+    entry.g = entry.paint(this.baseView);
     panel.addAt(entry.g, 0);
+  }
+
+  /**
+   * En el móvil en vertical el pueblo entero se ve muy pequeño: la cámara se
+   * acerca y sigue la casa que toca, con el niño a la vista (Lucía). En
+   * horizontal se ve todo a la vez.
+   */
+  private applyView(smooth: boolean): void {
+    const base = this.baseView;
+    const camera = this.cameras.main;
+    const portrait = base.height > STAGE_HEIGHT * 1.3;
+    let view: View = base;
+    if (portrait && this.focusX !== undefined) {
+      const k = PORTRAIT_ZOOM;
+      const width = base.width / k;
+      const height = base.height / k;
+      const cx = Math.min(Math.max(this.focusX, width / 2), GAME_WIDTH - width / 2);
+      const cy = Math.min(Math.max(FOCUS_Y, base.y + height / 2), base.y + base.height - height / 2);
+      view = { zoom: base.zoom * k, x: cx - width / 2, y: cy - height / 2, width, height };
+    }
+    this.view = view;
+    const cx = view.x + view.width / 2;
+    const cy = view.y + view.height / 2;
+    if (smooth && !reducedMotion()) {
+      camera.pan(cx, cy, 700, 'Sine.easeInOut', true);
+      camera.zoomTo(view.zoom, 700, 'Sine.easeInOut', true);
+    } else {
+      camera.setZoom(view.zoom);
+      camera.centerOn(cx, cy);
+    }
+  }
+
+  /** La cámara mira hacia `x` (solo cambia algo en vertical). */
+  private focus(x: number | undefined): void {
+    this.focusX = x;
+    this.applyView(true);
+  }
+
+  /** Lo que mira la cámara para cada casa: entre el niño y la casa. */
+  private focusOn(id: ColdOpenHouse): void {
+    this.focus((HERO.x + HOUSES[id]) / 2 + (id === 'tower' ? 40 : 20));
   }
 
   /** El niño antes de crear su personaje: en gris (aún no se le ve), con un poco de luz de la noche. */
@@ -199,7 +273,7 @@ export class PrologueScene extends Phaser.Scene {
 
   /** Pone el fondo de la viñeta, pintado para lo que se ve ahora. */
   private backdrop(panel: Phaser.GameObjects.Container, paint: (view: View) => Phaser.GameObjects.Graphics): void {
-    const g = paint(this.view);
+    const g = paint(this.baseView);
     panel.addAt(g, 0);
     this.backdrops.set(panel, { g, paint });
     panel.once(Phaser.GameObjects.Events.DESTROY, () => this.backdrops.delete(panel));
@@ -320,12 +394,13 @@ export class PrologueScene extends Phaser.Scene {
     this.tweens.add({ targets: borron, y: BORRON_YOUNG.y - 8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  /** Aventura, viñeta 3: de noche, delante de casa; el niño sale en pijama (gris: aún no se le ve). */
+  /** Aventura, viñeta 3: de noche, delante de casa; el niño sale en pijama. */
   private doorstep(panel: Phaser.GameObjects.Container): void {
     this.night(panel);
     const house = this.add.image(GAME_WIDTH / 2 - 40, 150, buildingTexture(this, { kind: 'house', width: 3, height: 2 })).setScale(3).setTint(0x8890b0);
     const light = this.add.rectangle(GAME_WIDTH / 2 - 40, 170, 18, 22, 0xffd84a, 0.9);
-    const hero = this.greyHero(GAME_WIDTH / 2 - 40, 222, 3);
+    // En color hasta el salpicón de goma (Marc): luego Uni pregunta «¿cómo eras?».
+    const hero = this.heroAt(GAME_WIDTH / 2 - 40, 222, 3, false);
     panel.add([house, light, hero]);
     // Al fondo, una sombra que pasa de largo (no se asoma).
     const shadow = this.add.image(this.view.x - 60, 60, mapSpriteKey('borron')).setScale(3).setTint(0x2a2f45).setAlpha(0.7);
@@ -349,35 +424,311 @@ export class PrologueScene extends Phaser.Scene {
     this.tweens.add({ targets: uni, y: UNI.y + 30, duration: 1200, ease: 'Bounce.easeOut', delay: 400 });
   }
 
+  // ── El pueblo y sus tres casas ───────────────────────────────────────
+
+  /**
+   * La calle del primer minuto: tu casa a la izquierda (con el niño en la
+   * puerta y Uni), la panadería de Mía, la casa de Bruno y la torre del reloj
+   * con sus campanas y el campanero dormido. El Borrón flota encima.
+   */
+  private street(panel: Phaser.GameObjects.Container): void {
+    if (this.young) this.backdrop(panel, this.townBackdrop('dusk'));
+    else this.night(panel);
+    const night = !this.young;
+    const tint = night ? 0x8890b0 : 0xffffff;
+    const home = this.add.image(HOME.x, HOUSE_Y, buildingTexture(this, { kind: 'house', width: 3, height: 2 })).setScale(1.6).setTint(tint);
+    panel.add(home);
+    this.houses.clear();
+    const add = (id: ColdOpenHouse, img: Phaser.GameObjects.Image, light: { x: number; y: number; w: number; h: number }): void => {
+      const glow = this.add.rectangle(light.x, light.y, light.w, light.h, 0xffd84a, night ? 0.95 : 0.75);
+      panel.add([img, glow]);
+      this.houses.set(id, { img, light: glow, x: img.x, y: img.y });
+    };
+    add('mia', this.add.image(HOUSES.mia, HOUSE_Y, buildingTexture(this, { kind: 'house', width: 3, height: 2 })).setScale(1.6).setTint(tint), { x: HOUSES.mia, y: HOUSE_Y + 8, w: 10, h: 9 });
+    add('bruno', this.add.image(HOUSES.bruno, HOUSE_Y, buildingTexture(this, { kind: 'shop', width: 3, height: 2 })).setScale(1.6).setTint(tint), { x: HOUSES.bruno, y: HOUSE_Y + 8, w: 10, h: 9 });
+    const tower = this.add.image(HOUSES.tower, TOWER_Y, ENTRY_TEXTURES.tower).setScale(1.5).setTint(night ? 0xa8b0cc : 0xffffff);
+    add('tower', tower, { x: HOUSES.tower, y: TOWER_Y + 33, w: 15, h: 18 });
+    this.bells = [-14, 0, 14].map((dx) => this.add.image(HOUSES.tower + dx, TOWER_Y - 46, ENTRY_TEXTURES.bell).setScale(1.5));
+    panel.add(this.bells);
+    // El campanero, dormido en su ventana: no oye nada (vive entre campanas).
+    this.owl = this.add.image(HOUSES.tower, TOWER_Y + 33, mapSpriteKey('campanero')).setScale(1.1);
+    panel.add(this.owl);
+    this.zzz = this.time.addEvent({ delay: 1600, loop: true, callback: () => this.owl?.active && !this.owlAwake && this.float(HOUSES.tower + 16, TOWER_Y + 18, tr('coldOpenZzz', this.progress.locale), 'info') });
+    const hero = this.heroAt(HERO.x, HERO.y, 3, this.young);
+    this.hero = hero;
+    this.uniGlow = this.add.circle(UNI.x, UNI.y, 16, 0xfff3b0, this.young ? 0 : 0.35);
+    this.uni = this.young ? this.greyUni(UNI.x, UNI.y) : this.add.image(UNI.x, UNI.y, mapSpriteKey('uni')).setScale(3);
+    this.borron = this.add.image(this.borronSpot('mia').x, this.borronSpot('mia').y, mapSpriteKey('borron')).setScale(this.young ? 2.4 : 3);
+    panel.add([hero, this.uniGlow, this.uni, this.borron]);
+    if (!reducedMotion()) {
+      this.tweens.add({ targets: [this.uni, this.uniGlow], y: UNI.y - 6, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: this.bells, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+  }
+
+  /** El niño en su puerta: en color en Aventura (hasta el salpicón), en gris en Brote (aún no se le ve). */
+  private heroAt(x: number, y: number, scale: number, grey: boolean): Phaser.GameObjects.Image {
+    return grey ? this.greyHero(x, y, scale) : this.add.image(x, y, 'hero', 0).setScale(scale);
+  }
+
+  /** Dónde flota el Borrón cuando va a por una casa: encima y un poco a la derecha. */
+  private borronSpot(id: ColdOpenHouse): { x: number; y: number } {
+    // En la torre, a su izquierda: que se vean las campanas que quiere llevarse.
+    return id === 'tower' ? { x: HOUSES.tower - 52, y: 52 } : { x: HOUSES[id] + 26, y: 62 };
+  }
+
+  /** El Borrón va hacia la casa que toca. */
+  private borronTo(id: ColdOpenHouse): Promise<void> {
+    return new Promise((resolve) => {
+      const borron = this.borron;
+      if (!borron || this.finished) return resolve();
+      const spot = this.borronSpot(id);
+      if (reducedMotion()) {
+        borron.setPosition(spot.x, spot.y);
+        return resolve();
+      }
+      this.tweens.add({ targets: borron, x: spot.x, y: spot.y, duration: 800, ease: 'Sine.easeInOut', onComplete: () => resolve() });
+    });
+  }
+
+  /**
+   * Mientras el niño piensa, el Borrón amenaza en bucle pero no avanza:
+   * olisquea, se hincha, la ventana parpadea (Elena, Álex: esperar es gratis).
+   * En Aventura, cada casa un poco más (la tensión sube por casa, no por segundo).
+   */
+  private threaten(id: ColdOpenHouse, level: number): void {
+    this.calm();
+    const borron = this.borron;
+    const house = this.houses.get(id);
+    if (!borron || !house || reducedMotion()) return;
+    const base = borron.scale;
+    const swell = this.young ? 0.04 : 0.05 + level * 0.03;
+    this.threat = [
+      this.tweens.add({ targets: borron, scaleX: base * (1 + swell), scaleY: base * (1 - swell / 2), duration: this.young ? 900 : 600 - level * 80, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }),
+      this.tweens.add({ targets: house.light, alpha: { from: house.light.alpha, to: 0.3 }, duration: 500, yoyo: true, repeat: -1 }),
+    ];
+    if (!this.young && level > 0) this.threat.push(this.tweens.add({ targets: house.img, x: house.x + 1, duration: 70, yoyo: true, repeat: -1 }));
+    this.threatBase = { scale: base, house };
+  }
+
+  /** Se acaba la amenaza (acierto): todo vuelve a su sitio. */
+  private calm(): void {
+    for (const t of this.threat) t.remove();
+    this.threat = [];
+    const base = this.threatBase;
+    if (base) {
+      this.borron?.setScale(base.scale);
+      base.house.img.setX(base.house.x);
+      base.house.light.setAlpha(this.young ? 0.75 : 0.95);
+    }
+    this.threatBase = undefined;
+  }
+
+  /** La chispa amarilla le da en los ojos: se frota y le queda una muesca amarilla que no se quita (Lucía: amarillo = tú). */
+  private sparkHits(from: { x: number; y: number }): Promise<void> {
+    return new Promise((resolve) => {
+      const borron = this.borron;
+      if (!borron || this.finished) return resolve();
+      sfx('spark');
+      castSpell(this, from, { x: borron.x, y: borron.y }, false, () => {
+        sfx('hit');
+        burst(this, borron.x, borron.y, 'star', 14);
+        this.addMark();
+        this.float(borron.x, borron.y - 46, tr('coldOpenRub', this.progress.locale), 'info');
+        if (!reducedMotion()) this.tweens.add({ targets: borron, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => borron.setAngle(0) });
+        this.time.delayedCall(700, resolve);
+      });
+    });
+  }
+
+  /**
+   * Una estrellita amarilla pegada en la coronilla del Borrón, que le sigue a
+   * todas partes (y se le ve al irse). Va arriba a la derecha, lejos de la boca:
+   * en fila junto a la boca parecían dientes (Luis, 14 dic).
+   */
+  private addMark(): void {
+    const borron = this.borron;
+    if (!borron || !this.panel) return;
+    const i = this.marks.length;
+    const spot = MARK_SPOTS[i % MARK_SPOTS.length] ?? MARK_SPOTS[0];
+    const mark = this.add.star(0, 0, 5, 2.2, 5, 0xffd84a).setStrokeStyle(1, 0x1d1a2b);
+    this.panel.add(mark);
+    this.marks.push({ mark, dx: spot.dx, dy: spot.dy });
+    this.placeMarks();
+    if (!reducedMotion()) this.tweens.add({ targets: mark, scale: { from: 2.2, to: 1 }, duration: 260, ease: 'Back.easeOut' });
+  }
+
+  private placeMarks(): void {
+    const borron = this.borron;
+    if (!borron) return;
+    const k = borron.scale / 3;
+    for (const m of this.marks) m.mark.setPosition(borron.x + m.dx * k, borron.y + m.dy * k).setVisible(borron.visible).setAlpha(borron.alpha);
+  }
+
+  override update(): void {
+    if (this.marks.length > 0) this.placeMarks();
+  }
+
+  /**
+   * El vecino sale de su casa, decidido y contento, con un cubo de su color
+   * («¡Lo tengo!»), y se pone a salvo al lado del niño (Elena, Carme: celebra,
+   * no huye). Luego hay un momento de celebración.
+   */
+  private neighbourOut(id: ColdOpenHouse): Promise<void> {
+    return new Promise((resolve) => {
+      const panel = this.panel;
+      const house = this.houses.get(id);
+      if (!panel || !house || this.finished) return resolve();
+      const locale = this.progress.locale;
+      const safe = SAFE[id];
+      if (id === 'tower') {
+        // El búho se despierta tarde, se le cae el gorro de sueño y sale volando hacia los demás.
+        this.owlAwake = true;
+        this.zzz?.remove();
+        const owl = this.owl;
+        if (!owl) return resolve();
+        sfx('quest');
+        this.float(owl.x, owl.y - 24, tr('coldOpenOwl', locale), 'heal');
+        const bucket = this.add.image(owl.x + 10, owl.y + 8, ENTRY_TEXTURES.bucket + 'tower').setScale(1.6);
+        panel.add(bucket);
+        if (reducedMotion()) {
+          owl.setPosition(safe.x, safe.y).setScale(2.4);
+          bucket.setPosition(safe.x + 14, safe.y + 10);
+          return void this.time.delayedCall(900, resolve);
+        }
+        this.tweens.add({ targets: owl, x: safe.x, y: safe.y, scale: 2.4, duration: 1100, delay: 500, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: bucket, x: safe.x + 14, y: safe.y + 10, duration: 1100, delay: 500, ease: 'Sine.easeInOut' });
+        this.time.delayedCall(1800, resolve);
+        return;
+      }
+      const who = this.add.image(house.x, house.y + 16, mapSpriteKey(id === 'mia' ? 'mia' : 'bruno')).setScale(2.2);
+      const bucket = this.add.image(house.x + 14, house.y + 24, ENTRY_TEXTURES.bucket + id).setScale(1.6);
+      panel.add([who, bucket]);
+      sfx('door');
+      this.float(house.x, house.y - 20, `${tr(id === 'mia' ? 'coldOpenMia' : 'coldOpenBruno', locale)}: ${tr('coldOpenGotIt', locale)}`, 'heal');
+      const land = (): void => {
+        sfx('correct');
+        if (!reducedMotion()) this.tweens.add({ targets: [who, bucket], y: '-=8', duration: 160, yoyo: true, repeat: 1 });
+        this.time.delayedCall(1000, resolve);
+      };
+      if (reducedMotion()) {
+        who.setPosition(safe.x, safe.y);
+        bucket.setPosition(safe.x + 14, safe.y + 8);
+        return land();
+      }
+      this.tweens.add({ targets: who, x: safe.x, y: safe.y, duration: 900, ease: 'Quad.easeOut' });
+      this.tweens.add({ targets: bucket, x: safe.x + 14, y: safe.y + 8, duration: 900, ease: 'Quad.easeOut', onComplete: land });
+      this.neighbours.push(who, bucket);
+    });
+  }
+
+  /**
+   * El Borrón borra la casa ya vacía: pierde el color (queda el contorno, gris
+   * claro, sin la ventana encendida). En Brote se derrite despacio, como un
+   * helado; en Aventura, más deprisa y con virutas.
+   */
+  private eraseHouse(id: ColdOpenHouse): Promise<void> {
+    return new Promise((resolve) => {
+      const house = this.houses.get(id);
+      const borron = this.borron;
+      if (!house || !borron || this.finished) return resolve();
+      const fx = house.img.preFX?.addColorMatrix();
+      const done = (): void => {
+        house.light.setVisible(false);
+        house.img.setTint(0xe4e4ea);
+        this.time.delayedCall(500, resolve);
+      };
+      sfx(this.young ? 'tap' : 'enemyHit');
+      if (!this.young) banner(tr('coldOpenNom', this.progress.locale), 'streak', 1000);
+      if (reducedMotion() || !fx) {
+        fx?.grayscale(1);
+        return done();
+      }
+      this.tweens.add({ targets: borron, y: borron.y + 18, duration: 260, yoyo: true });
+      const crumbs = this.young ? undefined : this.time.addEvent({ delay: 120, repeat: 6, callback: () => burst(this, house.x - 20 + Math.random() * 40, house.y, 'puff', 4) });
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: this.young ? 1600 : 900,
+        onUpdate: (t) => {
+          fx.reset();
+          fx.grayscale(t.getValue() ?? 1);
+          house.light.setAlpha(1 - (t.getValue() ?? 1));
+        },
+        onComplete: () => {
+          crumbs?.remove();
+          done();
+        },
+      });
+    });
+  }
+
+  /** Mía y Bruno chocan los cubos: un respiro antes de la torre (Álex). */
+  private cheer(): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.finished) return resolve();
+      sfx('rescue');
+      this.float((SAFE.mia.x + SAFE.bruno.x) / 2, SAFE.mia.y - 34, tr('coldOpenClink', this.progress.locale), 'heal');
+      if (!reducedMotion() && this.neighbours.length > 0) this.tweens.add({ targets: this.neighbours, y: '-=10', duration: 180, yoyo: true, repeat: 1 });
+      this.time.delayedCall(1600, resolve);
+    });
+  }
+
   // ── Brote: contar estrellas ─────────────────────────────────────────
 
-  /** Brote: la escena de cuento. Dos veces contar estrellas y el Borrón se va con las campanas. */
-  private async storyOpen(): Promise<void> {
-    this.swapPanel((panel) => {
-      this.town(panel, 'dusk');
-      this.borron = this.add.image(BORRON_YOUNG.x, BORRON_YOUNG.y, mapSpriteKey('borron')).setScale(BORRON_YOUNG.scale);
-      this.hero = this.greyHero(HERO.x, HERO.y, 4);
-      this.uniGlow = this.add.circle(UNI.x, UNI.y + 30, 16, 0xfff3b0, 0);
-      this.uni = this.greyUni(UNI.x, UNI.y + 30);
-      panel.add([this.borron, this.hero, this.uniGlow, this.uni]);
-      if (!reducedMotion()) {
-        this.tweens.add({ targets: this.borron, y: BORRON_YOUNG.y - 8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.tweens.add({ targets: this.uni, x: UNI.x + 1, duration: 80, yoyo: true, repeat: -1 });
-      }
-    });
-    const [first, second] = coldOpenCounts(randomSeed());
+  /**
+   * Brote: tres veces contar estrellas, una por casa. La primera también
+   * enciende a Uni. Tras la torre se celebra, y luego el Borrón, torpe, se
+   * lleva las campanas rodando (Marc, Elena). Sin ola ni temblores.
+   */
+  private async youngSiege(): Promise<void> {
+    const rounds = coldOpenCounts(randomSeed());
     if (!(await this.say('cold-open-wake'))) return;
-    await this.countStars(first);
-    if (this.finished) return;
-    this.uniLightsUp();
-    if (!(await this.say('cold-open-hit'))) return;
-    await this.countStars(second);
-    if (this.finished) return;
-    await this.tickle();
-    if (!(await this.say('cold-open-eaten'))) return;
-    this.stealBells(BORRON_YOUNG.scale);
+    for (const [i, id] of COLD_OPEN_HOUSES.entries()) {
+      this.focusOn(id);
+      await this.borronTo(id);
+      if (this.finished) return;
+      this.threaten(id, 0);
+      await this.countStars(rounds[i]!);
+      if (this.finished) return;
+      this.calm();
+      if (i === 0) this.uniLightsUp();
+      await this.sparkHits({ x: UNI.x + 10, y: UNI.y });
+      await this.neighbourOut(id);
+      if (this.finished) return;
+      if (id !== 'tower') await this.eraseHouse(id);
+      if (i === 0 && !(await this.say('cold-open-hit'))) return;
+      if (i === 1 && !(await this.say('cold-open-eaten'))) return;
+    }
+    if (!(await this.say('cold-open-erase'))) return;
+    await this.rollBells();
+    this.focus(HERO.x + 110);
     if (!(await this.say('cold-open-flee', () => this.borronFlies()))) return;
     this.teclaArrives();
+  }
+
+  /** Brote: las campanas pesan; el Borrón se las lleva rodando, una hace «¡DONG!», y la torre se queda gris. */
+  private rollBells(): Promise<void> {
+    return new Promise((resolve) => {
+      const borron = this.borron;
+      if (!borron || this.finished) return resolve();
+      const locale = this.progress.locale;
+      void this.eraseHouse('tower');
+      sfx('bells');
+      const right = this.view.x + this.view.width + 40;
+      this.bells.forEach((bell, i) => {
+        this.tweens.killTweensOf(bell);
+        if (reducedMotion()) return void bell.setVisible(false);
+        this.tweens.add({ targets: bell, y: HERO.y - 6, duration: 500, delay: i * 160, ease: 'Bounce.easeOut' });
+        this.tweens.add({ targets: bell, x: right, angle: 720, duration: 1600, delay: 600 + i * 160, ease: 'Quad.easeIn' });
+      });
+      this.time.delayedCall(900, () => {
+        sfx('hit');
+        this.float(HOUSES.tower, HERO.y - 40, tr('coldOpenDong', locale), 'big');
+      });
+      if (!reducedMotion()) this.tweens.add({ targets: borron, x: HOUSES.tower + 40, y: HERO.y - 50, duration: 900, ease: 'Sine.easeInOut' });
+      this.time.delayedCall(2200, resolve);
+    });
   }
 
   /**
@@ -394,7 +745,7 @@ export class PrologueScene extends Phaser.Scene {
     const gap = 46;
     const startX = 250 - ((stars - 1) * gap) / 2;
     const starImgs = Array.from({ length: stars }, (_, i) => {
-      const star = this.add.image(startX + i * gap, 120, FX_TEXTURES.star).setScale(4);
+      const star = this.add.image(startX + i * gap, 104, FX_TEXTURES.star).setScale(4);
       panel.add(star);
       if (!reducedMotion()) {
         star.setScale(0);
@@ -424,6 +775,9 @@ export class PrologueScene extends Phaser.Scene {
       let busy = false;
       const finish = (): void => {
         busy = true;
+        this.said.push(String(stars));
+        offer.remove();
+        together.remove();
         sfx('correct');
         row.replaceChildren();
         count.textContent = `${stars}!`;
@@ -433,14 +787,16 @@ export class PrologueScene extends Phaser.Scene {
           resolve();
         };
         if (reducedMotion()) return void this.time.delayedCall(500, fly);
-        // Las estrellas vuelan hacia Uni (la primera vez) o se quedan para la chispa.
-        starImgs.forEach((s, i) => this.tweens.add({ targets: s, x: UNI.x, y: UNI.y + 20, scale: 1, alpha: 0, duration: 420, delay: 300 + i * 80 }));
+        // Las estrellas, ya contadas, salen volando hacia los ojos del Borrón (Carme: quietas mientras se cuentan).
+        const target = this.borron ?? { x: UNI.x, y: UNI.y };
+        starImgs.forEach((s, i) => this.tweens.add({ targets: s, x: target.x, y: target.y, scale: 1, alpha: 0, duration: 420, delay: 300 + i * 80 }));
         this.time.delayedCall(300 + stars * 80 + 500, fly);
       };
-      const countTogether = (): void => {
+      const countTogether = (asked = false): void => {
         busy = true;
         this.helped = true;
-        sfx('wrong');
+        together.remove();
+        sfx(asked ? 'tap' : 'wrong');
         count.textContent = tr('prologueRescueCount', locale);
         say(tr('prologueRescueCount', locale));
         starImgs.forEach((s, i) => {
@@ -455,6 +811,17 @@ export class PrologueScene extends Phaser.Scene {
           busy = false;
         });
       };
+      // Si en 15 s no ha tocado nada, Uni se ofrece (sin saltar sola: Carme, Elena).
+      const together = document.createElement('button');
+      together.type = 'button';
+      together.className = 'btn btn-small prologue-rescue-together';
+      together.textContent = tr('coldOpenTogether', locale);
+      together.addEventListener('click', () => {
+        if (!busy && !this.finished) countTogether(true);
+      });
+      const offer = this.time.delayedCall(15000, () => {
+        if (!busy && !this.finished && card.isConnected) card.append(together);
+      });
       for (const n of choices) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -470,6 +837,7 @@ export class PrologueScene extends Phaser.Scene {
     });
   }
 
+
   /** Uni recupera el color y se pone a flotar al lado del niño. */
   private uniLightsUp(): void {
     const uni = this.uni;
@@ -484,38 +852,6 @@ export class PrologueScene extends Phaser.Scene {
     if (!reducedMotion()) this.tweens.add({ targets: this.uniGlow ? [uni, this.uniGlow] : [uni], y: UNI.y - 8, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  /** La chispa de Uni le hace cosquillas al Borrón: se ríe y se le mueve la cara, sin daño ni barra. */
-  private tickle(): Promise<void> {
-    return new Promise((resolve) => {
-      const borron = this.borron;
-      if (!borron || this.finished) return resolve();
-      sfx('spark');
-      castSpell(this, { x: UNI.x + 10, y: UNI.y }, { x: borron.x, y: borron.y }, false, () => {
-        sfx('hit');
-        burst(this, borron.x, borron.y, 'star', 14);
-        this.float(borron.x, borron.y - 50, tr('coldOpenTickle', this.progress.locale), 'info');
-        if (!reducedMotion()) this.tweens.add({ targets: borron, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 4, onComplete: () => borron.setAngle(0) });
-        this.time.delayedCall(900, resolve);
-      });
-    });
-  }
-
-  /** Las campanas del reloj vuelan hasta el Borrón (Brote y Aventura). */
-  private stealBells(scale: number): void {
-    const borron = this.borron;
-    if (!borron || !this.panel) return;
-    sfx('bells');
-    for (let i = 0; i < 3; i++) {
-      const bell = this.add.image(this.view.x + 20 + i * 22, this.view.y + 30, ENTRY_TEXTURES.bell).setScale(2);
-      this.panel.add(bell);
-      if (reducedMotion()) {
-        bell.setVisible(false);
-        continue;
-      }
-      this.tweens.add({ targets: bell, x: borron.x, y: borron.y, scale: 0.6, angle: 360, duration: 900, delay: i * 200, ease: 'Quad.easeIn', onComplete: () => bell.destroy() });
-    }
-    if (!reducedMotion()) this.tweens.add({ targets: borron, scaleY: scale * 1.1, duration: 200, yoyo: true, repeat: 2, delay: 900 });
-  }
 
   /** «¡Volveré!»: el Borrón se va volando con las campanas. */
   private borronFlies(): void {
@@ -536,83 +872,72 @@ export class PrologueScene extends Phaser.Scene {
     else this.tweens.add({ targets: tecla, x: HERO.x + 110, duration: 900, ease: 'Sine.easeOut' });
   }
 
-  // ── Aventura: el duelo ───────────────────────────────────────────────
 
-  private async duelOpen(): Promise<void> {
-    this.swapPanel((panel) => this.duel(panel));
+  // ── Aventura: el asedio ──────────────────────────────────────────────
+
+  /**
+   * Aventura: cuatro chispas (Mía, dos para Bruno, la torre). Tras la torre,
+   * un segundo de silencio y «¡Que se borre TODO!»: tu chispa frena la ola y
+   * la tapa de Tecla la para en tu puerta. Las campanas se van con el Borrón.
+   */
+  private async olderSiege(): Promise<void> {
     playMusic('boss');
-    const [first, second] = coldOpenStrikes(this.progress.grade, this.progress.band);
-    const exercises = [first, second].map((s) => generateExercise(s.skill, createRng(randomSeed()))) as [Exercise, Exercise];
+    const strikes = coldOpenStrikes(this.progress.grade);
     this.openExercisePanel();
     if (!(await this.say('cold-open-wake'))) return;
-    await this.strike(first, exercises[0]);
-    if (!(await this.say('cold-open-hit'))) return;
-    await this.strike(second, exercises[1]);
-    if (!(await this.say('cold-open-eaten', (i) => i === 1 && this.emptyShield()))) return;
+    let level = 0;
+    for (const [i, strike] of strikes.entries()) {
+      const second = i > 0 && strikes[i - 1]?.house === strike.house;
+      if (!second) {
+        this.focusOn(strike.house);
+        await this.borronTo(strike.house);
+      }
+      if (this.finished) return;
+      this.threaten(strike.house, level);
+      const exercise = generateExercise(strike.skill, createRng(randomSeed()));
+      await this.strike(exercise);
+      if (this.finished) return;
+      this.calm();
+      await this.sparkHits({ x: HERO.x + 16, y: HERO.y - 24 });
+      if (this.finished) return;
+      // Bruno necesita dos: la primera le da en un ojo; con la segunda estornuda y Bruno sale (regla de tres, Marc).
+      const next = strikes[i + 1];
+      if (next?.house === strike.house) {
+        this.float(UNI.x, UNI.y - 30, tr('coldOpenAgain', this.progress.locale), 'info');
+        continue;
+      }
+      if (strike.house === 'bruno') {
+        sfx('enemyHit');
+        const borron = this.borron;
+        if (borron) this.float(borron.x, borron.y + 40, tr('coldOpenSneeze', this.progress.locale), 'big');
+        await this.wait(600);
+      }
+      await this.neighbourOut(strike.house);
+      if (this.finished) return;
+      if (strike.house === 'tower') break;
+      await this.eraseHouse(strike.house);
+      level += 1;
+      if (strike.house === 'mia' && !(await this.say('cold-open-hit'))) return;
+      if (strike.house === 'bruno') {
+        await this.cheer();
+        if (!(await this.say('cold-open-eaten'))) return;
+      }
+    }
+    if (this.finished) return;
+    // Un segundo de silencio (después del acierto, nunca antes: Carme), y el gran borrado.
+    playMusic(undefined);
+    if (!reducedMotion()) this.grey?.grayscale(0.5);
+    await this.wait(1000);
+    this.grey?.reset();
+    if (!(await this.say('cold-open-erase', (i) => i === 1 && this.emptyShield()))) return;
+    this.focus(HERO.x + 110);
     await this.eraseEverything();
     playMusic('story');
     if (!(await this.say('cold-open-flee', (i) => (i === 0 ? this.teclaArrives() : this.borronFlies())))) return;
   }
 
-  /** Noche, el Borrón comiendo, el niño en pijama (gris) y Uni brillando a su lado. */
-  private duel(panel: Phaser.GameObjects.Container): void {
-    this.night(panel);
-    this.townOnly(panel, true);
-    const glow = this.add.circle(HERO.x, HERO.y - 6, 46, 0xffe48a, 0.16);
-    this.hero = this.greyHero(HERO.x, HERO.y, 4);
-    this.uni = this.add.image(UNI.x, UNI.y, mapSpriteKey('uni')).setScale(3);
-    this.uniGlow = this.add.circle(UNI.x, UNI.y, 18, 0xfff3b0, 0.35);
-    this.borron = this.add.image(BORRON.x, BORRON.y, mapSpriteKey('borron')).setScale(this.borronScale);
-    panel.add([glow, this.uniGlow, this.hero, this.uni, this.borron]);
-    if (!reducedMotion()) {
-      this.tweens.add({ targets: [this.uni, this.uniGlow], y: UNI.y - 8, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: this.borron, y: BORRON.y - 6, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      // Mientras tanto, el Borrón sigue comiéndose los números del pueblo.
-      this.eating = this.time.addEvent({
-        delay: 650,
-        loop: true,
-        callback: () => {
-          const borron = this.borron;
-          if (!borron?.active || this.finished || !this.panel) return;
-          const from = { x: 20 + ((this.time.now / 7) % 220), y: 150 + ((this.time.now / 13) % 40) };
-          const star = this.add.image(from.x, from.y, FX_TEXTURES.star).setScale(1.5).setDepth(2);
-          this.tweens.add({ targets: star, x: borron.x, y: borron.y + 10, scale: 0, duration: 800, ease: 'Quad.easeIn', onComplete: () => star.destroy() });
-        },
-      });
-    }
-    this.showBossBar();
-  }
-
-  /** La vida del Borrón, en HTML y letra clara, arriba del duelo. */
-  private showBossBar(): void {
-    this.bossBar?.remove();
-    const bar = document.createElement('div');
-    bar.className = 'cold-boss';
-    bar.setAttribute('aria-hidden', 'true');
-    const name = document.createElement('span');
-    name.className = 'cold-boss-name';
-    name.textContent = characterName('borron')[this.progress.locale];
-    const track = document.createElement('span');
-    track.className = 'cold-boss-track';
-    const fill = document.createElement('span');
-    fill.className = 'cold-boss-fill';
-    track.append(fill);
-    const hp = document.createElement('span');
-    hp.className = 'cold-boss-hp';
-    bar.append(name, track, hp);
-    document.getElementById('game')?.append(bar);
-    this.bossBar = bar;
-    this.setBossHp(COLD_OPEN_BOSS_HP);
-  }
-
-  private setBossHp(hp: number, eating = false): void {
-    const bar = this.bossBar;
-    if (!bar) return;
-    const fill = bar.querySelector<HTMLElement>('.cold-boss-fill');
-    const label = bar.querySelector<HTMLElement>('.cold-boss-hp');
-    if (fill) fill.style.width = `${(hp / COLD_OPEN_BOSS_HP) * 100}%`;
-    if (label) label.textContent = `${hp} / ${COLD_OPEN_BOSS_HP}`;
-    bar.classList.toggle('cold-boss-eating', eating);
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => this.time.delayedCall(ms, resolve));
   }
 
   /** Callbacks del panel: los pone lo que está en pantalla. */
@@ -637,27 +962,27 @@ export class PrologueScene extends Phaser.Scene {
   }
 
   /** Solo la carta: el niño la toca y sale su cuenta. */
-  private pickCard(strike: ColdOpenStrike): Promise<void> {
+  private pickCard(): Promise<void> {
     return new Promise((resolve) => {
       const panel = this.exercisePanel;
       if (!panel || this.finished) return resolve();
       const locale = this.progress.locale;
-      const label = tr(strike.strong ? 'coldOpenBolt' : 'coldOpenSpark', locale);
+      const label = tr('coldOpenSpark', locale);
       this.onAction = () => {
         this.onAction = () => undefined;
         sfx('tap');
         resolve();
       };
       panel.showActions({
-        choices: [{ id: 'card0', icon: strike.strong ? '⚡' : '✨', label, big: String(strike.damage), detail: tr('coldOpenPick', locale), face: 'add', aria: `${label}: ${strike.damage}` }],
+        choices: [{ id: 'card0', icon: '✨', label, detail: tr('coldOpenPick', locale), face: 'add', aria: label }],
         plain: true,
       });
     });
   }
 
-  /** Una carta, su cuenta y su chispa. Se resuelve cuando el Borrón ya se la ha comido. */
-  private async strike(strike: ColdOpenStrike, exercise: Exercise): Promise<void> {
-    await this.pickCard(strike);
+  /** Una carta y su cuenta. Se resuelve al acertar (o cuando Uni la ha hecho contigo): nunca se borra nada tras un fallo. */
+  private async strike(exercise: Exercise): Promise<void> {
+    await this.pickCard();
     return new Promise((resolve) => {
       const panel = this.exercisePanel;
       if (this.finished || !panel) return resolve();
@@ -669,7 +994,7 @@ export class PrologueScene extends Phaser.Scene {
         busy = true;
         sfx('correct');
         panel.showCasting(tr('coldOpenGood', locale));
-        this.time.delayedCall(450, () => this.launch(strike, resolve));
+        this.time.delayedCall(450, resolve);
       };
       const hint = (prefix?: string): void => {
         if (busy) return;
@@ -683,13 +1008,17 @@ export class PrologueScene extends Phaser.Scene {
         if (busy || this.finished) return;
         const result = checkAnswer(exercise, answer);
         if (result.status === 'invalid') return panel.showFeedback(tr('invalid', locale), 'info');
-        if (result.status === 'correct') return fire();
+        if (result.status === 'correct') {
+          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
+          return fire();
+        }
         tries += 1;
         panel.clearAnswer();
         // Aquí no se puede fallar: a la tercera Uni la hace contigo y la chispa sale igual.
         if (tries >= MAX_TRIES) {
           busy = true;
           this.helped = true;
+          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
           panel.showFeedback(`${tr('reveal', locale)} ${exercise.answer}.`, 'info');
           this.time.delayedCall(1400, () => {
             busy = false;
@@ -699,43 +1028,10 @@ export class PrologueScene extends Phaser.Scene {
         }
         hint(tr('wrong', locale));
       };
-      panel.showExercise(exercise, tr(strike.strong ? 'coldOpenBolt' : 'coldOpenSpark', locale));
+      panel.showExercise(exercise, tr('coldOpenSpark', locale));
     });
   }
 
-  /** La chispa vuela y le da (la muesca se queda)… y el Borrón se come el número y crece. */
-  private launch(strike: ColdOpenStrike, resolve: () => void): void {
-    const borron = this.borron;
-    if (!borron || this.finished) return resolve();
-    const locale = this.progress.locale;
-    sfx(strike.strong ? 'bolt' : 'spark');
-    castSpell(this, { x: HERO.x + 20, y: HERO.y - 30 }, { x: borron.x, y: borron.y }, strike.strong, () => {
-      sfx('hit');
-      burst(this, borron.x, borron.y, 'spark', strike.strong ? 26 : 16);
-      if (!reducedMotion()) this.cameras.main.shake(strike.strong ? 260 : 160, strike.strong ? 0.01 : 0.005);
-      borron.setTintFill(0xffffff);
-      this.time.delayedCall(90, () => borron.clearTint());
-      this.float(borron.x, borron.y - 60, `−${strike.damage}`, strike.strong ? 'big' : 'damage');
-      this.hits.push(strike);
-      this.setBossHp(coldOpenBossHp(this.hits));
-      // Un momento después: ¡ÑAM! Se come el número y se hace más grande. La muesca, no se cura.
-      this.time.delayedCall(900, () => {
-        if (this.finished) return resolve();
-        sfx('enemyHit');
-        banner(tr('coldOpenNom', locale), 'streak', 1300);
-        this.setBossHp(coldOpenBossHp(this.hits), true);
-        this.borronScale *= COLD_OPEN_GROWTH;
-        const grow = (): void => {
-          this.float(borron.x, borron.y + 50, tr('coldOpenBigger', locale), 'info');
-          this.time.delayedCall(700, resolve);
-        };
-        if (reducedMotion()) {
-          borron.setScale(this.borronScale);
-          grow();
-        } else this.tweens.add({ targets: borron, scale: this.borronScale, duration: 500, ease: 'Back.easeOut', onComplete: grow });
-      });
-    });
-  }
 
   /** «¡No tenemos escudo!»: el hueco del Escudo, vacío, al lado de la carta. */
   private emptyShield(): void {
@@ -744,7 +1040,7 @@ export class PrologueScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const label = tr('shieldSpell', locale);
     panel.showActions({
-      choices: [{ id: 'shield', icon: '🛡️', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
+      choices: [{ id: 'shield', icon: '🛡️', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
       intent: { title: tr('coldOpenErase', locale), note: '' },
       plain: true,
     });
@@ -754,10 +1050,12 @@ export class PrologueScene extends Phaser.Scene {
     });
   }
 
+
   /**
-   * El Borrón coge aire y una ola de goma lo borra todo de derecha a
-   * izquierda… y la tapa de la abuela Tecla entra girando y la para antes de
-   * tocar al niño (¡CLONG!). Las campanas se van con el Borrón.
+   * «¡Que se borre TODO!»: una ola de goma barre de derecha a izquierda, se
+   * lleva la torre y las campanas… tu chispa la frena y la tapa de la abuela
+   * Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris
+   * (Marc) y te queda en la mano una gota de color, la de la ventana del reloj.
    */
   private eraseEverything(): Promise<void> {
     return new Promise((resolve) => {
@@ -765,61 +1063,120 @@ export class PrologueScene extends Phaser.Scene {
       const panel = this.panel;
       if (!borron || !panel || this.finished) return resolve();
       const locale = this.progress.locale;
-      this.eating?.remove();
       // El panel HTML se va antes del gomazo: si no, la goma pasaría por debajo (Lucía).
-      this.bossBar?.remove();
-      this.bossBar = undefined;
       this.exercisePanel?.destroy();
       this.exercisePanel = undefined;
-      if (this.uni) this.tweens.add({ targets: this.uniGlow ? [this.uni, this.uniGlow] : [this.uni], x: HERO.x + 30, y: HERO.y - 44, duration: 300 });
+      if (this.uni) this.tweens.add({ targets: this.uniGlow ? [this.uni, this.uniGlow] : [this.uni], x: HERO.x + 26, y: HERO.y - 44, duration: 300 });
       const lid = this.add.image(this.view.x - 30, HERO.y - 30, ENTRY_TEXTURES.lid).setScale(3).setDepth(30);
       panel.add(lid);
-      const stopAt = HERO.x + 62;
+      const towerWindow = { x: HOUSES.tower, y: TOWER_Y + 33 };
+      const finish = (): void => {
+        this.splash();
+        this.stealBells();
+        this.drop(towerWindow);
+        this.time.delayedCall(1800, resolve);
+      };
       const clong = (): void => {
         sfx('hit');
-        this.float(stopAt, HERO.y - 70, tr('coldOpenClong', locale), 'big');
-        burst(this, stopAt, HERO.y - 30, 'puff', 18);
+        this.float(STOP_AT, HERO.y - 70, tr('coldOpenClong', locale), 'big');
+        burst(this, STOP_AT, HERO.y - 30, 'puff', 18);
       };
+      void this.eraseHouse('tower');
       if (reducedMotion()) {
-        lid.setPosition(stopAt, HERO.y - 30);
+        // Menos movimiento: la ola en tres franjas fijas, la tapa ya en el marco (Lucía).
+        [0, 1, 2].forEach((k) => panel.add(this.add.rectangle(STOP_AT + 14 + k * 110, this.baseView.y, 100, this.baseView.height, 0xe9e5df, 0.85).setOrigin(0).setDepth(25)));
+        lid.setPosition(STOP_AT, HERO.y - 30);
         clong();
-        this.stealBells(this.borronScale);
-        this.time.delayedCall(1200, resolve);
+        finish();
         return;
       }
       sfx('door');
       this.tweens.add({
         targets: borron,
-        scale: this.borronScale * 1.2,
+        scale: borron.scale * 1.2,
         duration: 600,
         ease: 'Quad.easeIn',
         onComplete: () => {
           this.cameras.main.shake(600, 0.012);
-          // La ola de goma: una cortina gris que barre de derecha a izquierda soltando virutas.
-          const right = this.view.x + this.view.width;
-          const wave = this.add.rectangle(right, this.view.y - 2, this.view.width + 80, this.view.height + 4, 0xe9e5df, 1).setOrigin(0).setDepth(25);
+          const base = this.baseView;
+          const right = base.x + base.width;
+          const wave = this.add.rectangle(right, base.y - 2, base.width + 80, base.height + 4, 0xe9e5df, 1).setOrigin(0).setDepth(25);
           panel.add(wave);
-          const crumbs = this.time.addEvent({ delay: 70, repeat: 10, callback: () => burst(this, wave.x, 40 + ((this.time.now / 3) % 200), 'puff', 6) });
-          this.tweens.add({ targets: wave, x: stopAt + 14, duration: 1200, ease: 'Sine.easeIn' });
-          // La tapa llega girando desde la izquierda y para la ola justo delante del niño.
+          const crumbs = this.time.addEvent({ delay: 70, repeat: 14, callback: () => burst(this, wave.x, 40 + ((this.time.now / 3) % 200), 'puff', 6) });
+          // Primero rápido hasta la casa de Bruno; ahí tu chispa la frena (Elena) y avanza despacio.
           this.tweens.add({
-            targets: lid,
-            x: stopAt,
-            angle: 720,
-            duration: 600,
-            delay: 620,
-            ease: 'Quad.easeOut',
+            targets: wave,
+            x: HOUSES.bruno,
+            duration: 700,
+            ease: 'Sine.easeIn',
             onComplete: () => {
-              crumbs.remove();
-              clong();
-              this.tweens.killTweensOf(wave);
-              this.tweens.add({ targets: wave, alpha: 0, duration: 700, delay: 300, onComplete: () => wave.destroy() });
-              this.time.delayedCall(500, () => this.stealBells(this.borronScale));
-              this.time.delayedCall(1700, resolve);
+              sfx('spark');
+              castSpell(this, { x: HERO.x + 16, y: HERO.y - 24 }, { x: wave.x, y: HERO.y - 40 }, false, () => {
+                burst(this, wave.x, HERO.y - 40, 'star', 16);
+                this.float(HERO.x + 40, HERO.y - 96, tr('coldOpenBrake', locale), 'heal');
+              });
+              this.tweens.add({ targets: wave, x: STOP_AT + 14, duration: 1500, ease: 'Sine.easeOut' });
+              // La tapa llega girando desde la izquierda y la para justo en tu puerta.
+              this.tweens.add({
+                targets: lid,
+                x: STOP_AT,
+                angle: 720,
+                duration: 600,
+                delay: 800,
+                ease: 'Quad.easeOut',
+                onComplete: () => {
+                  crumbs.remove();
+                  clong();
+                  this.tweens.killTweensOf(wave);
+                  this.tweens.add({ targets: wave, alpha: 0, duration: 700, delay: 300, onComplete: () => wave.destroy() });
+                  finish();
+                },
+              });
             },
           });
         },
       });
+    });
+  }
+
+  /** El salpicón de goma: el pijama se queda gris (y por eso Uni luego pregunta cómo eras). Tono de gag. */
+  private splash(): void {
+    const hero = this.hero;
+    if (!hero || this.young) return;
+    const fx = hero.preFX?.addColorMatrix();
+    if (fx) fx.grayscale(1);
+    else hero.setTint(0x9aa0ad);
+    burst(this, hero.x, hero.y - 10, 'puff', 10);
+    this.float(hero.x, hero.y - 60, tr('coldOpenPajama', this.progress.locale), 'info');
+  }
+
+  /** La gota de color: el último píxel de la ventana del reloj salta a tu mano y se queda brillando (amarillo con borde del reloj). */
+  private drop(from: { x: number; y: number }): void {
+    const panel = this.panel;
+    if (!panel) return;
+    const drop = this.add.circle(from.x, from.y, 4, 0xffd84a).setStrokeStyle(2, 0xd9b24a).setDepth(31);
+    panel.add(drop);
+    const hand = { x: HERO.x + 14, y: HERO.y - 4 };
+    const glow = (): void => {
+      this.float(hand.x, hand.y - 30, tr('coldOpenDrop', this.progress.locale), 'heal');
+      if (!reducedMotion()) this.tweens.add({ targets: drop, scale: 1.4, duration: 500, yoyo: true, repeat: -1 });
+    };
+    if (reducedMotion()) {
+      drop.setPosition(hand.x, hand.y);
+      return glow();
+    }
+    this.tweens.add({ targets: drop, x: hand.x, y: hand.y, duration: 1000, delay: 700, ease: 'Sine.easeInOut', onComplete: glow });
+  }
+
+  /** Las campanas de la torre vuelan hasta el Borrón. */
+  private stealBells(): void {
+    const borron = this.borron;
+    if (!borron) return;
+    sfx('bells');
+    this.bells.forEach((bell, i) => {
+      this.tweens.killTweensOf(bell);
+      if (reducedMotion()) return void bell.setVisible(false);
+      this.tweens.add({ targets: bell, x: borron.x, y: borron.y, scale: 0.6, angle: 360, duration: 900, delay: i * 200, ease: 'Quad.easeIn', onComplete: () => bell.setVisible(false) });
     });
   }
 }
