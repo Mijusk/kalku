@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { characterName, easierSkill, extraHearts, getCastle, getFurniture, heartPieces, HOME, maxHearts, outfitPieces, type CastleDefinition, type Outfit, type SceneId } from '@kalku/content';
+import { characterName, easierSkill, extraHearts, getCastle, getFurniture, heartPieces, HOME, maxHearts, outfitArt, type CastleDefinition, type Outfit, type SceneId } from '@kalku/content';
 import { TILE_PX, type MapSpriteId } from '@kalku/art';
 import {
   applyAnswer,
@@ -147,7 +147,7 @@ export class RestScene extends Phaser.Scene {
         .setScale(SCALE);
     }
     const floorY = originY + (WALL_ROWS + 2.6) * cell;
-    const nurseArt = outfitPieces(NURSE_OUTFIT).map((p) => p.art);
+    const nurseArt = outfitArt(NURSE_OUTFIT);
     this.nurse = this.add.image(GAME_WIDTH / 2 + 70, floorY, characterTexture(this, NURSE_KEY, nurseArt)).setScale(5).setDepth(50);
     createHeroTexture(this, this.progress.outfit);
     this.hero = this.add.image(GAME_WIDTH / 2 - 90, floorY, HERO_KEY, 0).setScale(5).setDepth(50);
