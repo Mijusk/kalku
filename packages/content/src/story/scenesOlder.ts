@@ -29,26 +29,29 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cold-open-wake': [
     l('uni', '¡Por fin! Soy Uni, chispa de la Liga de Calculistas. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni, espurna de la Lliga de Calculistes. I això és el Gran Borrón.'),
-    l('borron', 'Mmm… Números frescos. ¿Vienes a traerme más?', 'Mmm… Números frescos. Vens a portar-me’n més?'),
-    l('uni', 'Elige una carta y resuelve la cuenta: le lanzamos una chispa.', 'Tria una carta i resol el compte: li llancem una espurna.'),
+    l('borron', 'Mmm… Esa panadería huele a números recién hechos.', 'Mmm… Aquesta fleca fa olor de números acabats de fer.'),
+    l('uni', 'Toca la carta y resuelve la cuenta: ¡chispa a los ojos!', 'Toca la carta i resol el compte: espurna als ulls!'),
   ],
   'cold-open-hit': [
-    l('borron', '¡ÑAM! Crujiente. ¿Tienes más?', 'NYAM! Cruixent. En tens més?'),
-    l('uni', 'Le has dado… y se ha comido la chispa. Plan B: un Rayo.', 'Li has donat… i s’ha menjat l’espurna. Pla B: un Llamp.'),
+    l('borron', '¡ÑAM! Una casa gris, qué rica. ¿Quién sigue?', 'NYAM! Una casa grisa, que bona. Qui és el següent?'),
+    l('uni', 'Mía ha salvado su naranja. ¡Ahora va a por Bruno!', 'La Mia ha salvat el seu taronja. Ara va per en Bruno!'),
   ],
   'cold-open-eaten': [
-    l('borron', 'Cada chispa me hace más grande. ¿Eso no os lo enseñan en la Liga?', 'Cada espurna em fa més gran. Això no us ho ensenyen a la Lliga?'),
-    l('borron', 'Mi turno. ¡Que se borre TODO!', 'El meu torn. Que s’esborri TOT!'),
+    l('borron', 'Y de postre… ¡la torre de las campanas!', 'I de postres… la torre de les campanes!'),
+    l('uni', '¡El campanero es sordo y no le oye! ¡Despiértalo!', 'El campaner és sord i no el sent! Desperta’l!'),
+  ],
+  'cold-open-erase': [
+    l('borron', '¡Basta de chispas! ¡Que se borre TODO!', 'Prou d’espurnes! Que s’esborri TOT!'),
     l('uni', '¡No tenemos escudo!', 'No tenim escut!'),
   ],
   'cold-open-flee': [
     l('tecla', '¡Atrás! Este pueblo todavía tiene Calculista.', 'Enrere! Aquest poble encara té Calculista.'),
-    l('borron', 'Una abuela con tapa de olla… Da igual: las campanas ya son mías. Volveré a por el postre.', 'Una àvia amb tapa d’olla… Tant se val: les campanes ja són meves. Tornaré per les postres.'),
+    l('borron', 'Me llevo las campanas… pero me has dejado marca.', 'M’emporto les campanes… però m’has deixat marca.'),
   ],
-  'cold-open-praise': [l('tecla', 'Dos cuentas bien hechas, y delante de eso. No lo hace cualquiera.', 'Dos comptes ben fets, i davant d’això. No ho fa qualsevol.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba, y delante de eso. Es justo lo que necesito.', 'Has continuat encara que costava, i davant d’això. És just el que necessito.')],
+  'cold-open-praise': [l('tecla', 'Cuatro chispas, y delante de eso. Mía, Bruno y el campanero están a salvo.', 'Quatre espurnes, i davant d’això. La Mia, en Bruno i el campaner estan a salvo.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. Mía, Bruno y el campanero están a salvo.', 'Has continuat encara que costava. La Mia, en Bruno i el campaner estan a salvo.')],
   'cold-open-lid': [
-    l('tecla', 'Pero se come las chispas sueltas. Para ganarle hace falta método. Aún no lo tienes. Lo tendrás.', 'Però es menja les espurnes soltes. Per guanyar-lo cal mètode. Encara no el tens. El tindràs.'),
+    l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
     l('uni', 'Se ha llevado las campanas. Cuando suenen todas, el tiempo volverá a andar.', 'S’ha endut les campanes. Quan sonin totes, el temps tornarà a caminar.'),
   ],
   'uni-hello': [

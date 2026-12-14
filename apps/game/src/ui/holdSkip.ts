@@ -11,7 +11,7 @@ export const HOLD_SKIP_MS = 1000;
  * o espacio sobre el botón) salta al momento: quien llega ahí es un adulto.
  * Devuelve una función que lo quita.
  */
-export function holdSkipButton(locale: Locale, onSkip: () => void): () => void {
+export function holdSkipButton(locale: Locale, onSkip: () => void, instant = false): () => void {
   const node = document.createElement('button');
   node.type = 'button';
   node.className = 'btn btn-small hold-skip';
@@ -54,8 +54,8 @@ export function holdSkipButton(locale: Locale, onSkip: () => void): () => void {
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel'] as const) node.addEventListener(ev, stop);
   node.addEventListener('click', (e) => {
     e.stopPropagation();
-    // Un clic de teclado (sin puntero) salta al momento.
-    if (e.detail === 0) fire();
+    // Un clic de teclado (sin puntero) salta al momento; y un toque, si la entrada ya se vio en este aparato (clase).
+    if (e.detail === 0 || instant) fire();
   });
   document.getElementById('app')?.append(node);
   return () => {

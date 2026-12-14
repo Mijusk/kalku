@@ -253,7 +253,7 @@ kalku/
             │   ├── TitleScene.ts   Pantalla de inicio: fondo animado, «Empezar/Seguir jugando», «Entro con mi clase», idioma y «Familias y docentes»
             │   ├── GradeScene.ts   «¿En qué curso estás?» (paso 1 de 3 del niño nuevo): elige el tono de la historia
             │   ├── PrologueScene.ts Prólogo y primer minuto: tres viñetas y dos cuentas; el Borrón se lleva las campanas (duelo en Aventura, contar estrellas en Brote)
-            │   ├── entryArt.ts     Dibujos de la entrada por código: la campana y la tapa de olla de Tecla (en gajos para el entrenamiento)
+            │   ├── entryArt.ts     Dibujos de la entrada por código: la campana, la tapa de olla de Tecla (en gajos para el entrenamiento), la torre del reloj y los cubos de los vecinos
             │   ├── worldCare.ts Uni en un buen sitio del mapa (#263): la campana de parar y, tras un combate, las caritas
             │   ├── CreateScene.ts  Crea tu personaje (también desde la Colección: «Cambiar mi personaje»)
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo

@@ -87,6 +87,7 @@ export type SceneId =
   | 'cold-open-wake'
   | 'cold-open-hit'
   | 'cold-open-eaten'
+  | 'cold-open-erase'
   | 'cold-open-flee'
   | 'cold-open-praise'
   | 'cold-open-praise-helped'
@@ -228,21 +229,22 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cold-open-wake': [
     l('uni', '¡Hola! Soy Uni, una chispa de número. ¡Me he quedado sin luz!', 'Hola! Soc la Uni, una espurna de número. M’he quedat sense llum!'),
-    l('uni', '¿Me ayudas? Cuenta las estrellas y toca el número.', 'M’ajudes? Compta les estrelles i toca el número.'),
+    l('uni', '¡El Borrón va a por la casa de Mía! Cuenta las estrellas y se las lanzamos.', 'El Borrón va a buscar la casa de la Mia! Compta les estrelles i les hi llancem.'),
   ],
   'cold-open-hit': [
-    l('uni', '¡Ya brillo! ¡Gracias!', 'Ja brillo! Gràcies!'),
-    l('borron', '¡Ñam! ¡Qué estrellas tan ricas! ¿Hay más?', 'Nyam! Quines estrelles més bones! N’hi ha més?'),
-    l('uni', '¡Cuenta estas y le hacemos cosquillas con una chispa!', 'Compta aquestes i li fem pessigolles amb una espurna!'),
+    l('uni', '¡Ya brillo! Y Mía ha salvado su naranja.', 'Ja brillo! I la Mia ha salvat el seu taronja.'),
+    l('borron', '¡Ñam! ¿Y esa casa azul tan rica?', 'Nyam! I aquesta casa blava tan bona?'),
   ],
   'cold-open-eaten': [
-    l('borron', '¡Ji, ji, cosquillas! Pero tengo muchísima hambre. ¡Me llevo las campanas!', 'Ji, ji, pessigolles! Però tinc moltíssima gana. M’enduc les campanes!'),
+    l('borron', 'Mmm… ¡Las campanas de la torre!', 'Mmm… Les campanes de la torre!'),
+    l('uni', '¡El campanero está dormido! Despiértalo con estrellas.', 'El campaner està adormit! Desperta’l amb estrelles.'),
   ],
+  'cold-open-erase': [l('borron', '¡Uf, cuánto pesan! Me las llevo rodando.', 'Uf, quant pesen! Me les emporto rodolant.')],
   'cold-open-flee': [l('borron', '¡Burp! ¡Adiós! ¡Volveré a por más números!', 'Burp! Adéu! Tornaré a buscar més números!')],
-  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Y has salvado a Uni.', 'Que bé que has comptat! I has salvat la Uni.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y has salvado a Uni!', 'Has continuat encara que costava. I has salvat la Uni!')],
+  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Mía, Bruno y el campanero están a salvo.', 'Que bé que has comptat! La Mia, en Bruno i el campaner estan a salvo.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y están todos a salvo!', 'Has continuat encara que costava. I estan tots a salvo!')],
   'cold-open-lid': [
-    l('tecla', 'Soy la abuela Tecla. El Borrón es más grande que nosotros… por ahora. Lo pararemos juntos.', 'Soc l’àvia Tecla. El Borrón és més gran que nosaltres… de moment. L’aturarem junts.'),
+    l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
     l('uni', 'Cuando suenen todas las campanas, el tiempo volverá a andar.', 'Quan sonin totes les campanes, el temps tornarà a caminar.'),
   ],
   'uni-hello': [

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getSkill } from '@kalku/exercises';
+import { SKILLS } from '@kalku/exercises';
 import {
-  COLD_OPEN_BOSS_HP,
+  COLD_OPEN_HOUSES,
   COLD_OPEN_SCENES,
-  coldOpenBossHp,
   coldOpenCounts,
   coldOpenDuel,
   coldOpenPraise,
@@ -45,32 +44,29 @@ describe('el primer minuto (entrada del 13 dic 2026)', () => {
     expect(coldOpenDuel('young')).toBe(false);
   });
 
-  it('Brote cuenta dos veces, nunca el mismo número seguido', () => {
+  it('Brote cuenta tres veces (una por casa), nunca el mismo número seguido', () => {
     for (let seed = 0; seed < 2000; seed++) {
-      const [a, b] = coldOpenCounts(seed);
+      const [a, b, c] = coldOpenCounts(seed);
       expect(a.stars).not.toBe(b.stars);
-      expect(coldOpenCounts(seed)).toEqual([a, b]);
+      expect(b.stars).not.toBe(c.stars);
+      expect(coldOpenCounts(seed)).toEqual([a, b, c]);
     }
   });
 
-  it('las dos chispas de Aventura son sumas o tablas fáciles, y la segunda es un Rayo', () => {
-    for (const grade of [3, 4, 5, 6, null]) {
-      const [first, second] = coldOpenStrikes(grade, 'older');
-      for (const s of [first, second]) {
-        const skill = getSkill(s.skill);
-        expect(['+', '*']).toContain(skill.operator);
+  it('Aventura: cuatro chispas por casa, un curso por debajo, y la de la torre es la más fácil', () => {
+    expect(COLD_OPEN_HOUSES).toEqual(['mia', 'bruno', 'tower']);
+    for (const grade of [1, 2, 3, 4, 5, 6, null]) {
+      const strikes = coldOpenStrikes(grade);
+      expect(strikes.map((s) => s.house)).toEqual(['mia', 'bruno', 'bruno', 'tower']);
+      const order = (id: string): number => SKILLS.findIndex((k) => k.id === id);
+      const tower = strikes[3]!;
+      for (const s of strikes) {
+        expect(order(s.skill)).toBeGreaterThanOrEqual(0);
+        expect(order(tower.skill)).toBeLessThanOrEqual(order(s.skill));
       }
-      expect(first.strong).toBe(false);
-      expect(second.strong).toBe(true);
-      expect(second.damage).toBeGreaterThan(first.damage);
+      // Nunca llevando ni con resto: cuentas que salen solas.
+      for (const s of strikes) expect(['add-within-20-carry', 'sub-within-20-borrow', 'add-within-100-carry', 'sub-within-100-borrow', 'div-remainder']).not.toContain(s.skill);
     }
-  });
-
-  it('la muesca se queda: la vida no vuelve a 999 tras las chispas', () => {
-    const strikes = coldOpenStrikes(4, 'older');
-    expect(coldOpenBossHp([])).toBe(COLD_OPEN_BOSS_HP);
-    expect(coldOpenBossHp(strikes)).toBe(COLD_OPEN_BOSS_HP - strikes[0].damage - strikes[1].damage);
-    expect(coldOpenBossHp(strikes)).toBeGreaterThan(COLD_OPEN_BOSS_HP / 2);
   });
 
   it('Tecla dice la verdad: elogio distinto si hizo falta ayuda', () => {

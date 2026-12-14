@@ -3,6 +3,17 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-14 · La entrada, más dramática: el Borrón borra las casas del pueblo
+
+- **Contexto:** Luis pidió una entrada más épica: que el Borrón vaya borrando el color de cada casa, que el niño le lance chispas haciendo cuentas y que la tercera casa sea el momento dramático, con más o menos dificultad según el curso. Debate de cinco perfiles simulados (maestra, diseñador de juegos, directora de arte, psicóloga infantil y un guionista creativo), dos rondas; acta en `/mnt/project-files/debate-entrada/casas/debate.md`.
+- **Se mantiene:** pierde el mundo, no el niño. Sin reloj, sin bonus de rapidez, sin barra de vida, sin corazones; las cuentas no cuentan para el nivel. La tensión la pone el Borrón: mientras el niño piensa amenaza en bucle, pero no avanza.
+- **Tres casas con vecino:** la panadería de Mía (naranja), la casa de Bruno (azul; el mismo carpintero que luego está triste junto al río) y la torre del reloj, donde duerme el campanero, un búho viejo y sordo. Orden de cada golpe: acierto → chispa amarilla → el Borrón se frota los ojos → el vecino sale contento con un cubo de su color → y solo entonces el Borrón borra la casa vacía (queda el contorno, gris, sin la ventana encendida). Nunca se borra nada tras un fallo.
+- **Cuentas:** Aventura 4 (Mía, dos para Bruno, la torre), siempre un curso por debajo y la de la torre la más fácil (`coldOpenStrikes`). Brote 3, contar estrellas quietas (`coldOpenCounts`); si en 15 s no toca nada, Uni se ofrece a contar juntos.
+- **Clímax (Aventura):** tras la torre, un segundo de silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de Tecla la para en tu puerta. Un salpicón te deja el pijama gris (por eso Uni pregunta luego «¿cómo eras?») y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… pero me has dejado marca.» **Brote:** sin ola; el Borrón se lleva las campanas rodando (¡DONG!).
+- **Cierre:** Tecla, «Lo que sabes no se borra.»
+- **Móvil en vertical:** la cámara se acerca y sigue la casa que toca. **Clase:** si la entrada ya se vio en ese aparato, «Saltar» va de un toque (marca del aparato `kalku:entrada-vista`, no es un dato del niño).
+- **Descartado:** borrar la casa del niño o a personas, cronómetro o cuenta atrás, chispa más grande por ir rápido, la barra de 999.
+
 ## 2026-12-14 · Remates de la entrada: los gestos uno a uno, la tapa en el Escudo, el gris amable y el recuerdo de aquella noche
 
 - **Contexto:** tras fusionar la entrada nueva (#282), quedaban cuatro ideas apartadas en su debate. Se decidieron en otro debate de cuatro perfiles simulados (acta en `/mnt/project-files/debate-entrada/remates/acta.md`).
