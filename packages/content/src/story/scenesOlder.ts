@@ -59,12 +59,11 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'El borrado te ha dejado sin colores. Déjame verte bien: ¿cómo eras?', 'L’esborrada t’ha deixat sense colors. Deixa’m veure’t bé: com eres?'),
   ],
   'tecla-training': [
-    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Retirada… hasta anoche.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Retirada… fins ahir a la nit.'),
-    l('tecla', 'El borrado le quitó la pintura a mi tapa. Cada cuenta la repinta. Sin cronómetro y sin trampas.', 'L’esborrada li va treure la pintura a la meva tapa. Cada compte la torna a pintar. Sense cronòmetre i sense trampes.'),
+    l('tecla', '{apodo}. Soy Tecla, de la Liga de Calculistas. Mi tapa está gris: cada cuenta la repinta. Piensa sin prisa.', '{apodo}. Soc la Tecla, de la Lliga de Calculistes. La meva tapa és grisa: cada compte la repinta. Pensa sense pressa.'),
   ],
   'tecla-training-done': [
-    l('tecla', 'Tapa repintada. Te damos la bienvenida, agente {apodo}. Quédatela: es tu Escudo.', 'Tapa repintada. Et donem la benvinguda, agent {apodo}. Queda-te-la: és el teu Escut.'),
-    l('uni', 'Primera pista: un Sumus Brote vio algo anoche y tiene miedo en la hierba alta. Devuélvele la chispa.', 'Primera pista: un Sumus Brot va veure alguna cosa ahir i té por a l’herba alta. Torna-li l’espurna.'),
+    l('tecla', 'Uf. Ya no tengo edad. Quédatela: es tu Escudo, agente {apodo}.', 'Uf. Ja no tinc edat. Queda-te-la: és el teu Escut, agent {apodo}.'),
+    l('uni', 'Vamos a por las campanas. Primera pista: un Sumus Brote asustado en la hierba alta. Devuélvele la chispa.', 'Anem a buscar les campanes. Primera pista: un Sumus Brot espantat a l’herba alta. Torna-li l’espurna.'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [

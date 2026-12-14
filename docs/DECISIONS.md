@@ -3,6 +3,17 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-14 · Entrenamiento con Tecla: 3 golpes a la tapa y la escalera sigue a escondidas; sin «Saltar»
+
+- **Contexto:** Luis vio la entrada nueva y pidió quitar «Saltar» de toda la entrada, y que el entrenamiento con Tecla (la prueba de nivel) fuera más fluido, dinámico y épico: «que no sean solo preguntas y siguiente», o llevarlo tras el primer mundo, o dejarlo en 3 preguntas. Debate de cinco perfiles simulados en dos vueltas (maestra, creador de juegos, diseño visual, psicóloga y un guionista creativo); acta en `/mnt/project-files/debate-entrada/entrenamiento/debate.md`.
+- **Sin «Saltar»** en el prólogo ni «Ahora no» en el entrenamiento: la entrada es corta y es lo que engancha. Se quitan `ui/holdSkip.ts` y la marca del aparato `kalku:entrada-vista`.
+- **Al principio, no tras el primer mundo** (unánime): serían 1–2 h fuera de su nivel justo cuando el niño decide si engancha, y se rompe el puente «¡No tenemos escudo!» → ganar el Escudo.
+- **3 cuentas con Tecla** en la plaza gris del pueblo (no el prado verde). Cada una es un golpe: la chispa (estrella en Brote) vuela a la tapa, ¡CLONG! cada vez más grande, se pinta un tercio y un anillo azul devuelve el color a una cosa pequeña (el árbol, la fuente, las flores); las casas y la torre siguen grises, son la misión. Tras la 2.ª Tecla te pasa la tapa («¡Ahora tú!») y el último golpe es tuyo. Tecla se sienta («Uf. Ya no tengo edad. Quédatela: es tu Escudo») y a lo lejos se ve al Borrón con las campanas. Sin título, sin contador, sin «¡Bien!» ni pantalla de resultado; nunca «prueba», «nivel» ni «examen». Sin racha visible.
+- **Fallar:** la tapa hace «¡Tonc!» y llega la pista; al 2.º fallo (antes al 3.º) la hacen juntos, la chispa sale de los dos y el tercio se pinta igual.
+- **El nivel se sigue midiendo igual** (6 en Brote, 8 en Aventura, `placementLengthFor`): las 3 de Tecla y el resto a escondidas en la primera carta de los primeros combates (`placementRest.ts`, `progress.placementRest`). Cuenta solo a la primera y sin ayuda. No se da dominio provisional: `applyPlacement` nunca baja, y un acierto de suerte se quedaría para siempre. Si el niño deja el combate, sigue en el siguiente. Al completarse se aplica y el servidor la repite con todas las respuestas, como antes.
+- **Descartado:** llevarlo tras la Pradera, la ola gris que vuelve y Tecla sujeta (se lee como reloj y mete prisa), contador de racha, «casi», el «¡boing!» al fallar.
+- **De paso:** la muesca amarilla del Borrón eran cuatro cuadritos junto a la boca y parecían dientes: ahora son estrellitas pegadas arriba a la derecha. El retrato de Tecla en los globos tenía las gafas dibujadas como tres cajas (parecía tener tres ojos): ahora son dos cristales plateados.
+
 ## 2026-12-14 · La entrada, más dramática: el Borrón borra las casas del pueblo
 
 - **Contexto:** Luis pidió una entrada más épica: que el Borrón vaya borrando el color de cada casa, que el niño le lance chispas haciendo cuentas y que la tercera casa sea el momento dramático, con más o menos dificultad según el curso. Debate de cinco perfiles simulados (maestra, diseñador de juegos, directora de arte, psicóloga infantil y un guionista creativo), dos rondas; acta en `/mnt/project-files/debate-entrada/casas/debate.md`.
@@ -11,7 +22,7 @@ Registro de decisiones del proyecto: qué se decidió, por qué y qué alternati
 - **Cuentas:** Aventura 4 (Mía, dos para Bruno, la torre), siempre un curso por debajo y la de la torre la más fácil (`coldOpenStrikes`). Brote 3, contar estrellas quietas (`coldOpenCounts`); si en 15 s no toca nada, Uni se ofrece a contar juntos.
 - **Clímax (Aventura):** tras la torre, un segundo de silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de Tecla la para en tu puerta. Un salpicón te deja el pijama gris (por eso Uni pregunta luego «¿cómo eras?») y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… pero me has dejado marca.» **Brote:** sin ola; el Borrón se lleva las campanas rodando (¡DONG!).
 - **Cierre:** Tecla, «Lo que sabes no se borra.»
-- **Móvil en vertical:** la cámara se acerca y sigue la casa que toca. **Clase:** si la entrada ya se vio en ese aparato, «Saltar» va de un toque (marca del aparato `kalku:entrada-vista`, no es un dato del niño).
+- **Móvil en vertical:** la cámara se acerca y sigue la casa que toca.
 - **Descartado:** borrar la casa del niño o a personas, cronómetro o cuenta atrás, chispa más grande por ir rápido, la barra de 999.
 
 ## 2026-12-14 · Remates de la entrada: los gestos uno a uno, la tapa en el Escudo, el gris amable y el recuerdo de aquella noche

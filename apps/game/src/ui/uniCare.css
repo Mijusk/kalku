@@ -196,29 +196,6 @@
   }
 }
 
-/* «Saltar» del prólogo: se mantiene pulsado un segundo; el anillo se llena (holdSkip.ts). */
-.hold-skip {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 60;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.hold-skip-ring {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: conic-gradient(var(--ink) calc(var(--hold, 0) * 360deg), rgb(0 0 0 / 0.15) 0);
-  mask: radial-gradient(circle, transparent 6px, #000 7px);
-}
-
 /* El hueco del Escudo, vacío: se ve que falta algo (no es un botón roto). */
 .btn-spell.gesture-empty {
   opacity: 0.55;

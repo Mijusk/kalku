@@ -104,12 +104,12 @@ Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISION
 - **Brote (5–8):** al atardecer, tres veces contar estrellas (una por casa); la primera también enciende a Uni. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
 - **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni deja la frase del curso: «Cuando suenen todas, el tiempo volverá a andar».
 
-«Saltar» se mantiene pulsado un segundo (y no vuelve a salir); si la entrada ya se vio en ese aparato, basta un toque.
+La entrada no se puede saltar: es corta y es lo que engancha.
 
 ### Capítulo 1 · La chispa (minutos 1 a 5)
 
 - **Crear personaje**: piel, pelo, ropa y un accesorio. Uni aparece y pregunta tu apodo si no lo tienes.
-- **Entrenamiento con la abuela Tecla**: la prueba de nivel (6 cuentas en Brote, 8 en Aventura) repinta su tapa de olla, un gajo por cuenta hecha, acierte o no. Al final la tapa es tu Escudo. Sin tiempo y sin fallar de verdad.
+- **Entrenamiento con la abuela Tecla**: en la plaza gris, tres golpes a su tapa de olla (¡CLONG!): cada cuenta pinta un tercio de azul y devuelve el color al árbol, la fuente o las flores. Tras el segundo, Tecla te pasa la tapa («¡Ahora tú!») y el último es tuyo; Tecla se sienta, agotada, y la tapa ya es tu Escudo. A lo lejos, el Borrón con las campanas. Sin tiempo y sin fallar de verdad: al segundo fallo se hace juntos. La prueba de nivel sigue, sin que se note, en la primera carta de los primeros combates.
 - **Primer rescate guiado**: un Sumus Brote asustado en la hierba, al lado del pueblo. Uni explica cada botón (una vez).
 - **Mates:** las de su nivel (la prueba decide por dónde empieza).
 - **Qué cambia en el mapa:** el pueblo recupera un poco de color.

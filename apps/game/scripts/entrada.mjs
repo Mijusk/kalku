@@ -158,7 +158,7 @@ while (Date.now() < deadline) {
     continue;
   }
   // Momentos sin botón (el gomazo, el vuelo de la tapa): una captura de vez en cuando.
-  if (scene === 'prologue' && lastKey !== `anim:${Math.floor(Date.now() / 1500)}`) {
+  if ((scene === 'prologue' || scene === 'placement') && lastKey !== `anim:${Math.floor(Date.now() / 1500)}`) {
     lastKey = `anim:${Math.floor(Date.now() / 1500)}`;
     await shot(`${scene}-animacion`);
   }

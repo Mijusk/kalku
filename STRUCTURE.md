@@ -209,6 +209,7 @@ kalku/
             ├── supabase.ts     Cliente de Supabase con clave pública; null si faltan las variables (copia apps/game/.env.example a .env). Segundo cliente, con otra sesión, para el adulto
             ├── family.ts       Cuenta de familia: enlace por correo, unir niños (código de 10 min), entrar como un niño; FamilyBackend falso en los tests
             ├── progress.ts     Progreso y ajustes: copia local (localStorage) y conversión a filas del servidor (toServerRows / fromServerRows)
+            ├── placementRest.ts La escalera de nivel que sigue tras Tecla en la primera carta de los primeros combates (placementRestData.ts: lo que se guarda)
             ├── adultGate.ts    Cuenta con semilla (tipo 47 × 6) que da paso a «Para adultos»
             ├── sync.ts         Cuenta anónima y sincronización con Supabase: bajar al arrancar, migrar lo local una vez, subir tras cada guardado; sin red sigue en local
             ├── offlineQueue.ts Cola de respuestas pendientes (IndexedDB, con localStorage de reserva) para jugar sin conexión
@@ -268,7 +269,7 @@ kalku/
             │   ├── RiddleScene.ts  Acertijos y cuadros de los castillos: problemas sin vida ni tiempo; salen del temario del centro si lo hay
             │   ├── ClassLoginScene.ts Entrada a la clase del QR: apodo, animal o código de la tarjeta
             │   ├── NicknameScene.ts Pantalla de apodo (paso 2 de 3; lista o escrito), solo si no hay cuenta
-            │   ├── PlacementScene.ts Prueba de nivel de la primera vez («¡Vamos a ver qué sabes!»), con «Ahora no»
+            │   ├── PlacementScene.ts Entrenamiento con Tecla: 3 golpes a su tapa en la plaza gris (las 3 primeras de la escalera de nivel)
             │   ├── WorldScene.ts   Mapa de Pradera Uno: tilemap con agua animada, edificios, personaje, criaturas visibles, teclado y toque, cámara; color según capítulos
             │   ├── worldStory.ts   La historia en el mapa: personajes, Uni, marca «!», flecha, tarjeta de misión, cristales y jefe
             │   ├── worldPosts.ts   Postas de Uni (#235), piedras del vado y pie de las escaleras: encender al pisar y el aviso de la colina

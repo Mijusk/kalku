@@ -23,32 +23,12 @@ import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { closeDialog } from '../ui/DialogBox';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, floatText, reducedMotion } from '../ui/fx';
-import { holdSkipButton } from '../ui/holdSkip';
 import { expectAnswer } from '../testHook';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import { fitGameView, stageView } from './battleLayout';
 import { ensureEntryTextures, ENTRY_TEXTURES } from './entryArt';
 import { worldGameSize } from './worldViewport';
-
-/** Marca del aparato (no del niño): la entrada ya se ha visto aquí. No es un dato personal y no se envía. */
-const ENTRY_SEEN_KEY = 'kalku:entrada-vista';
-
-function entrySeenHere(): boolean {
-  try {
-    return localStorage.getItem(ENTRY_SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markEntrySeenHere(): void {
-  try {
-    localStorage.setItem(ENTRY_SEEN_KEY, '1');
-  } catch {
-    // Modo privado: «Saltar» sigue pidiendo mantener.
-  }
-}
 
 /** Lo que se ve del escenario de 480 × 270 (ver `stageView`). */
 type View = ReturnType<typeof stageView>;
@@ -72,6 +52,13 @@ const SAFE: Readonly<Record<ColdOpenHouse, { x: number; y: number }>> = { mia: {
 /** Donde la tapa de Tecla para la ola: en tu puerta. */
 const STOP_AT = 134;
 /** En vertical: cuánto se acerca la cámara y a qué altura mira (la calle). */
+/** Dónde se pegan las estrellitas de tus chispas en el Borrón (escala 3), arriba a la derecha. */
+const MARK_SPOTS = [
+  { dx: 24, dy: -24 },
+  { dx: 32, dy: -12 },
+  { dx: 14, dy: -32 },
+  { dx: 34, dy: 1 },
+] as const;
 const PORTRAIT_ZOOM = 1.35;
 const FOCUS_Y = 170;
 const STAGE_HEIGHT = GAME_HEIGHT;
@@ -115,7 +102,6 @@ export class PrologueScene extends Phaser.Scene {
   private uni: Phaser.GameObjects.Image | undefined;
   private uniGlow: Phaser.GameObjects.Arc | undefined;
   private exercisePanel: ExercisePanel | undefined;
-  private removeSkip: (() => void) | undefined;
   private finished = false;
   /** Si en alguna de las dos cuentas hizo falta pista o ayuda: Tecla lo dice con verdad. */
   private helped = false;
@@ -128,7 +114,7 @@ export class PrologueScene extends Phaser.Scene {
   private owlAwake = false;
   private zzz: Phaser.Time.TimerEvent | undefined;
   /** Las muescas amarillas del Borrón (una por chispa), que le siguen. */
-  private readonly marks: { mark: Phaser.GameObjects.Rectangle; dx: number; dy: number }[] = [];
+  private readonly marks: { mark: Phaser.GameObjects.Star; dx: number; dy: number }[] = [];
   /** Los vecinos ya a salvo con su cubo (para chocar los cubos). */
   private readonly neighbours: Phaser.GameObjects.Image[] = [];
   /** La amenaza en bucle mientras el niño piensa. */
@@ -158,11 +144,8 @@ export class PrologueScene extends Phaser.Scene {
     this.backdrops.clear();
     // El escenario es de 480 × 270; el juego toma la forma de la pantalla y el fondo llena lo que sobra (#265).
     fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
-    // En clase, con la tableta compartida: si la entrada ya se vio en este aparato, «Saltar» va de un toque (Carme).
-    this.removeSkip = holdSkipButton(this.progress.locale, () => this.done(), entrySeenHere());
+    // Sin «Saltar»: la entrada es corta y es lo que engancha (Luis, 14 dic).
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.removeSkip?.();
-      this.removeSkip = undefined;
       this.zzz?.remove();
       this.exercisePanel?.destroy();
       this.exercisePanel = undefined;
@@ -206,7 +189,6 @@ export class PrologueScene extends Phaser.Scene {
       progress.coldOpen = { said: this.said.slice(0, 2), helped: this.helped };
       saveProgress(progress);
     }
-    markEntrySeenHere();
     applyStoryEvent({ type: 'prologueSeen' });
     void goToStory(this);
   }
@@ -559,15 +541,21 @@ export class PrologueScene extends Phaser.Scene {
     });
   }
 
-  /** Una muesca amarilla en la goma del Borrón, que le sigue a todas partes (y se le ve al irse). */
+  /**
+   * Una estrellita amarilla pegada en la coronilla del Borrón, que le sigue a
+   * todas partes (y se le ve al irse). Va arriba a la derecha, lejos de la boca:
+   * en fila junto a la boca parecían dientes (Luis, 14 dic).
+   */
   private addMark(): void {
     const borron = this.borron;
     if (!borron || !this.panel) return;
     const i = this.marks.length;
-    const mark = this.add.rectangle(0, 0, 4, 4, 0xffd84a).setStrokeStyle(1, 0x1d1a2b);
+    const spot = MARK_SPOTS[i % MARK_SPOTS.length] ?? MARK_SPOTS[0];
+    const mark = this.add.star(0, 0, 5, 2.2, 5, 0xffd84a).setStrokeStyle(1, 0x1d1a2b);
     this.panel.add(mark);
-    this.marks.push({ mark, dx: -14 + (i % 4) * 9, dy: 10 + Math.floor(i / 4) * 7 });
+    this.marks.push({ mark, dx: spot.dx, dy: spot.dy });
     this.placeMarks();
+    if (!reducedMotion()) this.tweens.add({ targets: mark, scale: { from: 2.2, to: 1 }, duration: 260, ease: 'Back.easeOut' });
   }
 
   private placeMarks(): void {

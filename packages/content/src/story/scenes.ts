@@ -251,13 +251,13 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Qué susto! Gracias por ayudarme.', 'Quin ensurt! Gràcies per ajudar-me.'),
     l('uni', 'Con tanto gris casi no te veo. ¿Cómo eres?', 'Amb tant de gris gairebé no et veig. Com ets?'),
   ],
+  // Un solo globo antes y uno de cierre; durante las cuentas, solo gestos (debate del entrenamiento, 14 dic).
   'tecla-training': [
-    l('tecla', '¡{apodo}! Mi vieja tapa de olla está gris. Cada cuenta que hagas pinta un trozo de azul.', '{apodo}! La meva vella tapa d’olla és grisa. Cada compte que facis en pinta un tros de blau.'),
-    l('tecla', 'Vamos a entrenar. Sin prisa: aquí no se puede fallar.', 'Entrenem una mica. Sense pressa: aquí no es pot fallar.'),
+    l('tecla', '¡{apodo}! Mi tapa se ha quedado gris. Lanza tus estrellas y la pintamos. Sin prisa.', '{apodo}! La meva tapa s’ha quedat grisa. Llança les teves estrelles i la pintem. Sense pressa.'),
   ],
   'tecla-training-done': [
-    l('tecla', '¡Muy bien! Toma mi tapa de olla azul: es tu Escudo, para parar los golpes.', 'Molt bé! Té la meva tapa d’olla blava: és el teu Escut, per aturar els cops.'),
-    l('uni', 'En la hierba alta hay un Sumus Brote asustado. ¡Vamos a ayudarle! Yo te enseño.', 'A l’herba alta hi ha un Sumus Brot espantat. Anem a ajudar-lo! Jo t’ensenyo.'),
+    l('tecla', 'Uf… ¡Es tu Escudo! Para los golpes.', 'Uf… És el teu Escut! Atura els cops.'),
+    l('uni', '¡A por las campanas! Primero, un Sumus Brote asustado en la hierba alta. ¡Vamos!', 'A buscar les campanes! Primer, un Sumus Brot espantat a l’herba alta. Som-hi!'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [

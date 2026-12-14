@@ -180,6 +180,8 @@ import {
   type TallyEntry,
 } from '@kalku/content';
 import { announceGadgets } from '../gadgetNews';
+import { makeCard, exerciseSeed } from '@kalku/content';
+import { notePlacement, placementCardSkill } from '../placementRest';
 import { climbFloor, EMPTY_METER, loseFloor, summitPrize, TOWER, towerCards, towerHp, towerIntent, towerToday, towerWildcards } from '@kalku/content';
 import { TOWER_RULE_ICON, towerRuleText } from '../towerText';
 import { currentDayTime, currentWeather } from '../sky';
@@ -346,6 +348,8 @@ interface Turn {
   startedAt: number;
   /** Número de pregunta de la prueba del jefe, si lo es. */
   examIndex: number | undefined;
+  /** Es la carta de la escalera de nivel que sigue tras el entrenamiento con Tecla (`placementRest.ts`). */
+  ladder?: boolean;
   /** Etiqueta de la cuenta (reto, repaso, eslabón de la Cadena) para volver a pintarla igual. */
   tag: string | undefined;
   /** El Escudo de este turno es la goma (una resta) o el reparto del Paraguas. */
@@ -981,7 +985,11 @@ export class BattleScene extends Phaser.Scene {
     if (ruled && this.tower?.rule === 'oneCard') return ruled;
     // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
     const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
-    const cards = ruled ?? dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
+    const dealt = ruled ?? dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
+    // La escalera de nivel sigue a escondidas en la primera carta (debate del entrenamiento, 14 dic): nunca en pruebas ni en la torre.
+    const ladderSkill = forced || this.tower ? undefined : placementCardSkill(this.progress);
+    this.ladderCard = ladderSkill ? makeCard(ladderSkill, 'current', exerciseSeed(this.rng)) : undefined;
+    const cards = this.ladderCard ? [this.ladderCard, ...dealt.slice(1)] : dealt;
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
@@ -1333,7 +1341,7 @@ export class BattleScene extends Phaser.Scene {
     if (card.special === 'drum') return this.startDrum(card);
     const exercise = cardExercise(card);
     const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
-    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', choices: undefined, seed: card.seed, examIndex, tag });
+    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', choices: undefined, seed: card.seed, examIndex, tag, ladder: card === this.ladderCard });
     this.panel.showExercise(exercise, tag);
   }
 
@@ -1614,6 +1622,11 @@ export class BattleScene extends Phaser.Scene {
     const wasMastered = isMastered(skillBefore);
     const wardrobeBefore = wardrobeOf(this.progress);
     this.progress.profile = applyAnswer(this.progress.profile, skill, { correct, helped, slot: turn.slot });
+    // La escalera cuenta solo a la primera y sin ayuda; al completarse da el dominio inicial (nunca baja nada).
+    if (turn.ladder) {
+      const answer = turn.given === undefined ? undefined : { skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, hintsUsed: turn.hintLevel };
+      notePlacement(this.progress, answer, correct && !helped);
+    }
     // 💎 Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
     this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
     this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };
@@ -3202,6 +3215,8 @@ export class BattleScene extends Phaser.Scene {
   private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
+  /** La carta de la escalera de nivel de este turno, si la hay. */
+  private ladderCard: Card | undefined;
   private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean; shieldTold?: boolean; used?: { card?: boolean; shield?: boolean; chain?: boolean } } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
