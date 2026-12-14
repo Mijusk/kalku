@@ -1,5 +1,5 @@
 import { levelForXp, type SkillId } from '@kalku/exercises';
-import { getPiece, OUTFIT_PIECES, setPiece, type Outfit, type OutfitPiece } from './outfit.js';
+import { getPiece, OUTFIT_LAYERS, OUTFIT_PIECES, setPiece, type Outfit, type OutfitPiece } from './outfit.js';
 import { treasureSource } from './secrets.js';
 
 /**
@@ -126,7 +126,8 @@ export function wearPiece(outfit: Outfit, state: WardrobeState, id: string): Out
  */
 export function ownedOutfit(outfit: Outfit, state: WardrobeState, fallback: Outfit): Outfit {
   let out = outfit;
-  for (const [layer, id] of Object.entries(outfit) as [keyof Outfit, string][]) {
+  for (const layer of OUTFIT_LAYERS) {
+    const id = outfit[layer];
     const piece = getPiece(id);
     if (!piece || !ownsPiece(piece, state)) out = setPiece(out, layer, fallback[layer]);
   }

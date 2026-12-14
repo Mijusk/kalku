@@ -45,7 +45,7 @@ describe('objetos como datos', () => {
     expect(TREASURE_SOURCES.length).toBe(ZONES.length + SECRETS.length + 1);
   });
   it('regla 1: las piezas son solo dibujo y nombre (ningún dato de combate)', () => {
-    const allowed = new Set(['id', 'layer', 'name', 'art', 'get']);
+    const allowed = new Set(['id', 'layer', 'name', 'art', 'get', 'behind', 'paint', 'covers', 'onHair', 'noRandom']);
     for (const p of OUTFIT_PIECES) for (const key of Object.keys(p)) expect(allowed.has(key)).toBe(true);
     const sources = new Set(['kind', 'price', 'minLevel', 'gem', 'treasure', 'level']);
     for (const p of OUTFIT_PIECES) for (const key of Object.keys(p.get ?? {})) expect(sources.has(key)).toBe(true);

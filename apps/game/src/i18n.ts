@@ -257,6 +257,18 @@ export const STRINGS = {
   createTitle: { es: 'Crea tu personaje', ca: 'Crea el teu personatge' },
   createDone: { es: '¡Así soy yo!', ca: 'Així soc jo!' },
   createChange: { es: 'Cambiar mi personaje', ca: 'Canviar el meu personatge' },
+  // Creador de personaje (debate del 14 dic): pestañas de miniaturas, modelos y «¡Sorpréndeme!». Sin género.
+  createTabModels: { es: 'Modelos', ca: 'Models' },
+  createTabSkin: { es: 'Piel', ca: 'Pell' },
+  createTabHair: { es: 'Pelo', ca: 'Cabell' },
+  createTabClothes: { es: 'Ropa', ca: 'Roba' },
+  createTabDetail: { es: 'Detalle', ca: 'Detall' },
+  createModel: { es: 'Modelo {n}', ca: 'Model {n}' },
+  createSurprise: { es: '¡Sorpréndeme!', ca: 'Sorprèn-me!' },
+  createHairColor: { es: 'Color del pelo', ca: 'Color del cabell' },
+  createFavColor: { es: 'Color favorito', ca: 'Color preferit' },
+  createCheerColor: { es: '¡Ya te veo de colores!', ca: 'Ja et veig de colors!' },
+  createCheer: { es: '¡Qué buena elección!', ca: 'Quina bona tria!' },
   // «Mis poderes» (#224): lo ganado aprendiendo, en barras. Nada se compra ni hay rapidez.
   powersOpen: { es: 'Mis poderes', ca: 'Els meus poders' },
   powersTitle: { es: 'Mis poderes', ca: 'Els meus poders' },

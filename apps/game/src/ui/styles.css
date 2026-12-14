@@ -1085,39 +1085,117 @@ a.btn {
   gap: 8px;
 }
 
-.create-row {
+.create-tabs {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(420px, 100%);
+  gap: 4px;
+  width: min(440px, 100%);
 }
 
-.create-mid {
-  flex: 1 1 auto;
+.create-tab {
+  flex: 1 1 0;
+  min-height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--ink);
   background: #fff;
   border: 3px solid var(--ink);
   border-radius: var(--radius);
-  padding: 4px 8px;
+  cursor: pointer;
 }
 
-.create-label {
-  font-size: 0.875rem;
-  color: var(--muted);
-  font-weight: 700;
+.create-tab-icon {
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
-.create-piece {
-  font-size: 1.15rem;
-  font-weight: 800;
+.create-tab.is-on {
+  background: #ffe9a8;
+  box-shadow: inset 0 -4px 0 var(--ink);
 }
 
-.create-arrow {
-  min-width: 56px;
+.create-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(440px, 100%);
+}
+
+.create-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.create-option {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.create-option.is-on {
+  background: #fff3c4;
+  outline: 4px solid #2f6fdc;
+  outline-offset: 1px;
+}
+
+.create-thumb {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+
+.create-thumb-head {
+  width: 56px;
+  height: 42px;
+}
+
+.create-colors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.create-color {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.create-color.is-on {
+  outline: 4px solid #2f6fdc;
+  outline-offset: 2px;
+}
+
+.create-surprise {
+  min-height: 52px;
+}
+
+.create-cheer {
+  margin: 0;
   min-height: 56px;
-  font-size: 1.4rem;
+  display: flex;
+  align-items: center;
+  font-size: 1.375rem;
+  font-weight: 800;
 }
 
 .dialog-portrait-slot[hidden] {

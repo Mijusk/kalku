@@ -10,7 +10,7 @@ import {
   gradeStartProfile,
   hitPairBoss,
   linkDamage,
-  outfitPieces,
+  outfitArt, 
   PAIR,
   pairAnswer,
   pairBoss,
@@ -263,7 +263,7 @@ export class PairScene extends Phaser.Scene {
     if (!ui || !game) return;
     ui.replaceChildren();
     game.classList.add('pair-game');
-    characterTexture(this, PARTNER_KEY, outfitPieces(PARTNER_OUTFIT).map((p) => p.art));
+    characterTexture(this, PARTNER_KEY, outfitArt(PARTNER_OUTFIT));
     this.heroes = [this.add.image(0, 0, HERO_KEY, 0).setScale(4), this.add.image(0, 0, PARTNER_KEY, 0).setScale(4)];
     this.enemy = this.add.image(0, 0, this.boss.sprite, 0).setScale(5.5);
     if (!reducedMotion()) this.tweens.add({ targets: this.enemy, y: '-=4', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
