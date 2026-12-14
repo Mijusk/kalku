@@ -129,7 +129,8 @@ kalku/
 │       │   ├── classCodes.ts   Códigos de alumno «LUNA-47» (lista de palabras propia), 6 animales secretos y generateStudentCode sin repetir
 │       │   ├── nicknameWords.ts Filtro de apodos: animales y adjetivos que se usan para insultar en el patio (es y ca, con plurales)
 │       │   ├── uniCare.ts      Las tres cosas de Uni (#263): detector de frustración, campana de parar, caritas y la regla de textos «nadie te echa de menos con pena»
-│       │   ├── firstRescue.ts  El primer minuto (#259): el rescate del prólogo de Brote (3 a 5 estrellas, tres botones) y quién tiene duelo épico
+│       │   ├── firstRescue.ts  Contar estrellas (#259): de 3 a 5 estrellas y tres botones, y quién tiene duelo en el primer minuto
+│       │   ├── coldOpen.ts     El primer minuto (entrada del 13 dic): las dos chispas de Aventura, las dos rondas de contar de Brote y la frase de Tecla
 │       │   ├── sameForAll.ts   Lo que abre el docente se ve igual para todos (#261): frases que no pueden señalar al que va por detrás
 │       │   ├── classProgress.ts Dominio de la clase para el docente: tramos de color con icono y número, marca «varios días bajo el 70 %», fichas por alumno (alfabético, sin rankings)
 │       │   ├── weeklySummary.ts Resumen semanal: buildWeeklySummary, selectRecipients, correo es/ca de texto plano y cuerpo para Brevo (sin seguimiento)
@@ -199,7 +200,7 @@ kalku/
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
-        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -251,7 +252,8 @@ kalku/
             │   ├── BootScene.ts    Genera las texturas y va a la pantalla de inicio (o a la clase con ?clase, al modo pizarra con ?pizarra, o combate con ?combate)
             │   ├── TitleScene.ts   Pantalla de inicio: fondo animado, «Empezar/Seguir jugando», «Entro con mi clase», idioma y «Familias y docentes»
             │   ├── GradeScene.ts   «¿En qué curso estás?» (paso 1 de 3 del niño nuevo): elige el tono de la historia
-            │   ├── PrologueScene.ts Prólogo: cuatro viñetas dibujadas por código con el Gran Borrón; en Brote pasa y se va, y una quinta viñeta que se juega: el primer rescate (#259)
+            │   ├── PrologueScene.ts Prólogo y primer minuto: tres viñetas y dos cuentas; el Borrón se lleva las campanas (duelo en Aventura, contar estrellas en Brote)
+            │   ├── entryArt.ts     Dibujos de la entrada por código: la campana y la tapa de olla de Tecla (en gajos para el entrenamiento)
             │   ├── worldCare.ts Uni en un buen sitio del mapa (#263): la campana de parar y, tras un combate, las caritas
             │   ├── CreateScene.ts  Crea tu personaje (también desde la Colección: «Cambiar mi personaje»)
             │   ├── SurpriseScene.ts Cofre sorpresa: una cuenta y se abre con su regalo

@@ -4,6 +4,7 @@ import { playMusic } from '../audio/sound';
 import { mapSpriteKey } from '../art/textures';
 import { applyStoryEvent, playScenes } from '../storyFlow';
 import { drawBattleBackground } from './battleFx';
+import { paintLid } from './entryArt';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import {
   applyPlacement,
@@ -13,7 +14,8 @@ import {
   getHint,
   nextPlacementSkill,
   placementResult,
-  PLACEMENT_LENGTH,
+  placementLength,
+  placementLengthFor,
   randomSeed,
   recordPlacement,
   placementStartFor,
@@ -57,6 +59,15 @@ export class PlacementScene extends Phaser.Scene {
   private finished = false;
   /** Dónde empezó la prueba (se manda al servidor para repetirla igual). */
   private start = 0;
+  /** La tapa de Tecla que se va pintando (Lucía: por cuenta hecha, no por acierto). */
+  private lid: Phaser.GameObjects.Graphics | undefined;
+
+  private paintLid(painted = this.state.asked): void {
+    const lid = this.lid;
+    if (!lid) return;
+    lid.clear();
+    paintLid(lid, 240, 120, 34, painted, placementLength(this.state));
+  }
 
   constructor() {
     super('placement');
@@ -67,7 +78,8 @@ export class PlacementScene extends Phaser.Scene {
     this.answers = [];
     // Empieza cerca de su curso, con dos de calentamiento (revisión del 13 dic: 5.º sumaba hasta 20).
     this.start = placementStartFor(this.progress.grade);
-    this.state = startPlacement(this.start);
+    // Más corta tras el primer minuto: 6 en Brote y 8 en Aventura (debate de la entrada, 13 dic).
+    this.state = startPlacement(this.start, placementLengthFor(this.progress.grade));
     this.question = undefined;
     this.busy = false;
     this.finished = false;
@@ -75,8 +87,11 @@ export class PlacementScene extends Phaser.Scene {
 
     // Entrenamiento en el pueblo: el personaje y la abuela Tecla.
     drawBattleBackground(this, GAME_WIDTH, GAME_HEIGHT);
-    this.add.image(170, 150, 'hero', 0).setScale(5);
-    this.add.image(310, 140, mapSpriteKey('tecla')).setScale(5).setFlipX(true);
+    this.add.image(150, 150, 'hero', 0).setScale(5);
+    this.add.image(330, 140, mapSpriteKey('tecla')).setScale(5).setFlipX(true);
+    // La tapa de olla de Tecla, entre los dos: cada cuenta hecha pinta un gajo de azul.
+    this.lid = this.add.graphics();
+    this.paintLid();
     playMusic('story');
     const inStory = currentStep(this.progress.story)?.kind === 'training';
 
@@ -109,10 +124,10 @@ export class PlacementScene extends Phaser.Scene {
 
   private presentQuestion(exercise: Exercise): void {
     const locale = this.progress.locale;
-    const total = PLACEMENT_LENGTH;
+    const total = placementLength(this.state);
     this.panel.showExercise(exercise, undefined, {
       title: tr('trainingTitle', locale),
-      progressLabel: `${tr('placementProgress', locale)} ${this.state.asked + 1} / ${total}`,
+      progressLabel: `${tr('trainingLid', locale)} · ${this.state.asked} / ${total}`,
       progress: this.state.asked / total,
       skipLabel: tr('placementSkip', locale),
       onSkip: () => {
@@ -165,7 +180,7 @@ export class PlacementScene extends Phaser.Scene {
     q.tries += 1;
     this.panel.clearAnswer();
     if (q.tries >= MAX_TRIES) {
-      this.panel.showFeedback(`${tr('reveal', locale)} ${q.exercise.answer}.`, 'info');
+      this.panel.showFeedback(`${tr('reveal', locale)} ${q.exercise.answer}. ${tr('trainingMiss', locale)}`, 'info');
       return this.record(false);
     }
     this.showNextHint(tr('wrong', locale));
@@ -193,6 +208,7 @@ export class PlacementScene extends Phaser.Scene {
       });
     }
     this.state = recordPlacement(this.state, correct);
+    this.paintLid();
     this.time.delayedCall(800, () => this.askNext());
   }
 
@@ -205,6 +221,8 @@ export class PlacementScene extends Phaser.Scene {
     this.progress.placementDone = true;
     saveProgress(this.progress);
     if (!skipped) this.reportPlacement();
+    // Si la prueba acaba antes (el nivel ya está claro), Tecla termina de pintar la tapa: siempre se entrega entera.
+    this.paintLid(placementLength(this.state));
     const locale = this.progress.locale;
     if (skipped) return this.leave();
     this.panel.showResult(tr('placementDone', locale), '', tr('placementGo', locale));
@@ -213,7 +231,7 @@ export class PlacementScene extends Phaser.Scene {
   /** El servidor repite la prueba con las respuestas y manda sobre el dominio inicial; sin red se queda el local. */
   private reportPlacement(): void {
     const progress = this.progress;
-    void sendAnswer(progress, { kind: 'placement', answers: this.answers, start: this.start }).then((skills) => {
+    void sendAnswer(progress, { kind: 'placement', answers: this.answers, start: this.start, length: placementLength(this.state) }).then((skills) => {
       if (skills) applyServerSkills(progress, skills);
     });
   }

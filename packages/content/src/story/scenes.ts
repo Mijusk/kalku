@@ -83,6 +83,14 @@ export interface DialogLine {
 
 export type SceneId =
   | 'prologue'
+  // El primer minuto (coldOpen.ts): dos cuentas y el Borrón se lleva las campanas.
+  | 'cold-open-wake'
+  | 'cold-open-hit'
+  | 'cold-open-eaten'
+  | 'cold-open-flee'
+  | 'cold-open-praise'
+  | 'cold-open-praise-helped'
+  | 'cold-open-lid'
   | 'uni-hello'
   | 'tecla-training'
   | 'tecla-training-done'
@@ -198,34 +206,49 @@ export type SceneId =
 const l = (who: CharacterId, es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
 export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
+  // Tres viñetas y, enseguida, el primer minuto (coldOpen.ts). Brote: en la pradera, al atardecer.
   prologue: [
     l(
       'narrator',
-      'Esto es Kalku, un mundo que funciona con números. El puente se sostiene con sumas y el reloj de la plaza da las horas con sus campanas.',
-      "Això és Kalku, un món que funciona amb números. El pont s'aguanta amb sumes i el rellotge de la plaça toca les hores amb les seves campanes.",
+      'Esto es Kalku, un mundo que funciona con números. Las campanas del reloj de la plaza dan las horas: ¡din, don!',
+      "Això és Kalku, un món que funciona amb números. Les campanes del rellotge de la plaça toquen les hores: ding, dong!",
     ),
     l(
       'narrator',
-      'Una noche pasó volando el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
-      'Una nit va passar volant el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
+      'Una tarde llegó volando el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
+      'Una tarda va arribar volant el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
     ),
     l(
       'narrator',
-      'Se comió los números del puente, se llevó las campanas del reloj y se fue muy lejos. El pueblo se quedó gris y las criaturas, sin su chispa, se escondieron asustadas.',
-      "Es va menjar els números del pont, es va endur les campanes del rellotge i se'n va anar molt lluny. El poble es va quedar gris i les criatures, sense la seva espurna, es van amagar espantades.",
-    ),
-    l(
-      'narrator',
-      'Pero en una casita del pueblo, alguien se está despertando… ¡Eres tú!',
-      "Però en una caseta del poble, algú s'està despertant… Ets tu!",
+      'Tú estabas en la pradera. Y a tu lado cayó una chispa pequeñita, apagada y asustada.',
+      'Tu eres a la prada. I al teu costat va caure una espurna petitona, apagada i espantada.',
     ),
   ],
+  'cold-open-wake': [
+    l('uni', '¡Hola! Soy Uni, una chispa de número. ¡Me he quedado sin luz!', 'Hola! Soc la Uni, una espurna de número. M’he quedat sense llum!'),
+    l('uni', '¿Me ayudas? Cuenta las estrellas y toca el número.', 'M’ajudes? Compta les estrelles i toca el número.'),
+  ],
+  'cold-open-hit': [
+    l('uni', '¡Ya brillo! ¡Gracias!', 'Ja brillo! Gràcies!'),
+    l('borron', '¡Ñam! ¡Qué estrellas tan ricas! ¿Hay más?', 'Nyam! Quines estrelles més bones! N’hi ha més?'),
+    l('uni', '¡Cuenta estas y le hacemos cosquillas con una chispa!', 'Compta aquestes i li fem pessigolles amb una espurna!'),
+  ],
+  'cold-open-eaten': [
+    l('borron', '¡Ji, ji, cosquillas! Pero tengo muchísima hambre. ¡Me llevo las campanas!', 'Ji, ji, pessigolles! Però tinc moltíssima gana. M’enduc les campanes!'),
+  ],
+  'cold-open-flee': [l('borron', '¡Burp! ¡Adiós! ¡Volveré a por más números!', 'Burp! Adéu! Tornaré a buscar més números!')],
+  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Y has salvado a Uni.', 'Que bé que has comptat! I has salvat la Uni.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y has salvado a Uni!', 'Has continuat encara que costava. I has salvat la Uni!')],
+  'cold-open-lid': [
+    l('tecla', 'Soy la abuela Tecla. El Borrón es más grande que nosotros… por ahora. Lo pararemos juntos.', 'Soc l’àvia Tecla. El Borrón és més gran que nosaltres… de moment. L’aturarem junts.'),
+    l('uni', 'Cuando suenen todas las campanas, el tiempo volverá a andar.', 'Quan sonin totes les campanes, el temps tornarà a caminar.'),
+  ],
   'uni-hello': [
-    l('uni', '¡Hola! Soy Uni, una chispa de número. ¡Por fin te despiertas!', 'Hola! Soc la Uni, una espurna de número. Per fi et despertes!'),
+    l('uni', '¡Qué susto! Gracias por ayudarme.', 'Quin ensurt! Gràcies per ajudar-me.'),
     l('uni', 'Con tanto gris casi no te veo. ¿Cómo eres?', 'Amb tant de gris gairebé no et veig. Com ets?'),
   ],
   'tecla-training': [
-    l('tecla', '¡{apodo}! Soy la abuela Tecla, la última Calculista. Las cuentas bien hechas dan chispas, y con chispas volverán los números.', '{apodo}! Soc l’àvia Tecla, l’última Calculista. Els comptes ben fets donen espurnes, i amb espurnes tornaran els números.'),
+    l('tecla', '¡{apodo}! Mi vieja tapa de olla está gris. Cada cuenta que hagas pinta un trozo de azul.', '{apodo}! La meva vella tapa d’olla és grisa. Cada compte que facis en pinta un tros de blau.'),
     l('tecla', 'Vamos a entrenar. Sin prisa: aquí no se puede fallar.', 'Entrenem una mica. Sense pressa: aquí no es pot fallar.'),
   ],
   'tecla-training-done': [
@@ -251,7 +274,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Ya casi brilla! Toca «Rescatar» y junta dos piedras que hagan su chispa justa.', 'Ja gairebé brilla! Toca «Rescatar» i ajunta dues pedres que facin la seva espurna justa.'),
   ],
   'first-rescue-done': [
-    l('tecla', '¿Lo ves? Vuelve el color. Pero el reloj sigue parado: le faltan sus campanas.', 'Ho veus? Torna el color. Però el rellotge continua aturat: li falten les campanes.'),
+    l('tecla', '¿Lo ves? Vuelve el color. ¡Una chispa menos para el Borrón! Pero el reloj sigue parado.', 'Ho veus? Torna el color. Una espurna menys per al Borrón! Però el rellotge continua aturat.'),
     l('tecla', 'Bruno, el carpintero, está triste junto al río. Ve a verle, por favor.', 'En Bruno, el fuster, està trist al costat del riu. Vés a veure’l, si us plau.'),
   ],
   'bruno-fixes': [
@@ -267,8 +290,8 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('pedrolo', 'Nadie pasa sin resolver mis tres acertijos. Piensa con calma: aquí no hay prisa.', 'Ningú no passa sense resoldre les meves tres endevinalles. Pensa amb calma: aquí no hi ha pressa.'),
   ],
   'borron-appears': [
-    l('borron', '¡ÑAM! ¿Otra vez tú? ¡Los números están riquísimos y no pienso devolverlos!', 'NYAM! Una altra vegada tu? Els números són boníssims i no penso tornar-los!'),
-    l('uni', '¡Ahora tenemos dos sellos y dos campanas! ¡Vamos, {apodo}!', 'Ara tenim dos segells i dues campanes! Som-hi, {apodo}!'),
+    l('borron', '¡ÑAM! ¿Otra vez tú? ¿Me traes más estrellas? ¡Los números están riquísimos y no pienso devolverlos!', 'NYAM! Una altra vegada tu? Em portes més estrelles? Els números són boníssims i no penso tornar-los!'),
+    l('uni', 'Aquella tarde no teníamos escudo. ¡Ahora sí, y dos campanas! ¡Vamos, {apodo}!', 'Aquella tarda no teníem escut. Ara sí, i dues campanes! Som-hi, {apodo}!'),
   ],
   'borron-shrinks': [l('borron', '¡Uf! Me estoy haciendo pequeño…', 'Uf! M’estic fent petit…')],
   finale: [

@@ -94,19 +94,22 @@ Seis capítulos. Cada uno dura de 5 a 15 minutos para un niño de 1.º; juntos d
 
 ### Prólogo · La noche del Borrón (primer minuto)
 
-Cuatro viñetas con texto grande y voz:
+Desde el debate de la entrada (13 dic 2026, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, dos cuentas que el niño acierta (solo o con Uni). Aun así el Gran Borrón se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
 
-1. Kalku es un mundo donde todo funciona con números: el puente se sostiene con sumas y el reloj de la plaza cuenta las horas con sus campanas.
-2. Una noche llega el Gran Borrón y empieza a comerse los números. Se lleva las campanas y el pueblo se queda gris.
-3. Las criaturas pierden su chispa y se esconden en la hierba alta, asustadas.
-4. En una casita del pueblo, alguien se despierta… ¡eres tú!
+1. Kalku a todo color: el reloj de la plaza da las horas con sus campanas.
+2. Llega el Gran Borrón, hambriento de números.
+3. Brote: estás en la pradera y a tu lado cae Uni, apagada. Aventura: es de noche, está delante de tu casa y sales en pijama.
 
-Se puede saltar con «Saltar» (y no vuelve a salir).
+- **Aventura (8–12):** duelo con solo la carta. Una chispa (−12) y un Rayo (−40) contra 999 de vida: le dan, pero se los come y crece; la muesca se queda. «¡Que se borre TODO!»: el Escudo está vacío y la tapa de olla de la abuela Tecla para el borrado antes de tocarte. El Borrón se va con las campanas: «Volveré a por el postre».
+- **Brote (5–8):** sin duelo ni barra de vida, al aire libre y al atardecer. Contar estrellas enciende a Uni; contar otra vez le hace cosquillas al Borrón, que se lleva las campanas flotando: «¡Volveré a por más números!».
+- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Uni deja la frase del curso: «Cuando suenen todas, el tiempo volverá a andar».
+
+«Saltar» se mantiene pulsado un segundo (y no vuelve a salir).
 
 ### Capítulo 1 · La chispa (minutos 1 a 5)
 
 - **Crear personaje**: piel, pelo, ropa y un accesorio. Uni aparece y pregunta tu apodo si no lo tienes.
-- **Entrenamiento con la abuela Tecla**: la prueba de nivel se presenta como «lanza chispas a las dianas». Sin tiempo y sin fallar de verdad.
+- **Entrenamiento con la abuela Tecla**: la prueba de nivel (6 cuentas en Brote, 8 en Aventura) repinta su tapa de olla, un gajo por cuenta hecha, acierte o no. Al final la tapa es tu Escudo. Sin tiempo y sin fallar de verdad.
 - **Primer rescate guiado**: un Sumus Brote asustado en la hierba, al lado del pueblo. Uni explica cada botón (una vez).
 - **Mates:** las de su nivel (la prueba decide por dónde empieza).
 - **Qué cambia en el mapa:** el pueblo recupera un poco de color.

@@ -195,3 +195,85 @@
     font-size: 1.8rem;
   }
 }
+
+/* «Saltar» del prólogo: se mantiene pulsado un segundo; el anillo se llena (holdSkip.ts). */
+.hold-skip {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hold-skip-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ink) calc(var(--hold, 0) * 360deg), rgb(0 0 0 / 0.15) 0);
+  mask: radial-gradient(circle, transparent 6px, #000 7px);
+}
+
+/* Primer minuto: la vida del Gran Borrón, enorme, arriba del duelo (PrologueScene). */
+.cold-boss {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 150px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: rgb(20 18 40 / 0.85);
+  color: #fff;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.cold-boss-name { font-size: 1.05rem; }
+
+.cold-boss-track {
+  height: 14px;
+  border-radius: 7px;
+  background: #3a3550;
+  overflow: hidden;
+}
+
+.cold-boss-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b9b2c9, #e9e4f2);
+  transition: width 0.35s ease-out;
+}
+
+.cold-boss-hp {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cold-boss-eating .cold-boss-fill {
+  background: linear-gradient(90deg, #ff8fa3, #ffd0d8);
+}
+
+/* El hueco del Escudo, vacío: se ve que falta algo (no es un botón roto). */
+.btn-spell.gesture-empty {
+  opacity: 0.55;
+  border-style: dashed;
+  filter: grayscale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cold-boss-fill { transition: none; }
+}
+
+@media (max-width: 600px) {
+  .cold-boss { top: 68px; width: calc(100% - 24px); }
+}

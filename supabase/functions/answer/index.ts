@@ -13,6 +13,7 @@ import {
   createProfile,
   parseAnswerRequest,
   parsePlacementRequest,
+  parsePlacementLength,
   parsePlacementStart,
   SKILL_IDS,
   validateAnswer,
@@ -69,7 +70,9 @@ Deno.serve(async (req) => {
     if (!parsed.ok) return json(400, { error: parsed.error });
     const start = parsePlacementStart(body);
     if (!start.ok) return json(400, { error: start.error });
-    validate = (profile) => validatePlacement(profile, parsed.value, start.value);
+    const length = parsePlacementLength(body);
+    if (!length.ok) return json(400, { error: length.error });
+    validate = (profile) => validatePlacement(profile, parsed.value, start.value, length.value);
   } else {
     return json(400, { error: 'kind' });
   }

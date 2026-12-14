@@ -9,38 +9,58 @@ import type { DialogLine, SceneId } from './scenes.js';
 const l = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
 export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
+  // Tres viñetas y, enseguida, el duelo del primer minuto (coldOpen.ts). Aventura: de noche, delante de casa.
   prologue: [
     l(
       'narrator',
-      'Kalku funciona con números: los puentes se sostienen con sumas y las puertas se abren con acertijos. Nadie se pregunta nunca qué pasaría sin ellos.',
-      'Kalku funciona amb números: els ponts s’aguanten amb sumes i les portes s’obren amb endevinalles. Ningú no es pregunta mai què passaria sense ells.',
+      'Kalku funciona con números: los puentes se sostienen con sumas y el reloj de la plaza da las horas con sus campanas.',
+      'Kalku funciona amb números: els ponts s’aguanten amb sumes i el rellotge de la plaça toca les hores amb les seves campanes.',
     ),
     l(
       'narrator',
-      'Hasta que una noche, sin ruido, los números empiezan a desaparecer. Solo queda un rastro: virutas grises, como de goma de borrar.',
-      'Fins que una nit, sense fer soroll, els números comencen a desaparèixer. Només en queda un rastre: encenalls grisos, com de goma d’esborrar.',
+      'Esta noche, algo está borrando los números de Pradera Uno. Las campanas se callan, una a una.',
+      'Aquesta nit, alguna cosa està esborrant els números de Pradera Un. Les campanes callen, una per una.',
     ),
     l(
       'narrator',
-      'Por la mañana, Pradera Uno está gris. El puente, caído. El reloj de la plaza, sin campanas. Y las criaturas, sin chispa, ya no se fían de nadie.',
-      'Al matí, Pradera Un és grisa. El pont, caigut. El rellotge de la plaça, sense campanes. I les criatures, sense espurna, ja no es refien de ningú.',
+      'Y está justo delante de tu casa. Sales en pijama…',
+      'I és just davant de casa teva. Surts en pijama…',
     ),
-    l(
-      'narrator',
-      'La Liga de Calculistas necesita a alguien nuevo. Alguien con buena cabeza para los números… Te acaban de despertar.',
-      'La Lliga de Calculistes necessita algú de nou. Algú amb bon cap per als números… T’acaben de despertar.',
-    ),
+  ],
+  'cold-open-wake': [
+    l('uni', '¡Por fin! Soy Uni, chispa de la Liga de Calculistas. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni, espurna de la Lliga de Calculistes. I això és el Gran Borrón.'),
+    l('borron', 'Mmm… Números frescos. ¿Vienes a traerme más?', 'Mmm… Números frescos. Vens a portar-me’n més?'),
+    l('uni', 'Elige una carta y resuelve la cuenta: le lanzamos una chispa.', 'Tria una carta i resol el compte: li llancem una espurna.'),
+  ],
+  'cold-open-hit': [
+    l('borron', '¡ÑAM! Crujiente. ¿Tienes más?', 'NYAM! Cruixent. En tens més?'),
+    l('uni', 'Le has dado… y se ha comido la chispa. Plan B: un Rayo.', 'Li has donat… i s’ha menjat l’espurna. Pla B: un Llamp.'),
+  ],
+  'cold-open-eaten': [
+    l('borron', 'Cada chispa me hace más grande. ¿Eso no os lo enseñan en la Liga?', 'Cada espurna em fa més gran. Això no us ho ensenyen a la Lliga?'),
+    l('borron', 'Mi turno. ¡Que se borre TODO!', 'El meu torn. Que s’esborri TOT!'),
+    l('uni', '¡No tenemos escudo!', 'No tenim escut!'),
+  ],
+  'cold-open-flee': [
+    l('tecla', '¡Atrás! Este pueblo todavía tiene Calculista.', 'Enrere! Aquest poble encara té Calculista.'),
+    l('borron', 'Una abuela con tapa de olla… Da igual: las campanas ya son mías. Volveré a por el postre.', 'Una àvia amb tapa d’olla… Tant se val: les campanes ja són meves. Tornaré per les postres.'),
+  ],
+  'cold-open-praise': [l('tecla', 'Dos cuentas bien hechas, y delante de eso. No lo hace cualquiera.', 'Dos comptes ben fets, i davant d’això. No ho fa qualsevol.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba, y delante de eso. Es justo lo que necesito.', 'Has continuat encara que costava, i davant d’això. És just el que necessito.')],
+  'cold-open-lid': [
+    l('tecla', 'Pero se come las chispas sueltas. Para ganarle hace falta método. Aún no lo tienes. Lo tendrás.', 'Però es menja les espurnes soltes. Per guanyar-lo cal mètode. Encara no el tens. El tindràs.'),
+    l('uni', 'Se ha llevado las campanas. Cuando suenen todas, el tiempo volverá a andar.', 'S’ha endut les campanes. Quan sonin totes, el temps tornarà a caminar.'),
   ],
   'uni-hello': [
-    l('uni', 'Por fin. Soy Uni, chispa oficial de la Liga. Y no, no soy una luciérnaga.', 'Per fi. Soc la Uni, espurna oficial de la Lliga. I no, no soc una cuca de llum.'),
-    l('uni', 'Antes de investigar nada, déjame verte bien. ¿Qué pinta tienes?', 'Abans d’investigar res, deixa’m veure’t bé. Quina pinta fas?'),
+    l('uni', 'Ya amanece. Y no, no soy una luciérnaga: soy una chispa de la Liga.', 'Ja clareja. I no, no soc una cuca de llum: soc una espurna de la Lliga.'),
+    l('uni', 'El borrado te ha dejado sin colores. Déjame verte bien: ¿cómo eras?', 'L’esborrada t’ha deixat sense colors. Deixa’m veure’t bé: com eres?'),
   ],
   'tecla-training': [
-    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Alguien está borrando los números de Kalku.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Algú està esborrant els números de Kalku.'),
-    l('tecla', 'Para seguirle la pista hacen falta chispas, y salen de cuentas bien resueltas. Prueba de acceso: sin cronómetro y sin trampas.', 'Per seguir-li la pista calen espurnes, i surten de comptes ben resolts. Prova d’accés: sense cronòmetre i sense trampes.'),
+    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Retirada… hasta anoche.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Retirada… fins ahir a la nit.'),
+    l('tecla', 'El borrado le quitó la pintura a mi tapa. Cada cuenta la repinta. Sin cronómetro y sin trampas.', 'L’esborrada li va treure la pintura a la meva tapa. Cada compte la torna a pintar. Sense cronòmetre i sense trampes.'),
   ],
   'tecla-training-done': [
-    l('tecla', 'Te damos la bienvenida, agente {apodo}. Tu equipo: mi vieja tapa de olla azul. Es tu Escudo.', 'Et donem la benvinguda, agent {apodo}. El teu equip: la meva vella tapa d’olla blava. És el teu Escut.'),
+    l('tecla', 'Tapa repintada. Te damos la bienvenida, agente {apodo}. Quédatela: es tu Escudo.', 'Tapa repintada. Et donem la benvinguda, agent {apodo}. Queda-te-la: és el teu Escut.'),
     l('uni', 'Primera pista: un Sumus Brote vio algo anoche y tiene miedo en la hierba alta. Devuélvele la chispa.', 'Primera pista: un Sumus Brot va veure alguna cosa ahir i té por a l’herba alta. Torna-li l’espurna.'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
@@ -62,7 +82,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Ya casi brilla. «Rescatar»: junta las piedras que hacen su chispa justa y tenemos testigo.', 'Ja gairebé brilla. «Rescatar»: ajunta les pedres que fan la seva espurna justa i tenim testimoni.'),
   ],
   'first-rescue-done': [
-    l('uni', 'Testigo a salvo. Vio una nube gris enorme que hacía «ñam»… y se llevó las campanas del reloj.', 'Testimoni a salvo. Va veure un núvol gris enorme que feia «nyam»… i es va endur les campanes del rellotge.'),
+    l('uni', 'Testigo a salvo, y una chispa menos para el Borrón. Vio adónde se llevó las campanas.', 'Testimoni a salvo, i una espurna menys per al Borrón. Va veure on es va endur les campanes.'),
     l('tecla', 'Bruno, el carpintero, estaba junto al puente cuando se cayó. Interrógale… con amabilidad.', 'En Bruno, el fuster, era vora el pont quan va caure. Interroga’l… amb amabilitat.'),
   ],
   'bruno-fixes': [
@@ -78,8 +98,8 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('pedrolo', 'Bueno, salvo a quien resuelva mis tres acertijos. Piensa con calma: las piedras no tenemos prisa.', 'Bé, llevat de qui resolgui les meves tres endevinalles. Pensa amb calma: les pedres no tenim pressa.'),
   ],
   'borron-appears': [
-    l('borron', '¡ÑAM! ¿La agente de la Liga? Si me quitas los números, desapareceré… ¡como desaparecí del cuaderno donde nací!', 'NYAM! L’agent de la Lliga? Si em treus els números, desapareixeré… com vaig desaparèixer del quadern on vaig néixer!'),
-    l('uni', 'La otra noche no teníamos dos sellos. Caso cerrado, Gran Borrón.', 'L’altra nit no teníem dos segells. Cas tancat, Gran Borrón.'),
+    l('borron', '¡ÑAM! ¿Más chispas sueltas para mí? Si me quitas los números, desapareceré… ¡como del cuaderno donde nací!', 'NYAM! Més espurnes soltes per a mi? Si em treus els números, desapareixeré… com del quadern on vaig néixer!'),
+    l('uni', 'La otra noche no teníamos escudo ni método. Ahora sí. Caso cerrado, Gran Borrón.', 'L’altra nit no teníem escut ni mètode. Ara sí. Cas tancat, Gran Borrón.'),
   ],
   'borron-shrinks': [l('borron', '¡Eh! ¡Sin números me encojo! Esto no estaba en el plan…', 'Eh! Sense números m’encongeixo! Això no era al pla…')],
   finale: [

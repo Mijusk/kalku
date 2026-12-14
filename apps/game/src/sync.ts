@@ -52,7 +52,7 @@ export class AnswerRejected extends Error {
 export type AnswerBody =
   | { kind: 'answer'; skill: SkillId; seed: string; given: number; exercise: ExerciseView; helped: boolean; slot: Slot; hintsUsed: 0 | 1 | 2 | 3; exam?: ExamTag }
   /** `start`: dónde empezó la prueba (según su curso); el servidor la repite desde ahí. */
-  | { kind: 'placement'; answers: PlacementAnswer[]; start?: number };
+  | { kind: 'placement'; answers: PlacementAnswer[]; start?: number; length?: number };
 
 type ExerciseView = { a: number; b: number; c: number; hidden: Exercise['hidden'] };
 

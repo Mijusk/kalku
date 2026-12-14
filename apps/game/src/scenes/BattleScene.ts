@@ -1116,6 +1116,8 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     if (intent.id === 'guard') return tr(GUARD_TEXT[intent.guard ?? '+'], locale);
     if (intent.id === 'mania') return tr(MANIA_TEXT[this.creature ? creatureMania(this.creature) : 'jump'], locale);
+    // La revancha: el Gran Borrón anuncia el mismo golpe del primer minuto (debate de la entrada, 13 dic).
+    if (intent.id === 'smash' && this.borronRematch()) return tr('borronSmash', locale);
     return tr(INTENT_TEXT[intent.id], locale);
   }
 
@@ -2733,7 +2735,9 @@ export class BattleScene extends Phaser.Scene {
       burst(this, this.player.home.x, this.player.home.y, 'puff', 10);
       if (blocked) {
         sfx('hit');
-        floatText(this.player.home.x, this.player.home.y - 40, tr(bounce > 0 ? 'duelBounce' : this.intent.id === 'mania' ? 'maniaCaught' : 'shieldBlock', locale), 'info', this.gameWidth);
+        // El golpe que borró la pantalla la primera noche, parado con la tapa: «¡Esta vez sí!».
+        const rematch = this.intent.id === 'smash' && this.borronRematch();
+        floatText(this.player.home.x, this.player.home.y - 40, tr(rematch ? 'borronBlocked' : bounce > 0 ? 'duelBounce' : this.intent.id === 'mania' ? 'maniaCaught' : 'shieldBlock', locale), rematch ? 'big' : 'info', this.gameWidth);
         if (returned > 0) this.time.delayedCall(200, () => this.hitFx(this.enemy, returned, true));
       } else {
         sfx('enemyHit');
@@ -3118,6 +3122,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** El jefe de la región donde está el niño (Gran Borrón, Gran Enredo…). */
+  /** ¿Es el combate contra el Gran Borrón (la revancha del primer minuto)? */
+  private borronRematch(): boolean {
+    return this.boss && !this.guardian && this.bossInfo.character === 'borron';
+  }
+
   private get bossInfo(): BossInfo {
     const castle = this.guardian;
     if (castle) {

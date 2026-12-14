@@ -12,6 +12,8 @@ import {
   PLACEMENT_DEFAULT_START,
   PLACEMENT_WARMUP,
   placementStartFor,
+  placementLength,
+  placementLengthFor,
   recordPlacement,
   SKILLS,
   startPlacement,
@@ -186,5 +188,27 @@ describe('prueba de nivel', () => {
     const snapshot = JSON.parse(JSON.stringify(prev)) as MasteryProfile;
     applyPlacement(prev, placementResult(run(() => true)));
     expect(prev).toEqual(snapshot);
+  });
+});
+
+describe('longitud de la prueba según el curso (entrada del 13 dic 2026)', () => {
+  it('6 cuentas hasta 2.º, 8 desde 3.º y 10 sin curso', () => {
+    expect([0, 1, 2].map(placementLengthFor)).toEqual([6, 6, 6]);
+    expect([3, 4, 5, 6].map(placementLengthFor)).toEqual([8, 8, 8, 8]);
+    expect(placementLengthFor(null)).toBe(PLACEMENT_LENGTH);
+  });
+
+  it('nunca pasa de su longitud y una longitud rara vuelve a las 10', () => {
+    for (const length of [6, 8]) {
+      let s = startPlacement(placementStartFor(3), length);
+      let n = 0;
+      while (nextPlacementSkill(s)) {
+        s = recordPlacement(s, n % 2 === 0);
+        n++;
+      }
+      expect(n).toBeLessThanOrEqual(length);
+      expect(placementLength(s)).toBe(length);
+    }
+    expect(placementLength(startPlacement(2, 3))).toBe(PLACEMENT_LENGTH);
   });
 });

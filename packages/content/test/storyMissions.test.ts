@@ -106,11 +106,11 @@ describe('las escenas de las misiones', () => {
   it('globos cortos: como mucho 20 palabras en Brote y 22 en Aventura, en los dos idiomas', () => {
     for (const band of BANDS) {
       for (const [id, lines] of Object.entries(band.scenes) as [SceneId, readonly DialogLine[]][]) {
-        // El prólogo son viñetas con voz; lo rehace el PR del primer minuto.
-        if (id === 'prologue') continue;
+        // El prólogo son tres viñetas con voz (la entrada del 13 dic): pueden llegar a 25 palabras.
+        const max = id === 'prologue' ? 25 : band.maxWords;
         for (const line of lines) {
           for (const locale of ['es', 'ca'] as const) {
-            expect(words(line.text[locale]), `${band.name} ${id} ${locale}: ${line.text[locale]}`).toBeLessThanOrEqual(band.maxWords);
+            expect(words(line.text[locale]), `${band.name} ${id} ${locale}: ${line.text[locale]}`).toBeLessThanOrEqual(max);
           }
         }
       }
