@@ -29,6 +29,12 @@ export const DISTRICT_NAMES: Readonly<Record<string, Readonly<Record<string, Loc
     juncal: { es: 'El Juncal', ca: 'El Jonquar' },
     gruta: { es: 'La Gruta', ca: 'La Gruta' },
   },
+  'valle-mercado': {
+    toldos: { es: 'Plaza de los Toldos', ca: 'Plaça dels Tendals' },
+    bancales: { es: 'Los Bancales', ca: 'Els Bancals' },
+    telares: { es: 'Calle de los Telares', ca: 'Carrer dels Telers' },
+    fuente: { es: 'La Fuente', ca: 'La Font' },
+  },
 };
 
 /** Id con el que se guarda una posta de Uni encendida (#235): `región:barrio` (una posta por barrio). */
@@ -50,9 +56,7 @@ export function districtName(region: string, district: string): Localized | unde
  * Regiones del guion que aún no se pueden jugar pero a las que ya lleva un
  * camino del borde (#229): «por ahí se va al Valle del Mercado».
  */
-export const UPCOMING_REGION_NAMES: Readonly<Record<string, Localized>> = {
-  'valle-mercado': { es: 'Valle del Mercado', ca: 'Vall del Mercat' },
-};
+export const UPCOMING_REGION_NAMES: Readonly<Record<string, Localized>> = {};
 
 /** Nombre de la región a la que lleva un camino del borde: una de las que se juegan o una de las que vienen. */
 export function exitRegionName(id: string): Localized | undefined {

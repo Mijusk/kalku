@@ -56,7 +56,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice' | 'bramble' | 'grain';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice' | 'bramble' | 'grain' | 'label' | 'crate';
 
 export interface StoryStep {
   id: StepId;
@@ -115,6 +115,8 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   sluice: { one: { es: 'Compuerta', ca: 'Comporta' }, found: { es: '¡Compuerta abierta!', ca: 'Comporta oberta!' } },
   bramble: { one: { es: 'Capa de zarzas', ca: "Capa d'esbarzers" }, found: { es: '¡Trufa se ha comido una capa de zarzas!', ca: "La Trufa s'ha menjat una capa d'esbarzers!" } },
   grain: { one: { es: 'Saco de trigo', ca: 'Sac de blat' }, found: { es: '¡Has recuperado un saco de trigo!', ca: 'Has recuperat un sac de blat!' } },
+  label: { one: { es: 'Etiqueta', ca: 'Etiqueta' }, found: { es: '¡Has recuperado una etiqueta!', ca: 'Has recuperat una etiqueta!' } },
+  crate: { one: { es: 'Caja de tela', ca: 'Caixa de tela' }, found: { es: '¡Caja pesada y apartada!', ca: 'Caixa pesada i apartada!' } },
 };
 
 /** Pasos en los que importa cuál de los sitios del mapa se ha hecho (luces o saltos de piedra), no solo cuántos. */
@@ -452,10 +454,10 @@ export function regionOpen(state: StoryState, id: string): boolean {
  * Se tienen al pasar el paso donde se ganan (`step`): quien ya tenía las botas
  * o la cesta las conserva.
  */
-export type ToolId = 'boots' | 'basket' | 'plank' | 'block' | 'trufa' | 'rope' | 'split';
+export type ToolId = 'boots' | 'basket' | 'plank' | 'block' | 'trufa' | 'rope' | 'split' | 'scale';
 
-/** Cómo es el puzle de una herramienta: saltos de piedra, repartir peces o elegir piezas (#197, con su dibujo). */
-export type ToolPuzzle = 'stones' | 'share' | 'pick';
+/** Cómo es el puzle de una herramienta: saltos de piedra, repartir peces, elegir piezas (#197, con su dibujo) o equilibrar la balanza. */
+export type ToolPuzzle = 'stones' | 'share' | 'pick' | 'scale';
 
 export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzzle: ToolPuzzle; look?: PickLook }>> = {
   plank: { region: 'pradera-uno', step: 'castle-sumas', puzzle: 'pick', look: 'planks' },
@@ -466,10 +468,12 @@ export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzz
   basket: { region: 'lago-reparto', step: 'castle-reparto', puzzle: 'share' },
   // La muela partidora del Molino de los Trozos (15 dic): partir en trozos iguales es repartir.
   split: { region: 'lago-reparto', step: 'castle-trozos', puzzle: 'share' },
+  // La balanza de bolsillo del Castillo del Mercado (15 dic): se pesa poniendo pesas hasta equilibrar.
+  scale: { region: 'valle-mercado', step: 'castle-mercado', puzzle: 'scale' },
 };
 
 /** Todas las herramientas, en el orden en que se ganan. */
-export const TOOL_IDS: readonly ToolId[] = ['plank', 'trufa', 'block', 'rope', 'boots', 'basket', 'split'];
+export const TOOL_IDS: readonly ToolId[] = ['plank', 'trufa', 'block', 'rope', 'boots', 'basket', 'split', 'scale'];
 
 /** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
 export const BOOTS_FROM = TOOLS.boots;

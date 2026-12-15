@@ -365,6 +365,46 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 6,
     style: 'molino',
   },
+  {
+    // Castillo del Mercado (15 dic, debate de 4): una balanza de dos torres. Medida y cambio; la Romana pesa a ojo.
+    id: 'castillo-mercado',
+    region: 'valle-mercado',
+    name: { es: 'Castillo del Mercado', ca: 'Castell del Mercat' },
+    step: 'castle-mercado',
+    doorman: 'merce',
+    guardian: 'romana',
+    weakness: { es: 'Cuando la Romana cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Romana carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'romana-throne', phase: 'romana-phase' },
+    skills: ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
+    rooms: [
+      room('cantaro', 'rescue', ['Sala del cántaro', 'Sala del càntir'], 'key-creature', [
+        'Un Problemus se ha metido en un cántaro con la llave. Devuélvele la chispa y saldrá.',
+        "Un Problemus s'ha ficat dins d'un càntir amb la clau. Torna-li l'espurna i sortirà.",
+      ]),
+      room('bodegon', 'painting', ['Galería del bodegón', 'Galeria del bodegó'], 'painting', [
+        'Soy el bodegón de la balanza. Mi problema va de pesos: mira bien si son kilos o gramos.',
+        'Soc el bodegó de la balança. El meu problema va de pesos: mira bé si són quilos o grams.',
+      ]),
+      room('torre-vigia', 'lookout', ['Torre del vigía', 'Torre del vigia'], 'key-creature', [
+        'El vigía de la torre no deja pasar sin un duelo corto. Un metro son cien centímetros.',
+        'El vigia de la torre no deixa passar sense un duel curt. Un metre són cent centímetres.',
+      ]),
+      room('puerta-cambio', 'choice', ['Puerta del cambio', 'Porta del canvi'], 'talking-door', [
+        '¿Tres cuentas de dar el cambio, o un duelo con mi guardia de las pesas? Tú eliges.',
+        'Tres comptes de tornar el canvi, o un duel amb la meva guàrdia de les peses? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de la Medida', ca: 'Segell de la Mesura' },
+      power: 'scale',
+      powerName: { es: 'La balanza de bolsillo', ca: 'La balança de butxaca' },
+      powerLine: { es: 'Pesa lo que estorba y baja los puentes de contrapeso.', ca: 'Pesa el que fa nosa i abaixa els ponts de contrapès.' },
+      block: 'measure',
+    },
+    bell: 7,
+    style: 'mercado',
+  },
 ];
 
 /** Un castillo por su id. */

@@ -62,10 +62,27 @@ export function drawShoe(main: number, lace: number, wing?: number): Grid {
 }
 
 /** Herramientas de la historia que se pueden dibujar sueltas (las mismas que `ToolId` de `@kalku/content`). */
-export type ToolArt = 'boots' | 'basket' | 'plank' | 'trufa' | 'block' | 'rope' | 'split';
+export type ToolArt = 'boots' | 'basket' | 'plank' | 'trufa' | 'block' | 'rope' | 'split' | 'scale';
 
 /** Herramientas nuevas del hito 11 (poderes de los sellos y Trufa), dibujadas como texto. */
-const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split', { rows: readonly string[]; colors: Record<string, number> }>> = {
+const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split' | 'scale', { rows: readonly string[]; colors: Record<string, number> }>> = {
+  // La balanza de bolsillo (Castillo del Mercado): el brazo de latón y dos platos.
+  scale: {
+    rows: [
+      '.......kk.......',
+      '......kyyk......',
+      'kkkkkkkyykkkkkkk',
+      'kyyyyyyyyyyyyyyk',
+      'kkkkkkkyykkkkkkk',
+      '.k.....kyk....k.',
+      '.k.....kyk....k.',
+      'kkkk...kyk..kkkk',
+      'kyyk...kyk..kyyk',
+      '.kk..kkkyykk.kk.',
+      '.....kddddddk...',
+    ],
+    colors: { k: OUTLINE, y: hex('#e0b84a'), d: tone(MATERIAL.corteza, 1) },
+  },
   // La muela partidora (Molino de los Trozos): una muela redonda partida en cuatro trozos iguales.
   split: {
     rows: [
@@ -136,7 +153,7 @@ const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split', { rows: r
  */
 export function drawTool(tool: ToolArt): Grid {
   const wood = MATERIAL.tierra;
-  if (tool === 'plank' || tool === 'block' || tool === 'rope' || tool === 'split') return gridFromRows(TOOL_ROWS[tool].rows, TOOL_ROWS[tool].colors);
+  if (tool === 'plank' || tool === 'block' || tool === 'rope' || tool === 'split' || tool === 'scale') return gridFromRows(TOOL_ROWS[tool].rows, TOOL_ROWS[tool].colors);
   if (tool === 'trufa') {
     const spec = CASTLE_SPRITES.trufa;
     const colors: Record<string, number> = {};

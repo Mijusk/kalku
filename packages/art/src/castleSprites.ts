@@ -11,6 +11,7 @@ export type CastleSpriteId =
   | 'multina'
   | 'mitad'
   | 'molan'
+  | 'romana'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -129,6 +130,11 @@ export const CASTLE_SPRITES: Readonly<Record<CastleSpriteId, SpriteSpec>> = {
   molan: {
     rows: guardianRows(['.eee.', 'e.e.e', 'eeeee', 'e.e.e', '.eee.']),
     palette: { ...GUARDIAN, o: '#fbf3dc', s: '#e0a878', b: '#c98436', e: '#fbf3dc' },
+  },
+  // La Romana, del Castillo del Mercado: armadura morada de comerciante con una balanza dorada.
+  romana: {
+    rows: guardianRows(['..e..', 'eeeee', 'e...e', 'e...e', '..e..']),
+    palette: { ...GUARDIAN, o: '#e0b84a', s: '#c68a5a', b: '#7a4fa3', e: '#ffd84d' },
   },
   // Trufa: un bicho de hocico rosa que se come las zarzas.
   trufa: {

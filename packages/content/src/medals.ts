@@ -185,6 +185,40 @@ export const MEDALS: readonly MedalDefinition[] = [
     reward: { kind: 'creature', creature: 'repartus-ola', at: { place: 'arena-lago', dx: 13, dy: -6 } },
     name: t('Medalla de la ola', "Medalla de l'onada"),
   },
+  // Valle del Mercado: lo que falta hasta 100 (céntimos de un metro o euros de un billete), como el cambio.
+  {
+    id: 'medalla-merce',
+    region: 'valle-mercado',
+    npc: 'merce',
+    op: '+',
+    theirs: 70,
+    mine: 30,
+    half: { place: 'plaza-mercado', dx: 12, dy: 4 },
+    reward: { kind: 'chest', at: { entrance: true, dx: 3, dy: -4 } },
+    name: t('Medalla de la tendera', 'Medalla de la botiguera'),
+  },
+  {
+    id: 'medalla-teo',
+    region: 'valle-mercado',
+    npc: 'teo',
+    op: '+',
+    theirs: 50,
+    mine: 50,
+    half: { place: 'castillo-mercado', dx: 1, dy: 5 },
+    reward: { kind: 'chest', at: { place: 'castillo-mercado', dx: 7, dy: 5 } },
+    name: t('Medalla del telar', 'Medalla del teler'),
+  },
+  {
+    id: 'medalla-ona',
+    region: 'valle-mercado',
+    npc: 'ona',
+    op: '+',
+    theirs: 80,
+    mine: 20,
+    half: { zone: 'fuente-cantaros', dx: 3, dy: 4 },
+    reward: { kind: 'chest', at: { place: 'plaza-mercado', dx: -1, dy: -3 } },
+    name: t('Medalla del cántaro', 'Medalla del càntir'),
+  },
 ];
 
 export function getMedal(id: string): MedalDefinition | undefined {

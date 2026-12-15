@@ -128,6 +128,23 @@ export const HOME_LETTERS: readonly HomeLetter[] = [
     },
     ask: t('¿Cómo sabes que los trozos son iguales?', 'Com saps que els trossos són iguals?'),
   },
+  {
+    castle: 'castillo-mercado',
+    place: t('al Castillo del Mercado', 'al Castell del Mercat'),
+    learned: [
+      t('Dar el cambio: cuesta 37 € y pagas con 50 €, te devuelven 13 €.', 'Tornar el canvi: costa 37 € i pagues amb 50 €, et tornen 13 €.'),
+      t('Que un metro son 100 centímetros, un kilo 1.000 gramos y un litro 1.000 mililitros.', 'Que un metre són 100 centímetres, un quilo 1.000 grams i un litre 1.000 mil·lilitres.'),
+      t('Mirar la unidad antes que el número: medio kilo son 500 g.', 'Mirar la unitat abans que el número: mig quilo són 500 g.'),
+    ],
+    game: {
+      title: t('La tienda de la cocina', 'La botiga de la cuina'),
+      text: t(
+        'Buscad en la cocina paquetes y botellas y leed juntos lo que pone: ¿1 kg, 500 g, 1 L, 330 ml? Ordenadlos del que pesa poco al que pesa mucho, mirando bien la unidad. Después jugad a la tienda: uno pone precio a un paquete (hasta 100 €) y paga con un billete de 10, 20, 50 o 100; el otro da el cambio contando hacia arriba.',
+        'Busqueu a la cuina paquets i ampolles i llegiu junts el que hi diu: 1 kg, 500 g, 1 L, 330 ml? Ordeneu-los del que pesa poc al que pesa molt, mirant bé la unitat. Després jugueu a la botiga: un posa preu a un paquet (fins a 100 €) i paga amb un bitllet de 10, 20, 50 o 100; l’altre torna el canvi comptant endavant.',
+      ),
+    },
+    ask: t('¿Cuántos paquetes de medio kilo hacen un kilo?', 'Quants paquets de mig quilo fan un quilo?'),
+  },
 ];
 
 /** Lo que es igual en todas las cartas. */

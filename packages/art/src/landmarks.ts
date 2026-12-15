@@ -1,10 +1,10 @@
-import { EMPTY, getPx, light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
+import { EMPTY, getPx, hex, light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
 import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 import { TILE_PX } from './tiles.js';
 
 /** Grandes hitos del mapa (#120): uno por región, para orientarse de un vistazo. */
-export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago';
-export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago'];
+export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago' | 'balanza-mercado';
+export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago', 'balanza-mercado'];
 
 /** Tamaño de cada hito en casillas: el de sus casillas `M` en la pieza del mapa. */
 export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; height: number }>> = {
@@ -12,6 +12,7 @@ export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; heig
   'arbol-gigante': { width: 5, height: 5 },
   'piedra-tablas': { width: 3, height: 5 },
   'faro-lago': { width: 3, height: 5 },
+  'balanza-mercado': { width: 3, height: 5 },
 };
 
 export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
@@ -19,7 +20,7 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
 }
 
 /** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
-export const BELL_SLOTS = 6;
+export const BELL_SLOTS = 7;
 
 /** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
 export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
@@ -28,6 +29,7 @@ export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
   if (kind === 'torre-reloj') drawClockTower(g, Math.max(0, Math.min(BELL_SLOTS, bells)));
   else if (kind === 'arbol-gigante') drawGiantTree(g);
   else if (kind === 'faro-lago') drawLighthouse(g);
+  else if (kind === 'balanza-mercado') drawMarketScale(g);
   else drawTableStone(g);
   return g;
 }
@@ -295,4 +297,40 @@ function drawLighthouse(g: Grid): void {
     setPx(g, Math.floor(cx) - 8 - i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
     setPx(g, Math.floor(cx) + 8 + i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
   }
+}
+
+/**
+ * Gran hito del Valle del Mercado (48 × 80): la balanza grande de la plaza.
+ * Un poste de madera sobre una base de piedra, el brazo de latón arriba y un
+ * plato colgando de cada punta, con fruta en uno y una pesa en el otro: en
+ * equilibrio.
+ */
+function drawMarketScale(g: Grid): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = W / 2;
+  const wood = MATERIAL.corteza;
+  const stone = MATERIAL.piedra;
+  const brass = ['#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a'].map(hex);
+  groundShadow(g, cx, W / 2 - 4);
+  // El toldo de rayas de la plaza, arriba, que da sombra a la balanza.
+  shape(g, 0, 0, W, 12, (x, y) => y >= 2 && Math.abs(x + 0.5 - cx) <= 8 + y * 1.4, (x, y) => (Math.floor(x / 4) % 2 === 0 ? tone(MATERIAL.tejadoRojo, y < 5 ? 0 : 1) : y < 5 ? WHITE : tone(MATERIAL.pared, 0)), OUTLINE);
+  // Sacos de grano a los lados de la base.
+  for (const sx of [1, W - 14]) shape(g, sx, H - 22, 13, 18, (x, y) => Math.hypot((x - 6) / 6.5, (y - 10) / 9) <= 1, (x) => tone(MATERIAL.arena, x < 6 ? 0 : 1), OUTLINE);
+  // Base de piedra.
+  shape(g, Math.floor(cx) - 12, H - 14, 24, 11, () => true, (x, y) => tone(stone, y < 2 ? 0 : x < 6 ? 0 : x > 14 ? 2 : 1), OUTLINE);
+  // El poste.
+  shape(g, Math.floor(cx) - 4, 18, 8, H - 30, () => true, (x) => tone(wood, x < 2 ? 0 : x > 3 ? 2 : 1), OUTLINE);
+  // El brazo y el fiel.
+  const beam = 16;
+  shape(g, 2, beam, W - 4, 4, () => true, (_x, y) => tone(brass, y < 1 ? 0 : 2), OUTLINE);
+  shape(g, Math.floor(cx) - 2, beam - 8, 5, 8, (x, y) => Math.abs(x - 2) <= y / 3 + 0.5, () => GOLD, OUTLINE);
+  // Cadenas y platos.
+  for (const px of [6, W - 7]) {
+    for (let y = beam + 4; y < beam + 20; y++) if (y % 2 === 0) setPx(g, px, y, OUTLINE);
+    shape(g, px - 6, beam + 20, 13, 5, (x, y) => y <= 1 || Math.abs(x - 6) <= 6 - (y - 1) * 1.6, (x) => tone(brass, x < 5 ? 0 : 1), OUTLINE);
+  }
+  // En el plato de la izquierda, tres manzanas; en el de la derecha, la pesa.
+  for (const ax of [1, 5, 9]) shape(g, ax - 1, beam + 16, 4, 4, (x, y) => Math.hypot(x - 1.5, y - 1.5) <= 1.9, (x) => tone(MATERIAL.tejadoRojo, x < 2 ? 0 : 1), OUTLINE);
+  shape(g, W - 11, beam + 14, 8, 6, (x, y) => y >= 2 || Math.abs(x - 3.5) <= 1, (x) => tone(MATERIAL.piedra, x < 3 ? 0 : 2), OUTLINE);
 }

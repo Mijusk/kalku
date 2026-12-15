@@ -5,6 +5,7 @@ import * as bosque from './bosqueDecenas.js';
 import * as lago from './lagoReparto.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
+import * as valle from './valleMercado.js';
 import type { CharacterId, SceneId } from './scenes.js';
 import type { ChapterInfo, StepId, StoryStep, ToolId } from './story.js';
 
@@ -236,12 +237,54 @@ export const LAGO_REPARTO_STORY: RegionStory = {
   },
   arrival: 'lake-arrive',
   afterEnding: 'lake-after-ending',
-  // De vuelta a los Montes, junto a la entrada (arriba).
-  paths: [{ to: 'montes-tablas', entrance: true, dx: 1, dy: 1 }],
+  // De vuelta a los Montes, junto a la entrada (arriba); al Valle del Mercado, desde el muelle, por la derecha.
+  paths: [
+    { to: 'montes-tablas', entrance: true, dx: 1, dy: 1 },
+    { to: 'valle-mercado', place: 'muelle-lago', dx: 8, dy: 3 },
+  ],
+  next: 'valle-mercado',
+};
+
+export const VALLE_MERCADO_STORY: RegionStory = {
+  id: 'valle-mercado',
+  name: { es: 'Valle del Mercado', ca: 'Vall del Mercat' },
+  chapters: valle.CHAPTERS,
+  steps: valle.STORY,
+  npcs: {
+    merce: { place: 'plaza-mercado', dx: 3, dy: 3 },
+    teo: { place: 'balanza-mercado', dx: 6, dy: 6 },
+    ona: { gate: 'fuente-cantaros', dx: 1, dy: 1 },
+    platillo: { place: 'plaza-mercado', dx: 7, dy: 4, afterEnd: true },
+  },
+  lights: [
+    { zone: 'fuente-cantaros', dx: 1, dy: 1 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 1 },
+    { zone: 'fuente-cantaros', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'lantern-off', on: 'lantern-on' },
+  shade: { zone: 'fuente-cantaros', dx: 1, dy: 1, width: 5, height: 2 },
+  // Las dos cajas de tela: una junto a la balanza grande (al lado de Teo) y otra en el camino de la fuente.
+  stoneSpots: [
+    { place: 'balanza-mercado', dx: 9, dy: 6 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 6 },
+  ],
+  tool: 'scale',
+  boss: {
+    character: 'tortuga',
+    sprite: 'tortuga',
+    becomes: 'platillo',
+    appears: 'tortuga-appears',
+    shrinks: 'tortuga-shrinks',
+    shield: { parts: 2, intro: 'tortuga-shield', crack: 'tortuga-shield-crack' },
+  },
+  arrival: 'market-arrive',
+  afterEnding: 'market-after-ending',
+  // De vuelta al Lago, junto a la entrada (izquierda).
+  paths: [{ to: 'lago-reparto', entrance: true, dx: 1, dy: -1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

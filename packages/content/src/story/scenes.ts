@@ -38,7 +38,13 @@ export type CharacterId =
   | 'trufa'
   | 'nora'
   | 'tachon'
-  | 'capitan-tachon';
+  | 'capitan-tachon'
+  | 'merce'
+  | 'teo'
+  | 'ona'
+  | 'tortuga'
+  | 'platillo'
+  | 'romana';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -76,6 +82,12 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'nora', name: { es: 'Nora', ca: 'Nora' } },
   { id: 'tachon', name: { es: 'Tachón', ca: 'Ratllot' } },
   { id: 'capitan-tachon', name: { es: 'Capitán Tachón', ca: 'Capità Ratllot' } },
+  { id: 'merce', name: { es: 'Mercè', ca: 'Mercè' } },
+  { id: 'teo', name: { es: 'Teo', ca: 'Teo' } },
+  { id: 'ona', name: { es: 'Ona', ca: 'Ona' } },
+  { id: 'tortuga', name: { es: 'Tortuga Báscula', ca: 'Tortuga Bàscula' } },
+  { id: 'platillo', name: { es: 'Platillo', ca: 'Platet' } },
+  { id: 'romana', name: { es: 'Romana', ca: 'Romana' } },
 ];
 
 export interface DialogLine {
@@ -201,6 +213,29 @@ export type SceneId =
   | 'molan-throne'
   | 'molan-phase'
   | 'molan-bell'
+  | 'market-arrive'
+  | 'merce-hello'
+  | 'labels-one'
+  | 'labels-two'
+  | 'merce-castle'
+  | 'romana-throne'
+  | 'romana-phase'
+  | 'romana-bell'
+  | 'teo-giants'
+  | 'crates-done'
+  | 'fountain-one'
+  | 'fountain-two'
+  | 'fountain-lit'
+  | 'tortuga-appears'
+  | 'tortuga-shield'
+  | 'tortuga-shield-crack'
+  | 'tortuga-shrinks'
+  | 'market-finale'
+  | 'market-after-ending'
+  | 'idle-merce'
+  | 'idle-teo'
+  | 'idle-ona'
+  | 'idle-platillo'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -467,9 +502,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El lago vuelve a brillar, {apodo}!', 'El llac torna a brillar, {apodo}!'),
   ],
   'season-close': [
-    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las cuatro tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les quatre terres tornen a tenir color.'),
-    l('bruno', 'Has sumado, restado, multiplicado y repartido. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat i repartit. Ningú a Kalku no havia fet tant!'),
-    l('tecla', 'Por eso te doy el Sello de las cuatro tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les quatre terres, {apodo}. És teu.'),
+    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las cinco tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les cinc terres tornen a tenir color.'),
+    l('bruno', 'Has sumado, restado, multiplicado, repartido y medido. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit i mesurat. Ningú a Kalku no havia fet tant!'),
+    l('tecla', 'Por eso te doy el Sello de las cinco tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les cinc terres, {apodo}. És teu.'),
     l('uni', 'Mira, hay una nota en la puerta de la torre: «La Torre aún no da la hora… ¿Quién la ayudará?»', 'Mira, hi ha una nota a la porta de la torre: «La Torre encara no dona l’hora… Qui l’ajudarà?»'),
     l('uni', '¡Lo has conseguido, {apodo}! Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}! Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
@@ -606,6 +641,90 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('molan', '¡Trozos iguales! El Sello de los Trozos, la sexta campana y la muela partidora.', 'Trossos iguals! El Segell dels Trossos, la sisena campana i la mola partidora.'),
     l('uni', 'Más gente, trozo más pequeño. ¡Ahora el pan se reparte bien!', 'Més gent, tros més petit. Ara el pa es reparteix bé!'),
   ],
+  // Valle del Mercado (15 dic): Mercè la tendera, Teo el tejedor, Ona la aguadora, la Romana y la Tortuga Báscula.
+  'market-arrive': [
+    l('uni', '¡Qué ruido! Es el Valle del Mercado: aquí se pesa, se mide y se da el cambio.', 'Quin xivarri! És la Vall del Mercat: aquí es pesa, es mesura i es dona el canvi.'),
+    l('uni', 'Pero hay etiquetas en blanco por todas partes… Vamos a la plaza.', 'Però hi ha etiquetes en blanc per tot arreu… Anem a la plaça.'),
+  ],
+  'merce-hello': [
+    l('merce', '¡Hola! Soy Mercè, la tendera. El Borrón ha pasado por el mercado y ha borrado mis etiquetas.', 'Hola! Soc la Mercè, la botiguera. El Borrón ha passat pel mercat i m’ha esborrat les etiquetes.'),
+    l('merce', 'Las criaturas se las han llevado para jugar. ¿Me traes tres?', 'Les criatures se les han endut per jugar. Me’n portes tres?'),
+  ],
+  'labels-one': [
+    l('uni', '¡Una etiqueta! Pone «1 kg». Un kilo son mil gramos.', 'Una etiqueta! Hi diu «1 kg». Un quilo són mil grams.'),
+  ],
+  'labels-two': [
+    l('uni', '¡Otra! Esta pone «1 m»: cien centímetros. ¡Solo falta una!', 'Una altra! Aquesta diu «1 m»: cent centímetres. Només en falta una!'),
+  ],
+  'merce-castle': [
+    l('merce', '¡Mis tres etiquetas! Pero el Castillo del Mercado sigue cerrado. Dentro, la Romana guarda la séptima campana.', 'Les meves tres etiquetes! Però el Castell del Mercat continua tancat. A dins, la Romana guarda la setena campana.'),
+    l('merce', 'Ella pesa a ojo y se equivoca. Cuando cargue, ¡escudo!', 'Ella pesa a ull i s’equivoca. Quan carregui, escut!'),
+  ],
+  'romana-throne': [
+    l('romana', '¡Soy la Romana! Medio kilo pesa más que un kilo, porque 500 es más que 1.', 'Soc la Romana! Mig quilo pesa més que un quilo, perquè 500 és més que 1.'),
+    l('romana', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'romana-phase': [
+    l('romana', '¡Me has quitado medio kilo de fuerza! ¡Sigo!', 'M’has tret mig quilo de força! Continuo!'),
+  ],
+  'romana-bell': [
+    l('romana', '¡Medida justa, trato justo! El Sello de la Medida, la séptima campana y mi balanza de bolsillo.', 'Mesura justa, tracte just! El Segell de la Mesura, la setena campana i la meva balança de butxaca.'),
+    l('uni', 'Mira la unidad antes que el número. ¡Teo nos busca en los telares!', 'Mira la unitat abans que el número. En Teo ens busca als telers!'),
+  ],
+  'teo-giants': [
+    l('teo', '¡Hola! Soy Teo, el tejedor. Hago los gigantes de la fiesta, pero el Borrón les ha borrado la altura.', 'Hola! Soc en Teo, el teixidor. Faig els gegants de la festa, però el Borrón els ha esborrat l’alçada.'),
+    l('teo', 'Y mis cajas de tela tapan el camino a la fuente. Con la balanza, pésalas y las apartamos.', 'I les meves caixes de tela tapen el camí a la font. Amb la balança, pesa-les i les apartem.'),
+  ],
+  'crates-done': [
+    l('teo', '¡Camino libre! Ona, la aguadora, prepara los cántaros de la fiesta en la fuente.', 'Camí lliure! L’Ona, l’aiguadora, prepara els càntirs de la festa a la font.'),
+    l('uni', 'Pero los farolillos de la fuente están apagados. ¡Vamos a encenderlos!', 'Però els fanalets de la font estan apagats. Anem a encendre’ls!'),
+  ],
+  'fountain-one': [
+    l('uni', '¡Un farolillo! Y mira: un gigante ha crecido hasta su altura de siempre.', 'Un fanalet! I mira: un gegant ha crescut fins a la seva alçada de sempre.'),
+  ],
+  'fountain-two': [
+    l('uni', '¡Otro! Ya bailan dos gigantes. ¡Solo falta uno!', 'Un altre! Ja ballen dos gegants. Només en falta un!'),
+  ],
+  'fountain-lit': [
+    l('ona', '¡La fuente brilla! Soy Ona. Gracias, {apodo}: ya puedo llenar los cántaros de la fiesta.', 'La font brilla! Soc l’Ona. Gràcies, {apodo}: ja puc omplir els càntirs de la festa.'),
+    l('ona', 'Pero la Tortuga Báscula se ha sentado en el patio del este y no deja pasar a nadie.', 'Però la Tortuga Bàscula s’ha assegut al pati de l’est i no deixa passar ningú.'),
+  ],
+  'tortuga-appears': [
+    l('tortuga', '¡Todo lo que pesa es mío! ¡Pesas, sacos y cántaros, a mi caparazón!', 'Tot el que pesa és meu! Peses, sacs i càntirs, a la meva closca!'),
+    l('uni', '¡Medir bien es mejor! Cada cuenta justa te quitará una pesa.', 'Mesurar bé és millor! Cada compte just et traurà una pesa.'),
+  ],
+  'tortuga-shield': [
+    l('tortuga', '¡Mira mi escudo: pesas y más pesas apiladas! ¡No me moverás!', 'Mira el meu escut: peses i més peses apilades! No em mouràs!'),
+    l('uni', 'Con la balanza, sí. Equilibra los platos y las pesas caerán.', 'Amb la balança, sí. Equilibra els plats i les peses cauran.'),
+  ],
+  'tortuga-shield-crack': [
+    l('tortuga', '¿Eh? ¡Se me ha caído una torre de pesas!', 'Eh? Se m’ha caigut una torre de peses!'),
+    l('uni', '¡Una balanza más y llegamos hasta ella!', 'Una balança més i hi arribem!'),
+  ],
+  'tortuga-shrinks': [
+    l('tortuga', '¡Uy! Peso menos… ¡y ya no me puedo quedar con todo!', 'Ui! Peso menys… i ja no em puc quedar amb tot!'),
+  ],
+  'market-finale': [
+    l('platillo', '¡Uf, qué ligera me siento! Era una tortuguita: cogí una pesa, luego otra… y no supe parar.', 'Uf, que lleugera em sento! Era una tortugueta: vaig agafar una pesa, després una altra… i no vaig saber parar.'),
+    l('merce', 'Quédate en la plaza, Platillo: serás el plato de mi balanza.', 'Queda’t a la plaça, Platet: seràs el plat de la meva balança.'),
+    l('uni', '¡El mercado vuelve a sonar, {apodo}!', 'El mercat torna a sonar, {apodo}!'),
+  ],
+  'market-after-ending': [
+    l('uni', '¡Hemos salvado el Valle del Mercado! Pronto se abrirán más caminos.', 'Hem salvat la Vall del Mercat! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Mercè, Teo, Ona y Platillo tienen encargos para ti.', 'Mentrestant, la Mercè, en Teo, l’Ona i en Platet tenen encàrrecs per a tu.'),
+  ],
+  'idle-merce': [
+    l('merce', '¿Cuesta 35 € y me pagas con 50? Te devuelvo 15. ¡Así cobro yo!', 'Costa 35 € i em pagues amb 50? Et torno 15. Així cobro jo!'),
+  ],
+  'idle-teo': [
+    l('teo', 'Un metro son cien centímetros: ni uno más, ni uno menos.', 'Un metre són cent centímetres: ni un més, ni un menys.'),
+  ],
+  'idle-ona': [
+    l('ona', 'Dos jarras de medio litro llenan un litro. ¡Cuéntalas!', 'Dues gerres de mig litre omplen un litre. Compta-les!'),
+  ],
+  'idle-platillo': [
+    l('platillo', '¡Ya no me quedo las pesas! Bueno… solo una, de 100 gramos.', 'Ja no em quedo les peses! Bé… només una, de 100 grams.'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', '¡Mira! Una cría ve su madriguera y se mete dentro. ¡Ya está en casa!', 'Mira! Una cria veu el seu cau i s’hi fica. Ja és a casa!'),
@@ -694,6 +813,12 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   nora: 'nora',
   tachon: 'tachon',
   'capitan-tachon': 'capitan-tachon',
+  merce: 'merce',
+  teo: 'teo',
+  ona: 'ona',
+  tortuga: 'tortuga',
+  platillo: 'platillo',
+  romana: 'romana',
 };
 
 /**

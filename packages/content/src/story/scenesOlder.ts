@@ -214,6 +214,90 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-cima': [l('cima', 'Diez dedos, dos manos: cinco por dos. La montaña te enseña a contar en grupos.', "Deu dits, dues mans: cinc per dos. La muntanya t'ensenya a comptar en grups.")],
   'idle-eco': [l('eco', 'Siete por ocho, cincuenta y seis… seis… seis. Ese siempre se resiste.', 'Set per vuit, cinquanta-sis… sis… sis. Aquest sempre es resisteix.')],
   'idle-bolita': [l('bolita', 'Ya no ruedo. Ahora cuento copos: de diez en diez, que es más rápido.', 'Ja no rodolo. Ara compto flocs: de deu en deu, que és més ràpid.')],
+  // Valle del Mercado (15 dic): Mercè la tendera, Teo el tejedor, Ona la aguadora, la Romana y la Tortuga Báscula.
+  'market-arrive': [
+    l('uni', 'El Valle del Mercado. Aquí todo se pesa y se mide… y alguien ha borrado las etiquetas.', 'La Vall del Mercat. Aquí tot es pesa i es mesura… i algú ha esborrat les etiquetes.'),
+    l('uni', 'Etiquetas en blanco, con un cero en la esquina. Vamos a la plaza.', 'Etiquetes en blanc, amb un zero al racó. Anem a la plaça.'),
+  ],
+  'merce-hello': [
+    l('merce', 'Agente de la Liga, ¿verdad? Soy Mercè. Sin etiquetas no sé cuánto pesa nada ni cuánto cuesta.', 'Agent de la Lliga, oi? Soc la Mercè. Sense etiquetes no sé quant pesa res ni quant costa.'),
+    l('merce', 'Las criaturas juegan con ellas por el valle. Devuélveles la chispa y tráeme tres.', 'Les criatures hi juguen per la vall. Torna’ls l’espurna i porta-me’n tres.'),
+  ],
+  'labels-one': [
+    l('uni', 'Una etiqueta: «1 kg». Mil gramos. Apúntalo.', 'Una etiqueta: «1 kg». Mil grams. Apunta-ho.'),
+  ],
+  'labels-two': [
+    l('uni', '«1 m»: cien centímetros. Queda una.', '«1 m»: cent centímetres. En queda una.'),
+  ],
+  'merce-castle': [
+    l('merce', 'Gracias. El castillo está cerrado: la Romana pesa a ojo y se ha quedado la séptima campana.', 'Gràcies. El castell és tancat: la Romana pesa a ull i s’ha quedat la setena campana.'),
+    l('merce', 'Cuando cargue su golpe, escudo. Y mira siempre la unidad.', 'Quan carregui el cop, escut. I mira sempre la unitat.'),
+  ],
+  'romana-throne': [
+    l('romana', 'La Romana, para servirte. Medio kilo pesa más que un kilo: 500 es más que 1, eso lo sabe cualquiera.', 'La Romana, per servir-te. Mig quilo pesa més que un quilo: 500 és més que 1, això ho sap tothom.'),
+    l('romana', 'Demuéstrame lo contrario. ¡En guardia!', 'Demostra’m el contrari. En guàrdia!'),
+  ],
+  'romana-phase': [
+    l('romana', '¿Gramos y kilos no son lo mismo? Sigo.', 'Grams i quilos no són el mateix? Continuo.'),
+  ],
+  'romana-bell': [
+    l('romana', 'Medida justa, trato justo. El Sello de la Medida, la séptima campana y mi balanza de bolsillo.', 'Mesura justa, tracte just. El Segell de la Mesura, la setena campana i la meva balança de butxaca.'),
+    l('uni', 'Primero la unidad, después el número. Teo está en los telares.', 'Primer la unitat, després el número. En Teo és als telers.'),
+  ],
+  'teo-giants': [
+    l('teo', 'Soy Teo, tejedor. Los gigantes de la fiesta han perdido la altura: alguien se la borró, con un cero.', 'Soc en Teo, teixidor. Els gegants de la festa han perdut l’alçada: algú la hi va esborrar, amb un zero.'),
+    l('teo', 'Mis cajas de tela cortan el camino a la fuente. Con esa balanza, pésalas y las movemos.', 'Les meves caixes de tela tallen el camí a la font. Amb aquesta balança, pesa-les i les movem.'),
+  ],
+  'crates-done': [
+    l('teo', 'Paso libre. Ona, la aguadora, está en la fuente: sin luz no puede preparar la fiesta.', 'Pas lliure. L’Ona, l’aiguadora, és a la font: sense llum no pot preparar la festa.'),
+    l('uni', 'Tres farolillos. Vamos.', 'Tres fanalets. Som-hi.'),
+  ],
+  'fountain-one': [
+    l('uni', 'Un farolillo. Un gigante ha recuperado su altura: tres metros, trescientos centímetros.', 'Un fanalet. Un gegant ha recuperat l’alçada: tres metres, tres-cents centímetres.'),
+  ],
+  'fountain-two': [
+    l('uni', 'Dos gigantes en pie. Queda uno.', 'Dos gegants drets. En queda un.'),
+  ],
+  'fountain-lit': [
+    l('ona', 'Soy Ona. Gracias, agente: ya veo los cántaros.', 'Soc l’Ona. Gràcies, agent: ja veig els càntirs.'),
+    l('ona', 'Anoche oí a la Tortuga Báscula en el patio del este: «Que pese solo lo mío. Lo demás, a cero».', 'Ahir a la nit vaig sentir la Tortuga Bàscula al pati de l’est: «Que pesi només el meu. La resta, a zero».'),
+  ],
+  'tortuga-appears': [
+    l('tortuga', '¡Todo lo que pesa, a mi caparazón! ¡Nadie pesa más que yo!', 'Tot el que pesa, a la meva closca! Ningú no pesa més que jo!'),
+    l('uni', 'Cada medida justa te quita una pesa. Prepárate.', 'Cada mesura justa et treu una pesa. Prepara’t.'),
+  ],
+  'tortuga-shield': [
+    l('tortuga', 'PESAS. MÁS PESAS. NO ME MUEVO.', 'PESES. MÉS PESES. NO EM MOC.'),
+    l('uni', 'Dos torres de pesas. Con la balanza, un equilibrio justo por torre.', 'Dues torres de peses. Amb la balança, un equilibri just per torre.'),
+  ],
+  'tortuga-shield-crack': [
+    l('tortuga', 'Una torre por los suelos… ¿Cómo sabes pesar así?', 'Una torre per terra… Com saps pesar així?'),
+    l('uni', 'Una más.', 'Una més.'),
+  ],
+  'tortuga-shrinks': [
+    l('tortuga', 'Cada medida justa… pesa menos mi caparazón. Esto no era el plan.', 'Cada mesura justa… pesa menys la meva closca. Això no era el pla.'),
+  ],
+  'market-finale': [
+    l('platillo', 'Uf… Era una tortuguita. Una voz me dijo: «Quédatelo todo y nadie pesará más que tú». Firmaba con un cero.', 'Uf… Era una tortugueta. Una veu em va dir: «Queda-t’ho tot i ningú no pesarà més que tu». Signava amb un zero.'),
+    l('merce', 'En la plaza hay sitio, Platillo. Aquí se pesa justo, no se acapara.', 'A la plaça hi ha lloc, Platet. Aquí es pesa just, no s’acapara.'),
+    l('uni', 'Ese cero otra vez, {apodo}.', 'Aquest zero una altra vegada, {apodo}.'),
+  ],
+  'market-after-ending': [
+    l('uni', 'Valle del Mercado, a salvo. Pronto se abrirán más caminos.', 'Vall del Mercat, a resguard. Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Mercè, Teo, Ona y Platillo tienen encargos para ti.', 'Mentrestant, la Mercè, en Teo, l’Ona i en Platet tenen encàrrecs per a tu.'),
+  ],
+  'idle-merce': [
+    l('merce', 'Precio 37 €, pagas 50: trece de cambio. Contar hacia arriba nunca falla.', 'Preu 37 €, pagues 50: tretze de canvi. Comptar endavant no falla mai.'),
+  ],
+  'idle-teo': [
+    l('teo', 'Dos metros y treinta: doscientos treinta centímetros. Fácil si no te comes los ceros.', 'Dos metres i trenta: dos-cents trenta centímetres. Fàcil si no et menges els zeros.'),
+  ],
+  'idle-ona': [
+    l('ona', 'Medio litro y medio litro, un litro. Mil mililitros.', 'Mig litre i mig litre, un litre. Mil mil·lilitres.'),
+  ],
+  'idle-platillo': [
+    l('platillo', 'Ya no acaparo. Peso justo: ni un gramo más.', 'Ja no acaparo. Peso just: ni un gram més.'),
+  ],
   // Lago del Reparto.
   'lake-arrive': [
     l('uni', 'El Lago del Reparto. Aquí el agua se reparte igual entre todas las orillas… o se repartía.', "L'Estany del Repartiment. Aquí l'aigua es reparteix igual entre totes les vores… o es repartia."),
@@ -258,9 +342,9 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
   ],
   'season-close': [
-    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las cuatro tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les quatre terres tornen a tenir el seu color.'),
-    l('bruno', 'Sumar, restar, multiplicar, repartir… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir… Ho has fet tot, i sense rendir-te.'),
-    l('tecla', 'Toma: el Sello de las cuatro tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les quatre terres, {apodo}. El porten els que no es rendeixen.'),
+    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las cinco tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les cinc terres tornen a tenir el seu color.'),
+    l('bruno', 'Sumar, restar, multiplicar, repartir, medir… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir, mesurar… Ho has fet tot, i sense rendir-te.'),
+    l('tecla', 'Toma: el Sello de las cinco tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les cinc terres, {apodo}. El porten els que no es rendeixen.'),
     l('uni', 'En la torre hay una nota firmada con un cero: «La Torre aún no da la hora. ¿Quién la ayudará?»', 'A la torre hi ha una nota signada amb un zero: «La Torre encara no dona l’hora. Qui l’ajudarà?»'),
     l('uni', 'Lo has conseguido, {apodo}. Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}. Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],

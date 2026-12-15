@@ -98,6 +98,8 @@ export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: Ma
   rope: { todo: 'rope-post', done: 'rope-done' },
   // La muela partidora parte rocas: por ahora, con el dibujo de los bloques.
   split: { todo: 'blocks', done: 'blocks-done' },
+  // La balanza de bolsillo pesa las cajas de tela del Valle y las aparta.
+  scale: { todo: 'crate', done: 'crate-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;

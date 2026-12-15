@@ -115,6 +115,15 @@ export const SECRETS: readonly SecretDefinition[] = [
     treasure: { id: 'tesoro-roca', name: { es: 'Gorro de molinero', ca: 'Barret de moliner' } },
     tool: 'split',
   },
+  {
+    id: 'secreto-pesas',
+    region: 'valle-mercado',
+    name: { es: 'Puesto de las pesas', ca: 'Parada de les peses' },
+    // Un puesto con la balanza descompensada junto al patio de la tortuga: se equilibra con la balanza de bolsillo.
+    anchor: { place: 'arena-mercado', dx: -6, dy: 8 },
+    treasure: { id: 'tesoro-pesas', name: { es: 'Pañuelo de tendera', ca: 'Mocador de botiguera' } },
+    tool: 'scale',
+  },
 ];
 
 /** Los secretos de una región. */

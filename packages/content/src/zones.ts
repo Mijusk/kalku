@@ -98,6 +98,14 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['div-tables'], minLevel: 12 },
     treasure: { id: 'tesoro-gruta', name: { es: 'Collar de nácar', ca: 'Collaret de nacre' } },
   },
+  // Valle del Mercado.
+  {
+    id: 'fuente-cantaros',
+    name: { es: 'Fuente de los Cántaros', ca: 'Font dels Càntirs' },
+    locked: { es: 'Las cajas de tela de Teo tapan el camino: pésalas con la balanza.', ca: 'Les caixes de tela d’en Teo tapen el camí: pesa-les amb la balança.' },
+    requirement: { gems: ['measure-mass'] },
+    treasure: { id: 'tesoro-fuente', name: { es: 'Cantarito', ca: 'Cantiret' } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

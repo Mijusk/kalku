@@ -3,11 +3,14 @@ import {
   ARENA_BOSQUE,
   ARENA_MONTES,
   ARENA_LAGO,
+  ARENA_MERCADO,
+  BALANZA_MERCADO,
   ARENA_PRADERA,
   CAMPAMENTO_BOSQUE,
   FARO_LAGO,
   MUELLE_LAGO,
   PIEDRA_TABLAS,
+  PLAZA_MERCADO,
   PUEBLO_PRADERA,
   REFUGIO_MONTES,
   roomPiece,
@@ -22,6 +25,7 @@ import {
   ZONA_PASO,
   ZONA_PUENTE,
   ZONA_ZARZAS,
+  ZONA_FUENTE,
 } from './pieces.js';
 import type { RegionSpec } from './types.js';
 
@@ -365,7 +369,7 @@ export const LAGO_REPARTO: RegionSpec = {
     { place: 'muelle-lago', dx: 18, dy: 4 },
   ],
   // Borde (#229): las montañas por donde se baja de los Montes (norte), el mar al sur y al este
-  // y bosque al oeste. Por el este sale el camino al Valle del Mercado, que aún no existe.
+  // y bosque al oeste. Por el este sale el camino al Valle del Mercado.
   border: {
     north: 'mountain',
     south: 'sea',
@@ -377,8 +381,89 @@ export const LAGO_REPARTO: RegionSpec = {
   wildlife: PRADERA_UNO.wildlife,
 };
 
+/**
+ * Valle del Mercado: la quinta región (3.º: medida y dinero, 15 dic). Se
+ * llega desde el Lago por el oeste. La Plaza de los Toldos con la tienda de
+ * Mercè junto a la entrada, la balanza grande en el centro, la Fuente de los
+ * Cántaros arriba (cerrada por las cajas de tela), el Castillo del Mercado
+ * abajo y el patio de la Tortuga Báscula a la derecha.
+ */
+export const VALLE_MERCADO: RegionSpec = {
+  id: 'valle-mercado',
+  seed: 5062,
+  width: 96,
+  height: 64,
+  proportions: {
+    water: 0.05,
+    tree: 0.12,
+    tallGrass: 0.2,
+    flowers: 0.06,
+  },
+  entrance: { x: 0, y: 40 },
+  places: [
+    { piece: PLAZA_MERCADO, x: 14, y: 30 },
+    // De la plaza salen la fuente, la balanza grande y dos salas.
+    { piece: ZONA_FUENTE, x: 30, y: 8, zone: 'fuente-cantaros' },
+    { piece: BALANZA_MERCADO, x: 34, y: 30, landmark: 'balanza-mercado' },
+    { piece: roomPiece('sala-cintas'), x: 4, y: 6, room: 'sala-cintas' },
+    { piece: roomPiece('sala-cambio'), x: 4, y: 56, room: 'sala-cambio' },
+    { piece: ARENA_MERCADO, x: 78, y: 26 },
+    // Cerca del patio de la tortuga, otras dos salas.
+    { piece: roomPiece('sala-cantaros'), x: 86, y: 6, room: 'sala-cantaros' },
+    { piece: roomPiece('sala-tres-puestos'), x: 86, y: 56, room: 'sala-tres-puestos' },
+    // Castillo del Mercado (15 dic): una balanza de dos torres, abajo, entre los bancales y los telares.
+    { piece: castlePiece('castillo-mercado', '.'), x: 56, y: 44, castle: 'castillo-mercado' },
+  ],
+  // Barrios (debate del 15 dic): la Plaza de los Toldos, los bancales de las huertas abajo, la
+  // Calle de los Telares a la derecha y la Fuente de los Cántaros arriba.
+  districts: [
+    { id: 'toldos', landscape: 'prado', center: { x: 24, y: 34 }, size: 1.15, tallGrass: 0.22, flowers: 0.1, blocked: 0.44, dense: 'tree' },
+    { id: 'bancales', landscape: 'huerto', center: { x: 26, y: 56 }, tallGrass: 0.24, flowers: 0.04, blocked: 0.46, dense: 'tree', pattern: 'rows' },
+    { id: 'telares', landscape: 'bosqueClaro', center: { x: 74, y: 40 }, tallGrass: 0.3, flowers: 0.05, blocked: 0.46, dense: 'tree' },
+    { id: 'fuente', landscape: 'arroyo', center: { x: 40, y: 10 }, tallGrass: 0.3, flowers: 0.08, blocked: 0.44, dense: 'tree' },
+  ],
+  // Río: baja de las montañas del norte, pasa entre la plaza y los telares y sale al mar.
+  river: { from: { x: 54, y: 0 }, to: { x: 48, y: 63 }, bridges: 2 },
+  // Atajos con sello: la balanza del Castillo del Mercado (de la región) y los tablones (de antes).
+  shortcuts: [
+    { id: 'atajo-valle-balanza', barrier: 'water' },
+    { id: 'atajo-valle-tablones', barrier: 'water' },
+  ],
+  // Secretos escondidos: el árbol hueco de los telares, la cascada del norte y el túnel de los bancales.
+  hidden: [
+    { id: 'escondido-valle-arbol', kind: 'hollowTree', near: { x: 70, y: 12 } },
+    { id: 'escondido-valle-cascada', kind: 'waterfall', near: { x: 56, y: 4 } },
+    { id: 'escondido-valle-tunel', kind: 'tunnel', near: { x: 20, y: 60 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    { place: 'plaza-mercado', dx: 12, dy: 4 },
+    { entrance: true, dx: 3, dy: -4 },
+    { place: 'arena-mercado', dx: -6, dy: 8 },
+    { place: 'castillo-mercado', dx: 1, dy: 5 },
+    // Las dos cajas de tela (balanzas del Valle) y Teo, junto a la balanza grande.
+    { zone: 'fuente-cantaros', dx: 3, dy: 6 },
+    { place: 'balanza-mercado', dx: 9, dy: 6 },
+    { place: 'balanza-mercado', dx: 6, dy: 6 },
+    // Medallas partidas.
+    { place: 'castillo-mercado', dx: 7, dy: 5 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 4 },
+    { place: 'plaza-mercado', dx: -1, dy: -3 },
+  ],
+  // Borde: montañas al norte, el mar al sur, bosque al este; al oeste, el bosque por donde se llega del Lago.
+  border: {
+    north: 'mountain',
+    south: 'sea',
+    west: 'forest',
+    east: 'forest',
+    entranceTo: 'lago-reparto',
+    exits: [],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO];
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

@@ -3,6 +3,7 @@ import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId, ty
 import { BELL_SLOTS, isCastleStyle, MAP_SPRITES } from '@kalku/art';
 import {
   BASE_KIT,
+  WEIGHT_CARD_BONUS,
   bellsBack,
   creatureAction,
   DUEL,
@@ -76,7 +77,7 @@ describe('datos de los castillos', () => {
   });
 
   it('uno por bloque del currículo, cada uno en el paso de su región', () => {
-    expect(CASTLES).toHaveLength(6);
+    expect(CASTLES).toHaveLength(7);
     for (const castle of CASTLES) {
       const step = regionStory(castle.region).steps.find((s) => s.id === castle.step);
       expect(step?.kind, castle.id).toBe('castle');
@@ -94,9 +95,9 @@ describe('datos de los castillos', () => {
     }
   });
 
-  it('una campana por castillo, del 1 al 6, sin repetir, y un arco para cada una en la torre del reloj', () => {
-    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(BELLS_TOTAL).toBe(6);
+  it('una campana por castillo, del 1 al 7, sin repetir, y un arco para cada una en la torre del reloj', () => {
+    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(BELLS_TOTAL).toBe(7);
     expect(BELL_SLOTS).toBe(BELLS_TOTAL);
   });
 
@@ -368,7 +369,7 @@ describe('golpe fuerte del Guardián y portero (acta del Guardián, 10 dic)', ()
       expect(guardianSmash(castle), castle.id).toBe(GUARDIAN.smashBase + extraHearts(pieces));
     }
     expect(PRADERA.map((c) => guardianSmash(c))).toEqual([3, 3]);
-    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4]);
+    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4, 4]);
   });
 
   it('nunca baja de 2 ni pasa de 4, y en la revancha baja 1 por derrota hasta 2', () => {
@@ -521,10 +522,10 @@ describe('duelo con el Guardián (simulado)', () => {
     }
   });
 
-  it('con el kit más fuerte (cinco mejoras y 8 corazones), el reto a 20 no añade nada y al 40 % se gana como mucho el 93 %', () => {
+  it('con el kit más fuerte (siete mejoras y 8 corazones), el reto a 24 no añade nada y al 40 % se gana como mucho el 93 %', () => {
     const all = CASTLES.reduce<CastlesState>((state, c) => winCastle(state, c.id), {});
     const kit = duelKit(all, knowledgeMax());
-    expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 });
+    expect(kit).toMatchObject({ shield: 'gold', starCard: true, reserve: true, challenge: 20 + WEIGHT_CARD_BONUS });
     for (const band of ['young', 'older'] as const) {
       const extra = { kit, extraHearts: 2, profile: AT_TABLES };
       // Igual con el reto a 14 que a 20: lo que sube es por los corazones de más, no por Saber.

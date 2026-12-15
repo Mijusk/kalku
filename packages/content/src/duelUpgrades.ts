@@ -11,7 +11,7 @@ import { challengeDamage } from './knowledge.js';
  * castillos que la historia ya dejó atrás). Solo se ganan aprendiendo (regla 1).
  */
 
-export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells';
+export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells' | 'weightCard';
 /** El botón que cambia: las cartas, el Escudo o la Cadena. */
 export type DuelButtonKind = 'cards' | 'shield' | 'chain';
 
@@ -68,7 +68,17 @@ export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
     name: { es: 'Medias casillas', ca: 'Mitges caselles' },
     line: { es: 'Acertar con pista llena media casilla del Chispómetro.', ca: 'Encertar amb pista omple mitja casella de l’Espurnòmetre.' },
   },
+  {
+    id: 'weightCard',
+    castle: 'castillo-mercado',
+    button: 'cards',
+    name: { es: 'Carta de peso', ca: 'Carta de pes' },
+    line: { es: 'La carta de reto pega 4 más.', ca: 'La carta de repte pica 4 més.' },
+  },
 ];
+
+/** Lo que pega de más la carta de reto con la Carta de peso (Castillo del Mercado). */
+export const WEIGHT_CARD_BONUS = 4;
 
 /** Las mejoras que ya tiene: las de los castillos cuyo Guardián ha ganado. */
 export function upgradesWon(castles: CastlesState): DuelUpgrade[] {
@@ -92,7 +102,7 @@ export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {
     starCard: won.has('starCard'),
     reserve: won.has('reserve'),
     chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
-    challenge: challengeDamage(knowledge),
+    challenge: challengeDamage(knowledge) + (won.has('weightCard') ? WEIGHT_CARD_BONUS : 0),
     ...(won.has('halfCells') ? { halfCells: true } : {}),
   };
 }

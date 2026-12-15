@@ -97,7 +97,8 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
         },
       };
     case 'loaves':
-      // Las fracciones ya llevan su dibujo (barra o panecillos) en el propio ejercicio.
+    case 'weights':
+      // Las fracciones y las medidas ya llevan su dibujo (barra, regla, balanza, jarra) en el propio ejercicio.
       return undefined;
   }
 }

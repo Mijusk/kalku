@@ -25,7 +25,7 @@ import type { Localized } from '@kalku/exercises';
  * | `S` | el cuadro de la sabia o el sabio, en un muro |
  * | `T` | la puerta del salón del trono (se abre con todas las llaves) |
  * | `G` | el Guardián en su trono |
- * | `1`–`4` | lo que abre la llave de la sala 1–4 (en el orden de `rooms`): puerta, rastrillo, puente, escala o compuerta |
+ * | `1`–`4` | lo que abre la llave de la sala 1–4 (en el orden de `rooms`): puerta, rastrillo, puente, escala, compuerta, trampilla o montacargas |
  * | `a`–`d` | quien da la llave de la sala 1–4 (la puerta que habla no lleva letra: es su propia puerta) |
  * | `n` | la nota de Nora en el suelo (solo en Aventura) |
  */
@@ -271,6 +271,43 @@ export const CASTLE_PLANS: Readonly<Record<string, CastlePlan>> = {
       '#.m......=..P......#',
       '#*.......=........*#',
       '#########E##########',
+    ],
+  },
+  // Castillo del Mercado (15 dic): una balanza. Dos torres que suben desde el vestíbulo con montacargas de contrapeso,
+  // unidas arriba por el brazo, y el trono en el fiel, en medio. La primera llave, en el vestíbulo a la izquierda;
+  // la torre de la izquierda, la de la derecha, el brazo y el trono, cada vez más arriba. Las pesas se cuentan de una en una.
+  'castillo-mercado': {
+    reading: 'up',
+    opener: 'lift',
+    motif: 'weights',
+    counts: [[1, 1], [2, 1], [3, 1], [4, 1], [8, 1]],
+    locks: [1, 2, 3, 4],
+    locksLine: { es: '¡Una, dos, tres y cuatro pesas: la balanza en equilibrio!', ca: 'Una, dues, tres i quatre peses: la balança en equilibri!' },
+    rows: [
+      '################',
+      '####*..G.mm*####',
+      '####...=....####',
+      '####...=....####',
+      '#####t#T#t######',
+      '#*.....=....m.*#',
+      '#....===.......#',
+      '#....=.........#',
+      '#t###4##w##3##t#',
+      '#*...=.##.....*#',
+      '#....=.##......#',
+      '#.m..=.##......#',
+      '#....=.##c...m.#',
+      '#....=.##......#',
+      '#....=b##......#',
+      '#....=.##......#',
+      '#....=.##......#',
+      '#t###1#S##2###t#',
+      '#*...===......*#',
+      '#......=..n....#',
+      '#.a....=.......#',
+      '#......=...P...#',
+      '#*..m..=......*#',
+      '#######E########',
     ],
   },
 };

@@ -217,7 +217,7 @@ describe('viajar entre regiones', () => {
     expect(go).toEqual({ story: { region: 'lago-reparto', step: 0, count: 0, crystals: [] }, at: 'lago-reparto', first: true });
     if (!go) return;
     for (const before of ['pradera-uno', 'bosque-decenas', 'montes-tablas']) expect(isStoryDone(storyIn(go.story, before))).toBe(true);
-    expect(LAGO_REPARTO_STORY.paths.map((p) => p.to)).toEqual(['montes-tablas']);
+    expect(LAGO_REPARTO_STORY.paths.map((p) => p.to)).toEqual(['montes-tablas', 'valle-mercado']);
     expect(LAGO_REPARTO_STORY.tool).toBe('basket');
   });
 

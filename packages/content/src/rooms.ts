@@ -147,6 +147,35 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'A cada orilla, lo mismo: ¡reparte bien!', ca: 'A cada vora, el mateix: reparteix bé!' },
     steps: ['share', 'scale', 'share'],
   },
+  // Valle del Mercado (medida y cambio). La balanza pesa; el puente y la vagoneta juntan tramos y litros.
+  {
+    id: 'sala-cintas',
+    region: 'valle-mercado',
+    name: { es: 'Sala de las cintas', ca: 'Sala de les cintes' },
+    idea: { es: 'Tramo a tramo, la cinta llega justa.', ca: 'Tram a tram, la cinta arriba justa.' },
+    steps: ['bridge', 'bridge', 'scale'],
+  },
+  {
+    id: 'sala-cambio',
+    region: 'valle-mercado',
+    name: { es: 'Sala del cambio', ca: 'Sala del canvi' },
+    idea: { es: 'Lo que falta hasta el billete es el cambio.', ca: 'El que falta fins al bitllet és el canvi.' },
+    steps: ['scale', 'river', 'scale'],
+  },
+  {
+    id: 'sala-cantaros',
+    region: 'valle-mercado',
+    name: { es: 'Sala de los cántaros', ca: 'Sala dels càntirs' },
+    idea: { es: 'Llena de cien en cien hasta el litro.', ca: 'Omple de cent en cent fins al litre.' },
+    steps: ['cart', 'scale', 'cart'],
+  },
+  {
+    id: 'sala-tres-puestos',
+    region: 'valle-mercado',
+    name: { es: 'Sala de los tres puestos', ca: 'Sala de les tres parades' },
+    idea: { es: 'Pesa, mide y cobra: mira siempre la unidad.', ca: 'Pesa, mesura i cobra: mira sempre la unitat.' },
+    steps: ['scale', 'bridge', 'scale'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

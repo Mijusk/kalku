@@ -390,3 +390,44 @@ export const FARO_LAGO: PieceSpec = {
   rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
   link: { x: 3, y: 6 },
 };
+
+/**
+ * Plaza de los Toldos en el Valle del Mercado (15 dic): la casa de Mercè, la
+ * tienda y los puestos alrededor. El camino entra por abajo.
+ */
+export const PLAZA_MERCADO: PieceSpec = {
+  id: 'plaza-mercado',
+  rows: [
+    '*.......*',
+    '.CCC..SS.',
+    '.CCC..SS.',
+    '....#....',
+    '*...#...*',
+  ],
+  link: { x: 4, y: 4 },
+};
+
+/** El patio de la Tortuga Báscula: un claro entre árboles con el plato en medio. El camino sube por abajo. */
+export const ARENA_MERCADO: PieceSpec = {
+  id: 'arena-mercado',
+  rows: [
+    'TTTTTTTTT',
+    'TTT...TTT',
+    'T.......T',
+    'T...J...T',
+    'T.......T',
+    'TTT...TTT',
+    'TTTT#TTTT',
+  ],
+  link: { x: 4, y: 6 },
+};
+
+/** Zona cerrada del Valle: la Fuente de los Cántaros, detrás de las cajas de tela. */
+export const ZONA_FUENTE: PieceSpec = zonePiece('zona-fuente');
+
+/** Gran hito del Valle: la balanza grande de la plaza, con sus dos platos. */
+export const BALANZA_MERCADO: PieceSpec = {
+  id: 'balanza-mercado',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '.*MMM*.', '...#...'],
+  link: { x: 3, y: 6 },
+};

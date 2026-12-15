@@ -66,6 +66,7 @@ const LANDMARK_LABELS: Readonly<Record<LandmarkKind, StringKey>> = {
   'arbol-gigante': 'landmarkTree',
   'piedra-tablas': 'landmarkStone',
   'faro-lago': 'landmarkLighthouse',
+  'balanza-mercado': 'landmarkScale',
 };
 
 /** Lugares con nombre en el mapa de la región (el pueblo, el campamento, el refugio). */
@@ -134,7 +135,7 @@ const tileKey = (p: Point): string => `${p.x},${p.y}`;
 
 /** Lo que dice Uni junto a algo que necesita una herramienta que aún no tiene. */
 /** El nombre de cada herramienta (para decir con qué se abre un atajo, #237). */
-const TOOL_NAME: Readonly<Record<ToolId, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope', split: 'toolSplit' };
+const TOOL_NAME: Readonly<Record<ToolId, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope', split: 'toolSplit', scale: 'toolScale' };
 
 /** Lo que se mueve el personaje con cada dirección. */
 const DIRECTION_DELTA: Readonly<Record<Direction, Point>> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -144,6 +145,7 @@ const NEED_TOOL: Readonly<Record<ToolId, StringKey>> = {
   basket: 'sluiceNeedBasket',
   plank: 'needPlank',
   split: 'needSplit',
+  scale: 'needScale',
   trufa: 'needTrufa',
   block: 'needBlock',
   rope: 'needRope',

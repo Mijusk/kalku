@@ -190,6 +190,7 @@ kalku/
 │       │       ├── bosqueDecenas.ts Capítulos y pasos del Bosque de las Decenas
 │       │       ├── montesTablas.ts Capítulos y pasos de los Montes de las Tablas
 │       │       ├── lagoReparto.ts Capítulos y pasos del Lago del Reparto (dividir)
+│       │       ├── valleMercado.ts Capítulos y pasos del Valle del Mercado (medida y cambio)
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego
