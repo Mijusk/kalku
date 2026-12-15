@@ -4,7 +4,7 @@ import type { Band } from './story/scenes.js';
  * El Guardián ataca con su prueba (#217; debate del duelo del 9 dic, tema 6).
  *
  * Las preguntas con nota **son su ataque**: el Guardián lanza la pregunta
- * (🔔) y en el panel solo están la cuenta y el teclado, sin cartas ni carga.
+ * (la campana) y en el panel solo están la cuenta y el teclado, sin cartas ni carga.
  * Entre preguntas hay **turnos libres**, sin nota, con las cartas, el
  * Chispómetro y los artilugios de siempre (y ahí el Guardián sí anuncia y da
  * sus golpes, que se paran con el Escudo).

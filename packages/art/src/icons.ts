@@ -18,6 +18,8 @@ interface IconDef {
   rows: readonly string[];
   main: Ramp;
   alt?: Ramp;
+  /** Otra silueta para `off` (la marca sin hacer es una casilla vacía). */
+  offRows?: readonly string[];
 }
 
 const tones = (r: readonly number[]): Ramp => r.slice(0, 4);
@@ -373,6 +375,20 @@ const DEFS = {
       '...xxx......',
       '....x.......',
       '............',
+      '............',
+      '............',
+    ],
+    offRows: [
+      '............',
+      '............',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
+      '..wwwwwwww..',
       '............',
       '............',
     ],
@@ -767,7 +783,7 @@ export function drawIcon(id: IconId, options: IconOptions = {}): Grid {
   const def: IconDef = DEFS[id];
   const main = options.off ? GREY : options.tint ? TINTS[options.tint] : def.main;
   const alt = options.off ? GREY : (def.alt ?? def.main);
-  const rows = def.rows;
+  const rows = options.off && def.offRows ? def.offRows : def.rows;
   const at = (x: number, y: number): string => rows[y]?.[x] ?? '.';
   const filled = (x: number, y: number): boolean => at(x, y) !== '.';
   let g = newGrid(ICON_PX, ICON_PX);

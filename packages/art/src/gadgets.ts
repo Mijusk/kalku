@@ -45,6 +45,24 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
     ],
     colors: { k: K, w: WHITE, l: at(stone, 0), t: at(wood, 1), d: at(wood, 3), y: GOLD },
   },
+  // Catalejo de las Nubes: latón dorado con un aro rojo y la lente azul.
+  catalejo: {
+    rows: [
+      '........kkk.',
+      '.......kwaak',
+      '......kyaaak',
+      '.....kyyyak.',
+      '....kryyyk..',
+      '...krrryk...',
+      '..kyrrrk....',
+      '.kyyyrk.....',
+      'kddyk.......',
+      'kddk........',
+      '.kk.........',
+      '............',
+    ],
+    colors: { k: K, w: WHITE, a: at(MATERIAL.agua, 1), y: at(yellow, 2), r: at(MATERIAL.tejadoRojo, 1), d: at(wood, 3) },
+  },
   goma: {
     rows: [
       '............',

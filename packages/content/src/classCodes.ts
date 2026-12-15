@@ -1,4 +1,5 @@
 import type { Locale, Rng } from '@kalku/exercises';
+import type { SecretAnimalId } from '@kalku/art';
 
 /**
  * Códigos de alumno para las tarjetas de clase (#52): «LUNA-47». Palabra de una lista propia
@@ -27,22 +28,21 @@ const BANNED: readonly string[] = [
 ];
 
 export interface SecretAnimal {
-  id: string;
-  /** Dibujo para que lo reconozca un niño que aún lee poco (en la pantalla de entrada a la clase). */
-  emoji: string;
+  /** El dibujo sale de `drawSecretAnimal(id)` (`@kalku/art`), para que lo reconozca un niño que aún lee poco. */
+  id: SecretAnimalId;
   name: Record<Locale, string>;
 }
 
 /** Los 6 animales secretos entre los que se elige uno por alumno (datos: añadir uno no toca lógica). */
 export const SECRET_ANIMALS: readonly SecretAnimal[] = [
-  { id: 'fox', emoji: '🦊', name: { es: 'Zorro', ca: 'Guineu' } },
-  { id: 'owl', emoji: '🦉', name: { es: 'Búho', ca: 'Mussol' } },
-  { id: 'frog', emoji: '🐸', name: { es: 'Rana', ca: 'Granota' } },
+  { id: 'fox', name: { es: 'Zorro', ca: 'Guineu' } },
+  { id: 'owl', name: { es: 'Búho', ca: 'Mussol' } },
+  { id: 'frog', name: { es: 'Rana', ca: 'Granota' } },
   // El id sigue siendo `whale` (está en las tarjetas y en la base de datos), pero se ve un delfín:
   // «ballena» es un insulto en el patio (debate de cuatro, apartado 5; #264).
-  { id: 'whale', emoji: '🐬', name: { es: 'Delfín', ca: 'Dofí' } },
-  { id: 'hedgehog', emoji: '🦔', name: { es: 'Erizo', ca: 'Eriçó' } },
-  { id: 'turtle', emoji: '🐢', name: { es: 'Tortuga', ca: 'Tortuga' } },
+  { id: 'whale', name: { es: 'Delfín', ca: 'Dofí' } },
+  { id: 'hedgehog', name: { es: 'Erizo', ca: 'Eriçó' } },
+  { id: 'turtle', name: { es: 'Tortuga', ca: 'Tortuga' } },
 ];
 
 export interface StudentCode {

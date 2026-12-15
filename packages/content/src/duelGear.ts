@@ -9,7 +9,7 @@ import type { Band } from './story/scenes.js';
  * Funciones puras: las usan la escena del combate y el jugador simulado.
  *
  * Topes (con test, guion de 3.º, «Reglas que no se rompen»):
- * - Como mucho se recupera 1 ♥ por combate: las curas pasan por `healHeart`.
+ * - Como mucho se recupera 1 corazón por combate: las curas pasan por `healHeart`.
  * - Un solo multiplicador por golpe (la debilidad); lo de aquí solo suma.
  * - La criatura nunca pasa más de `DUEL.maxIdle` turnos seguidos sin actuar.
  * - El Trazo de la tiza llega como mucho a +10.
@@ -254,7 +254,7 @@ export function drumBeats(card: Pick<Card, 'skill' | 'seed' | 'slot'>, gear: Due
   return [0, 1, 2].map((i) => ({ skill: card.skill, slot: card.slot, seed: (start !== undefined ? found.get(start + i) : undefined) ?? exerciseSeed(rng), damage: power }));
 }
 
-/** Lo que se lee encima del tambor: «🥁 7 · 14 · ?» (los múltiplos de antes y el que toca). */
+/** Lo que se lee encima del tambor: «7 · 14 · ?» (los múltiplos de antes y el que toca). */
 export function drumRhythm(beats: readonly ChainLink[], index: number): string {
   const shown = beats.slice(0, index).map((b) => cardExercise(b).c);
   return [...shown, '?'].join(' · ');

@@ -759,7 +759,7 @@ export class BattleScene extends Phaser.Scene {
     const rule = this.tower?.rule;
     const locale = this.progress.locale;
     if (rule === undefined) return tr('towerRuleNone', locale);
-    return `${TOWER_RULE_ICON[rule]} ${tr(towerRuleText(rule, this.young), locale)}`;
+    return `{icon:${TOWER_RULE_ICON[rule]}} ${tr(towerRuleText(rule, this.young), locale)}`;
   }
 
   /** El corazón que se acaba de perder late y se vacía. */

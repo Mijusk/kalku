@@ -10,6 +10,7 @@ import { applySettings, loadProgress, type PlayerProgress } from '../progress';
 import { hasVoice, speak } from '../speech';
 import { TOWER_RULE_ICON, TOWER_RULE_TONE, towerRuleName, towerRuleText } from '../towerText';
 import { banner, clearFx, confetti, reducedMotion } from '../ui/fx';
+import { glyph, withIcon } from '../ui/icons';
 import { gotPiece, showItemGet } from '../ui/itemToast';
 import '../ui/tower.css';
 import { TOWER_METER_KEY, TOWER_RESULT_KEY, type EncounterData, type TowerResult } from '../worldState';
@@ -106,10 +107,10 @@ export class TowerScene extends Phaser.Scene {
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.root = root;
 
-    root.append(el('p', 'panel-title tower-title', `🏰 ${tr('towerName', locale)}`));
+    root.append(withIcon(el('p', 'panel-title tower-title', tr('towerName', locale)), 'castle', 24));
     if (state.floor === 0 && state.losses === 0) root.append(el('p', 'tower-intro', tr(young ? 'towerIntroYoung' : 'towerIntro', locale)));
 
-    // Los pisos, de arriba abajo: hechos (✓), el que toca y los de después (con su regla en la puerta).
+    // Los pisos, de arriba abajo: hechos (con su marca), el que toca y los de después (con su regla en la puerta).
     const list = el('ol', 'tower-floors');
     list.setAttribute('reversed', '');
     for (const floor of [...plan.floors].reverse()) {
@@ -118,9 +119,9 @@ export class TowerScene extends Phaser.Scene {
       const li = el('li', 'tower-floor');
       li.dataset.state = done ? 'done' : next ? 'next' : 'later';
       li.dataset.tone = TOWER_RULE_TONE[floor.rule];
-      li.append(el('span', 'tower-floor-num', String(floor.floor)), el('span', 'tower-floor-icon', TOWER_RULE_ICON[floor.rule]), el('span', 'tower-floor-name', tr(towerRuleName(floor.rule), locale)));
-      if (done) li.append(el('span', 'tower-floor-done', '✓'));
-      if (floor.floor === TOWER.lookout) li.append(el('span', 'tower-floor-lookout', '🔭'));
+      li.append(el('span', 'tower-floor-num', String(floor.floor)), iconSpan('tower-floor-icon', glyph(TOWER_RULE_ICON[floor.rule], 24)), el('span', 'tower-floor-name', tr(towerRuleName(floor.rule), locale)));
+      if (done) li.append(iconSpan('tower-floor-done', glyph('check', 24)));
+      if (floor.floor === TOWER.lookout) li.append(iconSpan('tower-floor-lookout', glyph({ gadget: 'catalejo' }, 24)));
       list.append(li);
     }
 
@@ -139,10 +140,10 @@ export class TowerScene extends Phaser.Scene {
     const detail = el('div', 'tower-next');
     detail.dataset.tone = rule === undefined ? 'easy' : TOWER_RULE_TONE[rule];
     const phrase = rule === undefined ? tr('towerRuleNone', locale) : tr(towerRuleText(rule, young), locale);
-    detail.append(el('span', 'tower-next-icon', rule === undefined ? '🤝' : TOWER_RULE_ICON[rule]), el('p', 'tower-next-text', `${trf('towerFloorLabel', locale, { n: next.floor })}: ${phrase}`));
+    detail.append(iconSpan('tower-next-icon', glyph(rule === undefined ? { portrait: 'uni' } : TOWER_RULE_ICON[rule], 48)), el('p', 'tower-next-text', `${trf('towerFloorLabel', locale, { n: next.floor })}: ${phrase}`));
     if (!young) detail.append(el('p', 'tower-hearts', trf('towerHearts', locale, { n: TOWER.hearts[this.progress.band] })));
     // En el Mirador (justo después del piso 5) se ofrece descansar: es un buen sitio para parar.
-    if (result?.won && result.floor === TOWER.lookout) root.append(el('p', 'tower-lookout', `🔭 ${tr('towerLookout', locale)}`));
+    if (result?.won && result.floor === TOWER.lookout) root.append(withIcon(el('p', 'tower-lookout', tr('towerLookout', locale)), { gadget: 'catalejo' }, 24));
     const climb = button(result?.won && result.floor === TOWER.lookout ? tr('towerGoOn', locale) : trf('towerClimb', locale, { n: next.floor }), 'btn btn-primary', () => this.climb(next, state));
     const rest = result?.won && result.floor === TOWER.lookout ? button(tr('towerRest', locale), 'btn', () => this.leave()) : leaveButton;
     actions.append(climb, rest);
@@ -176,6 +177,13 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   const node = document.createElement(tag);
   node.className = className;
   if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Un hueco con un dibujo dentro (la regla del piso, la marca de hecho). */
+function iconSpan(className: string, image: HTMLImageElement): HTMLSpanElement {
+  const node = el('span', className);
+  node.append(image);
   return node;
 }
 

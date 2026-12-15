@@ -74,10 +74,10 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'color-back': [l('uni', 'El gris se retira. Cada cuenta tuya le devuelve un trozo de color a Kalku.', 'El gris es retira. Cada compte teu retorna un tros de color a Kalku.')],
   'first-battle-miss': [
-    l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame 🤝 y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m 🤝 i el fem junts: 2 vegades per combat.'),
+    l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m i el fem junts: 2 vegades per combat.'),
   ],
   'first-battle-chain': [
-    l('uni', 'Cada acierto a la primera carga el ⚡. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega el ⚡. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
+    l('uni', 'Cada acierto a la primera carga el Chispómetro. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega l’Espurnòmetre. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
   ],
   'first-battle-hit': [
     l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.'),

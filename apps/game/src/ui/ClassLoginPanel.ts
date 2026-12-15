@@ -4,6 +4,7 @@ import { ClassLoginError, type ClassCredentials, type ClassLoginBackend, type Cl
 import { classIdFromText } from '../classDevice';
 import { tr, type StringKey } from '../i18n';
 import { button, say, show, status, text } from './dom';
+import { glyph } from './icons';
 
 export interface ClassLoginPanelOptions {
   backend: ClassLoginBackend;
@@ -98,11 +99,10 @@ export class ClassLoginPanel {
     grid.className = 'class-grid';
     const buttons = SECRET_ANIMALS.map((a) => {
       const b = button('btn btn-animal', '', () => void this.attempt(feedback, buttons, { kind: 'animal', studentId: student.id, animal: a.id }));
-      const emoji = document.createElement('span');
-      emoji.className = 'animal-emoji';
-      emoji.setAttribute('aria-hidden', 'true');
-      emoji.textContent = a.emoji;
-      b.append(emoji, document.createTextNode(a.name[this.locale]));
+      const face = document.createElement('span');
+      face.className = 'animal-emoji';
+      face.append(glyph({ animal: a.id }, 64));
+      b.append(face, document.createTextNode(a.name[this.locale]));
       grid.append(b);
       return b;
     });

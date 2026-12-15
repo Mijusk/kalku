@@ -5,6 +5,7 @@ import { tr, trf, type StringKey } from '../i18n';
 import { gearLockText, heroCanvas, lockText, riderCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
 import { confetti, reducedMotion } from './fx';
+import { glyph, richText, SHOE_GLYPH } from './icons';
 import './items.css';
 import { leave } from './transitions';
 
@@ -83,7 +84,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     });
 
     const say = (text: string, kind: 'good' | 'bad' | 'info'): void => {
-      feedback.textContent = text;
+      richText(feedback, text, locale);
       feedback.dataset.kind = kind;
     };
 
@@ -94,7 +95,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       const big = shopTab === 'gear' ? gearStage() : heroCanvas(shown(), 'wardrobe-hero');
       if (!reducedMotion()) big.classList.add('wardrobe-hero-pop');
       stage.replaceChildren(big);
-      coins.textContent = `● ${trf('shopYouHave', locale, { n: progress.coins })}`;
+      richText(coins, `{icon:coin} ${trf('shopYouHave', locale, { n: progress.coins })}`, locale);
     };
 
     const card = (piece: OutfitPiece): HTMLButtonElement => {
@@ -116,9 +117,9 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       name.textContent = piece.name[locale];
       const status = document.createElement('span');
       status.className = 'wardrobe-card-status';
-      if (wearing) status.textContent = `✓ ${tr('wardrobeWearing', locale)}`;
+      if (wearing) richText(status, `{icon:check} ${tr('wardrobeWearing', locale)}`, locale);
       else if (owned) status.textContent = shop ? tr('shopOwned', locale) : '';
-      else if (lock) status.textContent = `${lock.kind === 'price' ? '●' : '🔒'} ${lock.kind === 'price' && shop ? `${lock.price}` : lockText(lock, locale)}`;
+      else if (lock) richText(status, `${lock.kind === 'price' ? '{icon:coin}' : '{icon:lock}'} ${lock.kind === 'price' && shop ? `${lock.price}` : lockText(lock, locale)}`, locale);
       b.append(heroCanvas(setPiece(progress.outfit, piece.layer, piece.id), 'wardrobe-card-art'), name, status);
       b.addEventListener('click', () => choose(piece));
       return b;
@@ -134,7 +135,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       return heroCanvas(progress.outfit, 'wardrobe-hero', 0, feet ? [feet] : []);
     };
 
-    const speedText = (speed: number): string => `${tr('gearSpeed', locale)} ${'⚡'.repeat(speedBars(speed))}`;
+    const speedText = (speed: number): string => `${tr('gearSpeed', locale)} ${'{icon:bolt}'.repeat(speedBars(speed))}`;
 
     const gearCard = (item: GearItem): HTMLButtonElement => {
       const lock = gearLock(item, gearState());
@@ -152,11 +153,11 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       name.textContent = item.name[locale];
       const speed = document.createElement('span');
       speed.className = 'gear-card-speed';
-      speed.textContent = speedText(item.speed);
+      richText(speed, speedText(item.speed), locale);
       const status = document.createElement('span');
       status.className = 'wardrobe-card-status';
-      if (owned) status.textContent = `✓ ${tr('shopOwned', locale)}`;
-      else status.textContent = lock.kind === 'price' ? `● ${lock.price}` : `🔒 ${gearLockText(lock, locale)}`;
+      if (owned) richText(status, `{icon:check} ${tr('shopOwned', locale)}`, locale);
+      else richText(status, lock.kind === 'price' ? `{icon:coin} ${lock.price}` : `{icon:lock} ${gearLockText(lock, locale)}`, locale);
       b.append(art, name, speed, status);
       b.addEventListener('click', () => {
         pickedGear = owned ? undefined : item;
@@ -165,7 +166,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
         else if (lock.kind === 'price') {
           const missing = lock.price - progress.coins;
           say(missing > 0 ? trf('shopNeedCoins', locale, { n: missing }) : `${item.name[locale]} · ${item.blurb[locale]}`, missing > 0 ? 'bad' : 'info');
-        } else say(`🔒 ${gearLockText(lock, locale)}`, 'info');
+        } else say(`{icon:lock} ${gearLockText(lock, locale)}`, 'info');
         renderStage();
         renderGrid();
       });
@@ -182,7 +183,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       const icon = document.createElement('span');
       icon.className = 'gear-card-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = '🥾';
+      icon.append(glyph(SHOE_GLYPH, 36));
       const name = document.createElement('span');
       name.className = 'wardrobe-card-name';
       name.textContent = tr('gearBoots', locale);
@@ -191,7 +192,7 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
       note.textContent = tr('gearBootsBlurb', locale);
       const status = document.createElement('span');
       status.className = 'wardrobe-card-status';
-      status.textContent = owned ? `✓ ${tr('gearBootsOwned', locale)}` : `🔒 ${tr('gearBootsLock', locale)}`;
+      richText(status, owned ? `{icon:check} ${tr('gearBootsOwned', locale)}` : `{icon:lock} ${tr('gearBootsLock', locale)}`, locale);
       c.append(icon, name, note, status);
       return c;
     };
@@ -255,10 +256,10 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
           const missing = lock.price - progress.coins;
           say(missing > 0 ? trf('shopNeedCoins', locale, { n: missing }) : `${piece.name[locale]} · ${lock.price} ${tr('coins', locale)}`, missing > 0 ? 'bad' : 'info');
         } else if (lock) {
-          say(`🔒 ${lockText(lock, locale)}`, 'info');
+          say(`{icon:lock} ${lockText(lock, locale)}`, 'info');
         }
       } else if (lock) {
-        say(`🔒 ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
+        say(`{icon:lock} ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
       }
       renderStage();
       renderGrid();

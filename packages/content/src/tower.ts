@@ -29,7 +29,7 @@ export const TOWER = {
   topHp: { young: 30, older: 40 } as Readonly<Record<Band, number>>,
   /** Corazones de la torre al empezar cada piso (no son los guardados). */
   hearts: { young: 4, older: 3 } as Readonly<Record<Band, number>>,
-  /** Comodines 🤝 de Uni en cada piso. */
+  /** Comodines de Uni en cada piso. */
   wildcards: { young: 2, older: 1 } as Readonly<Record<Band, number>>,
   /** Intentos perdidos en un piso tras los que el siguiente va sin regla y con un comodín más. */
   easeAfter: 2,

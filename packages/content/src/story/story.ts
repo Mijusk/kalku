@@ -86,7 +86,7 @@ export interface StoryStep {
   /**
    * Para quién es la misión (la primera de las cuatro preguntas, docs/MISIONES-3.md).
    * Obligatorio en las misiones de ayudar a alguien (`HELP_KINDS`): la tarjeta
-   * de misión lo enseña («🙋 Olma») y, al tocarla, repite `why`.
+   * de misión lo enseña («Olma», con su retrato) y, al tocarla, repite `why`.
    */
   helps?: CharacterId;
   /**

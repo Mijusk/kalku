@@ -23,3 +23,4 @@ export * from './gadgets.js';
 export * from './mound.js';
 export * from './tower.js';
 export * from './icons.js';
+export * from './animals.js';

@@ -133,11 +133,11 @@ export interface PlayerProgress {
   examHalf: ExamHalf | null;
   /** Chispómetro del duelo (casillas y ábaco): nunca baja y pasa al combate siguiente (#212). */
   meter: MeterState;
-  /** 💎 Saber (#223): mejor marca de habilidades dominadas. Nunca baja; sube el golpe del reto. */
+  /** Saber (#223): mejor marca de habilidades dominadas. Nunca baja; sube el golpe del reto. */
   knowledge: number;
   /** Sabias y sabios de los castillos que ya ha conocido (ids, docs/SABIOS.md): sus cromos del álbum. Solo se suma. */
   scholars: string[];
-  /** 🎒 Mochila: artilugios que lleva puestos (`gadgets.ts`). Lo que tiene sale de lo que ha hecho, no se guarda. */
+  /** Mochila: artilugios que lleva puestos (`gadgets.ts`). Lo que tiene sale de lo que ha hecho, no se guarda. */
   backpack: Backpack;
   /** Cuaderno de trucos: combos descubiertos y combates con las dos piezas sin que salga. */
   tricks: TrickBook;
@@ -404,9 +404,9 @@ export function saveProgress(progress: PlayerProgress): void {
 
 /**
  * Subir de nivel fuera del combate (puzles, salas, acertijos, cofre, encargos)
- * cura 1 ♥ al momento, sin tope y sin pasar del máximo con los trocitos (acta
+ * cura 1 corazón al momento, sin tope y sin pasar del máximo con los trocitos (acta
  * del Guardián, 10 dic, tema 3; `levelUpHeal`). Lo guarda y dice si ha curado,
- * para enseñar «+1 ♥» con la celebración del nivel.
+ * para enseñar «+1 corazón» con la celebración del nivel.
  */
 export function healOnLevelUp(progress: PlayerProgress): boolean {
   const now = startHearts(progress.band, progress.hearts ?? undefined, extraHearts(heartPieces(progress.roomsDone)));

@@ -1,5 +1,5 @@
 import type { Locale } from '@kalku/exercises';
-import { drawGadget, drawIcon, drawPortrait, gridToRgba, type Grid, type IconId, type IconOptions, type PortraitId } from '@kalku/art';
+import { cropGrid, drawBike, drawGadget, drawIcon, drawPortrait, drawSecretAnimal, drawShoe, drawUniMood, gridToRgba, type Grid, type IconId, type IconOptions, type PortraitId, type SecretAnimalId, type UniMood } from '@kalku/art';
 import { plainText, splitIconText, stripIconMarks } from '../iconText';
 
 /**
@@ -10,22 +10,36 @@ import { plainText, splitIconText, stripIconMarks } from '../iconText';
  */
 const cache = new Map<string, { url: string; w: number; h: number }>();
 
-export type IconSize = 24 | 36 | 48;
+export type IconSize = 24 | 36 | 48 | 64;
 
 /**
  * Algo que se pinta como icono: uno de los 39 de `@kalku/art`, con variante si
- * hace falta, el dibujo de un artilugio o un retrato (Uni). Nunca un emoji.
+ * hace falta, el dibujo de un artilugio, un retrato (Uni), una cara de Uni,
+ * un animal secreto del login o cualquier dibujo con nombre (`art` es la clave
+ * de la caché: el mismo nombre, el mismo dibujo). Nunca un emoji.
  */
-export type Glyph = IconId | ({ icon: IconId } & IconOptions) | { gadget: string } | { portrait: PortraitId };
+export type Glyph =
+  | IconId
+  | ({ icon: IconId } & IconOptions)
+  | { gadget: string }
+  | { portrait: PortraitId }
+  | { uni: UniMood }
+  | { animal: SecretAnimalId }
+  | { art: string; draw: () => Grid };
 
 function glyphKey(g: Glyph): string {
-  return typeof g === 'string' ? g : JSON.stringify(g);
+  if (typeof g === 'string') return g;
+  if ('art' in g) return `art:${g.art}`;
+  return JSON.stringify(g);
 }
 
 function glyphGrid(g: Glyph): Grid {
   if (typeof g === 'string') return drawIcon(g);
   if ('icon' in g) return drawIcon(g.icon, g);
   if ('gadget' in g) return drawGadget(g.gadget);
+  if ('uni' in g) return drawUniMood(g.uni);
+  if ('animal' in g) return drawSecretAnimal(g.animal);
+  if ('art' in g) return g.draw();
   return drawPortrait(g.portrait);
 }
 
@@ -166,3 +180,9 @@ export function richTextPlain<T extends HTMLElement>(el: T, text: string, size: 
   if (nodes.some((n) => n instanceof HTMLImageElement)) el.setAttribute('aria-label', stripIconMarks(text));
   return el;
 }
+
+/** Las bambas de la tienda como icono (el botón de correr y el hueco de las bambas). */
+export const SHOE_GLYPH: Glyph = { art: 'shoe', draw: () => drawShoe(0x2f5fd0, 0xffffff) };
+
+/** La bici como icono (el botón de la bici): cuadro azul, sin óxido. */
+export const BIKE_GLYPH: Glyph = { art: 'bike', draw: () => cropGrid(drawBike({ frame: '#3b6fb6', rim: '#e6edf3' }, 0)) };

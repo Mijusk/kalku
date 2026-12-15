@@ -614,7 +614,7 @@ function headerOf(chrome: ExerciseChrome): HTMLElement[] {
   const fill = el('span');
   fill.style.width = `${Math.round(chrome.progress * 100)}%`;
   bar.append(fill);
-  return [el('p', 'panel-title', chrome.title), bar, el('p', 'panel-progress', chrome.progressLabel)];
+  return [richTextPlain(el('p', 'panel-title'), chrome.title), bar, el('p', 'panel-progress', chrome.progressLabel)];
 }
 
 function intentLine(intent: { title: string; note: string }, locale: Locale): HTMLElement {

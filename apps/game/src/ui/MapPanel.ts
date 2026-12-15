@@ -4,6 +4,7 @@ import { GROUNDS, LANDSCAPE_ART, landscapeAt, tone } from '@kalku/art';
 import type { Point, RegionMap, TileKind } from '@kalku/world';
 import { tr, trf } from '../i18n';
 import { sparkIcon } from './SparkPanel';
+import { richText } from './icons';
 import './map.css';
 import { leave } from './transitions';
 
@@ -220,7 +221,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
       ...(view.hidden && view.hidden.total > 0 ? [trf('mapHidden', locale, { n: view.hidden.found, total: view.hidden.total })] : []),
     ].join(' · ');
     const clue = view.hidden?.clue ? el('p', 'map-clue', view.hidden.clue) : undefined;
-    const treasure = view.treasure ? el('p', 'map-clue map-treasure', view.treasure.text) : undefined;
+    const treasure = view.treasure ? richText(el('p', 'map-clue map-treasure'), view.treasure.text, locale) : undefined;
 
     const closeButton = el('button', 'btn btn-primary', tr('mapClose', locale)) as HTMLButtonElement;
     closeButton.type = 'button';

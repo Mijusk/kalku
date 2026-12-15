@@ -29,11 +29,13 @@ import { gadgetProgress, ownedGadgets } from '../gadgetNews';
 import { tr, trf, type StringKey } from '../i18n';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
+import { iconButton, richText, withIcon, type Glyph } from './icons';
+import { stripIconMarks } from '../iconText';
 import './backpack.css';
 import { leave } from './transitions';
 
 /**
- * 🎒 La mochila (debate de la mochila, 10 dic): lo que lleva puesto (los
+ * La mochila (debate de la mochila, 10 dic): lo que lleva puesto (los
  * grandes van en la Mano, el Escudo o la Cadena; los pequeños, en bolsillos de
  * colores, uno por color), lo que tiene y lo que aún no (en silueta, con dónde
  * se gana) y, en la segunda pestaña, el cuaderno de trucos con los combos.
@@ -41,7 +43,7 @@ import { leave } from './transitions';
  * huecos, letra clara; el pixel art solo en los dibujos.
  */
 
-const SLOT_ICON: Record<GadgetSlot, string> = { hand: '✋', shield: '🛡️', chain: '⚡' };
+const SLOT_ICON: Record<GadgetSlot, string> = { hand: '{icon:hand}', shield: '{icon:shield}', chain: '{icon:bolt}' };
 const SLOT_NAME: Record<GadgetSlot, StringKey> = { hand: 'backpackSlotHand', shield: 'backpackSlotShield', chain: 'backpackSlotChain' };
 const POCKET_NAME: Record<PocketColor, StringKey> = {
   blue: 'pocketBlue',
@@ -68,8 +70,14 @@ function el(tag: string, className: string, text = ''): HTMLElement {
   return node;
 }
 
-function btn(text: string, className: string, onClick: () => void, aria?: string): HTMLButtonElement {
+/** Un elemento con un texto que puede llevar `{icon:x}`. */
+function rich(tag: string, className: string, text: string, locale: Locale): HTMLElement {
+  return richText(el(tag, className), text, locale);
+}
+
+function btn(text: string, className: string, onClick: () => void, aria?: string, icon?: Glyph): HTMLButtonElement {
   const b = el('button', className, text) as HTMLButtonElement;
+  if (icon) withIcon(b, icon, 24);
   b.type = 'button';
   if (aria) b.setAttribute('aria-label', aria);
   b.addEventListener('click', onClick);
@@ -120,12 +128,12 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     const top = el('header', 'backpack-top');
-    const title = el('h1', 'backpack-title', `🎒 ${tr('backpackTitle', locale)}`);
+    const title = withIcon(el('h1', 'backpack-title', tr('backpackTitle', locale)), 'bag');
     title.id = 'backpack-title';
     const tabs = el('div', 'backpack-tabs');
     tabs.setAttribute('role', 'tablist');
-    const packTab = btn(`🎒 ${tr('backpackTabPack', locale)}`, 'backpack-tab', () => show('pack'));
-    const trickTab = btn(`📒 ${tr('backpackTabTricks', locale)}`, 'backpack-tab', () => show('tricks'));
+    const packTab = btn(tr('backpackTabPack', locale), 'backpack-tab', () => show('pack'), undefined, 'bag');
+    const trickTab = btn(tr('backpackTabTricks', locale), 'backpack-tab', () => show('tricks'), undefined, 'notebook');
     for (const t of [packTab, trickTab]) t.setAttribute('role', 'tab');
     tabs.append(packTab, trickTab);
     const done = (): void => {
@@ -157,7 +165,7 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
       packTab.setAttribute('aria-selected', String(tab === 'pack'));
       trickTab.setAttribute('aria-selected', String(tab === 'tricks'));
       const spark = readyTricks(progress);
-      trickTab.textContent = `📒 ${tr('backpackTabTricks', locale)}${spark > 0 ? ' ✨' : ''}`;
+      richText(trickTab, `{icon:notebook} ${tr('backpackTabTricks', locale)}${spark > 0 ? ' {icon:sparkle}' : ''}`, locale);
       body.replaceChildren(...(tab === 'pack' ? packView() : trickView()));
     }
 
@@ -183,12 +191,12 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
           return;
         }
         const card = btn('', `backpack-slot${selected === id ? ' is-selected' : ''}`, () => pick(id), g.name[locale]);
-        card.append(art(drawGadget(id), 'backpack-art'), el('span', 'backpack-slot-name', g.name[locale]), el('span', 'backpack-slot-place', placeText(g, locale)));
-        if (isBigGadget(g) && levelOf(id) !== 'normal') card.append(el('span', 'backpack-shiny', '✨'));
+        card.append(art(drawGadget(id), 'backpack-art'), el('span', 'backpack-slot-name', g.name[locale]), rich('span', 'backpack-slot-place', placeText(g, locale), locale));
+        if (isBigGadget(g) && levelOf(id) !== 'normal') card.append(rich('span', 'backpack-shiny', '{icon:sparkle}', locale));
         row.append(card);
       });
       worn.append(row);
-      for (const line of overlapsIn(pack)) worn.append(el('p', 'backpack-note', `💡 ${line[locale]}`));
+      for (const line of overlapsIn(pack)) worn.append(rich('p', 'backpack-note', `{icon:bulb} ${line[locale]}`, locale));
 
       // Lo que tiene y lo que aún no (en silueta): grandes y pequeños.
       const all = el('section', 'backpack-all');
@@ -202,14 +210,14 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
           const item = btn('', `backpack-item${have ? '' : ' is-missing'}${on ? ' is-on' : ''}${selected === g.id ? ' is-selected' : ''}`, () => pick(g.id), have ? g.name[locale] : `${tr('backpackMissing', locale)}: ${g.name[locale]}`);
           item.append(art(have ? drawGadget(g.id) : drawGadgetSilhouette(g.id), 'backpack-art'));
           item.append(el('span', 'backpack-item-name', have ? g.name[locale] : '?'));
-          if (on) item.append(el('span', 'backpack-on', '✓'));
+          if (on) item.append(rich('span', 'backpack-on', '{icon:check}', locale));
           grid.append(item);
         }
         all.append(grid);
       };
       list(tr('backpackBig', locale), BIG_GADGETS);
       list(tr('backpackSmall', locale), SMALL_GADGETS);
-      all.append(el('p', 'backpack-note', `🏰 ${tr('backpackMore', locale)}`));
+      all.append(rich('p', 'backpack-note', `{icon:castle} ${tr('backpackMore', locale)}`, locale));
 
       // El tocado sale abajo, siempre a la vista (hoja pegada al borde), también con la pantalla girada.
       const detail = detailView(owned, slots);
@@ -240,14 +248,15 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
       const text = el('div', 'backpack-detail-text');
       const name = el('h3', 'backpack-detail-name', g.name[locale]);
       const level = levelOf(id);
-      if (have && level !== 'normal') name.append(el('span', 'backpack-level', ` ✨ ${tr('gadgetShiny', locale)}`));
-      text.append(name, el('p', 'backpack-detail-place', placeText(g, locale)));
+      if (have && level !== 'normal') name.append(' ', rich('span', 'backpack-level', `{icon:sparkle} ${tr('gadgetShiny', locale)}`, locale));
+      text.append(name, rich('p', 'backpack-detail-place', placeText(g, locale), locale));
       head.append(text);
       box.append(head);
-      const lines: string[] = [g.line[locale]];
-      if (isBigGadget(g)) lines.push(`✨ ${g.shiny[locale]}`);
-      if (!have) lines.push(`🔒 ${sourceText(g.source)[locale]}`);
-      for (const line of lines) box.append(el('p', 'backpack-line', line));
+      const shown: string[] = [g.line[locale]];
+      if (isBigGadget(g)) shown.push(`{icon:sparkle} ${g.shiny[locale]}`);
+      if (!have) shown.push(`{icon:lock} ${sourceText(g.source)[locale]}`);
+      for (const line of shown) box.append(rich('p', 'backpack-line', line, locale));
+      const lines = shown.map(stripIconMarks);
 
       const actions = el('div', 'backpack-actions');
       const on = progress.backpack.big.includes(id as never) || progress.backpack.small.includes(id as never);
@@ -276,8 +285,8 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
             saved();
           }));
       }
-      if (voice) actions.append(btn('🔊', 'btn-speaker backpack-speak', () => speak([g.name[locale], ...lines].join('. '), locale), tr('backpackListen', locale)));
-      actions.append(btn('✕', 'btn btn-quiet backpack-unpick', () => pick(id), tr('back', locale)));
+      if (voice) actions.append(iconButton('sound', 'btn-speaker backpack-speak', () => speak([g.name[locale], ...lines].join('. '), locale), tr('backpackListen', locale)));
+      actions.append(iconButton('close', 'btn btn-quiet backpack-unpick', () => pick(id), tr('back', locale)));
       box.append(actions);
       return box;
     }
@@ -331,14 +340,14 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
       } else if (known) {
         const by = c.hint.by === 'scholar' ? tr('tricksScholar', locale) : characterName(c.hint.by)[locale];
         card.append(el('h3', 'trick-name', '???'), el('p', 'backpack-line', `«${c.hint.text[locale]}» — ${by}`));
-        if (page.ready) card.append(el('p', 'trick-ready', `✨ ${tr('tricksReady', locale)}`));
+        if (page.ready) card.append(rich('p', 'trick-ready', `{icon:sparkle} ${tr('tricksReady', locale)}`, locale));
       } else {
         card.append(el('h3', 'trick-name', '???'), el('p', 'backpack-line trick-blank', tr('tricksBlank', locale)));
       }
       if (c.band === 'older') card.append(el('p', 'trick-tag', tr('tricksOlder', locale)));
       if (voice && known) {
         const say = page.found ? `${c.name[locale]}. ${c.line[locale]}` : c.hint.text[locale];
-        card.append(btn('🔊', 'btn-speaker backpack-speak', () => speak(say, locale), tr('backpackListen', locale)));
+        card.append(iconButton('sound', 'btn-speaker backpack-speak', () => speak(say, locale), tr('backpackListen', locale)));
       }
       return card;
     }

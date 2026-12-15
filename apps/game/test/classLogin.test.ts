@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SECRET_ANIMALS, normalizeCode } from '@kalku/content';
 import { createProfile } from '@kalku/exercises';
+import { isSecretAnimalId } from '@kalku/art';
 import { hashStudentCode } from '../src/classes';
 import { CLASS_ACTIVE_KEY, CLASS_DEVICE_KEY, activeClassId, classIdFromSearch, classIdFromText, isClassDevice, wipeAbandonedClassData } from '../src/classDevice';
 import { ClassLoginError, enterClass, leaveSharedDevice, type ClassLoginBackend } from '../src/classLogin';
@@ -271,7 +272,7 @@ describe('textos y botones de entrar en clase', () => {
     for (const a of SECRET_ANIMALS) {
       expect(a.name.es.length).toBeGreaterThan(0);
       expect(a.name.ca.length).toBeGreaterThan(0);
-      expect(a.emoji.length).toBeGreaterThan(0);
+      expect(isSecretAnimalId(a.id), a.id).toBe(true);
     }
   });
 

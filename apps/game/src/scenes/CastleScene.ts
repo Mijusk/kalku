@@ -61,6 +61,8 @@ import { playScenes } from '../storyFlow';
 import { dialogOpen } from '../ui/DialogBox';
 import { CanvasTags } from '../ui/canvasTags';
 import { banner, clearFx, reducedMotion } from '../ui/fx';
+import { glyph, richText, withIcon, type Glyph } from '../ui/icons';
+import { stripIconMarks } from '../iconText';
 import { scholarPortraitCanvas } from '../ui/scholarCanvas';
 import { gridCanvas, portraitCanvas, spriteCanvas } from '../ui/spriteCanvas';
 import { CASTLE_RESULT_KEY, type CastleResult, type EncounterData } from '../worldState';
@@ -627,7 +629,7 @@ export class CastleScene extends Phaser.Scene {
    */
   private async recap(): Promise<void> {
     this.beginMoment();
-    banner(`✨ ${tr('castleRecap', this.progress.locale)}`, 'info', RECAP_MS + 400);
+    banner(`{icon:sparkle} ${tr('castleRecap', this.progress.locale)}`, 'info', RECAP_MS + 400);
     const camera = this.cameras.main;
     if (reducedMotion()) {
       camera.fadeIn(400);
@@ -691,7 +693,7 @@ export class CastleScene extends Phaser.Scene {
     hud.append(el('p', 'castle-hud-name', this.castle.name[locale]), this.keysLabel);
     const map = button(tr('castleMapButton', locale), 'btn btn-small world-button castle-map-button', () => this.showPlan());
     const exit = button(tr('castleExit', locale), 'btn btn-small world-button castle-exit-button', () => this.leave());
-    this.goButton = button(`➜ ${tr('castleGoButton', locale)}`, 'btn btn-primary castle-go-button', () => this.goNext());
+    this.goButton = button(tr('castleGoButton', locale), 'btn btn-primary castle-go-button', () => this.goNext(), 'arrow');
     this.goButton.setAttribute('aria-label', tr('castleGoLabel', locale));
     this.panel = el('div', 'panel castle-panel');
     this.panel.hidden = true;
@@ -719,7 +721,12 @@ export class CastleScene extends Phaser.Scene {
     this.keysLabel.setAttribute('aria-label', trf('castleKeys', this.progress.locale, { n, total: castle.keysForThrone }));
     const dice = el('span', 'castle-dice');
     dice.setAttribute('aria-hidden', 'true');
-    dice.append(...Array.from({ length: castle.keysForThrone }, (_, i) => el('span', `castle-key${i < n ? ' castle-key-on' : ''}${bump && i === n - 1 ? ' castle-key-new' : ''}`, '🔑')));
+    dice.append(...Array.from({ length: castle.keysForThrone }, (_, i) => {
+          const key = el('span', `castle-key${i < n ? ' castle-key-on' : ''}${bump && i === n - 1 ? ' castle-key-new' : ''}`);
+          key.append(glyph('key', 24));
+          return key;
+        }),
+    );
     const count = n > 0 ? el('span', `castle-count${bump ? ' castle-count-new' : ''}`, String(this.inside.locks[n - 1] ?? n)) : el('span', 'castle-count');
     count.setAttribute('aria-hidden', 'true');
     this.keysLabel.replaceChildren(dice, count);
@@ -782,7 +789,7 @@ export class CastleScene extends Phaser.Scene {
   private roomCard(room: CastleRoom, index: number, have: boolean, isNext: boolean, reachable: boolean): HTMLElement {
     const locale = this.progress.locale;
     const before = this.castle.rooms[index - 1];
-    const lockedText = before ? `🔒 ${trf('castleRoomLocked', locale, { room: before.name[locale] })}` : '';
+    const lockedText = before ? `{icon:lock} ${trf('castleRoomLocked', locale, { room: before.name[locale] })}` : '';
     // Lo cerrado se lee sin leer (acta, punto 9): el candado con el símbolo de su llave y la palabra al lado.
     const lockKind = before?.key ?? room.key;
     const card = button('', `castle-room${have ? ' castle-room-done' : ''}${isNext ? ' castle-room-next' : ''}${reachable ? '' : ' castle-room-locked'}`, () => {
@@ -790,9 +797,9 @@ export class CastleScene extends Phaser.Scene {
       this.closePanel();
       this.goTo(this.inside.givers[index] as Point, index);
     });
-    const state = have ? `🔑 ${tr('castleKeyHave', locale)}` : !reachable ? tr('castlePlanClosed', locale) : isNext ? `✨ ${tr('castleKeyNext', locale)}` : ' ';
-    card.setAttribute('aria-label', `${room.name[locale]}. ${tr(KEY_LABEL[room.key], locale)}. ${reachable ? state : lockedText}${reachable ? `. ${tr('castleGoThere', locale)}` : ''}`);
-    const stateNode = el('span', 'castle-room-state', state);
+    const state = have ? `{icon:key} ${tr('castleKeyHave', locale)}` : !reachable ? tr('castlePlanClosed', locale) : isNext ? `{icon:sparkle} ${tr('castleKeyNext', locale)}` : ' ';
+    card.setAttribute('aria-label', `${room.name[locale]}. ${tr(KEY_LABEL[room.key], locale)}. ${stripIconMarks(reachable ? state : lockedText)}${reachable ? `. ${tr('castleGoThere', locale)}` : ''}`);
+    const stateNode = richText(el('span', 'castle-room-state'), state, locale);
     if (!reachable) stateNode.prepend(gridCanvas(drawInsideDoor(this.castle.style, lockKind, false, false, this.inside.opener), 'castle-room-lock'));
     card.append(
       spriteCanvas(room.who.sprite, 'castle-room-art'),
@@ -817,7 +824,7 @@ export class CastleScene extends Phaser.Scene {
       scholarPortraitCanvas(scholar.id, 'castle-room-art castle-scholar-art'),
       el('span', 'castle-room-name', scholar.short[locale]),
       el('span', 'castle-room-kind', scholar.job[locale]),
-      el('span', 'castle-room-state', met ? `🔊 ${tr('scholarListen', locale)}` : `✨ ${tr('scholarNew', locale)}`),
+      richText(el('span', 'castle-room-state'), met ? `{icon:sound} ${tr('scholarListen', locale)}` : `{icon:sparkle} ${tr('scholarNew', locale)}`, locale),
     );
     return card;
   }
@@ -828,14 +835,14 @@ export class CastleScene extends Phaser.Scene {
     const open = throneOpen(this.progress.castles, castle);
     const won = castleProgress(this.progress.castles, castle.id).won;
     const guardian = characterName(castle.guardian)[locale];
-    const state = won ? `🔔 ${tr('castleWonLabel', locale)}` : open ? trf('castleThroneOpen', locale, { guardian }) : trf('castleThroneLocked', locale, { n: castle.keysForThrone });
+    const state = won ? `{icon:bell} ${tr('castleWonLabel', locale)}` : open ? trf('castleThroneOpen', locale, { guardian }) : trf('castleThroneLocked', locale, { n: castle.keysForThrone });
     const card = button('', `castle-room castle-throne${open ? '' : ' castle-room-locked'}${isNext ? ' castle-room-next' : ''}${won ? ' castle-room-done' : ''}`, () => {
       if (!open) return void banner(state, 'info', 2400);
       this.closePanel();
       this.goTo(this.inside.guardian, this.inside.throneSection);
     });
-    card.setAttribute('aria-label', `${tr('castleThrone', locale)}. ${state}${open ? `. ${tr('castleGoThere', locale)}` : ''}`);
-    card.append(spriteCanvas(castle.guardian as MapSpriteId, 'castle-room-art'), el('span', 'castle-room-name', tr('castleThrone', locale)), el('span', 'castle-room-state', state));
+    card.setAttribute('aria-label', `${tr('castleThrone', locale)}. ${stripIconMarks(state)}${open ? `. ${tr('castleGoThere', locale)}` : ''}`);
+    card.append(spriteCanvas(castle.guardian as MapSpriteId, 'castle-room-art'), el('span', 'castle-room-name', tr('castleThrone', locale)), richText(el('span', 'castle-room-state'), state, locale));
     return card;
   }
 
@@ -907,20 +914,20 @@ export class CastleScene extends Phaser.Scene {
       who,
       // Tras perder sin parar el golpe fuerte, el consejo de Uni ocupa el sitio del truco (una sola ayuda en pantalla).
       ...(tip && !won ? [uni] : this.scholarTip()),
-      ...(best ? [el('p', 'castle-best', `${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}`)] : []),
+      ...(best ? [richText(el('p', 'castle-best'), `${'{icon:star}'.repeat(best.stars)}${'{icon:star:off}'.repeat(3 - best.stars)}`, locale, 36)] : []),
       ...(won
         ? [
             // Ya ganado: lo primero es seguir la historia (red de corazones: nadie se queda atascado repitiendo).
             el('p', 'castle-line castle-next-ask', tr('castleNextAsk', locale)),
-            button(tr('castleNextStory', locale), 'btn btn-primary', () => this.leave()),
+            button(tr('castleNextStory', locale), 'btn btn-primary', () => this.leave(), 'arrow'),
             row(button(tr('castleRematch', locale), 'btn', () => void this.startGuardian({ rematch: true })), button(tr('castleRetest', locale), 'btn', () => void this.startGuardian({ retest: true }))),
           ]
         : [button(trf('castleFight', locale, { guardian }), 'btn btn-primary', () => void this.startGuardian({}))]),
-      row(button(`🎒 ${tr('backpackOpen', locale)}`, 'btn', () => void this.openBackpack()), button(tr('back', locale), 'btn btn-quiet', () => this.closePanel())),
+      row(button(tr('backpackOpen', locale), 'btn', () => void this.openBackpack(), 'bag'), button(tr('back', locale), 'btn btn-quiet', () => this.closePanel())),
     ]);
   }
 
-  /** 🎒 Antes del Guardián se prepara la mochila; al cerrar se vuelve al trono. */
+  /** Antes del Guardián se prepara la mochila; al cerrar se vuelve al trono. */
   private async openBackpack(): Promise<void> {
     const ui = document.getElementById('ui');
     if (!ui) return;
@@ -1269,7 +1276,7 @@ export class CastleScene extends Phaser.Scene {
         if (openDoors(this.progress.castles, this.castle)[thing.room]) return;
         sfx('wrong');
         const room = this.castle.rooms[thing.room];
-        if (room) banner(`🔒 ${trf('castleDoorLocked', locale, { room: room.name[locale] })}`, 'info', 3000);
+        if (room) banner(`{icon:lock} ${trf('castleDoorLocked', locale, { room: room.name[locale] })}`, 'info', 3000);
         return;
       }
       case 'throneDoor': {
@@ -1388,11 +1395,12 @@ function row(...children: HTMLElement[]): HTMLElement {
   return node;
 }
 
-function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
+function button(label: string, className: string, onClick: () => void, icon?: Glyph): HTMLButtonElement {
   const node = document.createElement('button');
   node.type = 'button';
   node.className = className;
   if (label) node.textContent = label;
+  if (icon) withIcon(node, icon);
   node.addEventListener('pointerdown', (e) => e.stopPropagation());
   node.addEventListener('click', onClick);
   return node;

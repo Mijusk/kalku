@@ -454,6 +454,35 @@ export function drawPortrait(id: PortraitId): Grid {
   return g;
 }
 
+export type UniMood = 'happy' | 'ok' | 'sad';
+
+/**
+ * Uni con tres caras (sustituyen a las caritas de «Uni te cuida»): sonrisa,
+ * boca recta y boca un poco hacia abajo con el ceño, sin mofletes.
+ * Preocupada, nunca llorando. Solo cambian los ojos y la boca del retrato.
+ */
+const EYES = '....kykyykyk....';
+const NO_EYES = '....kyyyyyyk....';
+const UNI_FACE: Readonly<Record<UniMood, Readonly<Record<number, string>>>> = {
+  happy: { 7: EYES, 8: EYES, 9: NO_EYES, 10: '.....kkyykok....', 11: '.....kykkyk.....' },
+  ok: { 7: EYES, 8: EYES, 9: NO_EYES, 10: '.....koyyyok....', 11: '.....kykkyk.....' },
+  sad: { 7: NO_EYES, 8: EYES, 9: EYES, 10: '.....kykkyyk....', 11: '.....kkyykk.....' },
+};
+
+export function drawUniMood(mood: UniMood): Grid {
+  const base = PORTRAITS.uni;
+  const face = UNI_FACE[mood];
+  const rows = base.rows.map((row, y) => face[y] ?? row);
+  const g = newGrid(PORTRAIT_SIZE, PORTRAIT_SIZE);
+  rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const color = base.palette[ch];
+      if (color !== undefined) setPx(g, x, y, hex(color));
+    });
+  });
+  return g;
+}
+
 /** Errores de los datos: filas de 16, letras con color. */
 export function validatePortraits(): string[] {
   const errors: string[] = [];

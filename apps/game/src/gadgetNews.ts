@@ -163,7 +163,7 @@ export async function announceHomeNews(p: PlayerProgress): Promise<void> {
     lines.push(trf('upgradeNew', locale, { name: u.name[locale] }));
     const exam = p.exams[u.castle];
     const castle = getCastle(u.castle);
-    if (exam && castle) lines.push(trf('homeCastleStars', locale, { castle: castle.name[locale], stars: `${'★'.repeat(exam.stars)}${'☆'.repeat(3 - exam.stars)}` }));
+    if (exam && castle) lines.push(trf('homeCastleStars', locale, { castle: castle.name[locale], stars: `${'{icon:star}'.repeat(exam.stars)}${'{icon:star:off}'.repeat(3 - exam.stars)}` }));
   }
   for (const text of lines) {
     banner(text, 'streak', 2600);

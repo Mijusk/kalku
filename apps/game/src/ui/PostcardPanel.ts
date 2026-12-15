@@ -9,6 +9,7 @@ import type { PlayerProgress } from '../progress';
 import { NICKNAME_KEY } from '../sync';
 import { drawPostcard } from './postcardCanvas';
 import { leave } from './transitions';
+import { withIcon } from './icons';
 import './postcard.css';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, content?: string): HTMLElementTagNameMap[K] {
@@ -182,11 +183,15 @@ export function openPostcardPanel(scene: Phaser.Scene, progress: PlayerProgress)
         return;
       }
       actions.replaceChildren(
-        btn(`⬇️ ${tr('postcardDownload', locale)}`, 'btn-primary postcard-download', () => {
-          if (!canvas) return;
-          sfx('tap');
-          download(canvas, date);
-        }),
+        withIcon(
+          btn(tr('postcardDownload', locale), 'btn-primary postcard-download', () => {
+            if (!canvas) return;
+            sfx('tap');
+            download(canvas, date);
+          }),
+          { icon: 'arrow', dir: 'down' },
+          24,
+        ),
         btn(tr('postcardPrint', locale), 'postcard-print-btn', () => {
           if (!canvas) return;
           sfx('tap');

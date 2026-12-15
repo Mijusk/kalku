@@ -4,6 +4,7 @@ import { isRiding, moveSpeed, stepDuration } from '@kalku/content';
 import { sfx } from '../audio/sound';
 import { HERO_KEY, RIDER_KEY } from '../art/textures';
 import { tr } from '../i18n';
+import { BIKE_GLYPH, SHOE_GLYPH, withIcon, type Glyph } from '../ui/icons';
 import { loadProgress, saveProgress } from '../progress';
 
 /** Registro de Phaser: «Correr» encendido con el botón (dura toda la partida, no se guarda). */
@@ -95,18 +96,19 @@ export class WorldGear {
     const locale = loadProgress().locale;
     const bar = document.createElement('div');
     bar.className = 'world-move';
-    const make = (label: string, icon: string, onClick: () => void): HTMLButtonElement => {
+    const make = (label: string, icon: Glyph, onClick: () => void): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn btn-small';
-      b.textContent = `${icon} ${label}`;
+      b.textContent = label;
+      withIcon(b, icon, 24);
       // El toque en el botón no debe mover al personaje.
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       b.addEventListener('click', onClick);
       return b;
     };
-    this.runButton = make(tr('runButton', locale), '🏃', () => this.toggleRun());
-    this.bikeButton = make(tr('bikeButton', locale), '🚲', () => this.toggleBike());
+    this.runButton = make(tr('runButton', locale), SHOE_GLYPH, () => this.toggleRun());
+    this.bikeButton = make(tr('bikeButton', locale), BIKE_GLYPH, () => this.toggleBike());
     bar.append(this.runButton, this.bikeButton);
     ui.append(bar);
     this.bar = bar;

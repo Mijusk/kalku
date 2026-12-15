@@ -41,6 +41,7 @@ import {
   npcVisible,
   TOOLS,
   type Band,
+  PORTRAITS_BY_CHARACTER,
 } from '@kalku/content';
 import { pickSkill, type Rng } from '@kalku/exercises';
 import { waypointTo, type Point, type RegionMap } from '@kalku/world';
@@ -50,6 +51,7 @@ import { tr, trf } from '../i18n';
 import { favorCardText } from '../ui/FavorPanel';
 import { loadProgress } from '../progress';
 import { reducedMotion } from '../ui/fx';
+import { withIcon } from '../ui/icons';
 import type { EncounterData } from '../worldState';
 import { FX_TEXTURES } from './battleFx';
 import type { PuzzleClimb } from './PuzzleScene';
@@ -632,8 +634,8 @@ export class WorldStory {
     const here = this.at === link.region;
     const line = document.createElement('p');
     line.className = 'quest-favor';
-    line.textContent = `🔗 ${favorCardText(link, status.kind === 'waiting', here, regionStory(link.region).name[progress.locale], progress.locale)}`;
-    return line;
+    line.textContent = favorCardText(link, status.kind === 'waiting', here, regionStory(link.region).name[progress.locale], progress.locale);
+    return withIcon(line, 'link', 24);
   }
 
   private renderMainCard(): void {
@@ -700,7 +702,7 @@ export class WorldStory {
   }
 
   /**
-   * «🙋 Olma · ¿por qué?»: en una misión de ayudar, para quién es. Al tocarlo
+   * «Olma · ¿por qué?», con su retrato: en una misión de ayudar, para quién es. Al tocarlo
    * se vuelve a oír por qué lo necesita (docs/MISIONES-3.md).
    */
   private whyButton(locale: 'es' | 'ca'): HTMLButtonElement | undefined {
@@ -709,7 +711,9 @@ export class WorldStory {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'quest-why';
-    button.textContent = `🙋 ${characterName(helper.who)[locale]} · ${tr('missionWhy', locale)}`;
+    button.textContent = `${characterName(helper.who)[locale]} · ${tr('missionWhy', locale)}`;
+    const face = PORTRAITS_BY_CHARACTER[helper.who];
+    if (face) withIcon(button, { portrait: face }, 36);
     button.addEventListener('click', () => this.onAskWhy?.(helper.why));
     return button;
   }

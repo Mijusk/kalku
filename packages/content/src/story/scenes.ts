@@ -271,10 +271,10 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'color-back': [l('uni', '¡Mira, vuelve el color! Lo has hecho tú.', 'Mira, torna el color! Ho has fet tu.')],
   'first-battle-miss': [
     l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
-    l('uni', 'Si te atascas, toca mi cara 🤝 y la hacemos juntos. Me puedes llamar 3 veces por combate.', 'Si t’encalles, toca la meva cara 🤝 i el fem junts. Em pots cridar 3 vegades per combat.'),
+    l('uni', 'Si te atascas, toca mi cara y la hacemos juntos. Me puedes llamar 3 veces por combate.', 'Si t’encalles, toca la meva cara i el fem junts. Em pots cridar 3 vegades per combat.'),
   ],
   'first-battle-chain': [
-    l('uni', 'Cada acierto a la primera enciende una casilla del ⚡. Llénalo y suelta la Cadena.', 'Cada encert a la primera encén una casella del ⚡. Omple’l i deixa anar la Cadena.'),
+    l('uni', 'Cada acierto a la primera enciende una casilla del Chispómetro. Llénalo y suelta la Cadena.', 'Cada encert a la primera encén una casella de l’Espurnòmetre. Omple’l i deixa anar la Cadena.'),
   ],
   'first-battle-hit': [
     l('uni', '¡Mira, ya recupera el color! Sigue así.', 'Mira, ja recupera el color! Continua així.'),

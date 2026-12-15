@@ -24,6 +24,7 @@ import { tr, trf } from '../i18n';
 import { furnitureCanvas, lockText, wardrobeOf } from '../items';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { banner, confetti, reducedMotion } from '../ui/fx';
+import { richText, withIcon } from '../ui/icons';
 import '../ui/items.css';
 import { openPostcardPanel } from '../ui/PostcardPanel';
 import { HOME_BUDDY_SCALE, HOME_SCALE, HOME_WALL_ROWS } from '../ui/postcardCanvas';
@@ -208,7 +209,7 @@ export class HomeScene extends Phaser.Scene {
   }
 
   private say(text: string, kind: 'good' | 'bad' | 'info'): void {
-    this.feedback.textContent = text;
+    richText(this.feedback, text, this.progress.locale);
     this.feedback.dataset.kind = kind;
   }
 
@@ -280,6 +281,7 @@ export class HomeScene extends Phaser.Scene {
     pair.type = 'button';
     pair.className = 'btn home-pair';
     pair.textContent = tr('pairOpen', locale);
+    withIcon(pair, 'pair', 24);
     pair.addEventListener('click', () => {
       sfx('tap');
       this.scene.start('pair');
@@ -305,7 +307,7 @@ export class HomeScene extends Phaser.Scene {
   private renderGrid(): void {
     const locale = this.progress.locale;
     const state = homeState(wardrobeOf(this.progress), this.progress.home);
-    this.coins.textContent = `● ${trf('shopYouHave', locale, { n: this.progress.coins })}`;
+    richText(this.coins, `{icon:coin} ${trf('shopYouHave', locale, { n: this.progress.coins })}`, locale);
     for (const t of this.tabs) t.setAttribute('aria-selected', String(t.dataset.tab === this.tab));
     const pieces = FURNITURE.filter((p) => (this.tab === 'mine') === ownsFurniture(p, state));
     const cards = pieces.map((piece) => {
@@ -324,8 +326,8 @@ export class HomeScene extends Phaser.Scene {
       name.textContent = piece.name[locale];
       const status = document.createElement('span');
       status.className = 'wardrobe-card-status';
-      if (owned) status.textContent = placed ? tr('homePlaced', locale) : tr('homeInBox', locale);
-      else if (lock) status.textContent = lock.kind === 'price' ? `● ${lock.price}` : `🔒 ${lockText(lock, locale)}`;
+      if (owned) richText(status, placed ? tr('homePlaced', locale) : tr('homeInBox', locale), locale);
+      else if (lock) richText(status, lock.kind === 'price' ? `{icon:coin} ${lock.price}` : `{icon:lock} ${lockText(lock, locale)}`, locale);
       b.append(furnitureCanvas(piece, `home-card-art home-card-art-${piece.width}`), name, status);
       b.addEventListener('click', () => (owned ? this.select(piece.id) : this.look(piece)));
       return b;
@@ -363,7 +365,7 @@ export class HomeScene extends Phaser.Scene {
       const missing = lock.price - this.progress.coins;
       this.say(missing > 0 ? trf('shopNeedCoins', locale, { n: missing }) : `${piece.name[locale]} · ${lock.price} ${tr('coins', locale)}`, missing > 0 ? 'bad' : 'info');
     } else if (lock) {
-      this.say(`🔒 ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
+      this.say(`{icon:lock} ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
     }
     this.renderGrid();
   }
