@@ -160,6 +160,8 @@ export class ExercisePanel {
 
   private readonly root: HTMLElement;
   private answer = '';
+  /** Cifras que caben en la respuesta: 3, y 4 en la medida (1.000 g, 2.000 ml). */
+  private maxDigits = 3;
   private locale: Locale = 'es';
   private autoVoice = false;
   private stopWatchingVoices: (() => void) | undefined;
@@ -276,6 +278,7 @@ export class ExercisePanel {
 
   showExercise(exercise: Exercise, tag?: string, chrome?: ExerciseChrome): void {
     this.answer = '';
+    this.maxDigits = exercise.unit ? 4 : 3;
     expectAnswer(exercise.answer);
     this.stopWatchingVoices?.();
     stopSpeaking();
@@ -573,7 +576,7 @@ export class ExercisePanel {
   private type(digit: string): void {
     if (this.root.dataset.state !== 'exercise') return;
     this.callbacks.onTap?.();
-    if (this.answer.length >= 3) return;
+    if (this.answer.length >= this.maxDigits) return;
     this.answer += digit;
     this.renderAnswer();
   }

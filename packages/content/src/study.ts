@@ -90,6 +90,11 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'repartus-harina', tasks: [meet, rescue, strong, wins(3)], fact: t('Un pan partido en 4 trozos iguales: cada trozo es un cuarto.', 'Un pa partit en 4 trossos iguals: cada tros és un quart.') },
   { creature: 'repartus-espiga', tasks: [meet, rescue, wet, wins(3)], fact: t('Su espiga tiene 20 granos: la mitad son 10 y un cuarto son 5.', 'La seva espiga té 20 grans: la meitat són 10 i un quart són 5.') },
   { creature: 'repartus-aspa', tasks: [meet, rescue, evening, companion(3)], fact: t('Un tercio de pan es más grande que un cuarto: entre menos gente, más trozo.', 'Un terç de pa és més gran que un quart: entre menys gent, més tros.') },
+  // Castillo del Mercado (15 dic).
+  { creature: 'problemus-moneda', tasks: [meet, rescue, strong, wins(3)], fact: t('Si algo cuesta 37 € y pagan con 50 €, el cambio son 13 €: de 37 a 40, 3; de 40 a 50, 10.', 'Si una cosa costa 37 € i paguen amb 50 €, el canvi són 13 €: de 37 a 40, 3; de 40 a 50, 10.') },
+  { creature: 'problemus-cinta', tasks: [meet, rescue, wet, wins(3)], fact: t('1 metro son 100 centímetros: 3 metros son 300.', '1 metre són 100 centímetres: 3 metres són 300.') },
+  { creature: 'problemus-pesa', tasks: [meet, rescue, strong, wins(3)], fact: t('1 kilo son 1.000 gramos, no 100: medio kilo son 500 gramos.', '1 quilo són 1.000 grams, no 100: mig quilo són 500 grams.') },
+  { creature: 'problemus-cantaro', tasks: [meet, rescue, evening, companion(3)], fact: t('1 litro son 1.000 mililitros: si hay 700, faltan 300.', '1 litre són 1.000 mil·lilitres: si n’hi ha 700, en falten 300.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },

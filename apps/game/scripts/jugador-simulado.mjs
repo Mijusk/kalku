@@ -503,7 +503,7 @@ async function pressForward(st) {
 
 /** Sale de una pantalla de menú (álbum, armario, tienda, casa…). */
 async function pressBack(st) {
-  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando|Tornar|Sortir|Tancar|Al mapa|Seguir jugant)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
+  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando|Tornar|Sortir|Tancar|Al mapa|Seguir jugant|Ahora no|Ara no)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
   if (b) {
     await tapBox(b);
     return true;

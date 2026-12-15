@@ -48,6 +48,11 @@ describe('criaturas de Pradera Uno', () => {
       'repartus-harina',
       'repartus-espiga',
       'repartus-aspa',
+      // Castillo del Mercado (15 dic): pendientes de que Luis los vea.
+      'problemus-moneda',
+      'problemus-cinta',
+      'problemus-pesa',
+      'problemus-cantaro',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

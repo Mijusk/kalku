@@ -65,6 +65,10 @@ export type CreatureId =
   | 'repartus-harina'
   | 'repartus-espiga'
   | 'repartus-aspa'
+  | 'problemus-moneda'
+  | 'problemus-cinta'
+  | 'problemus-pesa'
+  | 'problemus-cantaro'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -451,6 +455,55 @@ export const CREATURES: readonly CreatureDefinition[] = [
     look: { ramp: 'marron', body: 'round', top: 'antenna', eyes: 'sleepy', cheeks: true, sign: '÷' },
     provisional: true,
     album: 'lago-reparto',
+  },
+  // Castillo del Mercado (15 dic): el cambio y la medida. Nombres provisionales; viven en el Valle del Mercado.
+  {
+    id: 'problemus-moneda',
+    family: 'problemus',
+    skill: 'money-change-100',
+    name: { es: 'Problemus Moneda', ca: 'Problemus Moneda' },
+    description: { es: 'Siempre devuelve el cambio justo, ni un euro más.', ca: 'Sempre torna el canvi just, ni un euro més.' },
+    hp: 50,
+    sprite: 'creature-problemus-moneda',
+    look: { ramp: 'amarillo', body: 'round', top: 'antenna', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'valle-mercado',
+  },
+  {
+    id: 'problemus-cinta',
+    family: 'problemus',
+    skill: 'measure-length',
+    name: { es: 'Problemus Cinta', ca: 'Problemus Cinta' },
+    description: { es: 'Se estira de 100 en 100 centímetros: un metro cada vez.', ca: 'S’estira de 100 en 100 centímetres: un metre cada vegada.' },
+    hp: 50,
+    sprite: 'creature-problemus-cinta',
+    look: { ramp: 'morado', body: 'bean', top: 'ears', eyes: 'small', spots: true, sign: '±' },
+    provisional: true,
+    album: 'valle-mercado',
+  },
+  {
+    id: 'problemus-pesa',
+    family: 'problemus',
+    skill: 'measure-mass',
+    name: { es: 'Problemus Pesa', ca: 'Problemus Pes' },
+    description: { es: 'Pesada y tranquila: junta sus pesitas hasta llegar al kilo.', ca: 'Pesada i tranquil·la: ajunta els seus pesets fins a arribar al quilo.' },
+    hp: 55,
+    sprite: 'creature-problemus-pesa',
+    look: { ramp: 'gris', body: 'pear', top: 'sprout', eyes: 'sleepy', spots: true, sign: '±' },
+    provisional: true,
+    album: 'valle-mercado',
+  },
+  {
+    id: 'problemus-cantaro',
+    family: 'problemus',
+    skill: 'measure-capacity',
+    name: { es: 'Problemus Cántaro', ca: 'Problemus Càntir' },
+    description: { es: 'Lleva agua en la cabeza y sabe cuánto le falta para el litro.', ca: 'Porta aigua al cap i sap quant li falta per al litre.' },
+    hp: 55,
+    sprite: 'creature-problemus-cantaro',
+    look: { ramp: 'azul', body: 'pear', top: 'antenna', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'valle-mercado',
   },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {

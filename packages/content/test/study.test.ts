@@ -166,6 +166,7 @@ describe('ficha de estudio: guardado', () => {
   });
 
   it('con todo hecho ocupa poco (el guardado del servidor admite 8 KB en total)', () => {
-    expect(JSON.stringify(everything()).length).toBeLessThan(2500);
+    // 3.000 desde el Castillo del Mercado (4 criaturas más, 15 dic); el servidor admite 8 KB en total.
+    expect(JSON.stringify(everything()).length).toBeLessThan(3000);
   });
 });
