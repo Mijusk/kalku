@@ -15,7 +15,8 @@
     "jugadores": "node scripts/prueba-jugadores.mjs",
     "capturas-mapa": "node scripts/capturas-mapa.mjs",
     "rendimiento-mapa": "node scripts/rendimiento-mapa.mjs",
-    "revision": "node scripts/revision-ninos.mjs"
+    "revision": "node scripts/revision-ninos.mjs",
+    "miniatura": "node scripts/miniatura.mjs"
   },
   "dependencies": {
     "@kalku/art": "0.1.0",

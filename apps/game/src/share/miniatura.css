@@ -1,0 +1,54 @@
+/* Miniatura al compartir (1200×630): el mismo nombre que la portada, en letra redonda con borde oscuro. */
+html,
+body {
+  margin: 0;
+  background: #1d1a4a;
+}
+
+#card {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+}
+
+#card canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.card-words {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  font-family: 'Inter Display', Inter, system-ui, sans-serif;
+}
+
+.card-logo {
+  margin: 0;
+  font-size: 176px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: transparent;
+  background: linear-gradient(180deg, #fff8d2 0%, #ffe470 40%, #f3c435 62%, #f29233 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(6px 0 0 #1c2430) drop-shadow(-6px 0 0 #1c2430) drop-shadow(0 6px 0 #1c2430) drop-shadow(0 -6px 0 #1c2430)
+    drop-shadow(0 11px 0 #6b2442);
+}
+
+.card-tagline {
+  margin: 0;
+  padding: 8px 30px;
+  border-radius: 999px;
+  background: rgb(29 26 74 / 0.72);
+  color: #fff;
+  font-size: 40px;
+  font-weight: 800;
+}

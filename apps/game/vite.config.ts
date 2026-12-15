@@ -12,6 +12,21 @@ function devTools(mode: string): boolean {
   return mode === 'development' || (env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== 'main');
 }
 
+/** Dirección de la web publicada. Cuando haya dominio propio, se cambia aquí. */
+export const PUBLIC_URL = 'https://kalku-6ty.pages.dev';
+
+/**
+ * Dirección absoluta para la vista previa al compartir (og:image y og:url):
+ * WhatsApp y compañía no aceptan rutas relativas. En main y en local es la
+ * web publicada; en la vista previa de una rama, la de esa rama, para poder
+ * probar la miniatura antes de fusionar.
+ */
+function siteUrl(mode: string): string {
+  const env = loadEnv(mode, '.', 'CF_PAGES');
+  if (env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== 'main' && env.CF_PAGES_URL) return env.CF_PAGES_URL.replace(/\/$/, '');
+  return PUBLIC_URL;
+}
+
 export default defineConfig(({ mode }) => ({
   define: { __DEV_TOOLS__: JSON.stringify(devTools(mode)) },
   server: { host: true },
@@ -31,6 +46,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
+    {
+      name: 'kalku-url',
+      transformIndexHtml: (html: string) => html.replaceAll('%KALKU_URL%', siteUrl(mode)),
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
@@ -47,6 +66,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // La miniatura al compartir solo la piden WhatsApp y compañía: no hace falta guardarla en el aparato.
+        globIgnores: ['miniatura.png'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // /privacidad, /docentes, /baja, /accesibilidad y /papel son páginas propias: no se sustituyen por index.html.
         navigateFallbackDenylist: [/^\/privacidad/, /^\/docentes/, /^\/baja/, /^\/accesibilidad/, /^\/papel/],
