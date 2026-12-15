@@ -1,4 +1,4 @@
-import { formatExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
+import { CHANCE_WORDS, formatExercise, isChanceExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
 import { lidIconUrl, type LidKind } from './lidIcon';
 import type { DuelButton } from '@kalku/content';
 import { tr, trf } from '../i18n';
@@ -162,6 +162,8 @@ export class ExercisePanel {
 
   private readonly root: HTMLElement;
   private answer = '';
+  /** El ejercicio de ahora es de azar (tres palabras en vez del teclado). */
+  private chance = false;
   /** Cifras que caben en la respuesta: 3, y 4 en la medida (1.000 g, 2.000 ml). */
   private maxDigits = 3;
   private locale: Locale = 'es';
@@ -231,8 +233,9 @@ export class ExercisePanel {
     stopSpeaking();
     this.root.dataset.state = 'choice';
     const line = this.exerciseLine(exercise);
-    const row3 = el('div', 'choice-row');
-    for (const n of choices) {
+    // El azar ya se contesta tocando: las tres palabras de siempre, no tres números.
+    const row3 = isChanceExercise(exercise) ? this.chanceRow() : el('div', 'choice-row');
+    for (const n of isChanceExercise(exercise) ? [] : choices) {
       const node = button(String(n), 'btn btn-choice', () => {
         this.fromRect = node.getBoundingClientRect();
         this.callbacks.onSubmit(String(n));
@@ -260,12 +263,12 @@ export class ExercisePanel {
       box.append(...figure, el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), unitBlank(exercise.unit));
       exerciseLine.append(box);
     } else if (exercise.figure && isDataFigure(exercise.figure)) {
-      // Datos (Observatorio de las Nubes): el dibujo, la pregunta corta y la casilla.
+      // Datos (Observatorio de las Nubes): el dibujo, la pregunta corta y la casilla (el azar, sin casilla: se toca la palabra).
       const box = el('div', 'frac-figure');
       const blank = el('p', 'msr-blank');
       blank.append(el('span', 'msr-box', '▢'));
       blank.setAttribute('aria-hidden', 'true');
-      box.append(dataFigure(exercise.figure, this.locale), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), blank);
+      box.append(dataFigure(exercise.figure, this.locale), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), ...(isChanceExercise(exercise) ? [] : [blank]));
       exerciseLine.append(box);
     } else if (exercise.figure && isGeoFigure(exercise.figure)) {
       // Geometría (Castillo de los Espejos): el dibujo, la pregunta corta y la casilla.
@@ -301,20 +304,43 @@ export class ExercisePanel {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'exercise';
-    const keypad = this.keypad();
+    this.chance = isChanceExercise(exercise);
+    const keypad = this.chance ? this.chanceRow() : this.keypad();
     const exerciseLine = this.exerciseLine(exercise);
 
     this.root.replaceChildren(
       ...(chrome ? headerOf(chrome) : []),
       tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       exerciseLine,
-      el('p', 'answer', ''),
+      // En el azar no se escribe: no hay raya de respuesta.
+      ...(this.chance ? [] : [el('p', 'answer', '')]),
       el('p', 'panel-feedback', ''),
       keypad,
       this.helpRow({ hint: true }),
       ...(chrome ? [button(chrome.skipLabel, 'btn btn-quiet', () => chrome.onSkip())] : []),
     );
     this.renderAnswer();
+  }
+
+  /**
+   * El azar (debate del Observatorio, 15 dic): tres botones grandes, siempre en
+   * el mismo orden, con icono y palabra. Cuenta el primer toque: tocar ya contesta.
+   */
+  private chanceRow(): HTMLElement {
+    const row = el('div', 'chance-row');
+    const icons = ['check', 'maybe', 'close'] as const;
+    CHANCE_WORDS.forEach((word, i) => {
+      const node = button(word[this.locale], 'btn btn-chance', () => {
+        if (this.root.dataset.state !== 'exercise' && this.root.dataset.state !== 'choice') return;
+        this.callbacks.onTap?.();
+        this.fromRect = node.getBoundingClientRect();
+        this.callbacks.onSubmit(String(i + 1));
+      });
+      node.dataset.value = String(i + 1);
+      node.prepend(glyph(icons[i] ?? 'check', 36));
+      row.append(node);
+    });
+    return row;
   }
 
   /** Teclado numérico en pantalla (teclas de 48 px como poco). */
@@ -617,6 +643,11 @@ export class ExercisePanel {
 
   private onKey(e: KeyboardEvent): void {
     if (this.root.dataset.state !== 'exercise') return;
+    // El azar: 1, 2 o 3 en el teclado del ordenador tocan la palabra de ese sitio.
+    if (this.chance) {
+      if (/^[1-3]$/.test(e.key)) this.root.querySelector<HTMLButtonElement>(`.btn-chance[data-value="${e.key}"]`)?.click();
+      return;
+    }
     if (/^\d$/.test(e.key)) this.type(e.key);
     else if (e.key === 'Backspace') this.erase();
     else if (e.key === 'Enter') this.submit();

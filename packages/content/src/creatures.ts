@@ -77,6 +77,7 @@ export type CreatureId =
   | 'problemus-tabla'
   | 'problemus-barra'
   | 'problemus-veleta'
+  | 'problemus-tarro'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -608,6 +609,18 @@ export const CREATURES: readonly CreatureDefinition[] = [
     hp: 45,
     sprite: 'creature-problemus-veleta',
     look: { ramp: 'rosa', body: 'drop', top: 'horns', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'cumbres-viento',
+  },
+  {
+    id: 'problemus-tarro',
+    family: 'problemus',
+    skill: 'data-chance',
+    name: { es: 'Problemus Tarro', ca: 'Problemus Pot' },
+    description: { es: 'Lleva un tarro abierto y deja mirar dentro antes de pensar qué saldrá.', ca: 'Porta un pot obert i deixa mirar-hi a dins abans de pensar què sortirà.' },
+    hp: 45,
+    sprite: 'creature-problemus-tarro',
+    look: { ramp: 'morado', body: 'round', top: 'puff', eyes: 'small', cheeks: true, sign: '±' },
     provisional: true,
     album: 'cumbres-viento',
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, formatExercise, generateExercise, SKILLS, uniGuide, type Exercise, type UniGuide } from '../src/index.js';
+import { answerText, createRng, formatExercise, generateExercise, SKILLS, uniGuide, type Exercise, type UniGuide } from '../src/index.js';
 
 const carry: Exercise = { id: 'x', skill: 'add-within-20-carry', format: 'result', operator: '+', a: 8, b: 5, c: 13, hidden: 'c', answer: 13, difficulty: 5 };
 
@@ -64,12 +64,13 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
       const es = uniGuide(ex, 'es');
       const ca = uniGuide(ex, 'ca');
       const label = `${ex.skill} ${formatExercise(ex)}`;
-      for (const guide of [es, ca]) {
+      for (const [guide, locale] of [[es, 'es'], [ca, 'ca']] as const) {
         expect(guide.steps.length, label).toBeGreaterThan(0);
         expect(guide.steps.length, label).toBeLessThanOrEqual(4);
         for (const step of guide.steps) expect(step.trim().length, label).toBeGreaterThan(0);
         expect(guide.ask.endsWith('?'), label).toBe(true);
-        expect(guide.done, label).toBe(`${guide.ask.slice(0, -1)}${ex.answer}`);
+        // El azar termina con la palabra (seguro, puede salir o imposible); lo demás, con el número.
+        expect(guide.done, label).toBe(`${guide.ask.slice(0, -1)}${answerText(ex, locale)}`);
       }
       // Se dice en cada idioma: algo cambia entre los dos (salvo cuentas sin palabras).
       expect(JSON.stringify(ca.steps) === JSON.stringify(es.steps) && ca.ask === es.ask, label).toBe(false);

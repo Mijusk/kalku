@@ -313,6 +313,14 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['data-read'],
   },
+  {
+    // El azar con tres palabras (debate del Observatorio, 15 dic): se contesta tocando, no con números.
+    id: 'data-chance',
+    operator: 'mixed',
+    name: { es: 'Seguro, puede salir o imposible', ca: 'Segur, pot sortir o impossible' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
 ];
 
 /**

@@ -1,6 +1,6 @@
 import { operatorSign } from './generators.js';
 import { fractionHint, fractionSteps } from './fractions.js';
-import { dataHint, dataSteps } from './data.js';
+import { answerText, dataHint, dataSteps } from './data.js';
 import { geoHint, geoSteps } from './geometry.js';
 import { measureHint, measureSteps } from './measures.js';
 import type { Exercise, Hint, Locale } from './types.js';
@@ -552,6 +552,11 @@ export function uniGuide(exercise: Exercise, locale: Locale): UniGuide {
   if (ex.skill.startsWith('geo-')) {
     const { steps, head } = geoSteps(ex, locale);
     return { steps, ...lastStep(head, ex.answer) };
+  }
+  if (ex.skill === 'data-chance') {
+    // El azar se contesta con una palabra: el último paso la dice resuelta, nunca un número.
+    const { steps, head } = dataSteps(ex, locale);
+    return { steps, ask: `${head}?`, done: `${head}${answerText(ex, locale)}` };
   }
   if (ex.skill.startsWith('data-')) {
     const { steps, head } = dataSteps(ex, locale);

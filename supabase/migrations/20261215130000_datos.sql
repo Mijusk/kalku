@@ -1,4 +1,4 @@
--- Datos (Observatorio de las Nubes, 15 dic): palitos, leer tablas y gráficos, comparar y la moda.
+-- Datos (Observatorio de las Nubes, 15 dic): palitos, leer tablas y gráficos, comparar, la moda y el azar.
 -- Mismos ids que SkillId en packages/exercises/src/types.ts (el test skillsDb.test.ts lo comprueba).
 -- Se cambian las tres listas de habilidades: progreso, respuestas y rato de clase del docente.
 alter table public.progress drop constraint progress_skill_check;
@@ -42,7 +42,8 @@ alter table public.progress add constraint progress_skill_check check (skill in 
   'data-tally',
   'data-read',
   'data-compare',
-  'data-mode'
+  'data-mode',
+  'data-chance'
 ));
 
 alter table public.answers drop constraint answers_skill_check;
@@ -86,7 +87,8 @@ alter table public.answers add constraint answers_skill_check check (skill in (
   'data-tally',
   'data-read',
   'data-compare',
-  'data-mode'
+  'data-mode',
+  'data-chance'
 ));
 
 alter table public.classes drop constraint classes_session_skill_check;
@@ -130,5 +132,6 @@ alter table public.classes add constraint classes_session_skill_check check (ses
   'data-tally',
   'data-read',
   'data-compare',
-  'data-mode'
+  'data-mode',
+  'data-chance'
 ));

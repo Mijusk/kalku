@@ -467,8 +467,8 @@ async function chooseSpell(st) {
 }
 
 /** El Escudo: elige entre 3 (acierta según su nivel, como al escribir). */
-async function answerChoice(st, options) {
-  const right = options.find((b) => valueOf(b.text) === st.answer);
+async function answerChoice(st, options, known) {
+  const right = known ?? options.find((b) => valueOf(b.text) === st.answer);
   const good = rand() < (level === 'fuerte' ? 0.88 : 0.62);
   // Cuenta como pregunta (si no, el «% a la primera» pasaba del 100 %).
   report.answers.asked += 1;
@@ -938,6 +938,10 @@ while (Date.now() < deadline) {
       const b = st.buttons.find((x) => x.y > st.vh * 0.4 && /Seguir|▸|Saltar/.test(x.text)) ?? st.buttons.find((x) => /Seguir|▸/.test(x.text));
       if (b) await tapBox(b);
       else await page.keyboard.press('Space');
+    } else if (st.buttons.some((b) => b.cls.includes('btn-chance'))) {
+      // El azar (Observatorio de las Nubes): tres palabras en vez del teclado; la buena es la de la posición de la respuesta.
+      const chance = st.buttons.filter((b) => b.cls.includes('btn-chance'));
+      await answerChoice({ ...st, answer: undefined }, chance, chance[(st.answer ?? 0) - 1]);
     } else if (st.keypad) {
       await answerExercise(st);
     } else if (st.panelState === 'stuck' || st.panelState === 'how') {

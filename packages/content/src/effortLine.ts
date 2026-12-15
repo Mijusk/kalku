@@ -66,6 +66,7 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'data-read': { es: 'leer tablas y gráficos', ca: 'llegir taules i gràfics' },
   'data-compare': { es: 'comparar datos', ca: 'comparar dades' },
   'data-mode': { es: 'la moda', ca: 'la moda' },
+  'data-chance': { es: 'seguro, puede salir o imposible', ca: 'segur, pot sortir o impossible' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';

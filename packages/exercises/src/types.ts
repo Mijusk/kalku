@@ -51,7 +51,8 @@ export type SkillId =
   | 'data-tally'
   | 'data-read'
   | 'data-compare'
-  | 'data-mode';
+  | 'data-mode'
+  | 'data-chance';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -124,12 +125,14 @@ export interface DataRow {
  * - `table`: una tabla de dos columnas (qué y cuántas); `pictogram`: un dibujo por cada una, en cuadrícula.
  * - `chart`: un gráfico de barras vertical con rejilla y números en el eje.
  * - `dice`: las caras de un dado, una por tirada (la moda: qué número sale más veces).
+ * - `jar`: el tarro abierto de Estela con lo que hay dentro (el azar: seguro, puede salir o imposible).
  * `mark` señala las filas por las que se pregunta (la pista las resalta).
  */
 export type DataFigure =
   | { kind: 'tally'; count: number }
   | { kind: 'table' | 'pictogram' | 'chart'; rows: readonly DataRow[]; mark?: readonly DataItem[] }
-  | { kind: 'dice'; rolls: readonly number[] };
+  | { kind: 'dice'; rolls: readonly number[] }
+  | { kind: 'jar'; jar: readonly DataRow[]; ask: DataItem };
 
 /** Cualquier dibujo de un ejercicio. */
 export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure | DataFigure;

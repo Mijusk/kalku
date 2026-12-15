@@ -34,6 +34,6 @@ describe('iconos en pixel art (sin emojis)', () => {
   it('reconoce los nombres', () => {
     expect(isIconId('heart')).toBe(true);
     expect(isIconId('toString')).toBe(false);
-    expect(ICONS).toHaveLength(39);
+    expect(ICONS).toHaveLength(40);
   });
 });

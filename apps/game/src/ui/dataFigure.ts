@@ -44,13 +44,16 @@ export function dataFigure(figure: DataFigure, locale: Locale): HTMLElement {
     case 'table':
       box.append(table(figure.rows, locale));
       break;
+    case 'jar':
+      box.append(jar(figure.jar, figure.ask, locale));
+      break;
   }
   return box;
 }
 
 /** ¿Es un dibujo de datos? */
 export function isDataFigure(figure: ExerciseFigure): figure is DataFigure {
-  return figure.kind === 'tally' || figure.kind === 'dice' || figure.kind === 'chart' || figure.kind === 'pictogram' || figure.kind === 'table';
+  return figure.kind === 'tally' || figure.kind === 'dice' || figure.kind === 'chart' || figure.kind === 'pictogram' || figure.kind === 'table' || figure.kind === 'jar';
 }
 
 function svg(width: number, height: number): SVGSVGElement {
@@ -105,7 +108,7 @@ function icon(parent: Element, item: DataItem, cx: number, cy: number, size = 22
       add(g, 'path', { d: 'M0,8 q3,3 0,5 q-3,2 0,4', fill: 'none', stroke: ink, 'stroke-width': 1.4 });
       break;
     case 'moon':
-      add(g, 'path', { d: 'M2,-9 a9,9 0 1 0 0,18 a6,9 0 0 1 0,-18 z', fill, stroke: ink, 'stroke-width': 1.6 });
+      add(g, 'path', { d: 'M2,-9 a9,9 0 1 0 0,18 a4,9 0 0 1 0,-18 z', fill, stroke: ink, 'stroke-width': 1.6 });
       break;
     default:
       add(g, 'circle', { cx: 0, cy: 0, r: 10, fill: '#2f3a66', stroke: ink, 'stroke-width': 1.6 });
@@ -247,3 +250,36 @@ function table(rows: readonly DataRow[], locale: Locale): SVGSVGElement {
   });
   return node;
 }
+
+// ------------------------------------------------------------------ el tarro (azar)
+
+/**
+ * El tarro de Estela, abierto y entero a la vista (debate del 15 dic): todo lo
+ * que hay dentro se ve y se puede contar; nunca se saca nada. Debajo, la
+ * criatura por la que se pregunta, con su nombre, en un recuadro aparte.
+ */
+function jar(rows: readonly DataRow[], asked: DataItem, locale: Locale): SVGSVGElement {
+  const items = rows.flatMap((r) => Array.from({ length: r.value }, () => r.item));
+  const cols = 4;
+  const lines = Math.ceil(items.length / cols);
+  const W = 260;
+  const cell = 34;
+  const top = 26;
+  const glassH = lines * cell + 26;
+  const H = top + glassH + 62;
+  const node = svg(W, H);
+  add(node, 'rect', { x: 0, y: 0, width: W, height: H, rx: 10, class: 'data-paper' });
+  const x0 = (W - cols * cell) / 2;
+  // El cristal: abierto arriba (el borde de la boca), redondeado abajo.
+  add(node, 'path', { d: `M${x0 - 14},${top} L${x0 - 14},${top + glassH - 16} Q${x0 - 14},${top + glassH} ${x0 + 2},${top + glassH} L${x0 + cols * cell - 2},${top + glassH} Q${x0 + cols * cell + 14},${top + glassH} ${x0 + cols * cell + 14},${top + glassH - 16} L${x0 + cols * cell + 14},${top}`, class: 'data-jar' });
+  add(node, 'line', { x1: x0 - 22, y1: top, x2: x0 + cols * cell + 22, y2: top, class: 'data-jar-lip' });
+  items.forEach((item, i) => icon(node, item, x0 + (i % cols) * cell + cell / 2, top + 14 + Math.floor(i / cols) * cell + cell / 2, 26));
+  // Por qué se pregunta: el dibujo y su nombre.
+  const y = top + glassH + 14;
+  add(node, 'rect', { x: W / 2 - 80, y, width: 160, height: 38, rx: 8, class: 'data-ask-box' });
+  icon(node, asked, W / 2 - 52, y + 19, 24);
+  const one = DATA_ITEMS[asked].name[locale];
+  add(node, 'text', { x: W / 2 - 30, y: y + 25, class: 'data-ask-text' }, `¿${one.charAt(0).toUpperCase()}${one.slice(1)}?`);
+  return node;
+}
+

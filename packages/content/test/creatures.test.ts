@@ -63,6 +63,7 @@ describe('criaturas de Pradera Uno', () => {
       'problemus-tabla',
       'problemus-barra',
       'problemus-veleta',
+      'problemus-tarro',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

@@ -108,6 +108,7 @@ export const STRINGS = {
   intentChargeNote: { es: 'Luego, golpe fuerte', ca: 'Després, cop fort' },
   intentSmashNote: { es: 'Si no paras: −{n} {icon:heart}', ca: 'Si no atures: −{n} {icon:heart}' },
   intentRestNote: { es: 'Este turno no ataca', ca: 'Aquest torn no ataca' },
+  chanceCircle: { es: 'Rodea:', ca: 'Encercla:' },
   forecastAttack: { es: 'Luego: atacará', ca: 'Després: atacarà' },
   forecastCharge: { es: 'Luego: cargará', ca: 'Després: carregarà' },
   forecastSmash: { es: 'Luego: golpe fuerte', ca: 'Després: cop fort' },

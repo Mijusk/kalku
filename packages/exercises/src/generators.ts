@@ -1,5 +1,5 @@
 import { fractionCompare, fractionOf, fractionRead } from './fractions.js';
-import { dataCompare, dataMode, dataRead, dataTally } from './data.js';
+import { dataChance, dataCompare, dataMode, dataRead, dataTally } from './data.js';
 import { geoPath, geoPerimeter, geoSides, geoSymmetry } from './geometry.js';
 import { measureCapacity, measureLength, measureMass, moneyChange } from './measures.js';
 import type { Rng } from './rng.js';
@@ -410,6 +410,7 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
   'data-read': (rng) => dataRead(rng),
   'data-compare': (rng) => dataCompare(rng),
   'data-mode': (rng) => dataMode(rng),
+  'data-chance': (rng) => dataChance(rng),
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {

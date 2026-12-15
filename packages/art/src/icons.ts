@@ -673,6 +673,25 @@ const DEFS = {
       '............',
     ],
   },
+  // «Puede salir» (el azar del Observatorio): media bola llena y media vacía.
+  maybe: {
+    main: AZUL,
+    alt: MATERIAL.piedra,
+    rows: [
+      '............',
+      '....xxbb....',
+      '...xxxbbb...',
+      '..xxxxbbbb..',
+      '..xxxxbbbb..',
+      '..xxxxbbbb..',
+      '..xxxxbbbb..',
+      '...xxxbbb...',
+      '....xxbb....',
+      '............',
+      '............',
+      '............',
+    ],
+  },
   balloon: {
     main: ROSA,
     alt: MATERIAL.piedra,

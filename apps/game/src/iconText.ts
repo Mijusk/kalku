@@ -31,6 +31,7 @@ export const ICON_WORDS: Record<IconId, Record<Locale, string>> = {
   pencil: { es: 'lápiz', ca: 'llapis' },
   sound: { es: 'sonido', ca: 'so' },
   check: { es: 'hecho', ca: 'fet' },
+  maybe: { es: 'quizá', ca: 'potser' },
   erase: { es: 'borrar', ca: 'esborrar' },
   close: { es: 'cerrar', ca: 'tancar' },
   arrow: { es: 'seguir', ca: 'seguir' },

@@ -7,7 +7,7 @@ import {
   type PizarraCard,
   type PizarraGame,
 } from '@kalku/content';
-import { getHint, getSkill, operatorSign, remainderWords, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
+import { answerText, getHint, getSkill, operatorSign, remainderWords, SKILLS, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
 import type { ClassSessionBackend } from '../classSession';
 import { tr, trf, type StringKey } from '../i18n';
 import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
@@ -295,7 +295,7 @@ function exerciseNode(ex: Exercise, locale: Locale, reveal: boolean): HTMLElemen
     box.append(el('p', 'pizarra-story-text', ex.story[locale]));
     if (reveal) {
       const answer = el('p', 'pizarra-answer-line');
-      answer.append(el('span', 'pizarra-answer', String(ex.answer)));
+      answer.append(el('span', 'pizarra-answer', answerText(ex, locale)));
       box.append(answer);
     }
     return box;

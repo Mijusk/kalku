@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, generateExercise, getHint, speakExercise, uniGuide, type Exercise, type SkillId } from '../src/index.js';
+import { answerText, CHANCE_WORDS, createRng, generateExercise, getHint, isChanceExercise, speakExercise, uniGuide, type Exercise, type SkillId } from '../src/index.js';
 
 const SAMPLES = 2000;
 const SKILLS: readonly SkillId[] = ['data-tally', 'data-read', 'data-compare', 'data-mode'];
@@ -118,5 +118,31 @@ describe('datos (Observatorio de las Nubes)', () => {
         }
       }
     }
+  });
+
+  it('el azar: tarro a la vista, solo casos claros, las tres palabras igual de a menudo y nunca negación', () => {
+    const seen = [0, 0, 0, 0];
+    for (const ex of sample('data-chance')) {
+      const f = ex.figure;
+      if (f?.kind !== 'jar') throw new Error('sin tarro');
+      expect(holds(ex)).toBe(true);
+      const have = f.jar.find((r) => r.item === f.ask)?.value ?? 0;
+      const total = f.jar.reduce((n, r) => n + r.value, 0);
+      // 1 seguro (todas), 2 puede salir (algunas), 3 imposible (ninguna).
+      expect(ex.answer).toBe(have === total ? 1 : have > 0 ? 2 : 3);
+      expect(total).toBeLessThanOrEqual(8);
+      for (const r of f.jar) expect(r.value).toBeGreaterThanOrEqual(2);
+      for (const text of [ex.ask?.es, ex.ask?.ca, ex.story?.es, ex.story?.ca]) expect(text).not.toMatch(/\b(no|ningun|cap|suerte|sort|apuesta|aposta)\b/i);
+      expect(isChanceExercise(ex)).toBe(true);
+      expect(answerText(ex, 'es')).toBe(CHANCE_WORDS[ex.answer - 1]?.es);
+      // La pista 2 explica las tres palabras; la 1 y la 3 no dicen cuál es.
+      for (const level of [1, 3] as const) expect(getHint(ex, level, 'es').text).not.toContain(answerText(ex, 'es'));
+      for (const w of CHANCE_WORDS) expect(getHint(ex, 2, 'es').text).toContain(w.es);
+      expect(uniGuide(ex, 'ca').done).toContain(answerText(ex, 'ca'));
+      seen[ex.answer] = (seen[ex.answer] ?? 0) + 1;
+    }
+    for (const n of seen.slice(1)) expect(n).toBeGreaterThan(SAMPLES * 0.28);
+    expect(CHANCE_WORDS.map((w) => w.es)).toEqual(['seguro', 'puede salir', 'imposible']);
+    expect(answerText({ skill: 'data-read', answer: 7 }, 'es')).toBe('7');
   });
 });

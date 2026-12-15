@@ -425,15 +425,15 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     },
   },
   {
-    // Observatorio de las Nubes (15 dic): recuento con palitos, tablas, pictogramas, barras y la moda (nivel de inicio).
+    // Observatorio de las Nubes (15 dic): recuento con palitos, tablas, pictogramas, barras, la moda y el azar (nivel de inicio).
     id: 'data',
     name: { es: 'Datos', ca: 'Dades' },
-    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode'],
-    sabers: ['cat.cm.est.dades', 'es.c2.est.datos'],
+    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode', 'data-chance'],
+    sabers: ['cat.cm.est.dades', 'cat.cm.est.atzar', 'es.c2.est.datos', 'es.c2.est.azar'],
     criteria: ['cat.cm.1.1', 'cat.cm.5.2', 'es.c2.1.1', 'es.c2.5.2'],
     scope: {
-      es: 'Leer un recuento con palitos (hasta 20), cuántas de una cosa en una tabla, un pictograma o un gráfico de barras de 1 en 1 (hasta 10), cuántas más o cuántas en total (hasta 20) y la moda como valor (nivel de inicio; escala de 2 en 2, en 4.º).',
-      ca: 'Llegir un recompte amb bastonets (fins a 20), quantes d’una cosa en una taula, un pictograma o un gràfic de barres d’1 en 1 (fins a 10), quantes més o quantes en total (fins a 20) i la moda com a valor (nivell d’inici; escala de 2 en 2, a 4t).',
+      es: 'Leer un recuento con palitos (hasta 20), cuántas de una cosa en una tabla, un pictograma o un gráfico de barras de 1 en 1 (hasta 10), cuántas más o cuántas en total (hasta 20), la moda como valor y si algo es seguro, puede salir o imposible mirando un tarro (nivel de inicio; escala de 2 en 2 y probabilidad con números, en 4.º y después).',
+      ca: 'Llegir un recompte amb bastonets (fins a 20), quantes d’una cosa en una taula, un pictograma o un gràfic de barres d’1 en 1 (fins a 10), quantes més o quantes en total (fins a 20), la moda com a valor i si una cosa és segura, pot sortir o és impossible mirant un pot (nivell d’inici; escala de 2 en 2 i probabilitat amb nombres, a 4t i després).',
     },
   },
 ];

@@ -16,13 +16,13 @@
 .data-paper { fill: #fbf6e8; stroke: #e4dcc6; stroke-width: 1; }
 .data-grid { stroke: #d4d8de; stroke-width: 1.2; }
 .data-zero { stroke: var(--ink, #2a2a35); stroke-width: 2.5; }
-.data-axis { font: 700 13px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35); }
-.data-label { font: 700 12px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35); }
+.data-axis { font: 700 13px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35);  stroke: none; }
+.data-label { font: 700 12px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35);  stroke: none; }
 .data-label-left { font-size: 14px; }
-.data-head { font: 800 13px var(--font, system-ui, sans-serif); fill: #6a6458; }
-.data-number { font: 800 18px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35); }
-.data-legend { font: 700 12px var(--font, system-ui, sans-serif); fill: #6a6458; }
-.data-night-number { font: 800 12px var(--font, system-ui, sans-serif); fill: #fff6c8; }
+.data-head { font: 800 13px var(--font, system-ui, sans-serif); fill: #6a6458;  stroke: none; }
+.data-number { font: 800 18px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35);  stroke: none; }
+.data-legend { font: 700 12px var(--font, system-ui, sans-serif); fill: #6a6458;  stroke: none; }
+.data-night-number { font: 800 12px var(--font, system-ui, sans-serif); fill: #fff6c8;  stroke: none; }
 .data-stripe { fill: #f1ead6; }
 
 /* Cada cuadradito de la barra, con una raya blanca entre uno y otro para poder contarlos. */
@@ -33,3 +33,11 @@
 .data-tally { stroke: var(--ink, #2a2a35); stroke-width: 4; stroke-linecap: round; }
 .data-die { fill: #ffffff; stroke: var(--ink, #2a2a35); stroke-width: 2; }
 .data-pip { fill: var(--ink, #2a2a35); }
+.data-jar { fill: rgba(214, 236, 247, 0.55); stroke: var(--ink, #2a2a35); stroke-width: 2.5; }
+.data-jar-lip { stroke: var(--ink, #2a2a35); stroke-width: 4; stroke-linecap: round; }
+.data-ask-box { fill: #ffffff; stroke: #c9c1aa; stroke-width: 1.5; }
+
+/* El azar: las tres palabras, siempre en el mismo orden, grandes y con su icono. */
+.chance-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.chance-row .btn-chance { min-height: 64px; font-size: 1.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.data-ask-text { font: 700 16px var(--font, system-ui, sans-serif); fill: var(--ink, #2a2a35); stroke: none; }

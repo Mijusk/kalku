@@ -166,6 +166,7 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'data-read': ['add-within-20-carry', 'sub-within-20-borrow'],
   'data-compare': ['sub-within-20-borrow', 'add-within-20-carry'],
   'data-mode': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'data-chance': ['add-within-20-carry', 'sub-within-20-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */

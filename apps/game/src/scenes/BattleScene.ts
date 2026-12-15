@@ -4,6 +4,7 @@ import { showGemCelebration } from '../ui/gemCelebration';
 import { dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
+  answerText,
   applyAnswer,
   checkAnswer,
   createRng,
@@ -20,6 +21,7 @@ import {
   xpForAnswer,
   type Exercise,
   type Hint,
+  type Locale,
   type Operator,
   type Rng,
   type SkillId,
@@ -282,6 +284,12 @@ const MANIA_TEXT: Record<ManiaId, StringKey> = {
 };
 /** El nombre de cada operación en los botones de la manía de Problemus. */
 const OPERATOR_NAME: Record<Operator, StringKey> = { '+': 'spellAdd', '-': 'spellSub', '*': 'spellMult', '/': 'spellDiv' };
+/** Lo que sale volando al acertar: el número, o la palabra en el azar (seguro, puede salir, imposible). */
+function shownAnswer(exercise: Exercise, given: string | number | undefined, locale: Locale): string {
+  const value = given === undefined ? exercise.answer : Number(given);
+  return Number.isFinite(value) ? answerText({ skill: exercise.skill, answer: value }, locale) : String(given);
+}
+
 /** Previsión de las cartas: lo que hará en el turno siguiente, en corto. */
 const FORECAST_TEXT: Partial<Record<IntentId, StringKey>> = { attack: 'forecastAttack', charge: 'forecastCharge', smash: 'forecastSmash', rest: 'forecastRest', guard: 'forecastGuard' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
@@ -1796,7 +1804,7 @@ export class BattleScene extends Phaser.Scene {
       // El número de la respuesta vuela hasta la criatura y se convierte en el golpe (#213).
       sfx(strong ? 'bolt' : 'spark');
       const weak = effect.weak && effect.damage > 0 ? this.weakTo : undefined;
-      this.landHit(dealt, { firstTry, strong, weak, label: String(turn.given ?? turn.exercise.answer) }, () => {
+      this.landHit(dealt, { firstTry, strong, weak, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) }, () => {
         if (!effect.guarded) return false;
         floatText(this.enemy.home.x, this.enemy.home.y - 50, tr('duelGuarded', locale), 'info', this.gameWidth);
         burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 10);
@@ -1825,7 +1833,7 @@ export class BattleScene extends Phaser.Scene {
     if (turn.strong && correct && this.creature) this.studyHits.strong = true;
     const big = chain.index === chain.links.length - 1;
     sfx(big ? 'bolt' : 'spark');
-    if (correct) this.landHit(dealt, { firstTry: correct && !helped, strong: big, label: String(turn.given ?? turn.exercise.answer) });
+    if (correct) this.landHit(dealt, { firstTry: correct && !helped, strong: big, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) });
     this.turn = undefined;
     chain.index += 1;
     const done = chain.index >= chain.links.length;
@@ -2349,14 +2357,14 @@ export class BattleScene extends Phaser.Scene {
         const dealt = this.damageEnemy(out.bounce);
         sfx('bells');
         floatText(this.player.home.x, this.player.home.y - 60, tr('guardianPerfect', locale), 'info', this.gameWidth);
-        this.landHit(dealt, { firstTry: true, strong: true, label: String(turn.given ?? turn.exercise.answer) });
+        this.landHit(dealt, { firstTry: true, strong: true, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) });
       } else if (out.blocked) {
         floatText(this.player.home.x, this.player.home.y - 60, tr('shieldBlock', locale), 'info', this.gameWidth);
         burst(this, this.player.home.x, this.player.home.y, 'star', 8);
       }
     } else if (correct) {
       // De remate: el número vuela y el Guardián, aturdido, suelta estrellas.
-      this.landHit(0, { firstTry, strong: true, label: String(turn.given ?? turn.exercise.answer) }, () => {
+      this.landHit(0, { firstTry, strong: true, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) }, () => {
         burst(this, this.enemy.home.x, this.enemy.home.y - 30, 'star', 14);
         floatGlyph(this.enemy.home.x + 30, this.enemy.home.y - 60, ['dizzy'], 'info', this.gameWidth);
         return true;

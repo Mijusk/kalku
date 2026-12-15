@@ -12,8 +12,11 @@ import type { DataFigure, DataItem, DataRow, Exercise, Hint, Locale, Localized, 
  *
  * Reglas del debate: escala de 1 en 1 (la de 2 en 2, para 4.º), sin el número
  * encima de la barra, 3 o 4 cosas como mucho, nunca empates en la moda y la
- * pregunta de la moda pide el valor, no las veces (el error de 3.º). Todo
- * numérico: el azar (seguro, puede salir, imposible) va aparte. La cuenta real
+ * pregunta de la moda pide el valor, no las veces (el error de 3.º).
+ *
+ * - `data-chance`: el azar con tres palabras (seguro, puede salir, imposible), con
+ *   el tarro abierto y entero a la vista. La respuesta es la posición de la
+ *   palabra en `CHANCE_WORDS` contando desde 1 (siempre en el mismo orden) y se contesta tocando. La cuenta real
  * va en «a op b = c» con la respuesta en `c`; el enunciado dice los números
  * (papel y pizarra) y en el juego sale el dibujo con su pregunta corta.
  */
@@ -196,6 +199,69 @@ export function dataMode(rng: Rng): DataOperation {
   };
 }
 
+// ------------------------------------------------------------------ azar
+
+/**
+ * Las tres palabras del azar, siempre en este orden (debate del 15 dic): la
+ * respuesta de `data-chance` es su posición, contando desde 1. En papel: «Rodea: seguro · puede salir · imposible».
+ */
+export const CHANCE_WORDS: readonly Localized[] = [L('seguro', 'segur'), L('puede salir', 'pot sortir'), L('imposible', 'impossible')];
+
+/** Una de cada criatura del cielo, para la pregunta («que sea una estrellita»). */
+const ONE: Readonly<Record<DataItem, Localized>> = {
+  cloud: L('una nubecilla', 'un nuvolet'),
+  star: L('una estrellita', 'una estrelleta'),
+  kite: L('una cometa', 'un estel'),
+  moon: L('una lunita', 'una lluneta'),
+  'night-1': L('la noche 1', 'la nit 1'),
+  'night-2': L('la noche 2', 'la nit 2'),
+  'night-3': L('la noche 3', 'la nit 3'),
+};
+
+/** ¿Se contesta con las tres palabras del azar (y no con el teclado)? */
+export function isChanceExercise(ex: Pick<Exercise, 'skill'>): boolean {
+  return ex.skill === 'data-chance';
+}
+
+/** La respuesta tal como se enseña: la palabra en el azar y el número en todo lo demás. */
+export function answerText(ex: Pick<Exercise, 'skill' | 'answer'>, locale: Locale): string {
+  return isChanceExercise(ex) ? (CHANCE_WORDS[ex.answer - 1]?.[locale] ?? String(ex.answer)) : String(ex.answer);
+}
+
+/**
+ * El azar: un tarro abierto con criaturas del cielo y la pregunta de si, sin
+ * mirar, saldrá una de ellas. Solo casos claros: todas (seguro), algunas
+ * (puede salir) o ninguna (imposible). Nunca se saca nada después de responder
+ * y la pregunta nunca lleva negación. Las tres respuestas salen igual de a menudo.
+ */
+export function dataChance(rng: Rng): DataOperation {
+  const kinds = shuffle(rng, SKY);
+  const asked = kinds[0] as DataItem;
+  const others = kinds.slice(1);
+  // 1 seguro, 2 puede salir, 3 imposible (la posición de la palabra en `CHANCE_WORDS`, desde 1).
+  const answer = rng.int(1, 3);
+  const jar: DataRow[] =
+    answer === 1
+      ? [{ item: asked, value: rng.int(3, 6) }]
+      : answer === 2
+        ? shuffle(rng, [{ item: asked, value: rng.int(2, 4) }, { item: others[0] as DataItem, value: rng.int(2, 4) }])
+        : [{ item: others[0] as DataItem, value: rng.int(2, 4) }, { item: others[1] as DataItem, value: rng.int(2, 4) }];
+  const ask = L(`Sin mirar, sacas una del tarro. Que sea ${ONE[asked].es} es…`, `Sense mirar, en treus una del pot. Que sigui ${ONE[asked].ca} és…`);
+  const inside = (locale: Locale): string => listRows(jar, locale);
+  return {
+    a: answer,
+    b: 1,
+    c: answer,
+    operator: '*',
+    figure: { kind: 'jar', jar, ask: asked },
+    ask,
+    story: L(
+      `En el tarro de Estela hay ${inside('es')}. Sin mirar, sacas una. Que sea ${ONE[asked].es}, ¿es seguro, puede salir o imposible?`,
+      `Al pot de l’Estela hi ha ${inside('ca')}. Sense mirar, en treus una. Que sigui ${ONE[asked].ca}, és segur, pot sortir o impossible?`,
+    ),
+  };
+}
+
 // ------------------------------------------------------------------ pistas
 
 /**
@@ -234,6 +300,14 @@ export function dataHint(ex: Exercise, level: Hint['level'], locale: Locale): st
     }
     if (level === 2) return t(locale, '«Cuántas más» es lo que le sobra a la grande: no las sumes.', '«Quantes més» és el que li sobra a la gran: no les sumis.');
     return t(locale, `La grande tiene ${ex.a} y la pequeña ${ex.b}. ¿Cuánto le falta a la pequeña para llegar?`, `La gran en té ${ex.a} i la petita ${ex.b}. Quant li falta a la petita per arribar-hi?`);
+  }
+  if (ex.skill === 'data-chance' && figure?.kind === 'jar') {
+    const one = ONE[figure.ask][locale];
+    if (level === 1) return t(locale, `Mira dentro del tarro: ¿hay alguna? Busca ${one}.`, `Mira dins del pot: n’hi ha cap? Busca ${one}.`);
+    if (level === 2) return t(locale, 'Si todas son de esas, es seguro. Si hay algunas, puede salir. Si no hay ninguna, es imposible.', 'Si totes són d’aquestes, és segur. Si n’hi ha algunes, pot sortir. Si no n’hi ha cap, és impossible.');
+    const have = figure.jar.find((r) => r.item === figure.ask)?.value ?? 0;
+    const total = figure.jar.reduce((n, r) => n + r.value, 0);
+    return t(locale, `De ${total} que hay en el tarro, ${have} son de esas.`, `De ${total} que n’hi ha al pot, ${have} són d’aquestes.`);
   }
   // data-mode
   if (level === 1) return t(locale, 'La moda es lo que más se repite. Se contesta qué es, no cuántas veces sale.', 'La moda és el que més es repeteix. Es contesta què és, no quantes vegades surt.');
