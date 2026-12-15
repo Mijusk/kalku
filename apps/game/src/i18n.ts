@@ -218,7 +218,7 @@ export const STRINGS = {
   coldOpenPajama: { es: '¡Mi pijama!', ca: 'El meu pijama!' },
   coldOpenDrop: { es: 'Una gota de color', ca: 'Una gota de color' },
   coldOpenDong: { es: '¡DONG!', ca: 'DONG!' },
-  coldOpenTogether: { es: '🤝 ¿Las contamos juntos?', ca: '🤝 Les comptem junts?' },
+  coldOpenTogether: { es: '¿Las contamos juntos?', ca: 'Les comptem junts?' },
   coldOpenGood: { es: '¡Le has dado!', ca: 'Li has donat!' },
   coldOpenNoShield: { es: 'Vacío', ca: 'Buit' },
   coldOpenErase: { es: '{icon:boom} ¡Que se borre TODO!', ca: '{icon:boom} Que s’esborri TOT!' },
