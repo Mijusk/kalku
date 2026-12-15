@@ -70,7 +70,7 @@ const startScene = (key, data) =>
 /** Pulsa el primer botón visible cuyo texto contiene `text`. */
 const tap = (text) =>
   run((t) => {
-    const b = [...document.querySelectorAll('button')].find((e) => e.offsetParent && (e.textContent ?? '').includes(t));
+    const b = [...document.querySelectorAll('button')].find((e) => e.getClientRects().length && (e.textContent ?? '').includes(t));
     b?.click();
     return Boolean(b);
   }, text);
@@ -79,7 +79,7 @@ async function dismiss(page) {
   for (let i = 0; i < 8; i++) {
     const more = await page.evaluate(() => {
       const b = document.querySelector('.dialog-next');
-      if (b instanceof HTMLElement && b.offsetParent) return b.click(), true;
+      if (b instanceof HTMLElement && b.getClientRects().length) return b.click(), true;
       return false;
     });
     if (!more) return;
