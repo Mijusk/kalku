@@ -1291,8 +1291,11 @@ export class BattleScene extends Phaser.Scene {
     const y = c.top - g.top + ((at.y - 72) / this.scale.height) * c.height;
     // Que no se meta debajo del marcador de arriba (en vertical, con el teclado abierto, el combate es bajito).
     const hud = document.querySelector<HTMLElement>('.hud:not([hidden])')?.getBoundingClientRect();
-    const minTop = hud && hud.height > 0 ? hud.bottom - g.top + 4 + label.offsetHeight : 0;
-    label.style.left = `${Math.round(x)}px`;
+    // Ni por encima del borde de arriba (móvil girado: se cortaba «Va a atacar») ni por los lados.
+    const minTop = hud && hud.height > 0 ? hud.bottom - g.top + 4 + label.offsetHeight : label.offsetHeight + 4;
+    const half = label.offsetWidth / 2 + 4;
+    const left = Math.min(Math.max(x, half), Math.max(half, g.width - half));
+    label.style.left = `${Math.round(left)}px`;
     label.style.top = `${Math.round(Math.max(y, minTop))}px`;
   }
 

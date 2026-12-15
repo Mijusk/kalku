@@ -61,7 +61,8 @@ export default defineConfig(({ mode }) => ({
         theme_color: '#2f6b3a',
         background_color: '#1b2a1f',
         display: 'fullscreen',
-        orientation: 'landscape',
+        // Se juega en vertical y en horizontal: el juego se adapta a los dos (ver worldViewport y battleLayout).
+        orientation: 'any',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
       workbox: {

@@ -506,3 +506,49 @@
     transform: scale(0.8);
   }
 }
+
+/* Móvil girado (revisión en aparatos): el personaje y las pestañas a la izquierda y
+   las piezas a la derecha. En una columna, las piezas quedaban todas debajo de «Volver». */
+@media (orientation: landscape) and (max-height: 480px) {
+  .settings.wardrobe {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.9fr) minmax(0, 2fr);
+    grid-auto-flow: row dense;
+    align-content: start;
+    align-items: start;
+    justify-items: center;
+    gap: 6px 16px;
+    padding-bottom: 0;
+  }
+
+  .settings.wardrobe > * {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .settings.wardrobe > .wardrobe-grid {
+    grid-column: 2;
+    grid-row: 1 / span 7;
+    width: 100%;
+  }
+
+  .settings.wardrobe > .wardrobe-actions {
+    grid-column: 1 / -1;
+    margin-inline: -16px;
+  }
+
+  .settings.wardrobe .wardrobe-stage {
+    width: 96px;
+    height: 96px;
+  }
+
+  .settings.wardrobe .wardrobe-hero {
+    width: 72px;
+    height: 72px;
+  }
+
+  .settings.wardrobe .panel-note {
+    font-size: 0.875rem;
+    text-align: center;
+  }
+}

@@ -150,6 +150,7 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
     root.append(hero, list, side);
     container.append(root);
     window.addEventListener('keydown', onKey, true);
-    close.focus();
+    // Sin desplazar: si la lista no cabe, se empieza viendo el personaje, no el final.
+    close.focus({ preventScroll: true });
   });
 }

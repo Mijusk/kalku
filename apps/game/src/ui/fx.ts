@@ -65,6 +65,8 @@ export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = '
       el.setAttribute('role', 'status');
       el.replaceChildren(...richNodes(text, 36));
       if (text.includes('{icon:')) el.classList.add('has-icon');
+      // Un aviso largo (la fiesta del mes, por ejemplo) con letra algo menor: en el móvil tapaba medio mapa.
+      if (text.replace(/\{icon:[^}]*\}/g, '').length > 44) el.classList.add('fx-banner-long');
       if (icon) {
         el.prepend(glyph(icon, 36));
         el.classList.add('has-icon');

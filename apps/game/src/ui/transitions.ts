@@ -180,6 +180,16 @@ function patchSceneStart(game: Phaser.Game): void {
  * salir el panel del lado el juego se quedaba con el tamaño viejo y luego
  * saltaba. Ahora se recoloca en el mismo fotograma.
  */
+/**
+ * Recoloca el juego en su hueco. `refresh()` solo no basta: usa el tamaño del
+ * hueco que Phaser apuntó la última vez, y si alguien lo había leído sin
+ * recolocar, el juego se quedaba más ancho que su hueco (cortado por los lados).
+ */
+function fitNow(game: Phaser.Game): void {
+  game.scale.getParentBounds();
+  game.scale.refresh();
+}
+
 function watchGameSize(game: Phaser.Game): void {
   const host = document.getElementById('game');
   if (!host || typeof ResizeObserver === 'undefined') return;
@@ -188,7 +198,10 @@ function watchGameSize(game: Phaser.Game): void {
     const now = { w: host.clientWidth, h: host.clientHeight };
     if (now.w === last.w && now.h === last.h) return;
     last = now;
-    game.scale.refresh();
+    fitNow(game);
+    // Un fotograma después, otra vez: si el panel aún se estaba colocando, el juego se
+    // quedaba con el ancho de antes y salía cortado por los lados (revisión en aparatos).
+    requestAnimationFrame(() => fitNow(game));
   }).observe(host);
 }
 

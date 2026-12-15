@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "a11y": "node scripts/a11y.mjs",
+    "pantallas": "node scripts/revision-pantallas.mjs",
     "jugador": "node scripts/jugador-simulado.mjs",
     "entrada": "node scripts/entrada.mjs",
     "jugadores": "node scripts/prueba-jugadores.mjs",
