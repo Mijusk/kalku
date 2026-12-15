@@ -9,7 +9,7 @@ import './geometry.css';
  * ejercicio. El recorrido sale del faro y llega a la barca con flechas; nunca se dice
  * derecha ni izquierda. SVG nítido (no pixelado) para que se pueda imprimir tal cual.
  */
-const CELL = 28;
+const CELL = 34;
 const SVG = 'http://www.w3.org/2000/svg';
 
 export function geoFigure(figure: GeoFigure): HTMLElement {
@@ -120,18 +120,18 @@ function path(cols: number, rows: number, from: GridPoint, legs: readonly GridPo
   return node;
 }
 
-/** El faro, en píxeles grandes: torre a rayas y la luz amarilla. */
+/** El faro, en píxeles grandes: torre a rayas y la luz amarilla (dibujado a 1,6 para que se vea bien). */
 function lighthouse(node: SVGSVGElement, [cx, cy]: [number, number]): void {
-  const x = cx - 6;
-  const y = cy - 12;
-  add(node, 'rect', { x: x + 2, y: y + 6, width: 8, height: 16, class: 'geo-tower' });
-  add(node, 'rect', { x: x + 2, y: y + 11, width: 8, height: 4, class: 'geo-tower-band' });
-  add(node, 'rect', { x: x + 1, y: y + 2, width: 10, height: 5, class: 'geo-lamp' });
-  add(node, 'rect', { x: x + 3, y: y, width: 6, height: 2, class: 'geo-tower-band' });
+  const g = add(node, 'g', { transform: `translate(${cx} ${cy}) scale(1.6)` });
+  add(g, 'rect', { x: -4, y: -6, width: 8, height: 16, class: 'geo-tower' });
+  add(g, 'rect', { x: -4, y: -1, width: 8, height: 4, class: 'geo-tower-band' });
+  add(g, 'rect', { x: -5, y: -10, width: 10, height: 5, class: 'geo-lamp' });
+  add(g, 'rect', { x: -3, y: -12, width: 6, height: 2, class: 'geo-tower-band' });
 }
 
-/** La barca: casco marrón y vela blanca. */
+/** La barca: casco marrón y vela blanca (a 1,6, como el faro). */
 function boat(node: SVGSVGElement, [cx, cy]: [number, number]): void {
-  add(node, 'path', { d: `M${cx - 10},${cy + 3} L${cx + 10},${cy + 3} L${cx + 6},${cy + 9} L${cx - 6},${cy + 9} z`, class: 'geo-hull' });
-  add(node, 'path', { d: `M${cx},${cy - 10} L${cx},${cy + 2} L${cx + 8},${cy + 2} z`, class: 'geo-sail' });
+  const g = add(node, 'g', { transform: `translate(${cx} ${cy}) scale(1.6)` });
+  add(g, 'path', { d: 'M-10,3 L10,3 L6,9 L-6,9 z', class: 'geo-hull' });
+  add(g, 'path', { d: 'M0,-10 L0,2 L8,2 z', class: 'geo-sail' });
 }

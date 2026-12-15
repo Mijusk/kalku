@@ -24,9 +24,10 @@
   stroke-width: 4;
 }
 
-.geo-cell { fill: #9fd6ee; }
+.geo-cell { fill: #9fd6ee; stroke: #7fb8d4; stroke-width: 1.2; }
 .geo-cell-mirror { fill: #c6a4f3; stroke: var(--ink, #2a2a35); stroke-width: 2; }
-.geo-edge { stroke: var(--ink, #2a2a35); stroke-width: 4; stroke-linecap: round; }
+/* Cada palito del borde por separado (el hueco cae en las esquinas de las casillas): se cuentan uno a uno. */
+.geo-edge { stroke: var(--ink, #2a2a35); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 24 10; stroke-dashoffset: -5; }
 .geo-axis { stroke: #e6a91a; stroke-width: 4; stroke-dasharray: 7 5; }
 
 .geo-route { stroke: #c4517e; stroke-width: 3.5; stroke-linecap: round; }
