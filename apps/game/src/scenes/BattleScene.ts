@@ -5,6 +5,7 @@ import { dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
   answerText,
+  digitalTime,
   applyAnswer,
   checkAnswer,
   createRng,
@@ -284,10 +285,14 @@ const MANIA_TEXT: Record<ManiaId, StringKey> = {
 };
 /** El nombre de cada operación en los botones de la manía de Problemus. */
 const OPERATOR_NAME: Record<Operator, StringKey> = { '+': 'spellAdd', '-': 'spellSub', '*': 'spellMult', '/': 'spellDiv' };
-/** Lo que sale volando al acertar: el número, o la palabra en el azar (seguro, puede salir, imposible). */
+/** Lo que sale volando al acertar: el número, la palabra en el azar (seguro, puede salir, imposible) o la hora («8:45») en los cuartos. */
 function shownAnswer(exercise: Exercise, given: string | number | undefined, locale: Locale): string {
   const value = given === undefined ? exercise.answer : Number(given);
-  return Number.isFinite(value) ? answerText({ skill: exercise.skill, answer: value }, locale) : String(given);
+  if (!Number.isFinite(value)) return String(given);
+  const figure = exercise.figure;
+  const chosen = figure?.kind === 'clock' ? figure.choices?.[value - 1] : undefined;
+  if (chosen) return digitalTime(chosen[0], chosen[1]);
+  return answerText({ skill: exercise.skill, answer: value, figure }, locale);
 }
 
 /** Previsión de las cartas: lo que hará en el turno siguiente, en corto. */

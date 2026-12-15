@@ -90,6 +90,11 @@ const STORY_GENDER: Partial<Record<Exercise['skill'], 'feminine' | 'beforeNoun' 
   'data-compare': 'plain',
   'data-mode': 'plain',
   'data-chance': 'plain',
+  'time-hour': 'plain',
+  'time-quarter': 'plain',
+  'time-minutes': 'plain',
+  'time-duration': 'plain',
+  'time-calendar': 'plain',
 };
 
 function sayInStory(n: number, locale: Locale, gender: 'feminine' | 'beforeNoun' | 'plain'): string {

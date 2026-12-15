@@ -321,6 +321,44 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['data-read'],
   },
+  // Torre del Reloj (el final de 3.º, debate del 15 dic): reloj de 12 horas sin mover agujas,
+  // de en punto y media a los cuartos, de 5 en 5, cuánto falta y el calendario.
+  {
+    id: 'time-hour',
+    operator: 'mixed',
+    name: { es: 'En punto y y media', ca: 'En punt i dos quarts' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
+  {
+    // Se contesta tocando una de tres frases (`clockPhrase`): en catalán, con quarts.
+    id: 'time-quarter',
+    operator: 'mixed',
+    name: { es: 'Y cuarto y menos cuarto', ca: 'Els quarts' },
+    grade: '3.º',
+    prerequisites: ['time-hour'],
+  },
+  {
+    id: 'time-minutes',
+    operator: 'mixed',
+    name: { es: 'Minutos de 5 en 5', ca: 'Minuts de 5 en 5' },
+    grade: '3.º',
+    prerequisites: ['time-hour', 'mult-2-5-10'],
+  },
+  {
+    id: 'time-duration',
+    operator: 'mixed',
+    name: { es: 'Cuánto falta y cuánto dura', ca: 'Quant falta i quant dura' },
+    grade: '3.º',
+    prerequisites: ['time-minutes'],
+  },
+  {
+    id: 'time-calendar',
+    operator: 'mixed',
+    name: { es: 'Días, semanas y meses', ca: 'Dies, setmanes i mesos' },
+    grade: '3.º',
+    prerequisites: ['time-hour'],
+  },
 ];
 
 /**

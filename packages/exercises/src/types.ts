@@ -52,7 +52,12 @@ export type SkillId =
   | 'data-read'
   | 'data-compare'
   | 'data-mode'
-  | 'data-chance';
+  | 'data-chance'
+  | 'time-hour'
+  | 'time-quarter'
+  | 'time-minutes'
+  | 'time-duration'
+  | 'time-calendar';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -134,8 +139,28 @@ export type DataFigure =
   | { kind: 'dice'; rolls: readonly number[] }
   | { kind: 'jar'; jar: readonly DataRow[]; ask: DataItem };
 
+/** Una hora del reloj: [hora de 1 a 12, minutos de 5 en 5]. */
+export type ClockTime = readonly [number, number];
+
+/**
+ * El dibujo de un ejercicio de la hora (Torre del Reloj, debate del 15 dic). Reloj de 12 horas con
+ * los doce números rectos, rayitas de minuto y la aguja corta que avanza de verdad; nunca se mueven
+ * las agujas con el dedo.
+ * - `clock`: un reloj de agujas (o digital, con `digital`). Con `choices`, las tres horas cuyas frases
+ *   se tocan (cuartos), en el orden de los botones.
+ * - `clocks`: dos relojes, la salida y la llegada (cuánto falta o cuánto dura).
+ * - `week`: la tira de los siete días con hoy (`today`, 0 = lunes) rodeado y el día `mark` señalado;
+ *   con `weeks`, esas semanas enteras sin hoy (`today` = −1).
+ * - `months`: la tira de los doce meses con este mes rodeado y el mes `mark` señalado.
+ */
+export type TimeFigure =
+  | { kind: 'clock'; hour: number; minute: number; digital?: boolean; choices?: readonly ClockTime[] }
+  | { kind: 'clocks'; from: ClockTime; to: ClockTime }
+  | { kind: 'week'; today: number; mark?: number; weeks?: number }
+  | { kind: 'months'; today: number; mark: number };
+
 /** Cualquier dibujo de un ejercicio. */
-export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure | DataFigure;
+export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure | DataFigure | TimeFigure;
 
 export interface Exercise {
   /** Identificador estable, útil para registrar respuestas. */
@@ -165,6 +190,8 @@ export interface Exercise {
   ask?: Localized;
   /** La unidad que va junto a la casilla («▢ cm», «▢ €»): ejercicios de medida. */
   unit?: string;
+  /** Lo que va delante de la casilla («8:▢»): los minutos de la hora. */
+  lead?: string;
   /** Pista propia (preguntas del temario de un centro); si existe, se enseña en vez de las pistas generadas. */
   hint?: Localized;
   /** Pregunta escrita por un docente: no pertenece a una habilidad del currículo y no cuenta para el dominio. */

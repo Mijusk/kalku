@@ -67,6 +67,11 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'data-compare': { es: 'comparar datos', ca: 'comparar dades' },
   'data-mode': { es: 'la moda', ca: 'la moda' },
   'data-chance': { es: 'seguro, puede salir o imposible', ca: 'segur, pot sortir o impossible' },
+  'time-hour': { es: 'las horas en punto y las medias', ca: 'les hores en punt i els dos quarts' },
+  'time-quarter': { es: 'los cuartos del reloj', ca: 'els quarts del rellotge' },
+  'time-minutes': { es: 'los minutos de 5 en 5', ca: 'els minuts de 5 en 5' },
+  'time-duration': { es: 'cuánto falta y cuánto dura', ca: 'quant falta i quant dura' },
+  'time-calendar': { es: 'los días, las semanas y los meses', ca: 'els dies, les setmanes i els mesos' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';

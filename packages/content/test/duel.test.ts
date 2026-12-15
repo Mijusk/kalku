@@ -515,8 +515,8 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let trips = 0;
       let healed = 0;
-      // 40 tandas (antes 20): con más criaturas en el juego, 20 tandas daban ruido de ±0,2 (15 dic).
-      const runs = 40;
+      // 80 tandas (antes 20 y 40): con más criaturas en el juego, menos tandas daban ruido de ±0,2 (15 dic).
+      const runs = 80;
       // Al principio se sube de nivel cada unas 20 respuestas (acta del 10 dic).
       for (let seed = 1; seed <= runs; seed += 1) {
         const s = session('careless', band, profile, seed, 0.75, { levelUpEvery: 20 });
@@ -542,14 +542,14 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let careful = 0;
       let careless = { trips: 0, battles: 0 };
-      // 40 tandas (antes 20): con más criaturas en el juego, 20 tandas daban ruido de ±0,2 (15 dic).
-      const runs = 40;
+      // 80 tandas (antes 20 y 40): con más criaturas en el juego, menos tandas daban ruido de ±0,2 (15 dic).
+      const runs = 80;
       for (let seed = 1; seed <= runs; seed += 1) {
         careful += session('careful', band, profile, seed, 0.75).trips;
         const c = session('careless', band, profile, seed, 0.75);
         careless = { trips: careless.trips + c.trips, battles: careless.battles + c.battles };
       }
-      // Hoy (con comodines), el cuidadoso no va nunca y el descuidado, de 2,5 a 3,2 veces cada 10 minutos.
+      // Hoy (con comodines), el cuidadoso no va nunca y el descuidado, de 3,5 a 4 veces cada 10 minutos (con las criaturas de la hora, 15 dic).
       expect(careful / runs, `${band} cuidadoso`).toBeLessThanOrEqual(0.5);
       expect(careless.trips / runs, `${band} descuidado`).toBeGreaterThanOrEqual(2);
       expect(careless.trips / runs, `${band} descuidado`).toBeLessThanOrEqual(4);

@@ -256,6 +256,7 @@ const STATE_SABERS: readonly Saber[] = [
   es2('relaciones', 'Relaciones entre la suma y la resta, y entre la multiplicación y la división, en contextos cotidianos.', 'Relacions entre la suma i la resta, i entre la multiplicació i la divisió, en contextos quotidians.'),
   // B. Sentido de la medida (Castillo del Mercado, 15 dic).
   { id: 'es.c2.med.magnitudes', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Magnitudes de longitud, masa y capacidad: unidades del sistema métrico decimal y relaciones entre ellas.', ca: 'Magnituds de longitud, massa i capacitat: unitats del sistema mètric decimal i relacions entre elles.' } },
+  { id: 'es.c2.med.tiempo', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medida del tiempo: lectura de la hora en relojes analógicos y digitales, duraciones y calendario (días, semanas, meses).', ca: 'Mesura del temps: lectura de l’hora en rellotges analògics i digitals, durades i calendari (dies, setmanes, mesos).' } },
   { id: 'es.c2.med.medicion', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medición con instrumentos y elección de la unidad adecuada según la situación.', ca: 'Mesurament amb instruments i tria de la unitat adequada segons la situació.' } },
   // C. Sentido espacial (Castillo de los Espejos, 15 dic).
   { id: 'es.c2.esp.figuras', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Figuras geométricas de dos dimensiones en objetos de la vida cotidiana: identificación, clasificación y descripción de sus elementos (lados, vértices) y del perímetro.', ca: 'Figures geomètriques de dues dimensions en objectes de la vida quotidiana: identificació, classificació i descripció dels seus elements (costats, vèrtexs) i del perímetre.' } },
@@ -299,6 +300,7 @@ const CAT_SABERS: readonly Saber[] = [
   sn('mitja', 'cm', 'relacions', 'Ús de les relacions entre les operacions per entendre-les i agilitzar el càlcul.', 'Uso de las relaciones entre las operaciones para entenderlas y agilizar el cálculo.'),
   // Sentit de la mesura (Castillo del Mercado, 15 dic): magnituds, unitats convencionals i estimació.
   { id: 'cat.cm.mes.magnituds', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Magnituds de longitud, massa i capacitat: unitats convencionals (m, cm; kg, g; l, ml) i relacions entre elles.', es: 'Magnitudes de longitud, masa y capacidad: unidades convencionales (m, cm; kg, g; l, ml) y relaciones entre ellas.' } },
+  { id: 'cat.cm.mes.temps', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'El temps: lectura de l’hora en rellotges analògics i digitals (en punt, quarts, minuts de 5 en 5), durades i calendari.', es: 'El tiempo: lectura de la hora en relojes analógicos y digitales (en punto, cuartos, minutos de 5 en 5), duraciones y calendario.' } },
   { id: 'cat.cm.mes.mesurament', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Mesurament amb instruments (regle, balança, recipients graduats) i tria de la unitat adequada.', es: 'Medición con instrumentos (regla, balanza, recipientes graduados) y elección de la unidad adecuada.' } },
   // Sentit espacial (Castillo de los Espejos, 15 dic).
   { id: 'cat.cm.esp.figures', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Figures planes: elements (costats, vèrtexs), classificació i perímetre en quadrícula, amb materials manipulatius i eines digitals.', es: 'Figuras planas: elementos (lados, vértices), clasificación y perímetro en cuadrícula, con materiales manipulativos y herramientas digitales.' } },
@@ -434,6 +436,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     scope: {
       es: 'Leer un recuento con palitos (hasta 20), cuántas de una cosa en una tabla, un pictograma o un gráfico de barras de 1 en 1 (hasta 10), cuántas más o cuántas en total (hasta 20), la moda como valor y si algo es seguro, puede salir o imposible mirando un tarro (nivel de inicio; escala de 2 en 2 y probabilidad con números, en 4.º y después).',
       ca: 'Llegir un recompte amb bastonets (fins a 20), quantes d’una cosa en una taula, un pictograma o un gràfic de barres d’1 en 1 (fins a 10), quantes més o quantes en total (fins a 20), la moda com a valor i si una cosa és segura, pot sortir o és impossible mirant un pot (nivell d’inici; escala de 2 en 2 i probabilitat amb nombres, a 4t i després).',
+    },
+  },
+  {
+    // Torre del Reloj (el final de 3.º, 15 dic): la hora en reloj de 12 horas y el calendario (nivel de inicio).
+    id: 'time',
+    name: { es: 'La hora y el calendario', ca: 'L’hora i el calendari' },
+    skills: ['time-hour', 'time-quarter', 'time-minutes', 'time-duration', 'time-calendar'],
+    sabers: ['cat.cm.mes.temps', 'es.c2.med.tiempo'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'Leer la hora en un reloj de agujas de 12 horas (en punto, y media, los cuartos y los minutos de 5 en 5) y en uno digital, cuánto falta o cuánto dura algo (hasta 60 minutos) y los días que faltan en una semana o los meses en un año (nivel de inicio; reloj de 24 horas, a 4.º).',
+      ca: 'Llegir l’hora en un rellotge d’agulles de 12 hores (en punt, els quarts i els minuts de 5 en 5) i en un de digital, quant falta o quant dura una cosa (fins a 60 minuts) i els dies que falten en una setmana o els mesos en un any (nivell d’inici; rellotge de 24 hores, a 4t).',
     },
   },
 ];

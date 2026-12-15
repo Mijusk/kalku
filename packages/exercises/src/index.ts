@@ -19,3 +19,5 @@ export * from './fractions.js';
 export * from './measures.js';
 export * from './geometry.js';
 export * from './data.js';
+export * from './time.js';
+export * from './choice.js';

@@ -223,10 +223,6 @@ export function isChanceExercise(ex: Pick<Exercise, 'skill'>): boolean {
   return ex.skill === 'data-chance';
 }
 
-/** La respuesta tal como se enseña: la palabra en el azar y el número en todo lo demás. */
-export function answerText(ex: Pick<Exercise, 'skill' | 'answer'>, locale: Locale): string {
-  return isChanceExercise(ex) ? (CHANCE_WORDS[ex.answer - 1]?.[locale] ?? String(ex.answer)) : String(ex.answer);
-}
 
 /**
  * El azar: un tarro abierto con criaturas del cielo y la pregunta de si, sin

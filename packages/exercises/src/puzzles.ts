@@ -167,6 +167,11 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'data-compare': ['sub-within-20-borrow', 'add-within-20-carry'],
   'data-mode': ['add-within-20-carry', 'sub-within-20-borrow'],
   'data-chance': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-hour': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-quarter': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-minutes': ['mult-2-5-10', 'add-within-100-carry'],
+  'time-duration': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'time-calendar': ['add-within-20-carry', 'sub-within-20-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */

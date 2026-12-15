@@ -1,0 +1,125 @@
+/* La hora y el calendario (Torre del Reloj, debate del 15 dic): reloj nítido e imprimible. */
+.time-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 auto 4px;
+}
+.time-clock {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.time-face {
+  fill: #fbf3df;
+  stroke: #2b2233;
+  stroke-width: 3;
+}
+.time-tick {
+  stroke: #8a7f74;
+  stroke-width: 0.8;
+}
+.time-tick-big {
+  stroke: #2b2233;
+  stroke-width: 1.8;
+}
+.time-number {
+  fill: #2b2233;
+  stroke: #fbf3df;
+  stroke-width: 2.4px;
+  paint-order: stroke;
+  font: 800 11px var(--font, system-ui, sans-serif);
+}
+.time-hand-hour {
+  stroke: #c0563b;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.time-hand-minute {
+  stroke: #24325e;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.time-hand-tip {
+  fill: #24325e;
+}
+.time-axle {
+  fill: #e8b93c;
+  stroke: #2b2233;
+  stroke-width: 1;
+}
+.time-digital {
+  background: #24325e;
+  border: 3px solid #2b2233;
+  border-radius: 10px;
+  padding: 6px 18px;
+}
+.time-digital-text {
+  color: #fbf3df;
+  font-weight: 800;
+  font-size: 2.6rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.time-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.time-labelled {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.time-digital-small {
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.time-arrow {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.time-strip {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 420px;
+}
+.time-strip-week {
+  grid-template-columns: repeat(7, 1fr);
+}
+.time-strip-months {
+  grid-template-columns: repeat(6, 1fr);
+}
+.time-card {
+  font-family: var(--font, system-ui, sans-serif);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  background: #fbf3df;
+  color: #2b2233;
+  border: 2px solid #c9bda9;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.time-today {
+  border: 3px solid #2b2233;
+  border-radius: 999px;
+  background: #fff;
+}
+.time-mark {
+  border: 3px solid #c0563b;
+  background: #fde3d6;
+}
+.chance-row.chance-phrases {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.chance-row.chance-phrases .btn-chance {
+  min-height: 52px;
+}

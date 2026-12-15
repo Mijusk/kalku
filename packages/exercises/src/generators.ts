@@ -2,6 +2,7 @@ import { fractionCompare, fractionOf, fractionRead } from './fractions.js';
 import { dataChance, dataCompare, dataMode, dataRead, dataTally } from './data.js';
 import { geoPath, geoPerimeter, geoSides, geoSymmetry } from './geometry.js';
 import { measureCapacity, measureLength, measureMass, moneyChange } from './measures.js';
+import { timeCalendar, timeDuration, timeHour, timeMinutes, timeQuarter } from './time.js';
 import type { Rng } from './rng.js';
 import { getSkill, MULT_TABLES } from './skills.js';
 import type { Exercise, ExerciseFigure, ExerciseFormat, Locale, Localized, Operator, SkillId } from './types.js';
@@ -21,6 +22,8 @@ interface Operation {
   ask?: Localized;
   /** Medida: la unidad junto a la casilla. */
   unit?: string;
+  /** La hora: lo que va delante de la casilla («8:▢»). */
+  lead?: string;
 }
 
 const NAMES = ['Ana', 'Leo', 'Marta', 'Pau'] as const;
@@ -411,6 +414,13 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
   'data-compare': (rng) => dataCompare(rng),
   'data-mode': (rng) => dataMode(rng),
   'data-chance': (rng) => dataChance(rng),
+
+  // Torre del Reloj: la hora y el calendario con dibujo (time.ts).
+  'time-hour': (rng) => timeHour(rng),
+  'time-quarter': (rng) => timeQuarter(rng),
+  'time-minutes': (rng) => timeMinutes(rng),
+  'time-duration': (rng) => timeDuration(rng),
+  'time-calendar': (rng) => timeCalendar(rng),
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {
@@ -514,7 +524,7 @@ export function rewardDifficulty(skill: SkillId, format: ExerciseFormat): number
 export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOptions = {}): Exercise {
   const skillOperator = getSkill(skill).operator;
   const op = GENERATORS[skill](rng);
-  const { a, b, c, story, r, figure, ask, unit } = op;
+  const { a, b, c, story, r, figure, ask, unit, lead } = op;
   const operator: Operator = skillOperator === 'mixed' ? (op.operator ?? '+') : skillOperator;
   // Los problemas siempre preguntan por el resultado: el niño decide la operación. Al dividir con resto,
   // la mitad de las veces se pregunta cuánto sobra (el hueco es el resto).
@@ -543,6 +553,7 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
     ...(figure ? { figure } : {}),
     ...(ask ? { ask } : {}),
     ...(unit ? { unit } : {}),
+    ...(lead ? { lead } : {}),
     difficulty,
   };
 }

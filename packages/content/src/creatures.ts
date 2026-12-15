@@ -78,6 +78,11 @@ export type CreatureId =
   | 'problemus-barra'
   | 'problemus-veleta'
   | 'problemus-tarro'
+  | 'problemus-campanita'
+  | 'problemus-cuarto'
+  | 'problemus-minutero'
+  | 'problemus-reloj-arena'
+  | 'problemus-almanaque'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -623,6 +628,67 @@ export const CREATURES: readonly CreatureDefinition[] = [
     look: { ramp: 'morado', body: 'round', top: 'puff', eyes: 'small', cheeks: true, sign: '±' },
     provisional: true,
     album: 'cumbres-viento',
+  },
+  // Torre del Reloj (el final de 3.º, 15 dic): la hora y el calendario. Viven en el pueblo de Pradera Uno.
+  {
+    id: 'problemus-campanita',
+    family: 'problemus',
+    skill: 'time-hour',
+    name: { es: 'Problemus Campanita', ca: 'Problemus Campaneta' },
+    description: { es: 'Suena una vez en cada hora en punto y otra a la media.', ca: 'Sona una vegada a cada hora en punt i una altra a dos quarts.' },
+    hp: 45,
+    sprite: 'creature-problemus-campanita',
+    look: { ramp: 'amarillo', body: 'round', top: 'puff', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'pradera-uno',
+  },
+  {
+    id: 'problemus-cuarto',
+    family: 'problemus',
+    skill: 'time-quarter',
+    name: { es: 'Problemus Cuarto', ca: 'Problemus Quart' },
+    description: { es: 'Se come el reloj a trocitos: un cuarto, dos cuartos, tres cuartos.', ca: 'Es menja el rellotge a trossets: un quart, dos quarts, tres quarts.' },
+    hp: 45,
+    sprite: 'creature-problemus-cuarto',
+    look: { ramp: 'naranja', body: 'drop', top: 'horns', eyes: 'small', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'pradera-uno',
+  },
+  {
+    id: 'problemus-minutero',
+    family: 'problemus',
+    skill: 'time-minutes',
+    name: { es: 'Problemus Minutero', ca: 'Problemus Minutera' },
+    description: { es: 'Da saltitos de cinco en cinco alrededor del reloj.', ca: 'Fa saltirons de cinc en cinc al voltant del rellotge.' },
+    hp: 45,
+    sprite: 'creature-problemus-minutero',
+    look: { ramp: 'azul', body: 'round', top: 'sprout', eyes: 'big', spots: true, sign: '±' },
+    provisional: true,
+    album: 'pradera-uno',
+  },
+  {
+    id: 'problemus-reloj-arena',
+    family: 'problemus',
+    skill: 'time-duration',
+    name: { es: 'Problemus Arena', ca: 'Problemus Sorra' },
+    description: { es: 'Lleva un reloj de arena y siempre sabe cuánto falta.', ca: 'Porta un rellotge de sorra i sempre sap quant falta.' },
+    hp: 45,
+    sprite: 'creature-problemus-reloj-arena',
+    look: { ramp: 'marron', body: 'drop', top: 'none', eyes: 'small', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'pradera-uno',
+  },
+  {
+    id: 'problemus-almanaque',
+    family: 'problemus',
+    skill: 'time-calendar',
+    name: { es: 'Problemus Almanaque', ca: 'Problemus Calendari' },
+    description: { es: 'Arranca una hoja cada mañana y la guarda en el bolsillo.', ca: 'Arrenca un full cada matí i el guarda a la butxaca.' },
+    hp: 45,
+    sprite: 'creature-problemus-almanaque',
+    look: { ramp: 'rosa', body: 'round', top: 'horns', eyes: 'big', spots: true, sign: '±' },
+    provisional: true,
+    album: 'pradera-uno',
   },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {

@@ -1,4 +1,4 @@
-import { CHANCE_WORDS, formatExercise, isChanceExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
+import { choiceWords, formatExercise, isChanceExercise, isChoiceExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
 import { lidIconUrl, type LidKind } from './lidIcon';
 import type { DuelButton } from '@kalku/content';
 import { tr, trf } from '../i18n';
@@ -10,6 +10,7 @@ import { glyph, iconButton, keypadKeys, pips, richText, richTextPlain, type Glyp
 import { plainText } from '../iconText';
 import { fractionFigure, fractionNumber } from './fractionFigure';
 import { isMeasureFigure, measureFigure, unitBlank } from './measureFigure';
+import { isTimeFigure, timeFigure } from './timeFigure';
 import { dataFigure, isDataFigure } from './dataFigure';
 import { geoFigure, isGeoFigure } from './geoFigure';
 
@@ -233,9 +234,9 @@ export class ExercisePanel {
     stopSpeaking();
     this.root.dataset.state = 'choice';
     const line = this.exerciseLine(exercise);
-    // El azar ya se contesta tocando: las tres palabras de siempre, no tres números.
-    const row3 = isChanceExercise(exercise) ? this.chanceRow() : el('div', 'choice-row');
-    for (const n of isChanceExercise(exercise) ? [] : choices) {
+    // El azar y los cuartos ya se contestan tocando: las tres palabras o frases, no tres números.
+    const row3 = isChoiceExercise(exercise) ? this.chanceRow(exercise) : el('div', 'choice-row');
+    for (const n of isChoiceExercise(exercise) ? [] : choices) {
       const node = button(String(n), 'btn btn-choice', () => {
         this.fromRect = node.getBoundingClientRect();
         this.callbacks.onSubmit(String(n));
@@ -256,7 +257,18 @@ export class ExercisePanel {
     const text = speakExercise(exercise, this.locale);
     const exerciseLine = el('div', 'exercise-line');
     const shown = formatExercise(exercise, '▢', this.locale);
-    if (exercise.unit) {
+    if (exercise.figure && isTimeFigure(exercise.figure)) {
+      // La hora (Torre del Reloj): el reloj o el calendario, la pregunta corta y la casilla con lo que va
+      // delante («8:▢») o detrás («▢:30», «▢ min»). Los cuartos, sin casilla: se toca la frase.
+      const box = el('div', 'frac-figure');
+      const blank = el('p', 'msr-blank');
+      if (exercise.lead) blank.append(el('span', 'msr-unit', exercise.lead));
+      blank.append(el('span', 'msr-box', '▢'));
+      if (exercise.unit) blank.append(el('span', 'msr-unit', exercise.unit));
+      blank.setAttribute('aria-hidden', 'true');
+      box.append(timeFigure(exercise.figure, this.locale), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), ...(isChoiceExercise(exercise) ? [] : [blank]));
+      exerciseLine.append(box);
+    } else if (exercise.unit) {
       // Medida (Castillo del Mercado): el dibujo si lo hay, la pregunta corta y la casilla con su unidad («▢ cm»).
       const box = el('div', 'frac-figure');
       const figure = exercise.figure && isMeasureFigure(exercise.figure) ? [measureFigure(exercise.figure, this.locale)] : [];
@@ -304,8 +316,8 @@ export class ExercisePanel {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'exercise';
-    this.chance = isChanceExercise(exercise);
-    const keypad = this.chance ? this.chanceRow() : this.keypad();
+    this.chance = isChoiceExercise(exercise);
+    const keypad = this.chance ? this.chanceRow(exercise) : this.keypad();
     const exerciseLine = this.exerciseLine(exercise);
 
     this.root.replaceChildren(
@@ -324,12 +336,14 @@ export class ExercisePanel {
 
   /**
    * El azar (debate del Observatorio, 15 dic): tres botones grandes, siempre en
-   * el mismo orden, con icono y palabra. Cuenta el primer toque: tocar ya contesta.
+   * el mismo orden, con icono y palabra. Los cuartos de la Torre del Reloj: tres
+   * frases, una debajo de otra, sin icono. Cuenta el primer toque: tocar ya contesta.
    */
-  private chanceRow(): HTMLElement {
-    const row = el('div', 'chance-row');
+  private chanceRow(exercise: Exercise): HTMLElement {
+    const chance = isChanceExercise(exercise);
+    const row = el('div', chance ? 'chance-row' : 'chance-row chance-phrases');
     const icons = ['check', 'maybe', 'close'] as const;
-    CHANCE_WORDS.forEach((word, i) => {
+    (choiceWords(exercise) ?? []).forEach((word, i) => {
       const node = button(word[this.locale], 'btn btn-chance', () => {
         if (this.root.dataset.state !== 'exercise' && this.root.dataset.state !== 'choice') return;
         this.callbacks.onTap?.();
@@ -337,7 +351,7 @@ export class ExercisePanel {
         this.callbacks.onSubmit(String(i + 1));
       });
       node.dataset.value = String(i + 1);
-      node.prepend(glyph(icons[i] ?? 'check', 36));
+      if (chance) node.prepend(glyph(icons[i] ?? 'check', 36));
       row.append(node);
     });
     return row;
