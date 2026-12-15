@@ -138,3 +138,13 @@
   color: var(--good);
   font-weight: 700;
 }
+
+/* Móvil en vertical (revisión en aparatos): la lista de pisos tapaba la torre entera.
+   Ahora se desliza en su propia caja y arriba se sigue viendo el dibujo. */
+@media (orientation: portrait) and (max-height: 900px) {
+  .tower-floors {
+    max-height: min(34dvh, 260px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -149,7 +149,12 @@ export class TowerScene extends Phaser.Scene {
     actions.append(climb, rest);
     root.append(detail, actions, list);
     ui.append(root);
-    requestAnimationFrame(() => climb.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      climb.focus({ preventScroll: true });
+      // Si la lista de pisos se desliza (móvil en vertical), que se vea el piso que toca.
+      const now = list.querySelector<HTMLElement>('[data-state="next"]');
+      if (now && list.scrollHeight > list.clientHeight) list.scrollTop = now.offsetTop - list.offsetTop - list.clientHeight / 2 + now.offsetHeight / 2;
+    });
     // De 5 a 8 años la regla se oye siempre; de 8 a 12, con la voz automática.
     if ((young || voiceOn(this.progress)) && hasVoice(locale)) speak(phrase, locale);
   }
