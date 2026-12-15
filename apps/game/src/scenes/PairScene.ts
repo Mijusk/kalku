@@ -360,7 +360,7 @@ export class PairScene extends Phaser.Scene {
       const hits = DUEL.hits[this.intent.id] > 0;
       const label = tr('shieldSpell', locale);
       const detail = hits ? tr('shieldBlocks', locale) : tr('shieldIdle', locale);
-      return { id: b, icon: '🛡️', label, detail, face: 'shield-blue', aria: `${label} (${detail})` };
+      return { id: b, icon: '🛡️', lid: 'blue', label, detail, face: 'shield-blue', aria: `${label} (${detail})` };
     }
     if (b === 'chain') {
       const label = tr('chainSpell', locale);

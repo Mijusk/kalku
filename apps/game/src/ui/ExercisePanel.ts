@@ -1,4 +1,5 @@
 import { formatExercise, speakExercise, type Exercise, type Locale, type UniGuide, type UniPicture } from '@kalku/exercises';
+import { lidIconUrl, type LidKind } from './lidIcon';
 import type { DuelButton } from '@kalku/content';
 import { tr, trf } from '../i18n';
 import { portraitCanvas } from './spriteCanvas';
@@ -118,6 +119,8 @@ export interface DuelChoice {
   badge?: string;
   /** Texto completo para el lector de pantalla. */
   aria: string;
+  /** En el Escudo: la tapa de Tecla dibujada en vez del icono (su color es el del Escudo; `empty`, el hueco de la entrada). */
+  lid?: LidKind;
 }
 
 export interface ActionsView {
@@ -680,8 +683,16 @@ function row(...children: HTMLElement[]): HTMLElement {
 function gesture(choice: DuelChoice, onClick: () => void): HTMLButtonElement {
   const node = button('', `btn btn-spell btn-face-${choice.face}${choice.id === 'rescue' ? ' btn-rescue' : ''}`, onClick, choice.aria);
   node.dataset.gesture = choice.id;
-  const top = el('span', 'spell-label', `${choice.icon} ${choice.label}`);
+  const lid = choice.lid ? lidIconUrl(choice.lid) : undefined;
+  const top = el('span', 'spell-label', lid ? choice.label : `${choice.icon} ${choice.label}`);
   top.setAttribute('aria-hidden', 'true');
+  if (lid) {
+    const img = document.createElement('img');
+    img.className = `spell-lid spell-lid-${choice.lid}`;
+    img.src = lid;
+    img.alt = '';
+    top.prepend(img);
+  }
   node.append(top);
   if (choice.big !== undefined) {
     const big = el('span', 'spell-big', choice.big);

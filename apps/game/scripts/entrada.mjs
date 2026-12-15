@@ -9,7 +9,9 @@
  *
  * Opciones: --curso 0..6 · --aparato ordenador | movil | movil-horizontal ·
  * --idioma es | ca · --falla 0 | 1 (falla la primera cuenta, para ver la ayuda
- * y la frase de Tecla para quien necesitó ayuda) · --salida DIR · --url URL.
+ * y la frase de Tecla para quien necesitó ayuda) · --combate 0 | 1 (sigue con
+ * los primeros turnos del primer combate: el gesto que se aprende late) ·
+ * --salida DIR · --url URL.
  * Necesita `npm run dev`: las respuestas las apunta `src/testHook.ts`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -22,6 +24,7 @@ const grade = Number(args.curso ?? 4);
 const device = args.aparato ?? 'ordenador';
 const locale = args.idioma ?? 'es';
 const failFirst = args.falla === '1';
+const fight = args.combate === '1';
 const out = args.salida ?? `/tmp/entrada-${grade}-${device}`;
 const url = args.url ?? 'http://localhost:5173/';
 mkdirSync(out, { recursive: true });
@@ -155,11 +158,55 @@ while (Date.now() < deadline) {
     continue;
   }
   // Momentos sin botón (el gomazo, el vuelo de la tapa): una captura de vez en cuando.
-  if (scene === 'prologue' && lastKey !== `anim:${Math.floor(Date.now() / 1500)}`) {
+  if ((scene === 'prologue' || scene === 'placement') && lastKey !== `anim:${Math.floor(Date.now() / 1500)}`) {
     lastKey = `anim:${Math.floor(Date.now() / 1500)}`;
     await shot(`${scene}-animacion`);
   }
 }
+// El primer combate (rescatar al Sumus Brote): unos turnos, para ver qué gesto late en cada momento.
+if (fight) {
+  await page.evaluate(() => {
+    const world = window.kalkuGame.scene.getScene('world');
+    world.scene.start('battle', { wandererId: -1, data: { creature: 'sumus-brote', skill: 'add-within-10', slot: 'current' }, story: { where: 'first' } });
+  });
+  let turns = 0;
+  const until = Date.now() + 3 * 60 * 1000;
+  while (Date.now() < until && turns < 8) {
+    await wait(500);
+    if (!(await scenes()).includes('battle')) break;
+    const state = await page.evaluate(() => ({
+      dialog: Boolean(document.querySelector('.dialog .dialog-text')),
+      spell: [...document.querySelectorAll('#ui .btn-spell:not([disabled])')].map((b) => ({ g: b.getAttribute('data-gesture'), pulse: b.className.includes('btn-face-pulse') })),
+      choice: Boolean(document.querySelector('#ui .shield-choice, #ui .btn-choice')),
+      keypad: Boolean(document.querySelector('#ui .keypad')),
+      answer: window.kalkuRespuesta,
+    }));
+    if (state.dialog) {
+      await wait(900);
+      await shot('combate-uni');
+      await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
+      continue;
+    }
+    if (state.spell.length > 0) {
+      await wait(400);
+      await shot('combate-gestos');
+      const pick = state.spell.find((b) => b.pulse) ?? state.spell[0];
+      await page.locator(`#ui .btn-spell[data-gesture="${pick.g}"]`).first().click({ force: true });
+      turns += 1;
+      continue;
+    }
+    if (state.answer !== undefined) {
+      const choice = page.locator('#ui button', { hasText: new RegExp(`^${state.answer}$`) }).first();
+      if (await choice.isVisible().catch(() => false)) await choice.click({ force: true });
+      else if (state.keypad) {
+        await page.keyboard.type(String(state.answer));
+        await page.keyboard.press('Enter');
+      }
+      await wait(1500);
+    }
+  }
+}
+
 writeFileSync(`${out}/registro.json`, JSON.stringify({ grade, device, locale, failFirst, log, errors }, null, 2));
 console.log(`${grade}.º ${device}: ${log.length} capturas, ${errors.length} errores → ${out}`);
 if (errors.length) console.log(errors.join('\n'));

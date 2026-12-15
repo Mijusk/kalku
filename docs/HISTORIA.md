@@ -94,22 +94,22 @@ Seis capítulos. Cada uno dura de 5 a 15 minutos para un niño de 1.º; juntos d
 
 ### Prólogo · La noche del Borrón (primer minuto)
 
-Desde el debate de la entrada (13 dic 2026, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, dos cuentas que el niño acierta (solo o con Uni). Aun así el Gran Borrón se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
+Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, el Gran Borrón va a por el color de tres casas del pueblo: la panadería de Mía, la casa de Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y sordo). Cada cuenta es una chispa en sus ojos: el vecino sale contento con un cubo de su color y solo entonces el Borrón borra la casa vacía. Aun así se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
 
 1. Kalku a todo color: el reloj de la plaza da las horas con sus campanas.
 2. Llega el Gran Borrón, hambriento de números.
 3. Brote: estás en la pradera y a tu lado cae Uni, apagada. Aventura: es de noche, está delante de tu casa y sales en pijama.
 
-- **Aventura (8–12):** duelo con solo la carta. Una chispa (−12) y un Rayo (−40) contra 999 de vida: le dan, pero se los come y crece; la muesca se queda. «¡Que se borre TODO!»: el Escudo está vacío y la tapa de olla de la abuela Tecla para el borrado antes de tocarte. El Borrón se va con las campanas: «Volveré a por el postre».
-- **Brote (5–8):** sin duelo ni barra de vida, al aire libre y al atardecer. Contar estrellas enciende a Uni; contar otra vez le hace cosquillas al Borrón, que se lleva las campanas flotando: «¡Volveré a por más números!».
-- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Uni deja la frase del curso: «Cuando suenen todas, el tiempo volverá a andar».
+- **Aventura (8–12):** cuatro cuentas (Mía, dos para Bruno, la torre), un curso por debajo del suyo. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… pero me has dejado marca».
+- **Brote (5–8):** al atardecer, tres veces contar estrellas (una por casa); la primera también enciende a Uni. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
+- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni deja la frase del curso: «Cuando suenen todas, el tiempo volverá a andar».
 
-«Saltar» se mantiene pulsado un segundo (y no vuelve a salir).
+La entrada no se puede saltar: es corta y es lo que engancha.
 
 ### Capítulo 1 · La chispa (minutos 1 a 5)
 
 - **Crear personaje**: piel, pelo, ropa y un accesorio. Uni aparece y pregunta tu apodo si no lo tienes.
-- **Entrenamiento con la abuela Tecla**: la prueba de nivel (6 cuentas en Brote, 8 en Aventura) repinta su tapa de olla, un gajo por cuenta hecha, acierte o no. Al final la tapa es tu Escudo. Sin tiempo y sin fallar de verdad.
+- **Entrenamiento con la abuela Tecla**: en la plaza gris, tres golpes a su tapa de olla (¡CLONG!): cada cuenta pinta un tercio de azul y devuelve el color al árbol, la fuente o las flores. Tras el segundo, Tecla te pasa la tapa («¡Ahora tú!») y el último es tuyo; Tecla se sienta, agotada, y la tapa ya es tu Escudo. A lo lejos, el Borrón con las campanas. Sin tiempo y sin fallar de verdad: al segundo fallo se hace juntos. La prueba de nivel sigue, sin que se note, en la primera carta de los primeros combates.
 - **Primer rescate guiado**: un Sumus Brote asustado en la hierba, al lado del pueblo. Uni explica cada botón (una vez).
 - **Mates:** las de su nivel (la prueba decide por dónde empieza).
 - **Qué cambia en el mapa:** el pueblo recupera un poco de color.

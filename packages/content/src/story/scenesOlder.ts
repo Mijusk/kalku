@@ -29,26 +29,29 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cold-open-wake': [
     l('uni', '¡Por fin! Soy Uni, chispa de la Liga de Calculistas. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni, espurna de la Lliga de Calculistes. I això és el Gran Borrón.'),
-    l('borron', 'Mmm… Números frescos. ¿Vienes a traerme más?', 'Mmm… Números frescos. Vens a portar-me’n més?'),
-    l('uni', 'Elige una carta y resuelve la cuenta: le lanzamos una chispa.', 'Tria una carta i resol el compte: li llancem una espurna.'),
+    l('borron', 'Mmm… Esa panadería huele a números recién hechos.', 'Mmm… Aquesta fleca fa olor de números acabats de fer.'),
+    l('uni', 'Toca la carta y resuelve la cuenta: ¡chispa a los ojos!', 'Toca la carta i resol el compte: espurna als ulls!'),
   ],
   'cold-open-hit': [
-    l('borron', '¡ÑAM! Crujiente. ¿Tienes más?', 'NYAM! Cruixent. En tens més?'),
-    l('uni', 'Le has dado… y se ha comido la chispa. Plan B: un Rayo.', 'Li has donat… i s’ha menjat l’espurna. Pla B: un Llamp.'),
+    l('borron', '¡ÑAM! Una casa gris, qué rica. ¿Quién sigue?', 'NYAM! Una casa grisa, que bona. Qui és el següent?'),
+    l('uni', 'Mía ha salvado su naranja. ¡Ahora va a por Bruno!', 'La Mia ha salvat el seu taronja. Ara va per en Bruno!'),
   ],
   'cold-open-eaten': [
-    l('borron', 'Cada chispa me hace más grande. ¿Eso no os lo enseñan en la Liga?', 'Cada espurna em fa més gran. Això no us ho ensenyen a la Lliga?'),
-    l('borron', 'Mi turno. ¡Que se borre TODO!', 'El meu torn. Que s’esborri TOT!'),
+    l('borron', 'Y de postre… ¡la torre de las campanas!', 'I de postres… la torre de les campanes!'),
+    l('uni', '¡El campanero es sordo y no le oye! ¡Despiértalo!', 'El campaner és sord i no el sent! Desperta’l!'),
+  ],
+  'cold-open-erase': [
+    l('borron', '¡Basta de chispas! ¡Que se borre TODO!', 'Prou d’espurnes! Que s’esborri TOT!'),
     l('uni', '¡No tenemos escudo!', 'No tenim escut!'),
   ],
   'cold-open-flee': [
     l('tecla', '¡Atrás! Este pueblo todavía tiene Calculista.', 'Enrere! Aquest poble encara té Calculista.'),
-    l('borron', 'Una abuela con tapa de olla… Da igual: las campanas ya son mías. Volveré a por el postre.', 'Una àvia amb tapa d’olla… Tant se val: les campanes ja són meves. Tornaré per les postres.'),
+    l('borron', 'Me llevo las campanas… pero me has dejado marca.', 'M’emporto les campanes… però m’has deixat marca.'),
   ],
-  'cold-open-praise': [l('tecla', 'Dos cuentas bien hechas, y delante de eso. No lo hace cualquiera.', 'Dos comptes ben fets, i davant d’això. No ho fa qualsevol.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba, y delante de eso. Es justo lo que necesito.', 'Has continuat encara que costava, i davant d’això. És just el que necessito.')],
+  'cold-open-praise': [l('tecla', 'Cuatro chispas, y delante de eso. Mía, Bruno y el campanero están a salvo.', 'Quatre espurnes, i davant d’això. La Mia, en Bruno i el campaner estan a salvo.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. Mía, Bruno y el campanero están a salvo.', 'Has continuat encara que costava. La Mia, en Bruno i el campaner estan a salvo.')],
   'cold-open-lid': [
-    l('tecla', 'Pero se come las chispas sueltas. Para ganarle hace falta método. Aún no lo tienes. Lo tendrás.', 'Però es menja les espurnes soltes. Per guanyar-lo cal mètode. Encara no el tens. El tindràs.'),
+    l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
     l('uni', 'Se ha llevado las campanas. Cuando suenen todas, el tiempo volverá a andar.', 'S’ha endut les campanes. Quan sonin totes, el temps tornarà a caminar.'),
   ],
   'uni-hello': [
@@ -56,18 +59,20 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'El borrado te ha dejado sin colores. Déjame verte bien: ¿cómo eras?', 'L’esborrada t’ha deixat sense colors. Deixa’m veure’t bé: com eres?'),
   ],
   'tecla-training': [
-    l('tecla', '{apodo}. Soy Tecla, antigua agente de la Liga de Calculistas. Retirada… hasta anoche.', '{apodo}. Soc la Tecla, antiga agent de la Lliga de Calculistes. Retirada… fins ahir a la nit.'),
-    l('tecla', 'El borrado le quitó la pintura a mi tapa. Cada cuenta la repinta. Sin cronómetro y sin trampas.', 'L’esborrada li va treure la pintura a la meva tapa. Cada compte la torna a pintar. Sense cronòmetre i sense trampes.'),
+    l('tecla', '{apodo}. Soy Tecla, de la Liga de Calculistas. Mi tapa está gris: cada cuenta la repinta. Piensa sin prisa.', '{apodo}. Soc la Tecla, de la Lliga de Calculistes. La meva tapa és grisa: cada compte la repinta. Pensa sense pressa.'),
   ],
   'tecla-training-done': [
-    l('tecla', 'Tapa repintada. Te damos la bienvenida, agente {apodo}. Quédatela: es tu Escudo.', 'Tapa repintada. Et donem la benvinguda, agent {apodo}. Queda-te-la: és el teu Escut.'),
-    l('uni', 'Primera pista: un Sumus Brote vio algo anoche y tiene miedo en la hierba alta. Devuélvele la chispa.', 'Primera pista: un Sumus Brot va veure alguna cosa ahir i té por a l’herba alta. Torna-li l’espurna.'),
+    l('tecla', 'Uf. Ya no tengo edad. Quédatela: es tu Escudo, agente {apodo}.', 'Uf. Ja no tinc edat. Queda-te-la: és el teu Escut, agent {apodo}.'),
+    l('uni', 'Vamos a por las campanas. Primera pista: un Sumus Brote asustado en la hierba alta. Devuélvele la chispa.', 'Anem a buscar les campanes. Primera pista: un Sumus Brot espantat a l’herba alta. Torna-li l’espurna.'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
-    l('uni', 'Sin chispa ni te reconoce. Cada turno te salen dos cartas de cuentas: lanza la «Suma» y resuélvela.', 'Sense espurna ni et reconeix. Cada torn et surten dues cartes de comptes: llança la «Suma» i resol-la.'),
-    l('uni', 'El bocadillo avisa de su ataque. Si no lo paras con el Escudo, pierdes un corazón. Sin corazones, se escapa.', 'La bafarada avisa del seu atac. Si no l’atures amb l’Escut, perds un cor. Sense cors, s’escapa.'),
+    l('uni', 'Sin chispa ni te reconoce. Cada turno salen cartas de cuentas: lanza la que brilla y resuélvela.', 'Sense espurna ni et reconeix. Cada torn surten cartes de comptes: llança la que brilla i resol-la.'),
   ],
+  'first-battle-shield': [
+    l('uni', 'El bocadillo avisa de un golpe. Para con la tapa de Tecla, tu Escudo, o pierdes un corazón.', 'La bafarada avisa d’un cop. Atura’l amb la tapa de la Tecla, el teu Escut, o perds un cor.'),
+  ],
+  'color-back': [l('uni', 'El gris se retira. Cada cuenta tuya le devuelve un trozo de color a Kalku.', 'El gris es retira. Cada compte teu retorna un tros de color a Kalku.')],
   'first-battle-miss': [
     l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame 🤝 y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m 🤝 i el fem junts: 2 vegades per combat.'),
   ],

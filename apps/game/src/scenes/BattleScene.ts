@@ -180,6 +180,8 @@ import {
   type TallyEntry,
 } from '@kalku/content';
 import { announceGadgets } from '../gadgetNews';
+import { makeCard, exerciseSeed } from '@kalku/content';
+import { notePlacement, placementCardSkill } from '../placementRest';
 import { climbFloor, EMPTY_METER, loseFloor, summitPrize, TOWER, towerCards, towerHp, towerIntent, towerToday, towerWildcards } from '@kalku/content';
 import { TOWER_RULE_ICON, towerRuleText } from '../towerText';
 import { currentDayTime, currentWeather } from '../sky';
@@ -346,6 +348,8 @@ interface Turn {
   startedAt: number;
   /** Número de pregunta de la prueba del jefe, si lo es. */
   examIndex: number | undefined;
+  /** Es la carta de la escalera de nivel que sigue tras el entrenamiento con Tecla (`placementRest.ts`). */
+  ladder?: boolean;
   /** Etiqueta de la cuenta (reto, repaso, eslabón de la Cadena) para volver a pintarla igual. */
   tag: string | undefined;
   /** El Escudo de este turno es la goma (una resta) o el reparto del Paraguas. */
@@ -897,8 +901,15 @@ export class BattleScene extends Phaser.Scene {
     this.announceStartGadgets();
     if (this.tower) this.time.delayedCall(700, () => banner(this.towerRuleLine(), 'tip', 2600));
     if (this.tutorial && !this.tutorial.tip) {
-      this.tutorial.tip = true;
-      this.time.delayedCall(1300, () => void playScenes(['first-battle-tip'], { inScene: true }));
+      const tutorial = this.tutorial;
+      tutorial.tip = true;
+      // Un gesto cada vez, cuando hace falta (remates de la entrada, 14 dic): si ya anuncia un golpe, primero el Escudo.
+      this.time.delayedCall(1300, () => {
+        if (this.teachFocus() === 'shield' && !tutorial.shieldTold) {
+          tutorial.shieldTold = true;
+          void playScenes(['first-battle-shield'], { inScene: true });
+        } else void playScenes(['first-battle-tip'], { inScene: true });
+      });
     }
   }
 
@@ -928,9 +939,14 @@ export class BattleScene extends Phaser.Scene {
     // El texto se monta aquí, con el idioma de ahora: si el niño cambia el idioma en los ajustes, también cambia.
     const locale = this.progress.locale;
     this.refreshIntent();
+    const focus = this.teachFocus();
+    if (focus === 'shield' && this.tutorial?.tip && !this.tutorial.shieldTold && !dialogOpen()) {
+      this.tutorial.shieldTold = true;
+      void playScenes(['first-battle-shield'], { inScene: true });
+    }
     // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
-      choices: this.buttons.map((b) => this.choiceOf(b)),
+      choices: this.buttons.map((b) => this.taught(this.choiceOf(b), focus)),
       ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
     this.speakIntent();
@@ -969,7 +985,11 @@ export class BattleScene extends Phaser.Scene {
     if (ruled && this.tower?.rule === 'oneCard') return ruled;
     // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
     const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
-    const cards = ruled ?? dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
+    const dealt = ruled ?? dealCards(this.progress.profile, this.rng, forced ? { forced } : focus ? { focus } : {});
+    // La escalera de nivel sigue a escondidas en la primera carta (debate del entrenamiento, 14 dic): nunca en pruebas ni en la torre.
+    const ladderSkill = forced || this.tower ? undefined : placementCardSkill(this.progress);
+    this.ladderCard = ladderSkill ? makeCard(ladderSkill, 'current', exerciseSeed(this.rng)) : undefined;
+    const cards = this.ladderCard ? [this.ladderCard, ...dealt.slice(1)] : dealt;
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
@@ -990,6 +1010,30 @@ export class BattleScene extends Phaser.Scene {
   /** La debilidad de la criatura (el jefe y los Problemus no tienen). */
   private get weakTo(): Operator | undefined {
     return this.creature ? weakOperator(this.creature) : undefined;
+  }
+
+  /**
+   * En el primer combate, el gesto que toca aprender ahora (remates de la
+   * entrada, 14 dic): rescatar si se puede; el Escudo la primera vez que
+   * anuncia un golpe; si no, la carta; la Cadena cuando aparece. Uno cada vez.
+   */
+  private teachFocus(): DuelButton | undefined {
+    const t = this.tutorial;
+    if (!t) return undefined;
+    const used = t.used ?? {};
+    const buttons = this.buttons;
+    if (buttons.includes('rescue')) return 'rescue';
+    if (!used.shield && DUEL.hits[this.intent.id] > 0 && buttons.includes('shield')) return 'shield';
+    if (!used.card && buttons.includes('card0')) return 'card0';
+    if (!used.chain && buttons.includes('chain')) return 'chain';
+    return undefined;
+  }
+
+  /** El botón que se aprende late; los demás se apagan un poco (sin dejar de funcionar). */
+  private taught(choice: DuelChoice, focus: DuelButton | undefined): DuelChoice {
+    if (!focus) return choice;
+    if (choice.id === focus) return choice.face.includes('btn-face-pulse') ? choice : { ...choice, face: `${choice.face} btn-face-pulse` };
+    return { ...choice, face: `${choice.face} btn-face-dim` };
   }
 
   /** Cómo se pinta cada botón: icono, número grande y una línea corta. Las mejoras se ven en la cara. */
@@ -1014,7 +1058,7 @@ export class BattleScene extends Phaser.Scene {
                   ? trf('shieldReturns', locale, { n })
                   : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', ...(twist ? {} : { lid: this.kit.shield }), label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);
@@ -1258,6 +1302,12 @@ export class BattleScene extends Phaser.Scene {
     if (!this.buttons.includes(action)) return;
     this.parry = undefined;
     this.cut = false;
+    if (this.tutorial) {
+      const used = (this.tutorial.used ??= {});
+      if (action === 'shield') used.shield = true;
+      else if (action === 'chain') used.chain = true;
+      else if (action === 'card0' || action === 'card1') used.card = true;
+    }
     if (action === 'chain') return this.startChain();
     if (action === 'mania') return this.startMania();
     if (action === 'rescue') return this.startSpark();
@@ -1291,7 +1341,7 @@ export class BattleScene extends Phaser.Scene {
     if (card.special === 'drum') return this.startDrum(card);
     const exercise = cardExercise(card);
     const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
-    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', choices: undefined, seed: card.seed, examIndex, tag });
+    this.beginTurn({ gesture: 'card', exercise, slot: card.slot, card, strong: card.slot === 'challenge', choices: undefined, seed: card.seed, examIndex, tag, ladder: card === this.ladderCard });
     this.panel.showExercise(exercise, tag);
   }
 
@@ -1572,6 +1622,11 @@ export class BattleScene extends Phaser.Scene {
     const wasMastered = isMastered(skillBefore);
     const wardrobeBefore = wardrobeOf(this.progress);
     this.progress.profile = applyAnswer(this.progress.profile, skill, { correct, helped, slot: turn.slot });
+    // La escalera cuenta solo a la primera y sin ayuda; al completarse da el dominio inicial (nunca baja nada).
+    if (turn.ladder) {
+      const answer = turn.given === undefined ? undefined : { skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, hintsUsed: turn.hintLevel };
+      notePlacement(this.progress, answer, correct && !helped);
+    }
     // 💎 Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
     this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
     this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };
@@ -3160,7 +3215,9 @@ export class BattleScene extends Phaser.Scene {
   private rested = false;
   private won = false;
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
-  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean } | undefined;
+  /** La carta de la escalera de nivel de este turno, si la hay. */
+  private ladderCard: Card | undefined;
+  private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean; shieldTold?: boolean; used?: { card?: boolean; shield?: boolean; chain?: boolean } } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
   private async nextBossPhase(): Promise<void> {

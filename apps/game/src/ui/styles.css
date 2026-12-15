@@ -3319,3 +3319,17 @@ html[data-motion='less'] .btn-face-pulse {
     max-width: calc(100vw - 150px);
   }
 }
+
+/* La tapa de Tecla en el botón Escudo (remates de la entrada, 14 dic): pixel art agrandado sin suavizar. */
+.spell-lid {
+  width: 32px;
+  height: 24px;
+  image-rendering: pixelated;
+  vertical-align: -5px;
+  margin-right: 6px;
+}
+
+/* Primer combate: el gesto que toca aprender late; los demás se apagan un poco (siguen funcionando). */
+.btn-face-dim {
+  opacity: 0.6;
+}
