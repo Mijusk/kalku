@@ -247,7 +247,8 @@ kalku/
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
-            │   └── devTools.ts   El panel y «ganar de un toque» en combates y acertijos
+            │   ├── devTools.ts   El panel y «ganar de un toque» en combates y acertijos
+            │   └── speed.ts      Velocidad de prueba x2/x4/x8 (`?velocidad=4` o el panel): el reloj de la página corre más deprisa
             ├── audio/
             │   └── sound.ts    Sonido por código (Web Audio): efectos y melodías como notas, ajustes de sonido y música
             ├── art/

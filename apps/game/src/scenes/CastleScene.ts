@@ -1322,21 +1322,21 @@ export class CastleScene extends Phaser.Scene {
     this.scene.start('riddle', { castle: this.castle.id, room: room.id, need, plain });
   }
 
-  /** Sin corazones no se lucha: hay que ir a curarse a la casa del corazón (lo ganado se queda). */
-  private canFightNow(): boolean {
-    if (canFight(loadProgress().hearts ?? undefined)) return true;
-    sfx('wrong');
-    banner(tr('heartsNone', this.progress.locale), 'info', 2600);
-    return false;
-  }
-
   /** Rescate, vigía o el duelo de la puerta: un combate con cuentas del motor (con repaso si sabe algo de antes). */
   private startKeyBattle(room: CastleRoom): void {
-    if (!this.canFightNow()) return;
     this.rememberTile();
     const pick = keyPicks(this.progress.profile, this.rng, 1)[0] ?? { skill: 'add-within-10', slot: 'current' as const };
     const creature = this.rng.pick(creaturesForSkill(pick.skill)).id;
     const data: EncounterData = { wandererId: -1, data: { creature, skill: pick.skill, slot: pick.slot }, story: { where: 'castle', castle: this.castle.id, room: room.id } };
+    // Con uno o ningún corazón dentro del castillo (partida entera y debate del 15 dic): el portero pide una cuenta
+    // fácil y cura todos, como antes del Guardián, en vez de mandar al niño fuera a la casa del corazón.
+    const hearts = loadProgress().hearts ?? undefined;
+    if (!canFight(hearts) || (hearts !== undefined && hearts <= 1)) {
+      const doorman: RestSceneData = { doorman: { castle: this.castle.id, battle: data, scenes: [] } };
+      sfx('step');
+      this.scene.start('rest', doorman);
+      return;
+    }
     this.scene.start('battle', data);
   }
 

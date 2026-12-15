@@ -21,6 +21,10 @@
  *   --salida DIR           carpeta de capturas e informe (por defecto prueba-jugadores/<id>, en la raíz)
  *   --url URL              por defecto http://localhost:5173/
  *   --video 1              graba un vídeo de la partida en <salida>/video (para ver transiciones)
+ *   --velocidad N          el juego va N veces más deprisa (?velocidad=N, solo en dev) y el niño espera N veces menos
+ *   --despues N            con --hasta-el-final, sigue jugando N minutos más tras salvar la última región
+ *   --hasta-el-final 1     juega hasta terminar la historia de todas las regiones (o hasta --minutos) y apunta
+ *                          en `historia` cuándo llega a cada paso (para ver dónde se atasca o se hace largo)
  *
  * Necesita `npm run dev`: las respuestas correctas las apunta `src/testHook.ts`,
  * que solo existe en desarrollo. El niño decide si acierta según su nivel.
@@ -44,7 +48,10 @@ const minutes = Number(args.minutos ?? 6);
 const seed = Number(args.semilla ?? grade * 1000 + (device === 'ordenador' ? 0 : device === 'movil' ? 100 : 200) + (level === 'fuerte' ? 1 : 2));
 const id = args.id ?? `${grade}-${device}-${level}`;
 const out = args.salida ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'prueba-jugadores', id);
-const url = args.url ?? 'http://localhost:5173/';
+const speed = Math.max(1, Number(args.velocidad ?? 1) || 1);
+const untilEnd = Boolean(args['hasta-el-final']);
+const baseUrl = args.url ?? 'http://localhost:5173/';
+const url = speed > 1 ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}velocidad=${speed}` : baseUrl;
 mkdirSync(out, { recursive: true });
 
 // ---------- Azar con semilla (CLAUDE.md: nada aleatorio sin semilla) ----------
@@ -75,6 +82,8 @@ const report = {
   errors: [], // errores de JavaScript
   notes: [], // cosas que ha «pensado» el niño (navegación confusa, etc.)
   timeline: [], // [segundos, vista]
+  story: [], // [segundos, región, paso] cada vez que avanza la historia (con --hasta-el-final)
+  speed,
 };
 const t0 = Date.now();
 const secs = () => Math.round((Date.now() - t0) / 1000);
@@ -118,7 +127,8 @@ async function shot(name) {
   await page.screenshot({ path: join(out, file) }).catch(() => {});
   return file;
 }
-const wait = (ms) => page.waitForTimeout(ms);
+/** Lo que espera el niño (leer, pensar, que acabe algo): con --velocidad, N veces menos. */
+const wait = (ms) => page.waitForTimeout(speed > 1 ? Math.max(40, ms / speed) : ms);
 
 /** Pulsa en un punto de la pantalla como lo haría el niño (dedo o ratón). */
 async function tapAt(x, y) {
@@ -201,7 +211,7 @@ async function look() {
       };
       const wanderers = world.state?.wildlife?.wanderers ?? [];
       const target = world.story?.target(wanderers, world.tile);
-      const progress = JSON.parse(localStorage.getItem('kalku.progress') ?? localStorage.getItem('kalku-progress') ?? 'null');
+      const progress = JSON.parse(localStorage.getItem('kalku:progress') ?? 'null');
       // Por dónde va el camino hasta el objetivo: el niño toca el trozo de camino más lejano que ve.
       if (!window.__kalkuPath) {
         try {
@@ -437,7 +447,8 @@ async function chooseSpell(st) {
   if (chain) return tapBox(chain);
   const shield = gestures.find((b) => /btn-face-shield/.test(b.cls));
   const cards = gestures.filter((b) => b !== shield);
-  const attacks = /−2 ♥|−1 ♥/.test(st.text);
+  // Desde los iconos sin emojis (15 dic) ya no pone «♥»: «Si no paras: −1».
+  const attacks = /Si no paras|Si no pares|−\s?\d\s?♥/.test(st.text);
   const damage = (b) => Number((b.text.match(/: (\d+)/) ?? [])[1] ?? 0);
   const best = [...cards].sort((a, b) => damage(b) - damage(a))[0];
   const choice =
@@ -665,7 +676,7 @@ async function solveStones(st) {
   const target = Number(m[1]);
   const picked = stones.filter((x) => x.b.pressed);
   // Con multiplicar (desde 4.º): justo 2 piedras cuyo producto sea la chispa justa.
-  if (/multiplica|×/i.test(st.text)) {
+  if (/multiplicad/i.test(st.text)) { // «que, multiplicadas, den» (la cabecera puede decir «Problemas de multiplicar»)
     await wait(level === 'fuerte' ? 250 : 600);
     const product = picked.reduce((a, x) => a * x.value, 1);
     if (picked.length === 2 && product === target && check) return tapBox(check);
@@ -804,11 +815,12 @@ await page.goto(url);
 await page.waitForFunction(() => 'kalkuGame' in window, null, { timeout: 30000 });
 await wait(1500);
 
-const deadline = t0 + minutes * 60_000;
+let deadline = t0 + minutes * 60_000;
 let same = 0;
 let lastKey = '';
 let lastView = '';
 let viewSince = Date.now();
+let lastPulse = 0;
 
 while (Date.now() < deadline) {
   let st;
@@ -820,6 +832,39 @@ while (Date.now() < deadline) {
     continue;
   }
   const view = await visit(st);
+  if (untilEnd) {
+    const now = await page.evaluate(() => {
+      const raw = localStorage.getItem('kalku:progress');
+      if (!raw) return null;
+      try {
+        const p = JSON.parse(raw);
+        return { region: p.story?.region ?? '', step: p.story?.stepId ?? String(p.story?.step ?? ''), count: p.story?.count ?? 0, coins: p.coins, xp: p.xp };
+      } catch {
+        return null;
+      }
+    }).catch(() => null); // la página se ha recargado (p. ej. al cambiar el código con npm run dev)
+    const last = report.story.at(-1);
+    if (now && (!last || last[1] !== now.region || last[2] !== now.step)) {
+      report.story.push([secs(), now.region, now.step, now.count, now.coins, now.xp, report.answers.asked]);
+      console.log(`${id} ${Math.round(secs() / 60)} min: ${now.region} · ${now.step}`);
+      await shot(`historia-${now.region}-${now.step}`);
+      writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
+    }
+    if (now && now.region === 'lago-reparto' && now.step === 'end' && !report.endedAt) {
+      note('Ha terminado la historia de todas las regiones.');
+      report.endedAt = secs();
+      // Con --despues N, sigue jugando N minutos más (encargos, torre, colección: el juego «sin fin»).
+      const after = Number(args.despues ?? 0) * 60_000;
+      if (!after) break;
+      deadline = Math.min(deadline, Date.now() + after);
+    }
+  }
+  if (untilEnd && Date.now() - lastPulse > 20_000) {
+    // Cada 20 s: una captura de cómo va (ahora.png) y una línea en la consola, para seguir la partida desde fuera.
+    lastPulse = Date.now();
+    await page.screenshot({ path: join(out, 'ahora.png') }).catch(() => {});
+    console.log(`${id} ${secs()}s · ${view} · ${st.text.slice(0, 90)}${st.world ? ` · casilla ${JSON.stringify(st.world.tile)} → ${JSON.stringify(st.world.target ?? null)}` : ''}`);
+  }
   if (view !== lastView) {
     lastView = view;
     viewSince = Date.now();
@@ -895,6 +940,9 @@ while (Date.now() < deadline) {
       // Atascado tras dos fallos: llama a Uni si le quedan comodines; si no, mira cómo se hace y sigue.
       const b = st.buttons.find((x) => x.cls.includes('btn-uni')) ?? st.buttons.find((x) => /Ver cómo|Veure com|Entendido|Entesos/.test(x.text));
       if (b) await tapBox(b);
+    } else if (st.spells && /Ajustes Idioma|Ajustos Idioma/.test(st.text)) {
+      // Los ajustes abiertos encima del combate: vuelve al combate.
+      await pressBack(st);
     } else if (st.spells) {
       if (!report.views.__battle || report.views.__battle !== st.text.slice(0, 20)) report.views.__battle = st.text.slice(0, 20);
       await chooseSpell(st);
@@ -979,10 +1027,37 @@ while (Date.now() < deadline) {
         await tapBox(faces.find((b) => b.cls.includes(`uni-care-${mood}`)) ?? faces[0]);
         continue;
       }
+      // Campana de parar: el que se pasa el juego pide «Un poco más».
+      const more = st.buttons.find((b) => /^(Un poco más|Una mica més)/.test(b.text));
+      if (more) {
+        note('Suena la campana de parar; pide «Un poco más».');
+        await tapBox(more);
+        continue;
+      }
+      // Región salvada: «Parar por hoy» o «Seguir jugando» (sin botón marcado). El que se pasa el juego sigue.
+      const keepOn = st.buttons.find((b) => /^(Seguir jugando|Continuar jugant)/.test(b.text));
+      if (keepOn) {
+        note('Al salvar una región, Uni propone parar; sigue jugando.');
+        await tapBox(keepOn);
+        continue;
+      }
+      if (panelOpen && bagWant) {
+        // La Mochila abierta: toca lo que iba a buscar (Colección, Armario…).
+        const want = bagWant;
+        bagWant = undefined;
+        const item = findButton(st, new RegExp(`^${want}`, 'i'));
+        if (item) {
+          tourDone.add(want);
+          await tapBox(item);
+          menuTicks = 0;
+          continue;
+        }
+        note(`Abre la Mochila y no encuentra «${want}».`);
+      }
       if (panelOpen) {
         menuTicks += 1;
         // «Seguir explorando», «Continuar»…: el botón grande de seguir se pulsa antes que nada.
-        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(Seguir|Continuar|Vale|¡Vale|Genial|Gracias)/i.test(b.text));
+        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(¡?Seguir|¡?Seguimos|Continuar|¡?Vale|¡?Genial|Gracias|Seguim|Som-hi|D'acord|Continuem|Endavant|Genial)/i.test(b.text));
         if (go) {
           await tapBox(go);
           menuTicks = 0;
@@ -1031,6 +1106,14 @@ while (Date.now() < deadline) {
         await page.goto(url);
         await wait(1500);
       }
+    } else if (scene === 'castle') {
+      // Castillo por dentro: lo que diga el panel de abajo (hablar, empezar el reto…) y si no, «Ir» (Uni va delante).
+      const inPanel = st.buttons.filter((b) => b.cls.includes('btn') && !/castle-go-button|castle-exit-button|castle-map-button|world-button/.test(b.cls));
+      const go = st.buttons.find((b) => b.cls.includes('castle-go-button'));
+      const forward = inPanel.find((b) => b.cls.includes('btn-primary')) ?? inPanel[0];
+      if (forward) await tapBox(forward);
+      else if (go) await tapBox(go);
+      await wait(900);
     } else if (scene === 'title' || scene === '') {
       await pressForward(st);
     } else {

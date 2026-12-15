@@ -11,6 +11,7 @@ import { banner } from '../ui/fx';
 import { gotGrowth } from '../growthNews';
 import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/itemToast';
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
+import { currentSpeed, SPEED_KEY, SPEEDS } from './speed';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
 
 /**
@@ -80,6 +81,16 @@ export function mountDevTools(game: Phaser.Game): void {
     state.className = 'dev-state';
     state.textContent = `Historia: ${story.region} · paso ${story.step} · en ${progress.at} · ${progress.coins} Cifras`;
     panel.append(state);
+
+    section('Velocidad');
+    for (const speed of SPEEDS) {
+      add(`${currentSpeed() === speed ? '» ' : ''}x${speed}`, () => {
+        sessionStorage.setItem(SPEED_KEY, String(speed));
+        const url = new URL(window.location.href);
+        url.searchParams.delete('velocidad');
+        window.location.href = url.toString();
+      });
+    }
 
     section('Combate');
     add('Ganar de un toque', () => {

@@ -72,6 +72,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'first-battle-shield': [
     l('uni', 'El bocadillo avisa de un golpe. Para con la tapa de Tecla, tu Escudo, o pierdes un corazón.', 'La bafarada avisa d’un cop. Atura’l amb la tapa de la Tecla, el teu Escut, o perds un cor.'),
   ],
+  'shield-remind': [l('uni', 'Si el bocadillo avisa de un golpe, usa el Escudo: así no pierdes corazones.', 'Si la bafarada avisa d’un cop, fes servir l’Escut: així no perds cors.')],
   'color-back': [l('uni', 'El gris se retira. Cada cuenta tuya le devuelve un trozo de color a Kalku.', 'El gris es retira. Cada compte teu retorna un tros de color a Kalku.')],
   'first-battle-miss': [
     l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m i el fem junts: 2 vegades per combat.'),
@@ -255,6 +256,13 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('rizo', 'Uf… Era una onda pequeñita. Una voz me dijo que, si giraba sin parar, me lo quedaría todo. Firmaba con un cero.', 'Uf… Era una oneta petitona. Una veu em va dir que, si girava sense parar, m’ho quedaria tot. Signava amb un zero.'),
     l('remo', 'En el muelle hay sitio, Rizo. Aquí se reparte, no se acapara.', 'Al moll hi ha lloc, Ris. Aquí es reparteix, no s’acapara.'),
     l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
+  ],
+  'season-close': [
+    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las cuatro tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les quatre terres tornen a tenir el seu color.'),
+    l('bruno', 'Sumar, restar, multiplicar, repartir… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir… Ho has fet tot, i sense rendir-te.'),
+    l('tecla', 'Toma: el Sello de las cuatro tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les quatre terres, {apodo}. El porten els que no es rendeixen.'),
+    l('uni', 'En la torre hay una nota firmada con un cero: «La Torre aún no da la hora. ¿Quién la ayudará?»', 'A la torre hi ha una nota signada amb un zero: «La Torre encara no dona l’hora. Qui l’ajudarà?»'),
+    l('uni', 'Lo has conseguido, {apodo}. Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}. Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
   'lake-after-ending': [
     l('uni', 'Lago del Reparto, a salvo. Pronto se abrirán más caminos.', "Estany del Repartiment, a resguard. Aviat s'obriran més camins."),

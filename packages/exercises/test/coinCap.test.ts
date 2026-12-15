@@ -19,6 +19,12 @@ describe('límite diario de Cifras', () => {
     const after = capCoins({ coins: 20, skill: mastered, slot: 'review' }, state, '2026-11-27');
     expect(after).toMatchObject({ coins: 0, capped: true });
   });
+  it('si ya no queda nada por aprender, el tope de lo dominado es más alto (5.º y 6.º)', () => {
+    const normalFull = { day: '2026-12-15', mastered: COIN_CAP.masteredPerDay };
+    expect(capCoins({ coins: 20, skill: mastered, slot: 'review', nothingLeft: true }, normalFull, '2026-12-15')).toMatchObject({ coins: 20, capped: false });
+    const allFull = { day: '2026-12-15', mastered: COIN_CAP.masteredPerDayAllDone };
+    expect(capCoins({ coins: 20, skill: mastered, slot: 'review', nothingLeft: true }, allFull, '2026-12-15')).toMatchObject({ coins: 0, capped: true });
+  });
   it('el límite se reinicia cada día', () => {
     const full = { day: '2026-11-27', mastered: COIN_CAP.masteredPerDay };
     expect(capCoins({ coins: 20, skill: mastered, slot: 'review' }, full, '2026-11-27').coins).toBe(0);

@@ -152,6 +152,7 @@ export function questionExercise(syllabus: Syllabus, question: SyllabusQuestion,
     story: question.text,
     ...(question.hint ? { hint: question.hint } : {}),
     custom: true,
-    difficulty: 3,
+    // Como un problema con enunciado del currículo (rewardDifficulty).
+    difficulty: 1.5,
   };
 }

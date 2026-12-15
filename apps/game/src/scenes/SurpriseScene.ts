@@ -19,7 +19,7 @@ import { playMusic, sfx } from '../audio/sound';
 import { gotPiece, showItemGet } from '../ui/itemToast';
 import { createHeroTexture, HERO_KEY, SURPRISE_TEXTURES } from '../art/textures';
 import { tr, trf } from '../i18n';
-import { addAnswerCoins } from '../items';
+import { addAnswerCoins, earnedCoinsText } from '../items';
 import { applyMissionEvent } from '../missions';
 import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
@@ -197,7 +197,7 @@ export class SurpriseScene extends Phaser.Scene {
       saveProgress(this.progress);
       this.levelUpCheck(before);
       sfx('correct');
-      this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}`);
+      this.panel.showCasting(`${tr('correct', locale)} ${earnedCoinsText(earned.coins, locale)}`.trim());
       if (!reducedMotion()) this.tweens.add({ targets: this.hero, y: this.hero.y - 12, duration: 160, yoyo: true });
       this.time.delayedCall(1100, () => this.ask());
       return;
@@ -217,7 +217,7 @@ export class SurpriseScene extends Phaser.Scene {
     this.levelUpCheck(before);
 
     sfx('correct');
-    this.panel.showCasting(`${tr('correct', locale)} +${earned.coins} ${tr('coins', locale)}`);
+    this.panel.showCasting(`${tr('correct', locale)} ${earnedCoinsText(earned.coins, locale)}`.trim());
     this.time.delayedCall(700, () => {
       this.tweens.killTweensOf(this.chest);
       this.chest.setAngle(0).setTexture(SURPRISE_TEXTURES.open);

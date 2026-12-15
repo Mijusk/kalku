@@ -77,7 +77,11 @@ export interface Exercise {
   hint?: Localized;
   /** Pregunta escrita por un docente: no pertenece a una habilidad del currículo y no cuenta para el dominio. */
   custom?: boolean;
-  /** Dificultad: posición de la habilidad en el currículo (desde 1), +0,5 si es de completar el hueco. */
+  /**
+   * Dificultad para el premio (Cifras y experiencia): 1, +0,5 si es de completar el hueco y +0,5 si es un
+   * problema con enunciado. No depende del curso (partida entera del 15 dic, docs/DECISIONS.md): antes era la
+   * posición de la habilidad en el currículo y un niño de 3.º ganaba diez veces más que uno de 1.º.
+   */
   difficulty: number;
 }
 

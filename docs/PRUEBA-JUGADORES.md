@@ -22,6 +22,12 @@ npm run jugador -w @kalku/game -- --curso 3 --aparato ordenador --modo recorrido
 npm run jugadores -w @kalku/game                               # los 24 de la fase 2
 ```
 
+Para pasarse el juego **entero** deprisa: `--velocidad 4` (el juego va cuatro veces más rápido y el niño espera cuatro veces menos) y `--hasta-el-final 1` (juega hasta salvar la última región y apunta en `story` del informe cuándo llega a cada paso, con sus Cifras y su experiencia; cada 20 s deja `ahora.png` y una línea en la consola para seguirlo):
+
+```bash
+npm run jugador -w @kalku/game -- --curso 3 --aparato ordenador --velocidad 4 --hasta-el-final 1 --minutos 90
+```
+
 `--modo recorrido` pasa a propósito por todas las pantallas (fase 1); `--modo juego` juega libre (fase 2).
 
 ## El super prompt

@@ -34,7 +34,7 @@ import { getCastle, extraHearts, getRoom, getShortcut, HEART_PIECES, heartPieces
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf } from '../i18n';
-import { addAnswerCoins } from '../items';
+import { addAnswerCoins, earnedCoinsText } from '../items';
 import { applyMissionEvent } from '../missions';
 import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, openShortcutSaved, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent } from '../storyFlow';
@@ -880,7 +880,7 @@ export class PuzzleScene extends Phaser.Scene {
     const climbLine = this.climb ? this.applyClimb(this.climb) : undefined;
     this.time.delayedCall(reducedMotion() ? 600 : 1500, () => {
       if (climbLine !== undefined) {
-        const detail = [`+${earned.coins} ${tr('coins', locale)}`, climbLine].filter(Boolean).join(' · ');
+        const detail = [earnedCoinsText(earned.coins, locale), climbLine].filter(Boolean).join(' · ');
         this.panel.showSolved(tr('puzzleSolved', locale), filled, detail, [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]);
         return;
       }
@@ -888,7 +888,7 @@ export class PuzzleScene extends Phaser.Scene {
       const next = room
         ? { label: tr('roomNext', locale), primary: true, onClick: () => this.nextStep() }
         : { label: tr('puzzleAnother', locale), onClick: () => this.newPuzzle() };
-      this.panel.showSolved(tr('puzzleSolved', locale), filled, `+${earned.coins} ${tr('coins', locale)}`, [
+      this.panel.showSolved(tr('puzzleSolved', locale), filled, earnedCoinsText(earned.coins, locale), [
         ...(room ? [{ label: tr(this.castleRoom ? 'castleBackToCastle' : 'backToMap', locale), onClick: () => this.leave() }] : []),
         next,
         ...(room ? [] : [{ label: tr('backToMap', locale), primary: true, onClick: () => this.leave() }]),

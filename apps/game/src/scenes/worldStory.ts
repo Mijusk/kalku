@@ -30,6 +30,7 @@ import {
   type SecretDefinition,
   objectiveText,
   missionHelper,
+  regionIndex,
   regionOpen,
   storyIn,
   type CharacterId,
@@ -425,7 +426,13 @@ export class WorldStory {
   target(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
     if (this.healTarget) return this.healTarget;
     const step = currentStep(this.story);
-    if (!step) return this.questTarget(wanderers, from);
+    if (!step) {
+      // Región terminada y la siguiente sin empezar: la flecha lleva al cartel del camino (partida entera del 15 dic).
+      // Si ya ha aceptado un encargo, manda el encargo.
+      const way = this.nextWay();
+      if (way && !this.quest?.accepted) return way.tile;
+      return this.questTarget(wanderers, from);
+    }
     switch (step.kind) {
       case 'firstRescue':
         return this.firstTile;
@@ -452,16 +459,47 @@ export class WorldStory {
     }
   }
 
+  /**
+   * El camino a la región siguiente cuando esta está terminada y aquella aún no
+   * se ha empezado: sin esto, al salvar una región la flecha solo llevaba a los
+   * encargos y nadie encontraba el cartel del camino.
+   */
+  nextWay(): { tile: Point; to: string } | undefined {
+    const next = this.data.next;
+    if (!next || !isStoryDone(this.story)) return undefined;
+    const saved = loadProgress().story;
+    if ((saved.region ?? this.data.id) !== this.data.id || !regionOpen(saved, next)) return undefined;
+    const path = this.paths.find((p) => p.to === next);
+    return path ? { tile: path.tile, to: next } : undefined;
+  }
+
+  /**
+   * Un personaje del encargo: si vive en esta región, él; si vive en otra, el cartel del camino que lleva
+   * hacia allí (partida entera del 15 dic: con un encargo de otra región no había flecha).
+   */
+  private npcOrWay(npc: CharacterId): Point | undefined {
+    const here = this.npcTiles.get(npc as MapNpc);
+    if (here) return here;
+    const there = regionOf(npc);
+    if (!there) return undefined;
+    const direct = this.paths.find((p) => p.to === there.id);
+    if (direct) return direct.tile;
+    const want = regionIndex(there.id);
+    const mine = regionIndex(this.data.id);
+    const toward = this.paths.filter((p) => (want > mine ? regionIndex(p.to) > mine : regionIndex(p.to) < mine));
+    return toward[0]?.tile;
+  }
+
   /** Objetivo del encargo: quien lo da, Pedrolo para los acertijos o la criatura más cercana. */
   private questTarget(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
     const q = this.quest;
     if (!q) return undefined;
-    if (!q.accepted) return this.npcTiles.get(q.npc as MapNpc);
-    if (q.kind === 'riddles' || q.kind === 'count') return this.npcTiles.get(q.npc);
+    if (!q.accepted) return this.npcOrWay(q.npc);
+    if (q.kind === 'riddles' || q.kind === 'count') return this.npcOrWay(q.npc);
     // Llevar: a quien lo recibe. Buscar: a quien hay que mirar para seguir la pista (lo perdido no se enseña).
     if (q.kind === 'deliver' || q.kind === 'find') {
       const template = questTemplate(q.template);
-      return this.npcTiles.get((q.kind === 'deliver' ? template?.to : template?.from) ?? q.npc);
+      return this.npcOrWay((q.kind === 'deliver' ? template?.to : template?.from) ?? q.npc);
     }
     let best: Point | undefined;
     for (const w of wanderers) if (!best || dist(w.tile, from) < dist(best, from)) best = w.tile;
@@ -659,6 +697,13 @@ export class WorldStory {
     title.className = 'quest-title';
     if (!obj) {
       const q = this.quest;
+      const way = this.nextWay();
+      if (way && !q?.accepted) {
+        chapter.textContent = tr('nextRegionChapter', locale);
+        title.textContent = trf('nextRegionGo', locale, { region: regionStory(way.to).name[locale] });
+        this.card.replaceChildren(chapter, title);
+        return;
+      }
       // Un encargo de alguien de otra región: se dice dónde vive.
       const away = q !== null && this.data.npcs[q.npc] === undefined;
       const template = q ? questTemplate(q.template) : undefined;
@@ -677,7 +722,9 @@ export class WorldStory {
         ? trf('questThere', locale, { region: regionOf(q.npc)?.name[locale] ?? '' })
         : q.accepted
           ? questText(template.objective, q.need, locale, clue ? clueText(clue, locale) : '')
-          : `${tr('talkTo', locale)} ${who}`;
+          : away
+            ? `${tr('talkTo', locale)} ${who} · ${regionOf(q.npc)?.name[locale] ?? ''}`
+            : `${tr('talkTo', locale)} ${who}`;
       this.card.replaceChildren(chapter, title);
       if (q.accepted && questShowsCounter(q.kind)) {
         const counter = document.createElement('p');

@@ -116,16 +116,17 @@ const clothes = (id: string, es: string, ca: string, colors: Colors, rows: reado
 function cape(id: string, es: string, ca: string, color: string, get: PieceSource, sparkle?: string): OutfitPiece {
   const rows = [
     ...Array<string>(6).fill(BLANK),
-    '...kkkkkkkkkk...',
+    // Estrecha arriba y con vuelo abajo (15 dic): sola, en «¡Has conseguido!» o en el armario, se lee como capa y no como un bloque.
+    '....kkkkkkkk....',
+    '...kcccccccck...',
+    sparkle ? '...ksccccccck...' : '...kcccccccck...',
+    '...kcccccccck...',
     '..kcccccccccck..',
-    sparkle ? '.ksccccccccccck.' : '.kcccccccccccck.',
-    '.kcccccccccccck.',
-    '.kcccccccccccck.',
-    '.kcccccccccccck.',
+    '..kcccccccccck..',
     sparkle ? '.kcccccccccccsk.' : '.kcccccccccccck.',
     sparkle ? '.kccccccsccccck.' : '.kcccccccccccck.',
     '.kcccccccccccck.',
-    '..kkkkkkkkkkkk..',
+    '.kkkkkkkkkkkkkk.',
   ];
   return piece('back')(id, es, ca, sparkle ? { c: color, s: sparkle } : { c: color }, rows, get);
 }

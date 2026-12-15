@@ -188,7 +188,7 @@ import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS, creatureStageTexture } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, loadProgress, saveProgress, SHIELD_LEARNED, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
 import { playMusic, sfx, sfxNote, type TuneId } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
@@ -409,8 +409,6 @@ export class BattleScene extends Phaser.Scene {
   private streak = 0;
   /** Lo que ha pasado en el combate para la ficha de estudio (#145). */
   private studyHits = { strong: false, weak: false };
-  /** El aviso del límite diario de Cifras sale una vez por combate. */
-  private capNoticeShown = false;
   private busy = false;
   /** Con datos, el combate viene del mapa: vuelve a él al terminar. Sin datos es el combate de prueba. */
   private encounter: EncounterData | undefined;
@@ -496,6 +494,9 @@ export class BattleScene extends Phaser.Scene {
     this.toWorld = false;
     this.boss = this.storyBattle?.where === 'boss' || this.guardian !== undefined;
     this.tutorial = this.storyBattle?.where === 'first' ? { tip: false, hit: false, rescue: false } : undefined;
+    this.unparried = 0;
+    this.shieldReminders = 0;
+    this.shieldReminded = false;
     this.bossPhase = 0;
     this.won = false;
     this.exam = undefined;
@@ -543,7 +544,6 @@ export class BattleScene extends Phaser.Scene {
     this.spinning = false;
     this.resolvedHere = 0;
     this.buddyStrikes = 0;
-    this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
     this.settingsOpen = false;
@@ -834,6 +834,9 @@ export class BattleScene extends Phaser.Scene {
     // Combate de prueba (?combate): una criatura cualquiera. Desde el mapa, la del encuentro.
     if (!this.encounter) this.creature = this.rng.pick(CREATURES);
     this.tweens.killTweensOf(this.enemy.sprite);
+    // El jefe de la región sigue donde se quedó si la última vez se escapó (debate del 15 dic).
+    const left = this.regionBossLeft();
+    if (left) this.bossPhase = Math.min(left.phase, this.bossScales.length - 1);
     this.enemy.sprite
       .setTexture(this.boss ? mapSpriteKey(this.bossInfo.sprite) : (this.creatureTexture ?? 'hero'), 0)
       .setAlpha(1)
@@ -848,7 +851,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'tip', 2400);
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'tip', 2400);
     this.refreshCreatureLabels();
-    this.enemy.hp = this.enemy.maxHp;
+    this.enemy.hp = left ? Math.max(1, Math.min(left.hp, this.enemy.maxHp)) : this.enemy.maxHp;
     // Las mejoras de los castillos ganados, el reto con Saber (#223) y el Chispómetro que quedó del combate anterior.
     // Los artilugios de la mochila (#gadgets): niveles, combos y lo que cambian del kit (la Bola de ábaco).
     this.gear = duelGear({ pack: this.progress.backpack, band: this.progress.band, profile: this.progress.profile, shinyKept: this.progress.gadgetsShiny });
@@ -954,7 +957,7 @@ export class BattleScene extends Phaser.Scene {
     }
     // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
-      choices: this.buttons.map((b) => this.taught(this.choiceOf(b), focus)),
+      choices: this.buttons.map((b) => this.shieldGlow(this.taught(this.choiceOf(b), focus), focus)),
       ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
     this.speakIntent();
@@ -1035,6 +1038,17 @@ export class BattleScene extends Phaser.Scene {
     if (!used.card && buttons.includes('card0')) return 'card0';
     if (!used.chain && buttons.includes('chain')) return 'chain';
     return undefined;
+  }
+
+  /**
+   * Fuera del primer combate, el Escudo late cuando la criatura avisa de un golpe hasta que el niño ha
+   * parado tres (debate del 15 dic: quien no lo entendía perdía todos los corazones contra el jefe), y
+   * también después de que Uni lo recuerde. Los demás botones no se apagan.
+   */
+  private shieldGlow(choice: DuelChoice, focus: DuelButton | undefined): DuelChoice {
+    if (focus || choice.id !== 'shield' || this.tutorial || DUEL.hits[this.intent.id] <= 0) return choice;
+    if (this.progress.shieldParries >= SHIELD_LEARNED && !this.shieldReminded) return choice;
+    return choice.face.includes('btn-face-pulse') ? choice : { ...choice, face: `${choice.face} btn-face-pulse` };
   }
 
   /** El botón que se aprende late; los demás se apagan un poco (sin dejar de funcionar). */
@@ -1662,8 +1676,9 @@ export class BattleScene extends Phaser.Scene {
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
     this.lastEarned = earned.coins;
     // De 5 a 8 años (#260), nada de Cifras en mitad del combate: el tope ni se dice y las misiones se cuentan al salir.
-    if (earned.capped && !this.capNoticeShown && !this.young) {
-      this.capNoticeShown = true;
+    // Una vez por sesión y en positivo (debate del 15 dic), no en cada combate.
+    if (earned.capped && !capNoticeSeen && !this.young) {
+      capNoticeSeen = true;
       banner(tr('coinCapReached', this.progress.locale), 'tip', 2600);
     }
     // Misiones del día: acertar (fallar no cuenta ni resta).
@@ -2835,6 +2850,32 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
+   * Lleva la cuenta del Escudo: los golpes parados se guardan (hasta 3) y, si se pierden corazones sin
+   * parar, Uni lo recuerda (la primera vez mientras aún no lo domina; luego, tras dos golpes seguidos),
+   * como mucho dos veces por combate.
+   */
+  private noteShield(blocked: boolean, lost: boolean): void {
+    if (blocked) {
+      this.unparried = 0;
+      if (this.progress.shieldParries < SHIELD_LEARNED) {
+        this.progress.shieldParries += 1;
+        if (!this.tower) saveProgress(this.progress);
+      }
+      return;
+    }
+    if (!lost || this.tutorial) return;
+    this.unparried += 1;
+    const learning = this.progress.shieldParries < SHIELD_LEARNED;
+    if (this.shieldReminders >= 2 || (!learning && this.unparried < 2)) return;
+    this.shieldReminders += 1;
+    this.shieldReminded = true;
+    this.unparried = 0;
+    this.time.delayedCall(700, () => {
+      if (this.scene.isActive() && !dialogOpen()) void playScenes(['shield-remind'], { inScene: true });
+    });
+  }
+
+  /**
    * La criatura se lanza contra el personaje: si se ha parado (`hearts` 0),
    * el escudo rojo o dorado le devuelve `bounce` y el dorado cura `heal`; si
    * no, se pierden `hearts` corazones. En el primer combate (el tutorial) y durante
@@ -2850,6 +2891,7 @@ export class BattleScene extends Phaser.Scene {
     const floor = this.tutorial !== undefined || this.classExamRunning();
     this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
+    this.noteShield(blocked, lost);
     if (lost) {
       this.lostHeart = true;
       // La primera vez que se pierde un corazón, el Escudo del turno siguiente sale de goma.
@@ -3049,6 +3091,7 @@ export class BattleScene extends Phaser.Scene {
     this.sayTally(summary);
     if (this.tower) return this.towerFloorDone(this.tower, won, summary);
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam, summary);
+    this.rememberRegionBoss(won);
     if (won && this.boss) return this.bossDefeated(exam, summary);
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
@@ -3235,6 +3278,10 @@ export class BattleScene extends Phaser.Scene {
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
   /** La carta de la escalera de nivel de este turno, si la hay. */
   private ladderCard: Card | undefined;
+  /** Golpes seguidos sin parar, recordatorios de Uni en este combate y si ya ha recordado el Escudo. */
+  private unparried = 0;
+  private shieldReminders = 0;
+  private shieldReminded = false;
   private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean; shieldTold?: boolean; used?: { card?: boolean; shield?: boolean; chain?: boolean } } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */
@@ -3309,6 +3356,20 @@ export class BattleScene extends Phaser.Scene {
   /** ¿Es el combate contra el Gran Borrón (la revancha del primer minuto)? */
   private borronRematch(): boolean {
     return this.boss && !this.guardian && this.bossInfo.character === 'borron';
+  }
+
+  /** Lo que le quedaba al jefe de esta región (no los Guardianes, que tienen su revancha y su media prueba). */
+  private regionBossLeft(): { phase: number; hp: number } | undefined {
+    if (!this.boss || this.guardian || this.storyBattle?.where !== 'boss') return undefined;
+    const left = this.progress.bossLeft;
+    return left && left.region === regionStory(this.progress.at).id ? left : undefined;
+  }
+
+  /** Al acabar con el jefe de una región: si se escapa, se apunta lo que le queda; si se le gana, se olvida. */
+  private rememberRegionBoss(won: boolean): void {
+    if (!this.boss || this.guardian || this.storyBattle?.where !== 'boss') return;
+    this.progress.bossLeft = won ? null : { region: regionStory(this.progress.at).id, phase: this.bossPhase, hp: Math.max(1, this.enemy.hp) };
+    saveProgress(this.progress);
   }
 
   private get bossInfo(): BossInfo {
@@ -3415,6 +3476,9 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 }
+
+/** El aviso del tope de Cifras ya ha salido en esta sesión. */
+let capNoticeSeen = false;
 
 const OP_GLYPH: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 

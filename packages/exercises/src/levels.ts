@@ -5,8 +5,11 @@
  * - El nivel no se guarda: se calcula siempre a partir de la XP.
  */
 
-/** XP por acierto = esto × dificultad. */
-export const XP_PER_DIFFICULTY = 10;
+/**
+ * XP por acierto = esto × dificultad. Desde el 15 dic la dificultad del premio va de 1 a 2 en todos los cursos
+ * (`rewardDifficulty`), así que un acierto da 20–40: el nivel 2 llega en unos 15 aciertos.
+ */
+export const XP_PER_DIFFICULTY = 20;
 /** Un acierto con pista o tras un fallo da la mitad, nunca 0. */
 export const XP_HELPED_MULTIPLIER = 0.5;
 
