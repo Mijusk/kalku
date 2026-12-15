@@ -1022,7 +1022,7 @@ while (Date.now() < deadline) {
       if (panelOpen) {
         menuTicks += 1;
         // «Seguir explorando», «Continuar»…: el botón grande de seguir se pulsa antes que nada.
-        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(Seguir|Continuar|Vale|¡Vale|Genial|Gracias)/i.test(b.text));
+        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(¡?Seguir|¡?Seguimos|Continuar|¡?Vale|¡?Genial|Gracias|Seguim|Som-hi|D'acord)/i.test(b.text));
         if (go) {
           await tapBox(go);
           menuTicks = 0;

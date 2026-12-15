@@ -837,6 +837,9 @@ export class BattleScene extends Phaser.Scene {
     // Combate de prueba (?combate): una criatura cualquiera. Desde el mapa, la del encuentro.
     if (!this.encounter) this.creature = this.rng.pick(CREATURES);
     this.tweens.killTweensOf(this.enemy.sprite);
+    // El jefe de la región sigue donde se quedó si la última vez se escapó (debate del 15 dic).
+    const left = this.regionBossLeft();
+    if (left) this.bossPhase = Math.min(left.phase, this.bossScales.length - 1);
     this.enemy.sprite
       .setTexture(this.boss ? mapSpriteKey(this.bossInfo.sprite) : (this.creatureTexture ?? 'hero'), 0)
       .setAlpha(1)
@@ -851,7 +854,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'castle') banner(tr(this.exam.asked > 0 ? 'ownPaceHalfBack' : 'castleExamBanner', this.progress.locale), 'tip', 2400);
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'tip', 2400);
     this.refreshCreatureLabels();
-    this.enemy.hp = this.enemy.maxHp;
+    this.enemy.hp = left ? Math.max(1, Math.min(left.hp, this.enemy.maxHp)) : this.enemy.maxHp;
     // Las mejoras de los castillos ganados, el reto con Saber (#223) y el Chispómetro que quedó del combate anterior.
     // Los artilugios de la mochila (#gadgets): niveles, combos y lo que cambian del kit (la Bola de ábaco).
     this.gear = duelGear({ pack: this.progress.backpack, band: this.progress.band, profile: this.progress.profile, shinyKept: this.progress.gadgetsShiny });
@@ -3087,6 +3090,7 @@ export class BattleScene extends Phaser.Scene {
     this.sayTally(summary);
     if (this.tower) return this.towerFloorDone(this.tower, won, summary);
     if (won && this.guardian) return this.guardianDefeated(this.guardian, exam, summary);
+    this.rememberRegionBoss(won);
     if (won && this.boss) return this.bossDefeated(exam, summary);
     if (won) this.celebrate(this.rescuedNow !== undefined);
     if (won) this.noteStudy();
@@ -3351,6 +3355,20 @@ export class BattleScene extends Phaser.Scene {
   /** ¿Es el combate contra el Gran Borrón (la revancha del primer minuto)? */
   private borronRematch(): boolean {
     return this.boss && !this.guardian && this.bossInfo.character === 'borron';
+  }
+
+  /** Lo que le quedaba al jefe de esta región (no los Guardianes, que tienen su revancha y su media prueba). */
+  private regionBossLeft(): { phase: number; hp: number } | undefined {
+    if (!this.boss || this.guardian || this.storyBattle?.where !== 'boss') return undefined;
+    const left = this.progress.bossLeft;
+    return left && left.region === regionStory(this.progress.at).id ? left : undefined;
+  }
+
+  /** Al acabar con el jefe de una región: si se escapa, se apunta lo que le queda; si se le gana, se olvida. */
+  private rememberRegionBoss(won: boolean): void {
+    if (!this.boss || this.guardian || this.storyBattle?.where !== 'boss') return;
+    this.progress.bossLeft = won ? null : { region: regionStory(this.progress.at).id, phase: this.bossPhase, hp: Math.max(1, this.enemy.hp) };
+    saveProgress(this.progress);
   }
 
   private get bossInfo(): BossInfo {
