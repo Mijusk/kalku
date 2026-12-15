@@ -21,6 +21,7 @@
  *   --url URL              por defecto http://localhost:5173/
  *   --video 1              graba un vídeo de la partida en <salida>/video (para ver transiciones)
  *   --velocidad N          el juego va N veces más deprisa (?velocidad=N, solo en dev) y el niño espera N veces menos
+ *   --despues N            con --hasta-el-final, sigue jugando N minutos más tras salvar la última región
  *   --hasta-el-final 1     juega hasta terminar la historia de todas las regiones (o hasta --minutos) y apunta
  *                          en `historia` cuándo llega a cada paso (para ver dónde se atasca o se hace largo)
  *
@@ -801,7 +802,7 @@ await page.goto(url);
 await page.waitForFunction(() => 'kalkuGame' in window, null, { timeout: 30000 });
 await wait(1500);
 
-const deadline = t0 + minutes * 60_000;
+let deadline = t0 + minutes * 60_000;
 let same = 0;
 let lastKey = '';
 let lastView = '';
@@ -836,9 +837,13 @@ while (Date.now() < deadline) {
       await shot(`historia-${now.region}-${now.step}`);
       writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
     }
-    if (now && now.region === 'lago-reparto' && now.step === 'end') {
+    if (now && now.region === 'lago-reparto' && now.step === 'end' && !report.endedAt) {
       note('Ha terminado la historia de todas las regiones.');
-      break;
+      report.endedAt = secs();
+      // Con --despues N, sigue jugando N minutos más (encargos, torre, colección: el juego «sin fin»).
+      const after = Number(args.despues ?? 0) * 60_000;
+      if (!after) break;
+      deadline = Math.min(deadline, Date.now() + after);
     }
   }
   if (untilEnd && Date.now() - lastPulse > 20_000) {
@@ -922,6 +927,9 @@ while (Date.now() < deadline) {
       // Atascado tras dos fallos: llama a Uni si le quedan comodines; si no, mira cómo se hace y sigue.
       const b = st.buttons.find((x) => x.cls.includes('btn-uni')) ?? st.buttons.find((x) => /Ver cómo|Veure com|Entendido|Entesos/.test(x.text));
       if (b) await tapBox(b);
+    } else if (st.spells && /Ajustes Idioma|Ajustos Idioma/.test(st.text)) {
+      // Los ajustes abiertos encima del combate: vuelve al combate.
+      await pressBack(st);
     } else if (st.spells) {
       if (!report.views.__battle || report.views.__battle !== st.text.slice(0, 20)) report.views.__battle = st.text.slice(0, 20);
       await chooseSpell(st);
