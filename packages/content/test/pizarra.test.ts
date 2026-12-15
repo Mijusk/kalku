@@ -45,7 +45,8 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
   it('la de reto completa el hueco, salvo en los problemas', () => {
     for (const skill of SKILL_IDS) {
       const hard = pizarraTurn({ skill, seed: 42, turn: 0 })[2]?.exercise;
-      if (getSkill(skill).operator === 'mixed') expect(hard?.format).toBe('result');
+      // Los problemas y las fracciones (con enunciado) siempre preguntan el resultado.
+      if (getSkill(skill).operator === 'mixed' || skill.startsWith('frac-')) expect(hard?.format).toBe('result');
       else expect(hard?.format).toBe('missing');
     }
   });

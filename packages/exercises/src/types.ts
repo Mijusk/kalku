@@ -36,7 +36,10 @@ export type SkillId =
   | 'div-share'
   | 'div-tables'
   | 'div-remainder'
-  | 'word-problems-div';
+  | 'word-problems-div'
+  | 'frac-read'
+  | 'frac-of'
+  | 'frac-compare';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -50,6 +53,18 @@ export type SkillOperator = Operator | 'mixed';
  * - `missing`: 7 + _ = 12 (completar el hueco)
  */
 export type ExerciseFormat = 'result' | 'missing';
+
+/**
+ * El dibujo de un ejercicio de fracciones (Molino de los Trozos). Nunca lleva números dentro:
+ * contar los trozos es el ejercicio.
+ * - `bar`: una barra de `parts` trozos iguales; `shaded` son los pintados (índices desde la izquierda).
+ * - `groups`: `groups` grupos iguales de `each` panecillos; los `taken` primeros, marcados.
+ * - `bars`: dos barras del mismo largo, una encima de otra, partidas en `parts[0]` y `parts[1]` trozos.
+ */
+export type FractionFigure =
+  | { kind: 'bar'; parts: number; shaded: readonly number[] }
+  | { kind: 'groups'; groups: number; each: number; taken: number }
+  | { kind: 'bars'; parts: readonly [number, number] };
 
 export interface Exercise {
   /** Identificador estable, útil para registrar respuestas. */
@@ -73,6 +88,10 @@ export interface Exercise {
   answer: number;
   /** Enunciado ya redactado (problemas con texto). Si existe, sustituye a la operación al mostrarlo. */
   story?: Localized;
+  /** Dibujo (fracciones). Si existe, el juego lo enseña encima del enunciado. */
+  figure?: FractionFigure;
+  /** Pregunta corta para cuando se ve el dibujo (en papel y pizarra va `story`, que se entiende sin él). */
+  ask?: Localized;
   /** Pista propia (preguntas del temario de un centro); si existe, se enseña en vez de las pistas generadas. */
   hint?: Localized;
   /** Pregunta escrita por un docente: no pertenece a una habilidad del currículo y no cuenta para el dominio. */

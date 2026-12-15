@@ -370,6 +370,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
       ca: 'Dividir fins a 100 entre nombres d’una xifra (i entre 10), exacta i amb residu (cicle mitjà); de cap, sense la divisió per escrit.',
     },
   },
+  {
+    // Molino de los Trozos (15 dic): fracciones a nivel de inicio, con dibujo (3.º; 4.º profundiza).
+    id: 'frac',
+    name: { es: 'Fracciones', ca: 'Fraccions' },
+    skills: ['frac-read', 'frac-of', 'frac-compare'],
+    sabers: ['cat.cm.num.fraccions', 'cat.cm.num.calcul-mental', 'es.c2.num.fracciones', 'es.c2.num.comparacion'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'Fracciones de uso habitual (mitad, tercio, cuarto… décimo) con dibujo: leer la parte pintada, parte de una colección y comparar trozos del mismo entero (nivel de inicio).',
+      ca: 'Fraccions d’ús habitual (meitat, terç, quart… desè) amb dibuix: llegir la part pintada, part d’una col·lecció i comparar trossos del mateix sencer (nivell d’inici).',
+    },
+  },
 ];
 
 export function criterion(id: string): Criterion | undefined {

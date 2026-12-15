@@ -44,6 +44,10 @@ describe('criaturas de Pradera Uno', () => {
       'repartus-nenufar',
       'repartus-ola',
       'problemus-barca',
+      // Molino de los Trozos (15 dic): pendientes de que Luis los vea.
+      'repartus-harina',
+      'repartus-espiga',
+      'repartus-aspa',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

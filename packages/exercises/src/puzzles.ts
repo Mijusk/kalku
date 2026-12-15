@@ -184,7 +184,8 @@ const DIV_SKILLS: readonly SkillId[] = ['div-share', 'div-tables', 'div-remainde
 
 /** ¿Es una habilidad de dividir (o sus problemas)? Su puzle es la cesta del reparto. */
 export function isShareSkill(skill: SkillId): boolean {
-  return DIV_SKILLS.includes(skill) || skill === 'word-problems-div';
+  // Las fracciones necesitan su dibujo: en una sala de puzles salen como repartir (la mitad de 12 es 12 ÷ 2).
+  return DIV_SKILLS.includes(skill) || skill === 'word-problems-div' || skill.startsWith('frac-');
 }
 
 /**

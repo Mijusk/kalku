@@ -8,6 +8,7 @@ import { expectAnswer, expectChoice } from '../testHook';
 import { leave } from './transitions';
 import { glyph, iconButton, keypadKeys, pips, richText, richTextPlain, type Glyph } from './icons';
 import { plainText } from '../iconText';
+import { fractionFigure, fractionNumber } from './fractionFigure';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -247,7 +248,13 @@ export class ExercisePanel {
     const text = speakExercise(exercise, this.locale);
     const exerciseLine = el('div', 'exercise-line');
     const shown = formatExercise(exercise, '▢', this.locale);
-    exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
+    if (exercise.figure) {
+      // Fracciones: el dibujo, la pregunta corta y, al leer una barra, la fracción con su hueco.
+      const box = el('div', 'frac-figure');
+      const number = fractionNumber(exercise, this.locale);
+      box.append(fractionFigure(exercise.figure), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), ...(number ? [number] : []));
+      exerciseLine.append(box);
+    } else exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
     // El altavoz solo aparece si el navegador tiene voz en este idioma (a veces carga tarde).
     // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
     const showSpeaker = (): void => {

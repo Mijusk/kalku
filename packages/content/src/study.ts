@@ -86,6 +86,10 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'repartus-nenufar', tasks: [meet, rescue, wet, weak, strong], fact: t('Si 24 ranas se reparten en 6 hojas, en cada hoja caben 4.', 'Si 24 granotes es reparteixen en 6 fulles, a cada fulla n’hi caben 4.') },
   { creature: 'repartus-ola', tasks: [meet, rescue, evening, weak, companion(3)], fact: t('Las olas llegan de 5 en 5: con 23 conchas, deja 4 grupos y sobran 3 en la arena.', "Les onades arriben de 5 en 5: amb 23 petxines, deixa 4 grups i en sobren 3 a la sorra.") },
   { creature: 'problemus-barca', tasks: [meet, rescue, strong, wins(3)], fact: t('En cada viaje lleva 8 cajas: para 40 cajas hace 5 viajes.', 'A cada viatge porta 8 caixes: per a 40 caixes fa 5 viatges.') },
+  // Molino de los Trozos (15 dic).
+  { creature: 'repartus-harina', tasks: [meet, rescue, strong, wins(3)], fact: t('Un pan partido en 4 trozos iguales: cada trozo es un cuarto.', 'Un pa partit en 4 trossos iguals: cada tros és un quart.') },
+  { creature: 'repartus-espiga', tasks: [meet, rescue, wet, wins(3)], fact: t('Su espiga tiene 20 granos: la mitad son 10 y un cuarto son 5.', 'La seva espiga té 20 grans: la meitat són 10 i un quart són 5.') },
+  { creature: 'repartus-aspa', tasks: [meet, rescue, evening, companion(3)], fact: t('Un tercio de pan es más grande que un cuarto: entre menos gente, más trozo.', 'Un terç de pa és més gran que un quart: entre menys gent, més tros.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },

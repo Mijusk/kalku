@@ -62,6 +62,9 @@ export type CreatureId =
   | 'repartus-nenufar'
   | 'repartus-ola'
   | 'problemus-barca'
+  | 'repartus-harina'
+  | 'repartus-espiga'
+  | 'repartus-aspa'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -409,6 +412,43 @@ export const CREATURES: readonly CreatureDefinition[] = [
     hp: 45,
     sprite: 'creature-problemus-barca',
     look: { ramp: 'marron', body: 'pear', top: 'antenna', eyes: 'big', spots: true, sign: '±' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  // Molino de los Trozos (15 dic): fracciones. Repartus, porque partir en trozos iguales es repartir. Nombres provisionales.
+  {
+    id: 'repartus-harina',
+    family: 'repartus',
+    skill: 'frac-read',
+    name: { es: 'Repartus Harina', ca: 'Repartus Farina' },
+    description: { es: 'Se pinta a trozos de harina: nunca todos a la vez.', ca: 'Es pinta a trossos de farina: mai tots alhora.' },
+    hp: 45,
+    sprite: 'creature-repartus-harina',
+    look: { ramp: 'gris', body: 'bean', top: 'ears', eyes: 'big', cheeks: true, sign: '÷' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  {
+    id: 'repartus-espiga',
+    family: 'repartus',
+    skill: 'frac-of',
+    name: { es: 'Repartus Espiga', ca: 'Repartus Espiga' },
+    description: { es: 'Cuenta los granos de su espiga en grupos iguales.', ca: 'Compta els grans de la seva espiga en grups iguals.' },
+    hp: 50,
+    sprite: 'creature-repartus-espiga',
+    look: { ramp: 'amarillo', body: 'pear', top: 'sprout', eyes: 'small', spots: true, sign: '÷' },
+    provisional: true,
+    album: 'lago-reparto',
+  },
+  {
+    id: 'repartus-aspa',
+    family: 'repartus',
+    skill: 'frac-compare',
+    name: { es: 'Repartus Aspa', ca: 'Repartus Aspa' },
+    description: { es: 'Gira con el viento y sabe qué trozo es más grande.', ca: 'Gira amb el vent i sap quin tros és més gran.' },
+    hp: 50,
+    sprite: 'creature-repartus-aspa',
+    look: { ramp: 'marron', body: 'round', top: 'antenna', eyes: 'sleepy', cheeks: true, sign: '÷' },
     provisional: true,
     album: 'lago-reparto',
   },

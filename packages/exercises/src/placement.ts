@@ -46,7 +46,8 @@ export interface PlacementState {
  * un niño de 5.º acababa sumando hasta 20 (revisión con niños simulados del
  * 13 dic 2026): ahora empieza cerca de su curso y sube hasta donde llegue.
  */
-export const PLACEMENT_SKILLS = SKILLS;
+export const PLACEMENT_SKILLS = SKILLS.filter((s) => !s.id.startsWith('frac-'));
+// Las fracciones (Molino de los Trozos) no van en la escalera: se aprenden en su castillo, con dibujo.
 
 const LAST_LEVEL = PLACEMENT_SKILLS.length - 1;
 

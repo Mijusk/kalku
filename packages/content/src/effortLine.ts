@@ -51,6 +51,9 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'div-tables': { es: 'las divisiones', ca: 'les divisions' },
   'div-remainder': { es: 'las divisiones con resto', ca: 'les divisions amb residu' },
   'word-problems-div': { es: 'los problemas de repartir', ca: 'els problemes de repartir' },
+  'frac-read': { es: 'las fracciones', ca: 'les fraccions' },
+  'frac-of': { es: 'las partes de una cantidad', ca: 'les parts d’una quantitat' },
+  'frac-compare': { es: 'los trozos más grandes y más pequeños', ca: 'els trossos més grans i més petits' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';

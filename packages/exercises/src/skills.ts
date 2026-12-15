@@ -200,6 +200,29 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º–4.º',
     prerequisites: ['div-tables', 'word-problems-mult'],
   },
+  // Molino de los Trozos (3.º, nivel de inicio): fracciones con dibujo. Leer la parte pintada, parte de una
+  // colección y qué trozo es más grande (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'frac-read',
+    operator: '/',
+    name: { es: 'Leer fracciones', ca: 'Llegir fraccions' },
+    grade: '3.º',
+    prerequisites: ['div-share'],
+  },
+  {
+    id: 'frac-of',
+    operator: '/',
+    name: { es: 'Fracción de una cantidad', ca: 'Fracció d’una quantitat' },
+    grade: '3.º',
+    prerequisites: ['frac-read', 'div-tables'],
+  },
+  {
+    id: 'frac-compare',
+    operator: '/',
+    name: { es: 'Comparar fracciones', ca: 'Comparar fraccions' },
+    grade: '3.º',
+    prerequisites: ['frac-read'],
+  },
 ];
 
 /**
