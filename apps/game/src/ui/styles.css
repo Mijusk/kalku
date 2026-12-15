@@ -3582,3 +3582,24 @@ html[data-motion='less'] .btn-face-pulse {
   border-radius: 8px;
   background: #fffaf0;
 }
+
+/* Ajustes: «Volver» siempre a la vista, aunque la lista no quepa (móvil en vertical,
+   revisión en aparatos): una franja pegada abajo y lo demás se desplaza por encima. */
+.settings > .settings-footer {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  flex: none;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: 0 -10px 14px -8px rgb(27 42 31 / 0.35);
+}
+
+.settings-footer .btn {
+  min-width: 160px;
+}

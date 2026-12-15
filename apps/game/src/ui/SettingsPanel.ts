@@ -58,6 +58,10 @@ export class SettingsPanel {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'btn btn-primary';
+    // «Volver» en una franja pegada abajo: siempre a la vista aunque la lista no quepa.
+    const footer = document.createElement('div');
+    footer.className = 'settings-footer';
+    footer.append(close);
     close.textContent = tr('back', locale);
     close.addEventListener('click', () => {
       leave(this.root);
@@ -121,7 +125,7 @@ export class SettingsPanel {
       privacyLink(tr('privacy', locale)),
       adultsButton,
       homeButton(tr('titleHome', locale)),
-      close,
+      footer,
     );
   }
 }
