@@ -409,8 +409,6 @@ export class BattleScene extends Phaser.Scene {
   private streak = 0;
   /** Lo que ha pasado en el combate para la ficha de estudio (#145). */
   private studyHits = { strong: false, weak: false };
-  /** El aviso del límite diario de Cifras sale una vez por combate. */
-  private capNoticeShown = false;
   private busy = false;
   /** Con datos, el combate viene del mapa: vuelve a él al terminar. Sin datos es el combate de prueba. */
   private encounter: EncounterData | undefined;
@@ -546,7 +544,6 @@ export class BattleScene extends Phaser.Scene {
     this.spinning = false;
     this.resolvedHere = 0;
     this.buddyStrikes = 0;
-    this.capNoticeShown = false;
     this.rescuedNow = undefined;
     this.studyHits = { strong: false, weak: false };
     this.settingsOpen = false;
@@ -1676,8 +1673,9 @@ export class BattleScene extends Phaser.Scene {
     const earned = addAnswerCoins(this.progress, score.total, skillBefore, turn.slot);
     this.lastEarned = earned.coins;
     // De 5 a 8 años (#260), nada de Cifras en mitad del combate: el tope ni se dice y las misiones se cuentan al salir.
-    if (earned.capped && !this.capNoticeShown && !this.young) {
-      this.capNoticeShown = true;
+    // Una vez por sesión y en positivo (debate del 15 dic), no en cada combate.
+    if (earned.capped && !capNoticeSeen && !this.young) {
+      capNoticeSeen = true;
       banner(tr('coinCapReached', this.progress.locale), 'tip', 2600);
     }
     // Misiones del día: acertar (fallar no cuenta ni resta).
@@ -3475,6 +3473,9 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 }
+
+/** El aviso del tope de Cifras ya ha salido en esta sesión. */
+let capNoticeSeen = false;
 
 const OP_GLYPH: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 

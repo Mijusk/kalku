@@ -257,6 +257,13 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('remo', 'En el muelle hay sitio, Rizo. Aquí se reparte, no se acapara.', 'Al moll hi ha lloc, Ris. Aquí es reparteix, no s’acapara.'),
     l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
   ],
+  'season-close': [
+    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las cuatro tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les quatre terres tornen a tenir el seu color.'),
+    l('bruno', 'Sumar, restar, multiplicar, repartir… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir… Ho has fet tot, i sense rendir-te.'),
+    l('tecla', 'Toma: el Sello de las cuatro tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les quatre terres, {apodo}. El porten els que no es rendeixen.'),
+    l('uni', 'En la torre hay una nota firmada con un cero: «La Torre aún no da la hora. ¿Quién la ayudará?»', 'A la torre hi ha una nota signada amb un zero: «La Torre encara no dona l’hora. Qui l’ajudarà?»'),
+    l('uni', 'Lo has conseguido, {apodo}. Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}. Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
+  ],
   'lake-after-ending': [
     l('uni', 'Lago del Reparto, a salvo. Pronto se abrirán más caminos.', "Estany del Repartiment, a resguard. Aviat s'obriran més camins."),
     l('uni', 'Mientras, Remo, Nácar y Rizo tienen encargos para ti.', 'Mentrestant, en Remo, la Nàcar i en Ris tenen encàrrecs per a tu.'),

@@ -321,7 +321,7 @@ export class PickScene extends Phaser.Scene {
     // Con varias formas buenas, se enseña otra: así se ve que no hay una sola respuesta.
     const mine = this.chosen.map((i) => p.pieces[i] ?? 0).sort((a, b) => b - a).join('+');
     const other = p.twist ? undefined : pickSolutions(p.target, p.pieces).find((way) => way.join('+') !== mine);
-    const lines = [earnedCoinsText(earned.coins, locale), ...(other ? [trf('pickOtherWay', locale, { way: other.join(' + ') })] : [])];
+    const lines = [earnedCoinsText(earned.coins, locale), ...(other ? [trf('pickOtherWay', locale, { way: other.join(' + ') })] : [])].filter(Boolean);
     const equation = `${this.chosen.map((i) => p.pieces[i] ?? 0).join(' + ')} = ${p.target}`;
     this.time.delayedCall(reducedMotion() ? 400 : 1100, () => void this.afterSolved(equation, lines.join(' · ')));
   }

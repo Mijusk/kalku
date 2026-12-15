@@ -1006,6 +1006,13 @@ while (Date.now() < deadline) {
         await tapBox(faces.find((b) => b.cls.includes(`uni-care-${mood}`)) ?? faces[0]);
         continue;
       }
+      // Región salvada: «Parar por hoy» o «Seguir jugando» (sin botón marcado). El que se pasa el juego sigue.
+      const keepOn = st.buttons.find((b) => /^(Seguir jugando|Continuar jugant)/.test(b.text));
+      if (keepOn) {
+        note('Al salvar una región, Uni propone parar; sigue jugando.');
+        await tapBox(keepOn);
+        continue;
+      }
       if (panelOpen && bagWant) {
         // La Mochila abierta: toca lo que iba a buscar (Colección, Armario…).
         const want = bagWant;

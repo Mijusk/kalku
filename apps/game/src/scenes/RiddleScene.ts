@@ -270,7 +270,7 @@ export class RiddleScene extends Phaser.Scene {
       if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
     sfx('correct');
-    this.panel.showCasting(`${tr('correct', locale)} ${earnedCoinsText(earnedCoins, locale)}`);
+    this.panel.showCasting(`${tr('correct', locale)} ${earnedCoinsText(earnedCoins, locale)}`.trim());
     this.lightRune(this.runes[this.solved], true);
     this.solved += 1;
     if (this.castle) {

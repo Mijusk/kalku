@@ -112,6 +112,31 @@ export function showStopBell(options: CareOptions, today: { answers: number; res
   });
 }
 
+/**
+ * Al salvar una región (debate del 15 dic): lo de hoy, qué le espera y dos botones iguales, «Parar por hoy» y
+ * «Seguir jugando». Ninguno está marcado: parar no es perder y seguir no es lo bueno.
+ */
+export function showRegionSaved(options: CareOptions, info: { region: string; next?: string }, done: { answers: number; rescued: number }): Promise<'stop' | 'more'> {
+  const { locale } = options;
+  const lines: string[] = [];
+  if (done.answers > 0) lines.push(done.answers === 1 ? tr('bellTodayOne', locale) : trf('bellTodayMany', locale, { n: done.answers }));
+  if (done.rescued > 0) lines.push(done.rescued === 1 ? tr('bellRescuedOne', locale) : trf('bellRescuedMany', locale, { n: done.rescued }));
+  lines.push(tr('savedText', locale));
+  if (info.next) lines.push(trf('savedNext', locale, { region: info.next }));
+  return new Promise((resolve) => {
+    const c = card(options, trf('savedTitle', locale, { region: info.region }), lines);
+    const stop = btn(tr('savedStop', locale), 'btn', () => {
+      c.close();
+      resolve('stop');
+    });
+    const more = btn(tr('savedMore', locale), 'btn', () => {
+      c.close();
+      resolve('more');
+    });
+    c.body.append(row(stop, more));
+  });
+}
+
 /** Al parar: hasta la próxima, sin pena ni culpa. */
 export function showBye(options: CareOptions): Promise<void> {
   return new Promise((resolve) => {

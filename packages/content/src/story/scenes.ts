@@ -160,6 +160,8 @@ export type SceneId =
   | 'remolino-shrinks'
   | 'lake-finale'
   | 'lake-after-ending'
+  /** Cierre de temporada al salvar la última región programada (debate del 15 dic). */
+  | 'season-close'
   | 'idle-remo'
   | 'idle-nacar'
   | 'idle-rizo'
@@ -456,6 +458,13 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('rizo', '¡Uf, qué mareo! Era una onda pequeñita: empecé a girar y no supe parar.', 'Uf, quin mareig! Era una oneta petita: vaig començar a girar i no vaig saber parar.'),
     l('remo', 'Quédate en el muelle, Rizo: nos ayudarás a repartir, a cada orilla lo mismo.', 'Queda’t al moll, Ris: ens ajudaràs a repartir, a cada riba el mateix.'),
     l('uni', '¡El lago vuelve a brillar, {apodo}!', 'El llac torna a brillar, {apodo}!'),
+  ],
+  'season-close': [
+    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las cuatro tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les quatre terres tornen a tenir color.'),
+    l('bruno', 'Has sumado, restado, multiplicado y repartido. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat i repartit. Ningú a Kalku no havia fet tant!'),
+    l('tecla', 'Por eso te doy el Sello de las cuatro tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les quatre terres, {apodo}. És teu.'),
+    l('uni', 'Mira, hay una nota en la puerta de la torre: «La Torre aún no da la hora… ¿Quién la ayudará?»', 'Mira, hi ha una nota a la porta de la torre: «La Torre encara no dona l’hora… Qui l’ajudarà?»'),
+    l('uni', '¡Lo has conseguido, {apodo}! Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}! Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
   'lake-after-ending': [
     l('uni', '¡Hemos salvado el Lago del Reparto! Pronto se abrirán más caminos.', "Hem salvat l'Estany del Repartiment! Aviat s'obriran més camins."),

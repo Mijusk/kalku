@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type RegionStory, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -91,6 +91,8 @@ import { announceGadgets, homeNewsWaiting } from '../gadgetNews';
 import { careAtGoodPlace, careDue } from './worldCare';
 import { openWardrobe } from '../ui/WardrobePanel';
 import { voiceOn } from '../ownPace';
+import { markMoodAsked, snoozeBell, today } from '../session';
+import { careOpen, showBye, showRegionSaved } from '../ui/UniCare';
 import { activeWeekFocus, itemsWaitForClassEnd } from '../classSession';
 
 /**
@@ -622,7 +624,28 @@ export class WorldScene extends Phaser.Scene {
     confetti(120);
     banner(tr('questDone', locale), 'win', 4000);
     await this.wait(2500);
-    await playScenes([regionStory(this.spec.id).afterEnding]);
+    const story = regionStory(this.spec.id);
+    await playScenes([story.afterEnding]);
+    // La última región programada: cierre de temporada (debate del 15 dic). «Trotamundos» se guarda para el final de verdad.
+    if (!story.next) await playScenes(['season-close']);
+    if (this.scene.isActive()) await this.proposeStop(story);
+  }
+
+  /** Al salvar una región, proponer parar: lo tiene todo guardado (debate del 15 dic). */
+  private async proposeStop(story: RegionStory): Promise<void> {
+    if (careOpen()) return;
+    const progress = loadProgress();
+    const options = { locale: progress.locale, voice: voiceOn(progress) };
+    const next = story.next ? regionStory(story.next).name[progress.locale] : undefined;
+    const answer = await showRegionSaved(options, { region: story.name[progress.locale], ...(next ? { next } : {}) }, today);
+    if (answer === 'stop') {
+      await showBye(options);
+      if (this.scene.isActive()) this.scene.start('title');
+      return;
+    }
+    // Ya ha dicho que sigue: que la campana y «¿Cómo vas?» no pregunten justo ahora otra vez.
+    snoozeBell(progress.band);
+    markMoodAsked();
   }
 
   /** Algo de la historia en esta casilla: hablar, combatir o los acertijos. */

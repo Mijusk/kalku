@@ -1,6 +1,6 @@
 import { drawBike, drawCharacter, drawFurniture, drawRider, gridToRgba, type BikeLook, type Grid, type PieceArt } from '@kalku/art';
 import { type GearLock, dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfitPieces, type LockReason, type Outfit, type OutfitPiece, type WardrobeState } from '@kalku/content';
-import { capCoins, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
+import { capCoins, isMastered, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
 import { tr, trf } from './i18n';
 import type { PlayerProgress } from './progress';
 import { FAVORS_SOURCE, getCastle, TREASURE_SOURCES } from '@kalku/content';
@@ -16,15 +16,16 @@ export function wardrobeOf(progress: PlayerProgress): WardrobeState {
  * hasta un tope al día; lo que cuesta, un pequeño extra. Nunca resta.
  */
 export function addAnswerCoins(progress: PlayerProgress, coins: number, skillBefore: SkillProgress, slot: Slot, now = new Date()): CapResult {
-  const result = capCoins({ coins, skill: skillBefore, slot }, progress.coinDay, dateKey(now));
+  const nothingLeft = SKILLS.every((s) => isMastered(progress.profile[s.id]));
+  const result = capCoins({ coins, skill: skillBefore, slot, nothingLeft }, progress.coinDay, dateKey(now));
   progress.coins += result.coins;
   progress.coinDay = result.state;
   return result;
 }
 
-/** «+12 Cifras» o, si el tope del día no ha dejado sumar nada, que ya lo domina (antes salía «+0 Cifras»). */
+/** «+12 Cifras», o nada si el tope del día no ha dejado sumar (antes salía «+0 Cifras»; debate del 15 dic: ningún aviso negativo). */
 export function earnedCoinsText(coins: number, locale: Locale): string {
-  return coins > 0 ? `+${coins} ${tr('coins', locale)}` : tr('coinCapShort', locale);
+  return coins > 0 ? `+${coins} ${tr('coins', locale)}` : '';
 }
 
 /** Texto del candado de una pieza: «Desde el nivel 5», «En el cofre de: Cueva»… */
