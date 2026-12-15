@@ -862,6 +862,13 @@ a.btn {
   top: 22%;
 }
 
+/* Aviso largo: misma caja, letra algo menor y más ancho, para que no ocupe media pantalla. */
+.fx-banner.fx-banner-long {
+  max-width: min(calc(100vw - 24px), calc(100% - 24px), 640px);
+  padding: 8px 18px;
+  font-size: clamp(1rem, 4.2vw, 1.3rem);
+}
+
 /* Aviso de paso (comodines, último corazón…): arriba y más pequeño, para no
    tapar a la criatura ni su bocadillo de «Va a atacar». */
 .fx-banner-tip {
@@ -1121,6 +1128,46 @@ a.btn {
   min-width: 56px;
   min-height: 56px;
   font-size: 1.4rem;
+}
+
+/* Móvil girado: las cuatro filas y «¡Así soy yo!» caben sin desplazar (se cortaba la de arriba). */
+@media (orientation: landscape) and (max-height: 480px) {
+  .create-panel {
+    gap: 4px;
+  }
+
+  .create-panel .step-tag {
+    display: none;
+  }
+
+  .create-panel .panel-title {
+    font-size: 1rem;
+  }
+
+  .create-row {
+    gap: 6px;
+  }
+
+  .create-arrow {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .create-mid {
+    padding: 2px 6px;
+  }
+
+  .create-label {
+    font-size: 0.75rem;
+  }
+
+  .create-piece {
+    font-size: 1rem;
+  }
+
+  .create-panel .btn {
+    min-height: 48px;
+  }
 }
 
 .dialog-portrait-slot[hidden] {
@@ -2436,6 +2483,33 @@ textarea:focus-visible,
   .panel .panel-feedback {
     min-height: 1.2em;
     font-size: 1rem;
+  }
+}
+
+/* Tableta en vertical (revisión en aparatos): el teclado y los botones se quedaban
+   pequeñitos en medio de tanta pantalla. Todo un poco más grande. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  html {
+    font-size: 112.5%;
+  }
+
+  html[data-text='large'] {
+    font-size: 137.5%;
+  }
+
+  .keypad {
+    grid-template-columns: repeat(3, 84px);
+    gap: 12px;
+  }
+
+  .key {
+    height: 72px;
+    font-size: 2rem;
+  }
+
+  .panel {
+    gap: 14px;
+    padding-block: 20px calc(20px + env(safe-area-inset-bottom));
   }
 }
 

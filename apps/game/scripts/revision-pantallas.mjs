@@ -90,8 +90,17 @@ async function dismiss(page) {
 const openWorld = async (page) => {
   await startScene('world')(page);
   await page.waitForTimeout(1800);
-  await dismiss(page);
-  await page.waitForTimeout(3500);
+  // Hasta que el mapa esté libre (sin diálogos ni avisos de llegada en curso).
+  for (let i = 0; i < 20; i++) {
+    await dismiss(page);
+    const busy = await page.evaluate(() => {
+      const w = window.kalkuGame.scene.getScene('world');
+      return Boolean(w?.storyBusy || w?.encounterStarted);
+    });
+    if (!busy) break;
+    await page.waitForTimeout(600);
+  }
+  await page.waitForTimeout(2500);
 };
 /** Abre el mapa y luego el botón de la mochila `item`. */
 const fromBackpack = (item) => async (page) => {
@@ -119,9 +128,10 @@ const VISTAS = [
   { id: 'misiones', go: fromBackpack('Misiones') },
   { id: 'mapa', go: fromBackpack('Mapa') },
   { id: 'armario', go: fromBackpack('Armario') },
-  { id: 'ajustes', go: fromBackpack('Ajustes') },
-  { id: 'poderes', go: fromBackpack('Poderes') },
-  { id: 'medallas', go: fromBackpack('Medallas') },
+  { id: 'casa-mia', go: fromBackpack('Mi casa'), wait: 3000 },
+  { id: 'ajustes', go: async (p) => (await startScene('battle')(p), await p.waitForTimeout(3000), await tap('Ajustes')(p)) },
+  { id: 'poderes', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Mis poderes')(p)) },
+  { id: 'medallas', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Medallas')(p)) },
   { id: 'collection', go: startScene('collection'), wait: 2000 },
   { id: 'battle', go: startScene('battle'), wait: 3000 },
   {
