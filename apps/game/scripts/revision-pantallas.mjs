@@ -1,0 +1,253 @@
+/**
+ * Revisión de pantallas en muchos aparatos (pulido en móvil y tableta, dic 2026):
+ * abre cada pantalla del juego directamente (con `window.kalkuGame`) en
+ * móviles pequeños y grandes, en vertical y en horizontal, en tableta y en
+ * ordenador; hace una captura de cada una y apunta lo que se ve mal (botones
+ * fuera o tapados, texto cortado, scroll de lado, el dibujo demasiado pequeño).
+ *
+ *   npm run dev            # en otra terminal: el juego en http://localhost:5173
+ *   npm run pantallas -w @kalku/game -- --aparatos iphone-se,ipad --vistas battle,world
+ *
+ * Opciones:
+ *   --aparatos a,b    solo estos aparatos (por defecto todos; ver APARATOS)
+ *   --vistas a,b      solo estas pantallas (por defecto todas; ver VISTAS)
+ *   --salida DIR      por defecto revision-pantallas/, en la raíz (no se sube a GitHub)
+ *   --url URL         por defecto http://localhost:5173/
+ *
+ * Deja <salida>/<aparato>/<vista>.png y <salida>/informe.md con los avisos.
+ * Los avisos automáticos pueden ser falsos: se comprueban en la captura.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1] ?? '']] : acc), []),
+);
+const url = args.url ?? 'http://localhost:5173/';
+const out = args.salida ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'revision-pantallas');
+
+/** El hueco que deja de verdad el navegador (sin barras) en cada aparato. */
+const phone = (base, width, height) => ({ ...devices[base], viewport: { width, height } });
+const APARATOS = {
+  'iphone-se': phone('iPhone SE', 375, 553),
+  'iphone-se-h': phone('iPhone SE landscape', 667, 323),
+  iphone: phone('iPhone 13', 390, 664),
+  'iphone-h': phone('iPhone 13 landscape', 750, 340),
+  'iphone-max': phone('iPhone 15 Pro Max', 430, 740),
+  'android-pequeno': phone('Galaxy S9+', 360, 640),
+  pixel: { ...devices['Pixel 7'] },
+  'pixel-h': { ...devices['Pixel 7 landscape'] },
+  ipad: { ...devices['iPad (gen 7)'] },
+  'ipad-h': { ...devices['iPad (gen 7) landscape'] },
+  ordenador: { viewport: { width: 1366, height: 768 } },
+  'ordenador-pequeno': { viewport: { width: 1024, height: 600 } },
+};
+
+/** Partida avanzada: las cuatro regiones terminadas, para poder abrir cualquier pantalla. */
+const ADVANCED = {
+  version: 1,
+  locale: 'es',
+  grade: 3,
+  placementDone: true,
+  nickname: 'Prueba',
+  coins: 640,
+  story: { region: 'lago-reparto', step: 999, count: 0, crystals: [] },
+  at: 'pradera-uno',
+};
+
+const run = (fn, data) => async (page) => page.evaluate(fn, data);
+const startScene = (key, data) =>
+  run(
+    ([k, d]) => {
+      const game = window.kalkuGame;
+      for (const s of game.scene.getScenes(true)) s.scene.stop();
+      game.scene.start(k, d ?? undefined);
+    },
+    [key, data ?? null],
+  );
+/** Pulsa el primer botón visible cuyo texto contiene `text`. */
+const tap = (text) =>
+  run((t) => {
+    const b = [...document.querySelectorAll('button')].find((e) => e.offsetParent && (e.textContent ?? '').includes(t));
+    b?.click();
+    return Boolean(b);
+  }, text);
+/** Pasa los diálogos que salen solos al llegar (noticias del mapa, Uni…), como haría el niño. */
+async function dismiss(page) {
+  for (let i = 0; i < 8; i++) {
+    const more = await page.evaluate(() => {
+      const b = document.querySelector('.dialog-next');
+      if (b instanceof HTMLElement && b.offsetParent) return b.click(), true;
+      return false;
+    });
+    if (!more) return;
+    await page.waitForTimeout(450);
+  }
+}
+/** Abre el mapa y pasa los avisos de llegada. */
+const openWorld = async (page) => {
+  await startScene('world')(page);
+  await page.waitForTimeout(1800);
+  await dismiss(page);
+  await page.waitForTimeout(3500);
+};
+/** Abre el mapa y luego el botón de la mochila `item`. */
+const fromBackpack = (item) => async (page) => {
+  await openWorld(page);
+  await tap('Mochila')(page);
+  await page.waitForTimeout(500);
+  await tap(item)(page);
+};
+
+/** Cada pantalla: con qué partida empieza y cómo se llega. */
+const VISTAS = [
+  { id: 'title', fresh: true },
+  { id: 'title-adultos', fresh: true, go: tap('Familias y docentes') },
+  { id: 'grade', fresh: true, go: startScene('grade') },
+  { id: 'prologue', fresh: true, go: startScene('prologue'), wait: 2500 },
+  { id: 'create', go: startScene('create', { fromSettings: true }) },
+  { id: 'nickname', go: startScene('nickname') },
+  { id: 'placement', go: startScene('placement'), wait: 2500 },
+  { id: 'world-llegada', go: startScene('world'), wait: 2500 },
+  { id: 'world', go: openWorld },
+  { id: 'world-mochila', go: async (p) => (await openWorld(p), await tap('Mochila')(p)) },
+  { id: 'world-bosque', save: { at: 'bosque-decenas' }, go: openWorld },
+  { id: 'world-lago', save: { at: 'lago-reparto' }, go: openWorld },
+  { id: 'artilugios', go: fromBackpack('Artilugios') },
+  { id: 'misiones', go: fromBackpack('Misiones') },
+  { id: 'mapa', go: fromBackpack('Mapa') },
+  { id: 'armario', go: fromBackpack('Armario') },
+  { id: 'ajustes', go: fromBackpack('Ajustes') },
+  { id: 'poderes', go: fromBackpack('Poderes') },
+  { id: 'medallas', go: fromBackpack('Medallas') },
+  { id: 'collection', go: startScene('collection'), wait: 2000 },
+  { id: 'battle', go: startScene('battle'), wait: 3000 },
+  {
+    id: 'battle-ejercicio',
+    go: async (p) => {
+      await startScene('battle')(p);
+      await p.waitForTimeout(3000);
+      await p.evaluate(() => {
+        const b = [...document.querySelectorAll('.spell-card, .spell, button')].find((e) => e.offsetParent && /Suma|Resta|Chispa|Cartas|Multipl|Divid/.test(e.textContent ?? ''));
+        b?.click();
+      });
+    },
+  },
+  { id: 'riddle', go: startScene('riddle'), wait: 2500 },
+  { id: 'surprise', go: startScene('surprise'), wait: 2500 },
+  { id: 'rest', go: startScene('rest'), wait: 2500 },
+  { id: 'home', go: startScene('home'), wait: 2500 },
+  { id: 'puzzle', go: startScene('puzzle', {}), wait: 2500 },
+  { id: 'pick', go: startScene('pick'), wait: 2500 },
+  { id: 'castle', go: startScene('castle', { castle: 'castillo-sumas' }), wait: 3000 },
+  { id: 'tower', go: startScene('tower'), wait: 2500 },
+  { id: 'pair', go: startScene('pair'), wait: 2500 },
+  { id: 'classLogin', go: startScene('classLogin'), wait: 2000 },
+];
+
+const chosenDevices = args.aparatos ? args.aparatos.split(',') : Object.keys(APARATOS);
+const chosenViews = args.vistas ? VISTAS.filter((v) => args.vistas.split(',').includes(v.id)) : VISTAS;
+
+/** Lo que se ve mal en la pantalla, mirado desde dentro del navegador. */
+async function audit(page) {
+  return page.evaluate(() => {
+    const issues = [];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const visible = (e) => {
+      const r = e.getBoundingClientRect();
+      const st = getComputedStyle(e);
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
+    };
+    const label = (e) => (e.getAttribute('aria-label') || e.textContent || String(e.className)).trim().replace(/\s+/g, ' ').slice(0, 40);
+    const scrollerOf = (e) => {
+      let s = e.parentElement;
+      while (s && !(s.scrollHeight > s.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+      return s;
+    };
+    if (document.documentElement.scrollWidth > vw + 2) issues.push(`Scroll de lado (${document.documentElement.scrollWidth}px en ${vw}px).`);
+    const pageScrolls = document.scrollingElement.scrollHeight > vh + 2;
+    if (pageScrolls) issues.push(`La página entera se desplaza (${document.scrollingElement.scrollHeight}px en ${vh}px).`);
+    for (const b of [...document.querySelectorAll('button')].filter((x) => visible(x) && !x.closest('.dev-panel, .dev-toggle, [inert]') && label(x) !== 'DEV')) {
+      const r = b.getBoundingClientRect();
+      const reachable = Boolean(scrollerOf(b));
+      if (!reachable && (r.left < -2 || r.top < -2 || r.right > vw + 2 || r.bottom > vh + 2)) issues.push(`Botón cortado o fuera: «${label(b)}».`);
+      if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+      if ((r.height < 44 || r.width < 44) && !b.classList.contains('key')) issues.push(`Botón pequeño (${Math.round(r.width)}×${Math.round(r.height)}): «${label(b)}».`);
+      const top = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, r.top + r.height / 2)));
+      const modal = top?.closest('[role="dialog"], .dialog, .settings, .modal, .panel, .item-get, .level-up');
+      if (top && !(modal && !modal.contains(b)) && top !== b && !b.contains(top) && !top.contains(b) && !top.closest('.dev-tools')) issues.push(`Botón tapado por «${label(top)}»: «${label(b)}».`);
+    }
+    for (const e of [...document.querySelectorAll('#ui *, body > div:not(#app) *')].filter(visible)) {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const st = getComputedStyle(e);
+      if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis' || st.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 3) issues.push(`Texto cortado: «${label(e)}».`);
+      if (parseFloat(st.fontSize) < 12 && e.textContent.trim().length > 3) issues.push(`Letra muy pequeña (${st.fontSize}): «${label(e)}».`);
+      const r = e.getBoundingClientRect();
+      if ((r.bottom > vh + 4 || r.right > vw + 4) && !scrollerOf(e)) issues.push(`Texto fuera de la pantalla: «${label(e)}».`);
+    }
+    const canvas = document.querySelector('#game canvas');
+    const game = document.getElementById('game');
+    if (canvas && game && game.getBoundingClientRect().height > 20) {
+      const r = canvas.getBoundingClientRect();
+      if (r.height < vh * 0.22 && r.height < 200) issues.push(`El dibujo se ve muy bajito (${Math.round(r.width)}×${Math.round(r.height)} px).`);
+    }
+    const scenes = window.kalkuGame ? window.kalkuGame.scene.getScenes(true).map((s) => s.scene.key) : [];
+    return { issues: [...new Set(issues)], scenes };
+  });
+}
+
+const browser = await chromium.launch();
+const report = [];
+for (const name of chosenDevices) {
+  const opts = APARATOS[name];
+  if (!opts) throw new Error(`Aparato desconocido: ${name}`);
+  mkdirSync(join(out, name), { recursive: true });
+  const context = await browser.newContext({ ...opts, locale: 'es-ES' });
+  for (const view of chosenViews) {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await page.goto(url);
+      await page.evaluate(
+        ([save]) => {
+          localStorage.clear();
+          sessionStorage.clear();
+          if (save) localStorage.setItem('kalku:progress', save);
+          sessionStorage.setItem('kalku:gira-visto', '1');
+        },
+        [view.fresh ? null : JSON.stringify({ ...ADVANCED, ...(view.save ?? {}) })],
+      );
+      await page.goto(url);
+      await page.addStyleTag({ content: '.dev-toggle, .dev-panel { display: none !important; }' });
+      await page.waitForFunction(() => 'kalkuGame' in window, null, { timeout: 20000 });
+      await page.waitForTimeout(1500);
+      if (view.go) await view.go(page);
+      await page.waitForTimeout(view.wait ?? 1500);
+      const { issues, scenes } = await audit(page);
+      await page.screenshot({ path: join(out, name, `${view.id}.png`) });
+      report.push({ device: name, view: view.id, scenes, issues, errors });
+    } catch (e) {
+      report.push({ device: name, view: view.id, scenes: [], issues: [], errors: [`No se pudo abrir: ${e.message.split('\n')[0]}`] });
+    }
+    await page.close();
+  }
+  await context.close();
+  process.stdout.write(`${name} hecho\n`);
+}
+await browser.close();
+
+writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
+const lines = ['# Revisión de pantallas', ''];
+for (const v of chosenViews) {
+  const rows = report.filter((r) => r.view === v.id && (r.issues.length || r.errors.length));
+  if (!rows.length) continue;
+  lines.push(`## ${v.id}`, '');
+  for (const r of rows) lines.push(`- **${r.device}** (${r.scenes.join(', ')}): ${[...r.issues, ...r.errors.map((e) => `Error: ${e}`)].join(' · ')}`);
+  lines.push('');
+}
+writeFileSync(join(out, 'informe.md'), lines.join('\n'));
+console.log(`Hecho: ${join(out, 'informe.md')}`);

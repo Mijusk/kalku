@@ -8,7 +8,8 @@
  *
  * Opciones:
  *   --curso 1..6           curso del niño (elige la historia y el nivel de partida)
- *   --aparato ordenador | movil | movil-horizontal | iphone | tablet
+ *   --aparato iphone-se | iphone | iphone-max | iphone-horizontal | android-pequeno | movil | movil-horizontal
+ *             | tablet-vertical | tablet | ordenador | ordenador-pequeno
  *   --perfil metodico | explorador | despistado   (forma de jugar; ver revision-ninos.mjs)
  *   --acierto 0..1         probabilidad de acertar a la primera (si no, sale del nivel)
  *   --idioma es | ca       pulsa «Català» en la portada si es ca
@@ -83,19 +84,29 @@ const note = (text) => {
 
 // ---------- Navegador ----------
 const browser = await chromium.launch();
-const contextOptions =
-  device === 'iphone'
-    ? { ...devices['iPhone 13'], viewport: { width: 390, height: 664 } }
-    : device === 'tablet'
-      ? { ...devices['iPad (gen 7) landscape'] }
-      : device === 'movil'
-    ? { ...devices['Pixel 7'] }
-    : device === 'movil-horizontal'
-      ? { ...devices['Pixel 7 landscape'] }
-      : { viewport: { width: 1366, height: 768 } };
+/**
+ * Aparatos (con el hueco real que deja el navegador, sin barras): sirven para
+ * revisar cada pantalla en móviles pequeños y grandes, tabletas y ordenador.
+ */
+const phone = (base, width, height) => ({ ...devices[base], viewport: { width, height } });
+const DEVICES = {
+  'iphone-se': phone('iPhone SE', 375, 553),
+  iphone: phone('iPhone 13', 390, 664),
+  'iphone-max': phone('iPhone 15 Pro Max', 430, 740),
+  'iphone-horizontal': phone('iPhone 13 landscape', 750, 340),
+  'android-pequeno': phone('Galaxy S9+', 360, 640),
+  movil: { ...devices['Pixel 7'] },
+  'movil-horizontal': { ...devices['Pixel 7 landscape'] },
+  'tablet-vertical': { ...devices['iPad (gen 7)'] },
+  tablet: { ...devices['iPad (gen 7) landscape'] },
+  ordenador: { viewport: { width: 1366, height: 768 } },
+  'ordenador-pequeno': { viewport: { width: 1024, height: 600 } },
+};
+if (!DEVICES[device]) throw new Error(`Aparato desconocido: ${device}. Hay: ${Object.keys(DEVICES).join(', ')}`);
+const contextOptions = DEVICES[device];
 const context = await browser.newContext({ ...contextOptions, locale: 'es-ES', ...(args.video ? { recordVideo: { dir: join(out, 'video') } } : {}) });
 const page = await context.newPage();
-const touch = device !== 'ordenador';
+const touch = !device.startsWith('ordenador');
 page.on('pageerror', (e) => report.errors.push({ t: secs(), text: e.message }));
 page.on('console', (m) => {
   if (m.type() === 'error') report.errors.push({ t: secs(), text: m.text().slice(0, 300) });

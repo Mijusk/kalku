@@ -322,9 +322,10 @@ a.btn {
     flex-direction: row;
   }
 
-  /* Solo ocupa sitio si hay panel (en el mapa no lo hay). */
+  /* Solo ocupa sitio si hay panel (en el mapa no lo hay). Al menos 340 px: el teclado
+     de dos filas de seis no cabía en un iPhone girado y se cortaban el 6 y la tecla de comprobar. */
   #ui:has(> .panel) {
-    width: min(380px, 42vw);
+    width: min(380px, max(42vw, 340px));
     overflow-y: auto;
   }
 
@@ -1068,7 +1069,9 @@ a.btn {
 }
 
 @media (max-width: 560px) {
-  .dialog-box { flex-wrap: wrap; }
+  /* El retrato al lado del texto (no encima): el diálogo tapaba media pantalla del móvil. */
+  .dialog-box { flex-wrap: wrap; gap: 10px 12px; padding: 12px; }
+  .dialog-body { flex: 1 1 calc(100% - 80px); }
   .dialog-portrait-slot { width: 64px; height: 64px; }
   .dialog-portrait { width: 56px; height: 56px; }
   .dialog-text { font-size: 1.15rem; }
@@ -1385,6 +1388,49 @@ a.btn {
   .title-logo,
   .btn-play {
     animation: none;
+  }
+}
+
+/* Móvil en horizontal (revisión en aparatos): «Entro con mi clase» quedaba por debajo
+   del borde. El nombre más bajito y los dos botones uno al lado del otro. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .title-content {
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .title-footer {
+    margin-top: 0;
+  }
+
+  .title-logo {
+    font-size: min(7.5rem, 21vh);
+  }
+
+  .title-tagline {
+    font-size: 1rem;
+  }
+
+  .title-actions {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    width: min(640px, 100%);
+  }
+
+  .title-hello {
+    flex-basis: 100%;
+    font-size: 1.0625rem;
+  }
+
+  .title-actions .btn-play {
+    flex: 3 1 0;
+    min-height: 60px;
+  }
+
+  .title-actions .btn-title {
+    flex: 2 1 0;
+    min-height: 60px;
   }
 }
 
@@ -2354,6 +2400,43 @@ textarea:focus-visible,
 
 .meter-bead.meter-on {
   background: #c8873a;
+}
+
+/* Móvil en vertical (revisión en aparatos, dic 2026): con el teclado en cuatro filas
+   el combate quedaba en una tira de 100 px y no se veía a la criatura. El teclado va
+   en dos filas de seis, a lo ancho, con teclas de 48 px o más, y el panel se aprieta:
+   así queda al menos media pantalla para el dibujo. */
+@media (orientation: portrait) and (max-height: 760px) and (max-width: 600px) {
+  .panel {
+    gap: 6px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .panel .keypad {
+    grid-template-columns: repeat(6, minmax(48px, 56px));
+    gap: 6px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .panel .key {
+    height: 52px;
+    font-size: 1.5rem;
+  }
+
+  .panel .answer {
+    font-size: 2rem;
+    padding-block: 0;
+  }
+
+  .panel .exercise {
+    font-size: clamp(2rem, 9vw, 2.75rem);
+  }
+
+  .panel .panel-feedback {
+    min-height: 1.2em;
+    font-size: 1rem;
+  }
 }
 
 /* Móvil en horizontal: todo el turno cabe sin desplazar. */
