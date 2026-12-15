@@ -473,3 +473,45 @@ export const FARO_COSTA: PieceSpec = {
   rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
   link: { x: 3, y: 6 },
 };
+
+/**
+ * Refugio de Bolita en las Cumbres del Viento (Observatorio de las Nubes, 15 dic): la cabaña
+ * de Bolita y el corral del pastor Bernat, con el prado abajo. El camino llega por arriba.
+ */
+export const REFUGIO_CUMBRES: PieceSpec = {
+  id: 'refugio-cumbres',
+  rows: [
+    '*...#...*',
+    '.CCC#.SS.',
+    '.CCC#.SS.',
+    '....#....',
+    'TT..#..TT',
+    'TTT...TTT',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** La cima del Nubarrón: una plataforma de roca entre nubes. El camino llega por arriba. */
+export const ARENA_CUMBRES: PieceSpec = {
+  id: 'arena-cumbres',
+  rows: [
+    'OOOO#OOOO',
+    'OO.....OO',
+    'O.......O',
+    'O...J...O',
+    'O.......O',
+    'OO.....OO',
+    'OOOOOOOOO',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** Zona cerrada de las cumbres: el Collado de las Cometas, detrás de las rocas que aparta el viento. */
+export const ZONA_COLLADO: PieceSpec = zonePiece('zona-collado');
+
+/** Gran hito de las cumbres: la veleta de Estela, en lo alto de un mástil, junto al camino. */
+export const VELETA_CUMBRES: PieceSpec = {
+  id: 'veleta-cumbres',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};

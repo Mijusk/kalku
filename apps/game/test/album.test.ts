@@ -45,9 +45,10 @@ describe('álbum como libro', () => {
     const page = (scholars: readonly string[]) => albumSections({ ...empty, scholars }).find((s) => s.id === SCHOLARS_SECTION);
     expect(page([])?.total).toBe(CASTLES.length);
     expect(page(['casamayor', 'no-existe'])?.have).toBe(1);
-    // Quien aún no tiene castillo en el juego (Nightingale, en el Observatorio de las Nubes) no ocupa hueco ni cuenta.
-    expect(page(['nightingale'])?.have).toBe(0);
-    // Ahmes ya tiene el Molino de los Trozos, Hipatia el Castillo del Mercado y Germain el de los Espejos.
+    // Quien aún no tiene castillo en el juego (Huygens, en la Torre del Reloj) no ocupa hueco ni cuenta.
+    expect(page(['huygens'])?.have).toBe(0);
+    // Ahmes ya tiene el Molino de los Trozos, Hipatia el Castillo del Mercado, Germain el de los Espejos y Nightingale el Observatorio.
+    expect(page(['nightingale'])?.have).toBe(1);
     expect(page(['ahmes'])?.have).toBe(1);
     expect(page(['hipatia'])?.have).toBe(1);
     expect(page(['germain'])?.have).toBe(1);

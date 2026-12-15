@@ -2173,6 +2173,15 @@ textarea:focus-visible,
   font-weight: 800;
 }
 
+/* Previsión de las cartas (Observatorio de las Nubes): lo del turno siguiente, pequeño y en gris azulado. */
+.battle-intent-forecast {
+  display: block;
+  margin-top: 2px;
+  color: #3d5a73;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .panel-intent span {
   font-weight: 600;
 }

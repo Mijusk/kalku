@@ -102,6 +102,8 @@ export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: Ma
   scale: { todo: 'crate', done: 'crate-done' },
   // Las baldosas del espejo completan las losas rotas de la Costa.
   shapes: { todo: 'tile-broken', done: 'tile-done' },
+  // El viento del Sello de los Datos aparta los bancos de niebla de las Cumbres.
+  wind: { todo: 'fog', done: 'fog-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;

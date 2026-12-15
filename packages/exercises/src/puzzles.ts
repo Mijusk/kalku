@@ -161,6 +161,11 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'geo-perimeter': ['add-within-20-carry', 'mult-2-5-10'],
   'geo-symmetry': ['sub-within-20-borrow', 'add-within-20-carry'],
   'geo-path': ['add-within-20-carry', 'sub-within-20-borrow'],
+  // Los datos se leen en su dibujo: en una sala de puzles, una cuenta corta.
+  'data-tally': ['mult-2-5-10', 'add-within-20-carry'],
+  'data-read': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'data-compare': ['sub-within-20-borrow', 'add-within-20-carry'],
+  'data-mode': ['add-within-20-carry', 'sub-within-20-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */

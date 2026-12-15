@@ -135,6 +135,8 @@ export interface DuelKit {
   halfCells?: boolean;
   /** Luz de faro (Castillo de los Espejos): parar un golpe fuerte deslumbra y devuelve `DUEL.bounce.light`. */
   light?: boolean;
+  /** Previsión de las cartas (Observatorio de las Nubes): se ve lo que hará en el turno siguiente, si se sabe seguro (`forecastIntent`). */
+  forecast?: boolean;
 }
 
 /** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
@@ -663,6 +665,27 @@ function guardIntent(ctx: IntentContext, rng: Rng): Intent {
   const weak = ctx.weakTo;
   const guard = weak !== undefined && ctx.guardable.includes(weak) && rng.next() < DUEL.guardWeakChance ? weak : rng.pick(ctx.guardable);
   return { id: 'guard', guard };
+}
+
+/**
+ * Previsión de las cartas (Observatorio de las Nubes, debate del 15 dic): lo
+ * que hará la criatura en el turno siguiente, solo cuando se sabe seguro, como
+ * el parte del tiempo, que no se inventa nada. Tras cargar llega el golpe
+ * fuerte; el jefe y el Guardián siguen su patrón. Si la Cadena corta la carga,
+ * la previsión cambia: eso lo ha hecho el niño. `ctx` es el contexto con el que
+ * se eligió `current`.
+ */
+export function forecastIntent(ctx: IntentContext, current: IntentId): IntentId | undefined {
+  if (ctx.tutorial) return undefined;
+  if (current === 'charge') return 'smash';
+  if (ctx.who !== 'boss' && ctx.who !== 'guardian') return undefined;
+  const patterns = BOSS_PATTERNS[ctx.band];
+  const pattern = patterns[Math.min(ctx.phase, patterns.length - 1)] ?? ['attack'];
+  const planned = pattern[(ctx.turn + 1) % pattern.length] ?? 'attack';
+  if (planned === 'smash') return 'attack';
+  if (planned === 'guard') return canGuard(ctx) ? 'guard' : 'attack';
+  if (planned === 'rest') return canIdle(idleAfter(ctx.idle ?? 0, current)) ? 'rest' : 'attack';
+  return planned;
 }
 
 /** Lo que anunciará la criatura en este turno. Con la misma semilla, siempre lo mismo. */

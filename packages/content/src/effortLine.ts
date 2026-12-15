@@ -62,6 +62,10 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'geo-perimeter': { es: 'el perímetro', ca: 'el perímetre' },
   'geo-symmetry': { es: 'la simetría', ca: 'la simetria' },
   'geo-path': { es: 'los recorridos', ca: 'els recorreguts' },
+  'data-tally': { es: 'contar con palitos', ca: 'comptar amb bastonets' },
+  'data-read': { es: 'leer tablas y gráficos', ca: 'llegir taules i gràfics' },
+  'data-compare': { es: 'comparar datos', ca: 'comparar dades' },
+  'data-mode': { es: 'la moda', ca: 'la moda' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';

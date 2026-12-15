@@ -62,10 +62,10 @@ export function drawShoe(main: number, lace: number, wing?: number): Grid {
 }
 
 /** Herramientas de la historia que se pueden dibujar sueltas (las mismas que `ToolId` de `@kalku/content`). */
-export type ToolArt = 'boots' | 'basket' | 'plank' | 'trufa' | 'block' | 'rope' | 'split' | 'scale' | 'shapes';
+export type ToolArt = 'boots' | 'basket' | 'plank' | 'trufa' | 'block' | 'rope' | 'split' | 'scale' | 'shapes' | 'wind';
 
 /** Herramientas nuevas del hito 11 (poderes de los sellos y Trufa), dibujadas como texto. */
-const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split' | 'scale' | 'shapes', { rows: readonly string[]; colors: Record<string, number> }>> = {
+const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split' | 'scale' | 'shapes' | 'wind', { rows: readonly string[]; colors: Record<string, number> }>> = {
   // El Sello de las Formas (Castillo de los Espejos): un triángulo y un cuadrado de cristal, juntos.
   shapes: {
     rows: [
@@ -82,6 +82,25 @@ const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split' | 'scale' 
       '.......kkkkkkkk.',
     ],
     colors: { k: OUTLINE, w: hex('#ffffff'), g: hex('#92d4f7'), b: hex('#53a8e4'), y: hex('#ffe470') },
+  },
+  // El Sello de los Datos (Observatorio de las Nubes): tres ráfagas de viento y una barrita de gráfico.
+  wind: {
+    rows: [
+      '................',
+      '.kkkkkkkkk......',
+      'kwwwwwwwwwk.....',
+      '.kkkkkkkkwk.....',
+      '........kk..kk..',
+      '.kkkkkkkkkkkyk..',
+      'kwwwwwwwwwwkyk..',
+      '.kkkkkkkkkkkyk..',
+      '..........kkyk..',
+      '.kkkkkk..kykyk..',
+      'kwwwwwwk.kykyk..',
+      '.kkkkkwk.kykyk..',
+      '.....kk..kkkkk..',
+    ],
+    colors: { k: OUTLINE, w: hex('#eef2f8'), y: hex('#ffe470') },
   },
   // La balanza de bolsillo (Castillo del Mercado): el brazo de latón y dos platos.
   scale: {
@@ -170,7 +189,7 @@ const TOOL_ROWS: Readonly<Record<'plank' | 'block' | 'rope' | 'split' | 'scale' 
  */
 export function drawTool(tool: ToolArt): Grid {
   const wood = MATERIAL.tierra;
-  if (tool === 'plank' || tool === 'block' || tool === 'rope' || tool === 'split' || tool === 'scale' || tool === 'shapes') return gridFromRows(TOOL_ROWS[tool].rows, TOOL_ROWS[tool].colors);
+  if (tool === 'plank' || tool === 'block' || tool === 'rope' || tool === 'split' || tool === 'scale' || tool === 'shapes' || tool === 'wind') return gridFromRows(TOOL_ROWS[tool].rows, TOOL_ROWS[tool].colors);
   if (tool === 'trufa') {
     const spec = CASTLE_SPRITES.trufa;
     const colors: Record<string, number> = {};

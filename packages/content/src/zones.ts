@@ -114,6 +114,14 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['geo-symmetry'] },
     treasure: { id: 'tesoro-charcas', name: { es: 'Caracola de la suerte', ca: 'Cargola de la sort' } },
   },
+  // Cumbres del Viento.
+  {
+    id: 'collado-cometas',
+    name: { es: 'El Collado de las Cometas', ca: 'El Coll dels Estels' },
+    locked: { es: 'Dos bancos de niebla tapan el camino: sóplalos con el Sello de los Datos.', ca: 'Dos bancs de boira tapen el camí: bufa’ls amb el Segell de les Dades.' },
+    requirement: { gems: ['data-read'] },
+    treasure: { id: 'tesoro-collado', name: { es: 'Cometa de bolsillo', ca: 'Estel de butxaca' } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

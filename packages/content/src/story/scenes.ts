@@ -50,7 +50,12 @@ export type CharacterId =
   | 'lia'
   | 'cangrejo'
   | 'pinza'
-  | 'prisma';
+  | 'prisma'
+  | 'estela'
+  | 'bernat'
+  | 'nubarron'
+  | 'nubecilla'
+  | 'moda';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -100,6 +105,11 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'cangrejo', name: { es: 'Cangrejo Ermitaño', ca: 'Cranc Ermità' } },
   { id: 'pinza', name: { es: 'Pinza', ca: 'Pinça' } },
   { id: 'prisma', name: { es: 'Prisma', ca: 'Prisma' } },
+  { id: 'estela', name: { es: 'Estela', ca: 'Estela' } },
+  { id: 'bernat', name: { es: 'Bernat', ca: 'Bernat' } },
+  { id: 'nubarron', name: { es: 'Nubarrón', ca: 'Nuvolot' } },
+  { id: 'nubecilla', name: { es: 'Nubecilla', ca: 'Nuvolet' } },
+  { id: 'moda', name: { es: 'Moda', ca: 'Moda' } },
 ];
 
 export interface DialogLine {
@@ -271,6 +281,28 @@ export type SceneId =
   | 'idle-nerea'
   | 'idle-lia'
   | 'idle-pinza'
+  | 'peaks-arrive'
+  | 'estela-hello'
+  | 'night-one'
+  | 'night-two'
+  | 'estela-castle'
+  | 'moda-throne'
+  | 'moda-phase'
+  | 'moda-bell'
+  | 'bernat-fog'
+  | 'fog-done'
+  | 'kites-one'
+  | 'kites-two'
+  | 'kites-up'
+  | 'nubarron-appears'
+  | 'nubarron-shield'
+  | 'nubarron-shield-crack'
+  | 'nubarron-shrinks'
+  | 'peaks-finale'
+  | 'peaks-after-ending'
+  | 'idle-estela'
+  | 'idle-bernat'
+  | 'idle-nubecilla'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -537,9 +569,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El lago vuelve a brillar, {apodo}!', 'El llac torna a brillar, {apodo}!'),
   ],
   'season-close': [
-    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las seis tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les sis terres tornen a tenir color.'),
-    l('bruno', 'Has sumado, restado, multiplicado, repartido, medido y dibujado formas. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit, mesurat i dibuixat formes. Ningú a Kalku no havia fet tant!'),
-    l('tecla', 'Por eso te doy el Sello de las seis tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les sis terres, {apodo}. És teu.'),
+    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las siete tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les set terres tornen a tenir color.'),
+    l('bruno', 'Has sumado, restado, multiplicado, repartido, medido, dibujado formas y contado datos. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit, mesurat, dibuixat formes i comptat dades. Ningú a Kalku no havia fet tant!'),
+    l('tecla', 'Por eso te doy el Sello de las siete tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les set terres, {apodo}. És teu.'),
     l('uni', 'Mira, hay una nota en la puerta de la torre: «La Torre aún no da la hora… ¿Quién la ayudará?»', 'Mira, hi ha una nota a la porta de la torre: «La Torre encara no dona l’hora… Qui l’ajudarà?»'),
     l('uni', '¡Lo has conseguido, {apodo}! Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}! Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
@@ -844,6 +876,87 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-pinza': [
     l('pinza', '¡Ya no me llevo lo que brilla! Bueno… solo me miro en las charcas.', 'Ja no m’enduc el que brilla! Bé… només em miro a les basses.'),
   ],
+  // Cumbres del Viento (15 dic): Estela la astrónoma, el pastor Bernat, Bolita, Moda y el Nubarrón.
+  'peaks-arrive': [
+    l('uni', '¡Qué viento! Son las Cumbres del Viento: desde aquí se ve todo el cielo.', 'Quin vent! Són els Cims del Vent: des d’aquí es veu tot el cel.'),
+    l('uni', 'Pero hay niebla y no se ve ninguna estrella… Vamos al refugio.', 'Però hi ha boira i no es veu cap estrella… Anem al refugi.'),
+  ],
+  'estela-hello': [
+    l('estela', '¡Hola! Soy Estela, la astrónoma. El Borrón ha llenado mi tabla de ceros.', 'Hola! Soc l’Estela, l’astrònoma. El Borrón m’ha omplert la taula de zeros.'),
+    l('estela', 'Hay criaturas del cielo posadas en tres nubes. ¿Las cuentas por mí?', 'Hi ha criatures del cel posades en tres núvols. Les comptes per mi?'),
+  ],
+  'night-one': [
+    l('uni', '¡Una nube contada! Hacemos un palito por cada una y, al llegar a cinco, ¡la raya cruzada!', 'Un núvol comptat! Fem un pal per cadascuna i, quan arribem a cinc, la ratlla creuada!'),
+  ],
+  'night-two': [
+    l('uni', '¡Otra! La tabla de Estela ya tiene dos números. ¡Solo falta una nube!', 'Un altre! La taula de l’Estela ja té dos números. Només en falta un!'),
+  ],
+  'estela-castle': [
+    l('estela', '¡Mi tabla entera! Y mira: la niebla se abre y aparece el Observatorio de las Nubes.', 'La meva taula sencera! I mira: la boira s’obre i apareix l’Observatori dels Núvols.'),
+    l('estela', 'Dentro, Moda guarda la novena campana. Cuando cargue, ¡escudo!', 'A dins, la Moda guarda la novena campana. Quan carregui, escut!'),
+  ],
+  'moda-throne': [
+    l('moda', '¡Soy Moda! El 3 ha salido 5 veces, así que la moda es 5. ¿A que sí?', 'Soc la Moda! El 3 ha sortit 5 vegades, així que la moda és 5. Oi que sí?'),
+    l('moda', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'moda-phase': [
+    l('moda', '¡Has contado mejor que yo! ¡Sigo!', 'Has comptat millor que jo! Continuo!'),
+  ],
+  'moda-bell': [
+    l('moda', '¡La moda es lo que más sale! El Sello de los Datos, la novena campana y mi banderín.', 'La moda és el que surt més! El Segell de les Dades, la novena campana i el meu banderí.'),
+    l('uni', 'El Sello hace viento. ¡Bernat, el pastor, nos busca junto al observatorio!', 'El Segell fa vent. En Bernat, el pastor, ens busca vora l’observatori!'),
+  ],
+  'bernat-fog': [
+    l('bernat', '¡Hola! Soy Bernat, el pastor. Cuento mis ovejas con palitos, pero con esta niebla no las veo.', 'Hola! Soc en Bernat, el pastor. Compto les ovelles amb pals, però amb aquesta boira no les veig.'),
+    l('bernat', 'Dos bancos de niebla tapan el camino al collado. Con tu viento, ¡sóplalos!', 'Dos bancs de boira tapen el camí al coll. Amb el teu vent, bufa’ls!'),
+  ],
+  'fog-done': [
+    l('bernat', '¡Ya se ve el collado! Allí está Bolita, muy triste.', 'Ja es veu el coll! Allà hi ha la Boleta, molt trista.'),
+    l('uni', 'Las criaturas del collado se han llevado sus cometas. ¡Vamos!', 'Les criatures del coll s’han endut els seus estels. Som-hi!'),
+  ],
+  'kites-one': [
+    l('uni', '¡Una cometa! Sube y sube con el viento.', 'Un estel! Puja i puja amb el vent.'),
+  ],
+  'kites-two': [
+    l('uni', '¡Otra cometa! Ya hay dos en el cielo. ¡Solo falta una!', 'Un altre estel! Ja n’hi ha dos al cel. Només en falta un!'),
+  ],
+  'kites-up': [
+    l('bolita', '¡Mis tres cometas! Gracias, {apodo}.', 'Els meus tres estels! Gràcies, {apodo}.'),
+    l('bolita', 'Pero el Nubarrón está en la cima y no deja ver el cielo.', 'Però el Nuvolot és al cim i no deixa veure el cel.'),
+  ],
+  'nubarron-appears': [
+    l('nubarron', '¡Fuera números! Si nadie cuenta nada, ¡todo el cielo es mío!', 'Fora números! Si ningú no compta res, tot el cel és meu!'),
+    l('uni', '¡Cada cuenta justa le quita un poco de niebla!', 'Cada compte just li treu una mica de boira!'),
+  ],
+  'nubarron-shield': [
+    l('nubarron', '¡Mira mi escudo de niebla! ¡No me ganarás!', 'Mira el meu escut de boira! No em guanyaràs!'),
+    l('uni', 'Con el Sello de los Datos, sí. Cuenta bien y el viento lo apartará.', 'Amb el Segell de les Dades, sí. Compta bé i el vent l’apartarà.'),
+  ],
+  'nubarron-shield-crack': [
+    l('nubarron', '¿Eh? ¡Se me ha ido un trozo de niebla!', 'Eh? Se me n’ha anat un tros de boira!'),
+    l('uni', '¡Una cuenta más y llegamos hasta él!', 'Un compte més i hi arribem!'),
+  ],
+  'nubarron-shrinks': [
+    l('nubarron', '¡Uy! Ya no tapo nada… ¡y se ven las estrellas!', 'Ui! Ja no tapo res… i es veuen les estrelles!'),
+  ],
+  'peaks-finale': [
+    l('nubecilla', '¡Qué ligera estoy! Era una nubecilla: me tapé para que nadie me contara… y no supe parar.', 'Que lleugera que estic! Era un nuvolet: em vaig tapar perquè ningú no em comptés… i no vaig saber parar.'),
+    l('estela', 'Quédate en el refugio, Nubecilla: serás la primera de mi tabla.', 'Queda’t al refugi, Nuvolet: seràs el primer de la meva taula.'),
+    l('uni', '¡Las cumbres vuelven a brillar, {apodo}!', 'Els cims tornen a brillar, {apodo}!'),
+  ],
+  'peaks-after-ending': [
+    l('uni', '¡Hemos salvado las Cumbres del Viento! Pronto se abrirán más caminos.', 'Hem salvat els Cims del Vent! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Estela, Bernat, Bolita y Nubecilla tienen encargos para ti.', 'Mentrestant, l’Estela, en Bernat, la Boleta i en Nuvolet tenen encàrrecs per a tu.'),
+  ],
+  'idle-estela': [
+    l('estela', 'Hago una tabla: a un lado lo que cuento y al otro cuántas veces sale.', 'Faig una taula: a un costat el que compto i a l’altre quantes vegades surt.'),
+  ],
+  'idle-bernat': [
+    l('bernat', 'Cuatro palitos y uno cruzado: cinco ovejas. ¡Así no se me escapa ninguna!', 'Quatre pals i un de creuat: cinc ovelles. Així no se me n’escapa cap!'),
+  ],
+  'idle-nubecilla': [
+    l('nubecilla', '¡Ya no tapo el cielo! Bueno… solo un poquito, para hacer sombra.', 'Ja no tapo el cel! Bé… només una miqueta, per fer ombra.'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', '¡Mira! Una cría ve su madriguera y se mete dentro. ¡Ya está en casa!', 'Mira! Una cria veu el seu cau i s’hi fica. Ja és a casa!'),
@@ -944,6 +1057,11 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   cangrejo: 'cangrejo',
   pinza: 'pinza',
   prisma: 'prisma',
+  estela: 'estela',
+  bernat: 'bernat',
+  nubarron: 'nubarron',
+  nubecilla: 'nubecilla',
+  moda: 'moda',
 };
 
 /**

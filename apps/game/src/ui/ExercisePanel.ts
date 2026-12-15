@@ -10,6 +10,7 @@ import { glyph, iconButton, keypadKeys, pips, richText, richTextPlain, type Glyp
 import { plainText } from '../iconText';
 import { fractionFigure, fractionNumber } from './fractionFigure';
 import { isMeasureFigure, measureFigure, unitBlank } from './measureFigure';
+import { dataFigure, isDataFigure } from './dataFigure';
 import { geoFigure, isGeoFigure } from './geoFigure';
 
 /**
@@ -257,6 +258,14 @@ export class ExercisePanel {
       const box = el('div', 'frac-figure');
       const figure = exercise.figure && isMeasureFigure(exercise.figure) ? [measureFigure(exercise.figure, this.locale)] : [];
       box.append(...figure, el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), unitBlank(exercise.unit));
+      exerciseLine.append(box);
+    } else if (exercise.figure && isDataFigure(exercise.figure)) {
+      // Datos (Observatorio de las Nubes): el dibujo, la pregunta corta y la casilla.
+      const box = el('div', 'frac-figure');
+      const blank = el('p', 'msr-blank');
+      blank.append(el('span', 'msr-box', '▢'));
+      blank.setAttribute('aria-hidden', 'true');
+      box.append(dataFigure(exercise.figure, this.locale), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), blank);
       exerciseLine.append(box);
     } else if (exercise.figure && isGeoFigure(exercise.figure)) {
       // Geometría (Castillo de los Espejos): el dibujo, la pregunta corta y la casilla.

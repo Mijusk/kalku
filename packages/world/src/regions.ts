@@ -12,6 +12,10 @@ import {
   PIEDRA_TABLAS,
   PLAZA_MERCADO,
   PUERTO_FARO,
+  REFUGIO_CUMBRES,
+  ARENA_CUMBRES,
+  ZONA_COLLADO,
+  VELETA_CUMBRES,
   ARENA_COSTA,
   ZONA_CHARCAS,
   FARO_COSTA,
@@ -543,13 +547,95 @@ export const COSTA_ESPEJOS: RegionSpec = {
     west: 'forest',
     east: 'sea',
     entranceTo: 'valle-mercado',
-    exits: [],
+    exits: [{ side: 'north', at: 72, to: 'cumbres-viento' }],
   },
   wildlife: PRADERA_UNO.wildlife,
 };
 
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO, COSTA_ESPEJOS];
+/**
+ * Cumbres del Viento (Observatorio de las Nubes, 15 dic): la séptima región, los datos. Se sube
+ * desde la Costa de los Espejos, por el norte del Acantilado de los Prismas. Mediana y barata:
+ * reutiliza la cima de los Montes con una sola altura. Debate de cuatro:
+ * /mnt/project-files/observatorio-nubes/debate/conclusiones.md.
+ */
+export const CUMBRES_VIENTO: RegionSpec = {
+  id: 'cumbres-viento',
+  seed: 7009,
+  width: 64,
+  height: 64,
+  proportions: {
+    water: 0.04,
+    tree: 0.08,
+    rock: 0.12,
+    tallGrass: 0.2,
+    flowers: 0.03,
+  },
+  entrance: { x: 32, y: 63 },
+  places: [
+    { piece: REFUGIO_CUMBRES, x: 26, y: 46 },
+    // Del refugio salen la veleta, el Collado de las Cometas y dos salas.
+    { piece: VELETA_CUMBRES, x: 8, y: 36, landmark: 'veleta-cumbres' },
+    { piece: ZONA_COLLADO, x: 46, y: 30, zone: 'collado-cometas' },
+    { piece: roomPiece('sala-recuento'), x: 6, y: 55, room: 'sala-recuento' },
+    { piece: roomPiece('sala-encuesta'), x: 56, y: 54, room: 'sala-encuesta' },
+    { piece: ARENA_CUMBRES, x: 27, y: 2 },
+    // Arriba, junto a la cima, otras dos salas.
+    { piece: roomPiece('sala-veleta'), x: 4, y: 6, room: 'sala-veleta' },
+    { piece: roomPiece('sala-suerte'), x: 54, y: 7, room: 'sala-suerte' },
+    // Observatorio de las Nubes (15 dic): torres como las barras de un gráfico, en medio de las cumbres.
+    { piece: castlePiece('observatorio-nubes', '.'), x: 24, y: 22, castle: 'observatorio-nubes' },
+  ],
+  // Barrios (debate del 15 dic): los Pastos Altos abajo, el Refugio de Bolita, el Collado de las
+  // Cometas a la derecha y la Cima del Observatorio arriba.
+  districts: [
+    { id: 'pastos', landscape: 'prado', center: { x: 14, y: 52 }, tallGrass: 0.3, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'refugio', landscape: 'falda', center: { x: 34, y: 44 }, tallGrass: 0.26, flowers: 0.04, blocked: 0.42, dense: 'tree' },
+    { id: 'collado', landscape: 'roquedal', center: { x: 52, y: 30 }, tallGrass: 0.26, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+    { id: 'cima', landscape: 'cima', center: { x: 30, y: 12 }, tallGrass: 0.24, flowers: 0.0, blocked: 0.46, dense: 'rock' },
+  ],
+  // Arroyo: baja de la montaña del oeste y cruza los pastos hacia el este.
+  river: { from: { x: 0, y: 40 }, to: { x: 63, y: 42 }, bridges: 2, width: 1 },
+  // Una sola altura: la cima, con el observatorio y la poza del Nubarrón.
+  hills: [{ id: 'cima', center: { x: 32, y: 16 }, radius: { x: 22, y: 14 } }],
+  // Atajos con sello: el viento del Observatorio (de la región) y las baldosas del espejo (de antes).
+  shortcuts: [
+    { id: 'atajo-cumbres-viento', barrier: 'water' },
+    { id: 'atajo-cumbres-baldosas', barrier: 'water' },
+  ],
+  // Secretos escondidos: el mirador de la cima, el pino hueco de los pastos y el túnel del collado.
+  hidden: [
+    { id: 'escondido-cumbres-mirador', kind: 'lookout', near: { x: 46, y: 6 } },
+    { id: 'escondido-cumbres-pino', kind: 'hollowTree', near: { x: 6, y: 46 } },
+    { id: 'escondido-cumbres-tunel', kind: 'tunnel', near: { x: 58, y: 20 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    // Medallas partidas.
+    { place: 'refugio-cumbres', dx: -2, dy: -3 },
+    { entrance: true, dx: -6, dy: -2 },
+    { place: 'observatorio-nubes', dx: 1, dy: 5 },
+    { place: 'observatorio-nubes', dx: 7, dy: 5 },
+    { place: 'veleta-cumbres', dx: -2, dy: 2 },
+    { place: 'arena-cumbres', dx: 12, dy: 4 },
+    // El secreto de la veleta y los dos bancos de niebla (Sello de los Datos).
+    { place: 'observatorio-nubes', dx: -3, dy: 3 },
+    { place: 'observatorio-nubes', dx: 13, dy: 6 },
+    { zone: 'collado-cometas', dx: 3, dy: 6 },
+  ],
+  // Borde: montaña alrededor y bosque abajo, por donde se sube desde la Costa.
+  border: {
+    north: 'mountain',
+    south: 'forest',
+    west: 'mountain',
+    east: 'mountain',
+    entranceTo: 'costa-espejos',
+    exits: [],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO, COSTA_ESPEJOS, CUMBRES_VIENTO];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

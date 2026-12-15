@@ -7,6 +7,7 @@ import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
 import * as valle from './valleMercado.js';
 import * as costa from './costaEspejos.js';
+import * as cumbres from './cumbresViento.js';
 import type { CharacterId, SceneId } from './scenes.js';
 import type { ChapterInfo, StepId, StoryStep, ToolId } from './story.js';
 
@@ -323,11 +324,53 @@ export const COSTA_ESPEJOS_STORY: RegionStory = {
   arrival: 'coast-arrive',
   afterEnding: 'coast-after-ending',
   // De vuelta al Valle, junto a la entrada (izquierda).
-  paths: [{ to: 'valle-mercado', entrance: true, dx: 1, dy: -1 }],
+  paths: [
+    { to: 'valle-mercado', entrance: true, dx: 1, dy: -1 },
+    { to: 'cumbres-viento', zone: 'charcas-espejo', dx: 13, dy: -4 },
+  ],
+  next: 'cumbres-viento',
+};
+
+export const CUMBRES_VIENTO_STORY: RegionStory = {
+  id: 'cumbres-viento',
+  name: { es: 'Cumbres del Viento', ca: 'Cims del Vent' },
+  chapters: cumbres.CHAPTERS,
+  steps: cumbres.STORY,
+  npcs: {
+    estela: { place: 'refugio-cumbres', dx: 3, dy: 3 },
+    bernat: { place: 'observatorio-nubes', dx: 9, dy: 4 },
+    bolita: { gate: 'collado-cometas', dx: -1, dy: 1 },
+    nubecilla: { place: 'refugio-cumbres', dx: 7, dy: 3, afterEnd: true },
+  },
+  // Las tres nubes donde se posan las criaturas del cielo, en el prado bajo el refugio (cerca: Brote).
+  lights: [
+    { place: 'refugio-cumbres', dx: -10, dy: 7 },
+    { place: 'refugio-cumbres', dx: -7, dy: 7 },
+    { place: 'refugio-cumbres', dx: -5, dy: 6 },
+  ],
+  lightSprites: { off: 'sky-off', on: 'sky-on' },
+  // Los dos bancos de niebla: uno junto al observatorio y otro a la entrada del collado.
+  stoneSpots: [
+    { place: 'observatorio-nubes', dx: 13, dy: 6 },
+    { zone: 'collado-cometas', dx: 3, dy: 6 },
+  ],
+  tool: 'wind',
+  boss: {
+    character: 'nubarron',
+    sprite: 'nubarron',
+    becomes: 'nubecilla',
+    appears: 'nubarron-appears',
+    shrinks: 'nubarron-shrinks',
+    shield: { parts: 2, intro: 'nubarron-shield', crack: 'nubarron-shield-crack' },
+  },
+  arrival: 'peaks-arrive',
+  afterEnding: 'peaks-after-ending',
+  // De vuelta a la Costa, junto a la entrada.
+  paths: [{ to: 'costa-espejos', entrance: true, dx: 1, dy: -1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY, COSTA_ESPEJOS_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY, COSTA_ESPEJOS_STORY, CUMBRES_VIENTO_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

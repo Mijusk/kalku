@@ -73,6 +73,10 @@ export type CreatureId =
   | 'problemus-baldosa'
   | 'problemus-gemelo'
   | 'problemus-brujula'
+  | 'problemus-palito'
+  | 'problemus-tabla'
+  | 'problemus-barra'
+  | 'problemus-veleta'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -557,6 +561,55 @@ export const CREATURES: readonly CreatureDefinition[] = [
     look: { ramp: 'rosa', body: 'pear', top: 'antenna', eyes: 'sleepy', sign: '±' },
     provisional: true,
     album: 'costa-espejos',
+  },
+  // Observatorio de las Nubes (15 dic): los datos. Nombres provisionales; viven en las Cumbres del Viento.
+  {
+    id: 'problemus-palito',
+    family: 'problemus',
+    skill: 'data-tally',
+    name: { es: 'Problemus Palito', ca: 'Problemus Bastonet' },
+    description: { es: 'Apunta un palito por cada cosa que ve, y al quinto los cruza.', ca: 'Apunta un bastonet per cada cosa que veu, i al cinquè els travessa.' },
+    hp: 45,
+    sprite: 'creature-problemus-palito',
+    look: { ramp: 'gris', body: 'bean', top: 'antenna', eyes: 'small', sign: '±' },
+    provisional: true,
+    album: 'cumbres-viento',
+  },
+  {
+    id: 'problemus-tabla',
+    family: 'problemus',
+    skill: 'data-read',
+    name: { es: 'Problemus Tablita', ca: 'Problemus Tauleta' },
+    description: { es: 'Lleva una libreta con filas y no se salta ninguna.', ca: 'Porta una llibreta amb fileres i no se’n salta cap.' },
+    hp: 45,
+    sprite: 'creature-problemus-tabla',
+    look: { ramp: 'azul', body: 'round', top: 'ears', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'cumbres-viento',
+  },
+  {
+    id: 'problemus-barra',
+    family: 'problemus',
+    skill: 'data-compare',
+    name: { es: 'Problemus Barrita', ca: 'Problemus Barreta' },
+    description: { es: 'Se estira como una barra para ver quién es más alto.', ca: 'S’estira com una barra per veure qui és més alt.' },
+    hp: 45,
+    sprite: 'creature-problemus-barra',
+    look: { ramp: 'naranja', body: 'pear', top: 'none', eyes: 'sleepy', spots: true, sign: '±' },
+    provisional: true,
+    album: 'cumbres-viento',
+  },
+  {
+    id: 'problemus-veleta',
+    family: 'problemus',
+    skill: 'data-mode',
+    name: { es: 'Problemus Veleta', ca: 'Problemus Penell' },
+    description: { es: 'Siempre mira hacia donde sopla más veces el viento.', ca: 'Sempre mira cap on bufa més vegades el vent.' },
+    hp: 45,
+    sprite: 'creature-problemus-veleta',
+    look: { ramp: 'rosa', body: 'drop', top: 'horns', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'cumbres-viento',
   },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {

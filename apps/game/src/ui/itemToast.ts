@@ -57,12 +57,13 @@ export function gotGear(item: GearItem): GotItem {
   return { name: item.name, art: drawShoe(c.b ?? 0x2f5fd0, c.l ?? 0xffffff, c.w), hint: 'itemGotFaster' };
 }
 
-const TOOL_NAMES: Readonly<Record<ToolArt, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope', split: 'toolSplit', scale: 'toolScale', shapes: 'toolShapes' };
+const TOOL_NAMES: Readonly<Record<ToolArt, StringKey>> = { boots: 'gearBoots', basket: 'toolBasket', plank: 'toolPlank', trufa: 'toolTrufa', block: 'toolBlock', rope: 'toolRope', split: 'toolSplit', scale: 'toolScale', shapes: 'toolShapes', wind: 'toolWind' };
 const TOOL_HINTS: Readonly<Record<ToolArt, StringKey>> = {
   boots: 'itemGotBootsHint',
   split: 'itemGotSplitHint',
   scale: 'itemGotScaleHint',
   shapes: 'itemGotShapesHint',
+  wind: 'itemGotWindHint',
   basket: 'itemGotBasketHint',
   plank: 'itemGotPlankHint',
   trufa: 'itemGotTrufaHint',

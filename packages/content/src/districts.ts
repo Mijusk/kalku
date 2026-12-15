@@ -41,6 +41,12 @@ export const DISTRICT_NAMES: Readonly<Record<string, Readonly<Record<string, Loc
     charcas: { es: 'Las Charcas', ca: 'Les Basses' },
     acantilado: { es: 'Acantilado de los Prismas', ca: 'Penya-segat dels Prismes' },
   },
+  'cumbres-viento': {
+    pastos: { es: 'Pastos Altos', ca: 'Pastures Altes' },
+    refugio: { es: 'Refugio de Bolita', ca: 'Refugi de la Boleta' },
+    collado: { es: 'Collado de las Cometas', ca: 'Coll dels Estels' },
+    cima: { es: 'Cima del Observatorio', ca: 'Cim de l’Observatori' },
+  },
 };
 
 /** Id con el que se guarda una posta de Uni encendida (#235): `región:barrio` (una posta por barrio). */

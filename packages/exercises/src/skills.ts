@@ -283,6 +283,36 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['geo-symmetry'],
   },
+  // Observatorio de las Nubes (3.º, nivel de inicio): palitos, tablas, pictogramas y barras de 1 en 1,
+  // y la moda como valor (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'data-tally',
+    operator: 'mixed',
+    name: { es: 'Contar con palitos', ca: 'Comptar amb bastonets' },
+    grade: '3.º',
+    prerequisites: ['geo-sides'],
+  },
+  {
+    id: 'data-read',
+    operator: 'mixed',
+    name: { es: 'Leer tablas y gráficos', ca: 'Llegir taules i gràfics' },
+    grade: '3.º',
+    prerequisites: ['data-tally'],
+  },
+  {
+    id: 'data-compare',
+    operator: 'mixed',
+    name: { es: 'Comparar en un gráfico', ca: 'Comparar en un gràfic' },
+    grade: '3.º',
+    prerequisites: ['data-read', 'sub-within-20-borrow'],
+  },
+  {
+    id: 'data-mode',
+    operator: 'mixed',
+    name: { es: 'La moda', ca: 'La moda' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
 ];
 
 /**

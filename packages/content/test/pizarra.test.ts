@@ -138,7 +138,7 @@ describe('modo pizarra: la vida del jefe', () => {
 
 describe('modo pizarra: jefes y partida guardada', () => {
   it('los jefes son los de la historia y el de cada habilidad sale de su región', () => {
-    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas', 'montes-tablas', 'lago-reparto', 'valle-mercado', 'costa-espejos']);
+    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas', 'montes-tablas', 'lago-reparto', 'valle-mercado', 'costa-espejos', 'cumbres-viento']);
     expect(pizarraBoss('pradera-uno').character).toBe('borron');
     expect(pizarraBoss('bosque-decenas').becomes).toBe('ovillo');
     expect(defaultPizarraBoss('add-within-20-carry')).toBe('pradera-uno');

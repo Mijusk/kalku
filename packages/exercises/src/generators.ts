@@ -1,4 +1,5 @@
 import { fractionCompare, fractionOf, fractionRead } from './fractions.js';
+import { dataCompare, dataMode, dataRead, dataTally } from './data.js';
 import { geoPath, geoPerimeter, geoSides, geoSymmetry } from './geometry.js';
 import { measureCapacity, measureLength, measureMass, moneyChange } from './measures.js';
 import type { Rng } from './rng.js';
@@ -403,6 +404,12 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
   'geo-perimeter': (rng) => geoPerimeter(rng),
   'geo-symmetry': (rng) => geoSymmetry(rng),
   'geo-path': (rng) => geoPath(rng),
+
+  // Observatorio de las Nubes: datos con dibujo (data.ts).
+  'data-tally': (rng) => dataTally(rng),
+  'data-read': (rng) => dataRead(rng),
+  'data-compare': (rng) => dataCompare(rng),
+  'data-mode': (rng) => dataMode(rng),
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {

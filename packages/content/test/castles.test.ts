@@ -77,7 +77,7 @@ describe('datos de los castillos', () => {
   });
 
   it('uno por bloque del currículo, cada uno en el paso de su región', () => {
-    expect(CASTLES).toHaveLength(8);
+    expect(CASTLES).toHaveLength(9);
     for (const castle of CASTLES) {
       const step = regionStory(castle.region).steps.find((s) => s.id === castle.step);
       expect(step?.kind, castle.id).toBe('castle');
@@ -95,9 +95,9 @@ describe('datos de los castillos', () => {
     }
   });
 
-  it('una campana por castillo, del 1 al 8, sin repetir, y un arco para cada una en la torre del reloj', () => {
-    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(BELLS_TOTAL).toBe(8);
+  it('una campana por castillo, del 1 al 9, sin repetir, y un arco para cada una en la torre del reloj', () => {
+    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(BELLS_TOTAL).toBe(9);
     expect(BELL_SLOTS).toBe(BELLS_TOTAL);
   });
 
@@ -369,7 +369,7 @@ describe('golpe fuerte del Guardián y portero (acta del Guardián, 10 dic)', ()
       expect(guardianSmash(castle), castle.id).toBe(GUARDIAN.smashBase + extraHearts(pieces));
     }
     expect(PRADERA.map((c) => guardianSmash(c))).toEqual([3, 3]);
-    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4, 4, 4]);
+    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4, 4, 4, 4]);
   });
 
   it('nunca baja de 2 ni pasa de 4, y en la revancha baja 1 por derrota hasta 2', () => {

@@ -44,6 +44,7 @@ export const BOSS_EXAM_SKILLS: Readonly<Record<string, readonly SkillId[]>> = {
   'lago-reparto': ['div-share', 'div-tables', 'div-remainder', 'word-problems-div'],
   'valle-mercado': ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
   'costa-espejos': ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+  'cumbres-viento': ['data-tally', 'data-read', 'data-compare', 'data-mode'],
 };
 
 export type ExamLevel = 'excellent' | 'notable' | 'satisfactory' | 'notYet';

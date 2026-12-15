@@ -271,6 +271,8 @@ const PIECES: readonly OutfitPiece[] = [
   accessory('caracola', 'Caracola de la suerte', 'Cargola de la sort', { p: '#ffb0cb', w: '#fff2f6' }, [...Array<string>(8).fill(BLANK), '.kk.............', 'kppk............', 'kpwk............', '.kk.............'], { kind: 'treasure', treasure: 'tesoro-charcas' }),
   accessory('cantarito', 'Cantarito', 'Cantiret', { j: '#c87a4a', w: '#f4e1c8' }, [...Array<string>(8).fill(BLANK), '.kk.............', 'kjjk............', 'kjwk............', '.kk.............'], { kind: 'treasure', treasure: 'tesoro-fuente' }),
   hat('gorro-molinero', 'Gorro de molinero', 'Barret de moliner', { w: '#fbf6ea', c: '#e2d6bd' }, ['.....kwwwk......', '....kwwwwwk.....', '....kwwwwwwk....', '...kccccccccck..'], { kind: 'treasure', treasure: 'tesoro-roca' }),
+  hat('gorro-nubes', 'Gorro de las nubes', 'Barret dels núvols', { w: '#ffffff', c: '#cfe3f4' }, ['.....kwk.kwk....', '....kwwwkwwwk...', '...kwwcwwwcwwk..', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-veleta' }),
+  accessory('cometa-bolsillo', 'Cometa de bolsillo', 'Estel de butxaca', { r: '#e8524f', y: '#ffd84d' }, [...Array<string>(8).fill(BLANK), '.k..............', 'kryk............', '.k.k............', '...k............'], { kind: 'treasure', treasure: 'tesoro-collado' }),
 
   // Premios por aprender: subir de nivel y ganar gemas.
   cape('capa-bosque', 'Capa del bosque', 'Capa del bosc', '#2f6b2a', { kind: 'level', level: 3 }),

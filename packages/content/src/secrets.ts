@@ -133,6 +133,15 @@ export const SECRETS: readonly SecretDefinition[] = [
     treasure: { id: 'tesoro-espejo', name: { es: 'Gorra de los espejos', ca: 'Gorra dels miralls' } },
     tool: 'shapes',
   },
+  {
+    id: 'secreto-veleta',
+    region: 'cumbres-viento',
+    name: { es: 'La veleta atascada', ca: 'El penell encallat' },
+    // Una veleta pequeña atascada en la niebla junto al observatorio: el viento del Sello la hace girar.
+    anchor: { place: 'observatorio-nubes', dx: -3, dy: 3 },
+    treasure: { id: 'tesoro-veleta', name: { es: 'Gorro de las nubes', ca: 'Barret dels núvols' } },
+    tool: 'wind',
+  },
 ];
 
 /** Los secretos de una región. */

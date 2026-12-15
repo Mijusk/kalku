@@ -445,6 +445,47 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 8,
     style: 'espejos',
   },
+  {
+    // Observatorio de las Nubes (15 dic 2026): los datos. Debate de cuatro en
+    // /mnt/project-files/observatorio-nubes/debate/conclusiones.md.
+    id: 'observatorio-nubes',
+    region: 'cumbres-viento',
+    name: { es: 'Observatorio de las Nubes', ca: 'Observatori dels Núvols' },
+    step: 'castle-nubes',
+    doorman: 'estela',
+    guardian: 'moda',
+    weakness: { es: 'Cuando Moda cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Moda carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'moda-throne', phase: 'moda-phase' },
+    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode'],
+    rooms: [
+      room('recuento', 'rescue', ['Sala del recuento', 'Sala del recompte'], 'key-creature', [
+        'Un Problemus se ha perdido entre las ovejas con la llave. Cuenta los palitos y devuélvele la chispa.',
+        "Un Problemus s'ha perdut entre les ovelles amb la clau. Compta els pals i torna-li l'espurna.",
+      ]),
+      room('grafico', 'painting', ['Galería del gráfico', 'Galeria del gràfic'], 'painting', [
+        'Soy el gráfico del salón. Mi problema va de leer barras: sube por la barra y mira el número.',
+        'Soc el gràfic del saló. El meu problema va de llegir barres: puja per la barra i mira el número.',
+      ]),
+      room('mirador', 'lookout', ['Mirador de las nubes', 'Mirador dels núvols'], 'key-creature', [
+        'La vigía del mirador no deja pasar sin un duelo corto. Tira los dados: ¿qué cara sale más?',
+        'La vigia del mirador no deixa passar sense un duel curt. Tira els daus: quina cara surt més?',
+      ]),
+      room('puerta-tabla', 'choice', ['Puerta de la tabla', 'Porta de la taula'], 'talking-door', [
+        '¿Tres cuentas de cuántos más y cuántos en total, o un duelo con mi guardia de niebla? Tú eliges.',
+        'Tres comptes de quants més i quants en total, o un duel amb la meva guàrdia de boira? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de los Datos', ca: 'Segell de les Dades' },
+      power: 'wind',
+      powerName: { es: 'Ráfagas de viento', ca: 'Ràfegues de vent' },
+      powerLine: { es: 'Sopla la niebla: bancos, caminos y escudos de nube.', ca: 'Bufa la boira: bancs, camins i escuts de núvol.' },
+      block: 'data',
+    },
+    bell: 9,
+    style: 'nubes',
+  },
 ];
 
 /** Un castillo por su id. */

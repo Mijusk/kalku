@@ -25,7 +25,7 @@ export type LockSymbol = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
  * una compuerta que deja bajar el agua, una trampilla en el suelo (el
  * molino) o un montacargas de contrapeso (el mercado). Todas llevan el mismo candado con el símbolo de su llave.
  */
-export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch' | 'lift' | 'mirror';
+export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch' | 'lift' | 'mirror' | 'cloud';
 
 /**
  * La cosa contable de cada castillo (acta, punto 6): ramos de flores
@@ -34,7 +34,7 @@ export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice
  * (fracciones) y pesas de latón (medida). La pista del ejercicio dibuja la misma cosa con sus números
  * (en las fracciones, el dibujo ya va en el propio ejercicio).
  */
-export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves' | 'weights' | 'mosaic';
+export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves' | 'weights' | 'mosaic' | 'pennants';
 
 interface InsideLook {
   wall: Ramp;
@@ -55,6 +55,7 @@ const LOOKS: Readonly<Record<CastleStyle, InsideLook>> = {
   molino: { wall: MATERIAL.pared, floor: MATERIAL.tierra, pattern: 'planks', carpet: CREATURE_RAMPS.amarillo },
   mercado: { wall: MATERIAL.piedra, floor: ramp('#f4e6c8', '#e0c99a', '#c4a874', '#8f7652'), pattern: 'tiles', carpet: CREATURE_RAMPS.morado },
   espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), floor: ramp('#f2fbff', '#daf4ff', '#b4e2f5', '#7cbcd8'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
+  nubes: { wall: ramp('#eef2f8', '#c9d3e6', '#9aa6c0', '#6b7896'), floor: ramp('#e8e2fb', '#d2c8f2', '#b4a6e0', '#8a7cbc'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
 };
 
 const DARK = hex('#24212a');
@@ -302,6 +303,7 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
   if (opener === 'hatch') return drawHatch(style, symbol, open);
   if (opener === 'lift') return drawLift(style, symbol, open);
   if (opener === 'mirror') return drawMirror(style, symbol, open);
+  if (opener === 'cloud') return drawCloudCurtain(style, symbol, open);
   const look = LOOKS[style];
   const g = newGrid(TILE_PX, TILE_PX);
   if (side) {
@@ -514,6 +516,27 @@ function drawMirror(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid
 }
 
 /**
+ * Cortina de nubes (Observatorio de las Nubes): cerrada, un banco de nube
+ * blanca que tapa el paso, con el candado; abierta, el viento se la ha llevado
+ * y solo quedan dos jirones en las esquinas de arriba.
+ */
+function drawCloudCurtain(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  const cloud = ramp('#ffffff', '#eef2f8', '#c9d3e6', '#9aa6c0');
+  if (open) {
+    shape(g, 0, 0, 5, 3, (x, y) => (x - 2) ** 2 + (y * 1.6) ** 2 <= 6, (x) => tone(cloud, x < 2 ? 0 : 1), OUTLINE);
+    shape(g, 11, 0, 5, 3, (x, y) => (x - 2) ** 2 + (y * 1.6) ** 2 <= 6, (x) => tone(cloud, x < 2 ? 0 : 1), OUTLINE);
+    return g;
+  }
+  // Tres bolas de nube que se juntan, más oscuras abajo.
+  shape(g, 0, 1, 16, 15, (x, y) => (x - 4) ** 2 + (y - 5) ** 2 <= 20 || (x - 11) ** 2 + (y - 4) ** 2 <= 22 || (y >= 6 && y <= 14), (x, y) => tone(cloud, y < 4 ? 0 : y < 10 ? 1 : 2), OUTLINE);
+  lockSymbol(g, symbol, 4, 6);
+  return g;
+}
+
+/**
  * Montacargas de contrapeso (Castillo del Mercado): cerrado, la plataforma
  * abajo con el candado y, al lado, la cuerda con la pesa colgando; abierto, la
  * plataforma ha subido (se ve el suelo con las guías) y la pesa ha bajado.
@@ -556,6 +579,8 @@ const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number]
   channels: [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
   // Un cuarto de pan (un trozo con su corteza).
   loaves: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+  // Un banderín triangular colgado de su cordel.
+  pennants: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
   // Una pesa con su asa.
   weights: [[1, 0], [2, 0], [3, 0], [1, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
   // Una baldosa de mosaico: un cuadrado con su cruz.
@@ -619,6 +644,7 @@ export function motifTiles(kind: MotifKind, n: number, per = 1): number {
       return Math.max(1, Math.ceil(groups / 2));
     case 'weights':
     case 'mosaic':
+    case 'pennants':
       return Math.max(1, Math.ceil(n / 4));
   }
 }
@@ -641,6 +667,7 @@ export function motifFits(kind: MotifKind, n: number, per = 1): boolean {
       return n % per === 0 && per >= 2 && per <= 8 && n / per <= 4;
     case 'weights':
     case 'mosaic':
+    case 'pennants':
       return n <= 12;
   }
 }
@@ -740,6 +767,17 @@ export function drawInsideMotif(kind: MotifKind, n: number, per = 1, asleep = fa
       const y = k < 2 ? 9 : 2;
       const color = (k + Math.floor(k / 2)) % 2 === 0 ? blue : gold;
       shape(g, x, y, 6, 6, () => true, (px, py) => tone(color, asleep ? 3 : px === 0 || py === 0 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'pennants') {
+    // Banderines de una guirnalda: cuatro por casilla colgando de un cordel, de colores alternos.
+    const colors = [ramp('#ffe470', '#f3c435', '#c99b20', '#8a6a10'), ramp('#d8c8f6', '#b9a7e8', '#9482c8', '#6c5ca0'), ramp('#ff9fb4', '#e57a6a', '#b0453f', '#7a2a2a'), ramp('#b9e8c6', '#7fd09a', '#4fa86c', '#2f7044')];
+    for (let x = 0; x < W; x++) setPx(g, x, 3 + (Math.abs((x % 8) - 4) > 2 ? 0 : 1), asleep ? tone(MATERIAL.piedra, 2) : OUTLINE);
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * 4;
+      const c = colors[i % colors.length] as Ramp;
+      shape(g, x, 4, 4, 9, (px, py) => Math.abs(px - 1.5) <= 2 - py / 4.5, (px) => tone(c, asleep ? 3 : px < 2 ? 0 : 1), OUTLINE);
     }
     return g;
   }

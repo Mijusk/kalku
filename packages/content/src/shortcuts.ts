@@ -35,7 +35,10 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
   // Hasta el 15 dic era de tablones (el Valle era la última región); ahora, las baldosas del espejo hacen el puente.
   { id: 'atajo-valle-tablones', region: 'valle-mercado', name: { es: 'Puente de baldosas', ca: 'Pont de rajoles' }, tool: 'shapes' },
   { id: 'atajo-costa-formas', region: 'costa-espejos', name: { es: 'Puente de baldosas', ca: 'Pont de rajoles' }, tool: 'shapes' },
-  { id: 'atajo-costa-balanza', region: 'costa-espejos', name: { es: 'Puente de contrapeso', ca: 'Pont de contrapès' }, tool: 'scale' },
+  // Hasta el 15 dic era de contrapeso (la Costa era la última región); ahora, el viento de las Cumbres empuja el puente colgante.
+  { id: 'atajo-costa-balanza', region: 'costa-espejos', name: { es: 'Puente colgante', ca: 'Pont penjant' }, tool: 'wind' },
+  { id: 'atajo-cumbres-viento', region: 'cumbres-viento', name: { es: 'Puente colgante', ca: 'Pont penjant' }, tool: 'wind' },
+  { id: 'atajo-cumbres-baldosas', region: 'cumbres-viento', name: { es: 'Puente de baldosas', ca: 'Pont de rajoles' }, tool: 'shapes' },
 ];
 
 /** Los atajos de una región. */
@@ -54,7 +57,7 @@ export function parseShortcuts(raw: unknown): string[] {
 
 /**
  * Si una herramienta puede abrir lo que cruza un atajo: los tablones y la
- * cesta (una compuerta) la balanza (un puente levadizo con contrapeso) y las baldosas del espejo (un puente de baldosas), el agua; las botas, piedras sobre el agua o un
+ * cesta (una compuerta) la balanza (un puente levadizo con contrapeso) las baldosas del espejo (un puente de baldosas) y el viento (un puente colgante), el agua; las botas, piedras sobre el agua o un
  * barranco; la cuerda, un barranco; Trufa, una fila de árboles (zarzas); el
  * poder de quitar bloques, rocas.
  */
@@ -64,6 +67,7 @@ export function toolOpens(tool: ToolId, spot: Pick<PlacedShortcut, 'barrier' | '
     case 'basket':
     case 'scale':
     case 'shapes':
+    case 'wind':
       return spot.barrier === 'water' && spot.opensTo === 'path';
     case 'boots':
       return (spot.barrier === 'water' && spot.opensTo === 'ford') || spot.barrier === 'cliff';

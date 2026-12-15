@@ -9,8 +9,8 @@ import { TILE_PX } from './tiles.js';
  * que se gana el castillo y vuelve su campana. Luz desde arriba a la
  * izquierda, contorno oscuro y hiladas de piedra de 4 px.
  */
-export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado' | 'espejos';
-export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado', 'espejos'];
+export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado' | 'espejos' | 'nubes';
+export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado', 'espejos', 'nubes'];
 
 interface CastleLook {
   wall: Ramp;
@@ -24,6 +24,8 @@ interface CastleLook {
   balance?: boolean;
   /** Dos espejos iguales a cada lado del torreón, uno reflejo del otro (el Castillo de los Espejos). */
   mirrors?: boolean;
+  /** Tres torres delante del torreón, bajas, medianas y altas, como las barras de un gráfico (el Observatorio de las Nubes). */
+  bars?: boolean;
 }
 
 const ramp = (...colors: string[]): Ramp => colors.map(hex);
@@ -37,6 +39,7 @@ const LOOKS: Readonly<Record<CastleStyle, CastleLook>> = {
   molino: { wall: MATERIAL.pared, roof: MATERIAL.tejadoRojo, flag: CREATURE_RAMPS.amarillo, mill: true },
   mercado: { wall: MATERIAL.piedra, roof: ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a'), flag: CREATURE_RAMPS.morado, balance: true },
   espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), roof: ramp('#daf4ff', '#92d4f7', '#53a8e4', '#3274b9'), flag: CREATURE_RAMPS.amarillo, mirrors: true },
+  nubes: { wall: ramp('#eef2f8', '#c9d3e6', '#9aa6c0', '#6b7896'), roof: ramp('#c8b8f0', '#9a86d8', '#7462b4', '#4e3f86'), flag: CREATURE_RAMPS.amarillo, bars: true },
 };
 
 /** Cristal de espejo: azul claro arriba, más oscuro abajo, con un reflejo blanco en diagonal. */
@@ -70,6 +73,31 @@ function drawMirrors(g: Grid, keepHalf: number, towerW: number): void {
       },
       OUTLINE,
     );
+  }
+}
+
+/** Las barras del gráfico de Estela: azul noche, lavanda y dorado pálido, con rayas de cuadradito. */
+const BARS = [ramp('#b9c6da', '#8fa0bf', '#6b7c9e', '#4a5878'), ramp('#d8c8f6', '#b9a7e8', '#9482c8', '#6c5ca0'), ramp('#fff3c4', '#f2d77a', '#d6b44a', '#a8862a')];
+
+/**
+ * Tres barras de gráfico a cada lado del portón (el Observatorio de las Nubes):
+ * baja, mediana y alta, con una raya cada pocos píxeles para que se cuenten los
+ * cuadraditos, como en las barras de los ejercicios.
+ */
+function drawBars(g: Grid, keepHalf: number, towerW: number): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = Math.floor(W / 2);
+  const room = cx - keepHalf - towerW - 4;
+  const bw = Math.max(3, Math.floor(room / 3) - 1);
+  const base = H - 3;
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < 3; i++) {
+      const h = Math.floor(H * (0.12 + i * 0.08));
+      const k = side < 0 ? i : 2 - i;
+      const x0 = side < 0 ? towerW + 2 + k * (bw + 1) : W - towerW - 2 - (k + 1) * (bw + 1) + 1;
+      shape(g, x0, base - h, bw, h, () => true, (x, y) => ((h - y) % 5 === 0 ? tone(BARS[i] as Ramp, 3) : tone(BARS[i] as Ramp, x === 0 ? 0 : 1)), OUTLINE);
+    }
   }
 }
 
@@ -286,6 +314,7 @@ export function drawCastle(style: CastleStyle, width: number, height: number, be
   wall(g, look, cx - keepHalf, cx + keepHalf - 1, keepTop);
   belfry(g, cx, keepTop + 6, bell);
   if (look.mirrors) drawMirrors(g, keepHalf, towerW);
+  if (look.bars) drawBars(g, keepHalf, towerW);
   door(g, look, cx);
   return g;
 }

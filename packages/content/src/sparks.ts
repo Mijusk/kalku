@@ -46,6 +46,7 @@ export const SPARKS_BY_REGION: Readonly<Record<string, number>> = {
   'lago-reparto': 23,
   'valle-mercado': 29,
   'costa-espejos': 24,
+  'cumbres-viento': 12,
 };
 
 /** La regla: cuántas chispitas tocan a un mapa con `walkable` casillas que se pisan. */

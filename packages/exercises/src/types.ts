@@ -47,7 +47,11 @@ export type SkillId =
   | 'geo-sides'
   | 'geo-perimeter'
   | 'geo-symmetry'
-  | 'geo-path';
+  | 'geo-path'
+  | 'data-tally'
+  | 'data-read'
+  | 'data-compare'
+  | 'data-mode';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -104,8 +108,31 @@ export type GeoFigure =
   | { kind: 'grid'; cols: number; rows: number; cells: readonly GridPoint[]; axis?: number }
   | { kind: 'path'; cols: number; rows: number; from: GridPoint; legs: readonly GridPoint[] };
 
+/** Lo que se cuenta en los datos del Observatorio: cuatro criaturas del cielo y las tres noches de Estela. */
+export type DataItem = 'cloud' | 'star' | 'kite' | 'moon' | 'night-1' | 'night-2' | 'night-3';
+
+/** Una fila de una tabla o una barra de un gráfico: qué se cuenta y cuántas veces. */
+export interface DataRow {
+  item: DataItem;
+  value: number;
+}
+
+/**
+ * El dibujo de un ejercicio de datos (Observatorio de las Nubes, debate del 15 dic). Sin el número
+ * encima de la barra: leerlo es el ejercicio. Escala de 1 en 1, siempre desde el 0.
+ * - `tally`: un recuento con palitos en grupos de cinco (el quinto cruza los otros cuatro).
+ * - `table`: una tabla de dos columnas (qué y cuántas); `pictogram`: un dibujo por cada una, en cuadrícula.
+ * - `chart`: un gráfico de barras vertical con rejilla y números en el eje.
+ * - `dice`: las caras de un dado, una por tirada (la moda: qué número sale más veces).
+ * `mark` señala las filas por las que se pregunta (la pista las resalta).
+ */
+export type DataFigure =
+  | { kind: 'tally'; count: number }
+  | { kind: 'table' | 'pictogram' | 'chart'; rows: readonly DataRow[]; mark?: readonly DataItem[] }
+  | { kind: 'dice'; rolls: readonly number[] };
+
 /** Cualquier dibujo de un ejercicio. */
-export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure;
+export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure | DataFigure;
 
 export interface Exercise {
   /** Identificador estable, útil para registrar respuestas. */

@@ -9,7 +9,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export const PORTRAIT_SIZE = 16;
 
-export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo' | 'merce' | 'teo' | 'ona' | 'tortuga' | 'platillo' | 'albert' | 'nerea' | 'lia' | 'cangrejo' | 'pinza' | CastlePortraitId;
+export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo' | 'merce' | 'teo' | 'ona' | 'tortuga' | 'platillo' | 'albert' | 'nerea' | 'lia' | 'cangrejo' | 'pinza' | 'estela' | 'bernat' | 'nubarron' | 'nubecilla' | CastlePortraitId;
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -544,6 +544,91 @@ export const PORTRAITS: Readonly<Record<PortraitId, PortraitSpec>> = {
       '................',
     ],
     palette: { k: OUTLINE, m: '#9a74d8', w: '#daf4ff', g: '#92d4f7', r: '#e0574a', e: '#ffffff' },
+  },
+  // Cumbres del Viento (15 dic).
+  estela: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '....kbbbbbbk....',
+      '...kbbybbbbbk...',
+      '...knssssssnk...',
+      '...knkwskwsnk...',
+      '...knkkskksnk...',
+      '...knssppssnk...',
+      '....kkssssk.....',
+      '...kbbbbbbbbk...',
+      '..kbbybbbbbybk..',
+      '..ksbbbbybbbsk..',
+      '...kbbbbbbbbk...',
+      '....kbbbbbbk....',
+      '....kddkkddk....',
+      '....kkk..kkk....',
+    ],
+    palette: { k: OUTLINE, b: '#2f3a66', y: '#ffe470', n: '#3a2a1a', s: '#c9926a', w: '#ffffff', p: '#b0453f', d: '#4a3a2a' },
+  },
+  bernat: {
+    rows: [
+      '................',
+      '....kkkkkkkk....',
+      '...khhhhhhhhk...',
+      '..kkkkkkkkkkkk..',
+      '....kssssssk..k.',
+      '....kskssksk..k.',
+      '....kssssssk..k.',
+      '....kgggggggk.k.',
+      '....kkggggkk..k.',
+      '...kvvvvvvvvk.k.',
+      '..kvvwvvvvwvvkk.',
+      '..ksvvvvvvvvsk..',
+      '...kvvvvvvvvk...',
+      '....kbbkkbbk....',
+      '....kddkkddk....',
+      '....kkk..kkk....',
+    ],
+    palette: { k: OUTLINE, h: '#7a5a3a', s: '#e8b48c', g: '#d4d9e1', v: '#5f8f4a', w: '#e9e2c8', b: '#4a3a2a', d: '#2a2018' },
+  },
+  nubecilla: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '......kkkk......',
+      '....kkwwwwkk....',
+      '...kwwwwwwwwk...',
+      '..kwwkwwwwkwwk..',
+      '..kwwwwwwwwwwk..',
+      '.kwwwwwppwwwwwk.',
+      '.kwwwwwwwwwwwwk.',
+      '..kggggggggggk..',
+      '...kkkkkkkkkk...',
+      '................',
+      '................',
+      '................',
+    ],
+    palette: { k: OUTLINE, w: '#ffffff', g: '#c9d3e6', p: '#ff9fb4' },
+  },
+  nubarron: {
+    rows: [
+      '................',
+      '................',
+      '.....kkkkk......',
+      '...kkgggggkkkk..',
+      '..kgggglggggggk.',
+      '.kggggggggglgggk',
+      '.kggwwkgggwwkggk',
+      '.kggwekgggwekggk',
+      '.kgggggggggggggk',
+      '.kggggkkkkkggggk',
+      '..kgggkddkgggkk.',
+      '...kkkkkkkkkkk..',
+      '....y...y...y...',
+      '...y...y...y....',
+      '................',
+      '................',
+    ],
+    palette: { k: OUTLINE, g: '#8a93a8', l: '#b9c2d4', w: '#ffffff', e: '#24212a', d: '#5b6378', y: '#ffe470' },
   },
   // Valle del Mercado (15 dic).
   merce: {

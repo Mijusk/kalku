@@ -100,6 +100,11 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'problemus-baldosa', tasks: [meet, rescue, wet, wins(3)], fact: t('El perímetro es el borde: se cuentan los palitos de fuera, no los cuadritos de dentro.', 'El perímetre és la vora: es compten els bastonets de fora, no els quadrets de dins.') },
   { creature: 'problemus-gemelo', tasks: [meet, rescue, strong, wins(3)], fact: t('Si doblas un papel por el eje, las dos mitades de una figura simétrica coinciden.', 'Si dobles un paper per l’eix, les dues meitats d’una figura simètrica coincideixen.') },
   { creature: 'problemus-brujula', tasks: [meet, rescue, evening, companion(3)], fact: t('En un recorrido, la casilla de salida no se cuenta: se cuentan los pasos.', 'En un recorregut, la casella de sortida no es compta: es compten els passos.') },
+  // Observatorio de las Nubes (15 dic).
+  { creature: 'problemus-palito', tasks: [meet, rescue, strong, wins(3)], fact: t('Con palitos se cuenta de cinco en cinco: cuatro de pie y el quinto los cruza.', 'Amb bastonets es compta de cinc en cinc: quatre drets i el cinquè els travessa.') },
+  { creature: 'problemus-tabla', tasks: [meet, rescue, wet, wins(3)], fact: t('Una barra empieza en el 0: su número es el de la raya donde acaba.', 'Una barra comença al 0: el seu número és el de la ratlla on s’acaba.') },
+  { creature: 'problemus-barra', tasks: [meet, rescue, strong, wins(3)], fact: t('«Cuántas más» es lo que le sobra a la barra grande, no las dos juntas.', '«Quantes més» és el que li sobra a la barra gran, no les dues juntes.') },
+  { creature: 'problemus-veleta', tasks: [meet, rescue, evening, companion(3)], fact: t('La moda es lo que más se repite: se dice qué es, no cuántas veces sale.', 'La moda és el que més es repeteix: es diu què és, no quantes vegades surt.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },

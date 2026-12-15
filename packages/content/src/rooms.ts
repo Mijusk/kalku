@@ -205,6 +205,35 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'Del faro a la barca, cuenta los pasos, no la salida.', ca: 'Del far a la barca, compta els passos, no la sortida.' },
     steps: ['stones', 'stones', 'stones'],
   },
+  // Cumbres del Viento (datos). Los palitos se cuentan de cinco en cinco; el gráfico se lee subiendo por la barra.
+  {
+    id: 'sala-recuento',
+    region: 'cumbres-viento',
+    name: { es: 'Sala del recuento', ca: 'Sala del recompte' },
+    idea: { es: 'Cuatro palitos y el quinto cruzado: un grupo de cinco.', ca: 'Quatre pals i el cinquè creuat: un grup de cinc.' },
+    steps: ['bridge', 'bridge', 'bridge'],
+  },
+  {
+    id: 'sala-encuesta',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de la encuesta', ca: 'Sala de l’enquesta' },
+    idea: { es: 'Sube por la barra y mira el número de al lado.', ca: 'Puja per la barra i mira el número del costat.' },
+    steps: ['scale', 'bridge', 'scale'],
+  },
+  {
+    id: 'sala-veleta',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de la veleta', ca: 'Sala del penell' },
+    idea: { es: 'Para saber cuántos más, quita el pequeño al grande.', ca: 'Per saber quants més, treu el petit al gran.' },
+    steps: ['scale', 'scale', 'scale'],
+  },
+  {
+    id: 'sala-suerte',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de los dados', ca: 'Sala dels daus' },
+    idea: { es: 'La moda es el dato que más sale, no cuántas veces sale.', ca: 'La moda és la dada que surt més, no quantes vegades surt.' },
+    steps: ['stones', 'stones', 'stones'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

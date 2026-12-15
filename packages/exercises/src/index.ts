@@ -18,3 +18,4 @@ export * from './clock.js';
 export * from './fractions.js';
 export * from './measures.js';
 export * from './geometry.js';
+export * from './data.js';

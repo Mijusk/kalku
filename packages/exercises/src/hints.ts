@@ -1,5 +1,6 @@
 import { operatorSign } from './generators.js';
 import { fractionHint, fractionSteps } from './fractions.js';
+import { dataHint, dataSteps } from './data.js';
 import { geoHint, geoSteps } from './geometry.js';
 import { measureHint, measureSteps } from './measures.js';
 import type { Exercise, Hint, Locale } from './types.js';
@@ -24,6 +25,7 @@ export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale
   if (exercise.skill.startsWith('frac-')) return { level, text: fractionHint(exercise, level, locale) };
   if (exercise.skill.startsWith('measure-') || exercise.skill === 'money-change-100') return { level, text: measureHint(exercise, level, locale) };
   if (exercise.skill.startsWith('geo-')) return { level, text: geoHint(exercise, level, locale) };
+  if (exercise.skill.startsWith('data-')) return { level, text: dataHint(exercise, level, locale) };
   if (exercise.story) return { level, text: storyHint(exercise, level, locale) };
   if (exercise.operator === '/') {
     const text = exercise.format === 'missing' ? divMissingHint(exercise, level, locale) : divHint(exercise, level, locale);
@@ -549,6 +551,10 @@ export function uniGuide(exercise: Exercise, locale: Locale): UniGuide {
   }
   if (ex.skill.startsWith('geo-')) {
     const { steps, head } = geoSteps(ex, locale);
+    return { steps, ...lastStep(head, ex.answer) };
+  }
+  if (ex.skill.startsWith('data-')) {
+    const { steps, head } = dataSteps(ex, locale);
     return { steps, ...lastStep(head, ex.answer) };
   }
   if (ex.story) return storyGuide(ex, locale);

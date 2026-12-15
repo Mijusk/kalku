@@ -166,8 +166,8 @@ describe('ficha de estudio: guardado', () => {
   });
 
   it('con todo hecho ocupa poco (el guardado del servidor admite 8 KB en total)', () => {
-    // 3.000 desde el Castillo del Mercado y 3.400 desde el de los Espejos (4 criaturas más cada uno, 15 dic);
+    // 3.000 desde el Castillo del Mercado, 3.400 desde el de los Espejos y 3.800 desde el Observatorio (4 criaturas más cada uno, 15 dic);
     // el servidor admite 8 KB en total.
-    expect(JSON.stringify(everything()).length).toBeLessThan(3400);
+    expect(JSON.stringify(everything()).length).toBeLessThan(3800);
   });
 });

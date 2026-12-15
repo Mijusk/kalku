@@ -50,6 +50,7 @@ kalku/
 │   │   │   ├── generators.ts   Un generador por habilidad + formato del ejercicio
 │   │   │   ├── fractions.ts    Fracciones con dibujo (Molino de los Trozos): leer la parte pintada, parte de una cantidad, qué trozo es más grande; nombres es/ca, pistas y pasos de Uni
 │   │   │   ├── geometry.ts     Geometría con dibujo (Castillo de los Espejos): lados y vértices, perímetro en cuadrícula, simetría y recorridos; pistas y pasos de Uni
+│   │   │   ├── data.ts         Datos con dibujo (Observatorio de las Nubes): palitos, tablas, pictogramas, gráficos de barras y la moda; pistas y pasos de Uni
 │   │   │   ├── check.ts        Corrección de respuestas
 │   │   │   ├── hints.ts        Pistas en 3 niveles y los pasos de «Uni la hace contigo» (comodín del duelo, con recta, bloques o grupos), es/ca
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
@@ -193,6 +194,7 @@ kalku/
 │       │       ├── lagoReparto.ts Capítulos y pasos del Lago del Reparto (dividir)
 │       │       ├── valleMercado.ts Capítulos y pasos del Valle del Mercado (medida y cambio)
 │       │       ├── costaEspejos.ts Capítulos y pasos de la Costa de los Espejos (geometría)
+│       │       ├── cumbresViento.ts Capítulos y pasos de las Cumbres del Viento (datos)
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego
@@ -297,6 +299,7 @@ kalku/
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
                 ├── fractionFigure.ts El dibujo de una fracción en HTML (barra, panecillos en grupos o dos barras) y el número de arriba sobre el de abajo
                 ├── geoFigure.ts    El dibujo de geometría en SVG (figura, cuadrícula con eje, recorrido del faro a la barca)
+                ├── dataFigure.ts   El dibujo de datos en SVG (palitos, tabla, pictograma, gráfico de barras, dados)
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo

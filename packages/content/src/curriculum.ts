@@ -43,8 +43,8 @@ export interface Saber {
   id: string;
   curriculum: CurriculumId;
   cycle: Cycle;
-  /** Sentido del currículo: el numérico, el de la medida (Castillo del Mercado) y el espacial (Castillo de los Espejos). */
-  sense: 'numeric' | 'measure' | 'spatial';
+  /** Sentido del currículo: el numérico, el de la medida (Castillo del Mercado), el espacial (Castillo de los Espejos) y el estocástico (Observatorio de las Nubes). */
+  sense: 'numeric' | 'measure' | 'spatial' | 'stochastic';
   text: Localized;
 }
 
@@ -260,6 +260,9 @@ const STATE_SABERS: readonly Saber[] = [
   // C. Sentido espacial (Castillo de los Espejos, 15 dic).
   { id: 'es.c2.esp.figuras', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Figuras geométricas de dos dimensiones en objetos de la vida cotidiana: identificación, clasificación y descripción de sus elementos (lados, vértices) y del perímetro.', ca: 'Figures geomètriques de dues dimensions en objectes de la vida quotidiana: identificació, classificació i descripció dels seus elements (costats, vèrtexs) i del perímetre.' } },
   { id: 'es.c2.esp.localizacion', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Localización y desplazamientos en el plano (cuadrículas, itinerarios) y simetría respecto a un eje.', ca: 'Localització i desplaçaments en el pla (quadrícules, itineraris) i simetria respecte d’un eix.' } },
+  // D. Sentido estocástico (Observatorio de las Nubes, 15 dic).
+  { id: 'es.c2.est.datos', curriculum: 'es', cycle: 'mitja', sense: 'stochastic', text: { es: 'Organización y análisis de datos: recuento, tablas de frecuencias, pictogramas y gráficos de barras sencillos; la moda.', ca: 'Organització i anàlisi de dades: recompte, taules de freqüències, pictogrames i gràfics de barres senzills; la moda.' } },
+  { id: 'es.c2.est.azar', curriculum: 'es', cycle: 'mitja', sense: 'stochastic', text: { es: 'Incertidumbre: sucesos seguros, posibles e imposibles en situaciones de la vida cotidiana.', ca: 'Incertesa: esdeveniments segurs, possibles i impossibles en situacions de la vida quotidiana.' } },
   es2('monetario', 'Cálculo y estimación de cantidades y cambios (euros y céntimos de euro) en problemas de la vida cotidiana.', "Càlcul i estimació de quantitats i canvis (euros i cèntims d'euro) en problemes de la vida quotidiana."),
   es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
   es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
@@ -300,6 +303,9 @@ const CAT_SABERS: readonly Saber[] = [
   // Sentit espacial (Castillo de los Espejos, 15 dic).
   { id: 'cat.cm.esp.figures', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Figures planes: elements (costats, vèrtexs), classificació i perímetre en quadrícula, amb materials manipulatius i eines digitals.', es: 'Figuras planas: elementos (lados, vértices), clasificación y perímetro en cuadrícula, con materiales manipulativos y herramientas digitales.' } },
   { id: 'cat.cm.esp.posicio', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Posició i moviment en el pla: itineraris en quadrícules i simetria respecte d’un eix.', es: 'Posición y movimiento en el plano: itinerarios en cuadrículas y simetría respecto a un eje.' } },
+  // Sentit estocàstic (Observatorio de las Nubes, 15 dic).
+  { id: 'cat.cm.est.dades', curriculum: 'cat', cycle: 'mitja', sense: 'stochastic', text: { ca: 'Recollida i organització de dades: recompte, taules, pictogrames i gràfics de barres; lectura, comparació i la moda.', es: 'Recogida y organización de datos: recuento, tablas, pictogramas y gráficos de barras; lectura, comparación y la moda.' } },
+  { id: 'cat.cm.est.atzar', curriculum: 'cat', cycle: 'mitja', sense: 'stochastic', text: { ca: 'Incertesa: segur, possible i impossible en situacions properes.', es: 'Incertidumbre: seguro, posible e imposible en situaciones cercanas.' } },
   sn('mitja', 'cm', 'monetari', 'Càlcul i estimació de quantitats i canvis (euros i cèntims) en la vida quotidiana.', 'Cálculo y estimación de cantidades y cambios (euros y céntimos) en la vida cotidiana.'),
 ];
 
@@ -416,6 +422,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     scope: {
       es: 'Lados y vértices de figuras de 3 a 6 lados (también giradas), perímetro contando lados de cuadrito (hasta 18), completar una figura simétrica con eje vertical y contar las casillas de un recorrido (nivel de inicio; caras de los cuerpos y ángulo recto, en 4.º).',
       ca: 'Costats i vèrtexs de figures de 3 a 6 costats (també girades), perímetre comptant costats de quadret (fins a 18), completar una figura simètrica amb eix vertical i comptar les caselles d’un recorregut (nivell d’inici; cares dels cossos i angle recte, a 4t).',
+    },
+  },
+  {
+    // Observatorio de las Nubes (15 dic): recuento con palitos, tablas, pictogramas, barras y la moda (nivel de inicio).
+    id: 'data',
+    name: { es: 'Datos', ca: 'Dades' },
+    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode'],
+    sabers: ['cat.cm.est.dades', 'es.c2.est.datos'],
+    criteria: ['cat.cm.1.1', 'cat.cm.5.2', 'es.c2.1.1', 'es.c2.5.2'],
+    scope: {
+      es: 'Leer un recuento con palitos (hasta 20), cuántas de una cosa en una tabla, un pictograma o un gráfico de barras de 1 en 1 (hasta 10), cuántas más o cuántas en total (hasta 20) y la moda como valor (nivel de inicio; escala de 2 en 2, en 4.º).',
+      ca: 'Llegir un recompte amb bastonets (fins a 20), quantes d’una cosa en una taula, un pictograma o un gràfic de barres d’1 en 1 (fins a 10), quantes més o quantes en total (fins a 20) i la moda com a valor (nivell d’inici; escala de 2 en 2, a 4t).',
     },
   },
 ];

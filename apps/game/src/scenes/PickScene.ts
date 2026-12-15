@@ -57,6 +57,7 @@ const LOOKS: Readonly<Record<PickLook, { title: StringKey; ask: StringKey; color
   blocks: { title: 'pickTitleBlocks', ask: 'pickAskBlocks', color: 0xb2b8c0, css: '#b2b8c0' },
   rope: { title: 'pickTitleRope', ask: 'pickAskRope', color: 0xd9b26f, css: '#d9b26f' },
   tiles: { title: 'pickTitleTiles', ask: 'pickAskTiles', color: 0x9fd6ee, css: '#9fd6ee' },
+  gusts: { title: 'pickTitleGusts', ask: 'pickAskGusts', color: 0xdcecf8, css: '#dcecf8' },
 };
 
 /** La caja del dibujo donde se ven las piezas elegidas llenando el hueco. */

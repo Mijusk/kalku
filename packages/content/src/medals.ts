@@ -253,6 +253,40 @@ export const MEDALS: readonly MedalDefinition[] = [
     reward: { kind: 'chest', at: { place: 'puerto-faro', dx: -1, dy: -3 } },
     name: t('Medalla de la charca', 'Medalla de la bassa'),
   },
+  // Cumbres del Viento: dos mitades que juntas son el total de la tabla (20).
+  {
+    id: 'medalla-estela',
+    region: 'cumbres-viento',
+    npc: 'estela',
+    op: '+',
+    theirs: 7,
+    mine: 13,
+    half: { place: 'refugio-cumbres', dx: -2, dy: -3 },
+    reward: { kind: 'chest', at: { entrance: true, dx: -6, dy: -2 } },
+    name: t('Medalla de la estrella', 'Medalla de l’estrella'),
+  },
+  {
+    id: 'medalla-bernat',
+    region: 'cumbres-viento',
+    npc: 'bernat',
+    op: '+',
+    theirs: 4,
+    mine: 16,
+    half: { place: 'observatorio-nubes', dx: 1, dy: 5 },
+    reward: { kind: 'chest', at: { place: 'observatorio-nubes', dx: 7, dy: 5 } },
+    name: t('Medalla del rebaño', 'Medalla del ramat'),
+  },
+  {
+    id: 'medalla-bolita',
+    region: 'cumbres-viento',
+    npc: 'bolita',
+    op: '+',
+    theirs: 3,
+    mine: 17,
+    half: { place: 'veleta-cumbres', dx: -2, dy: 2 },
+    reward: { kind: 'chest', at: { place: 'arena-cumbres', dx: 12, dy: 4 } },
+    name: t('Medalla de la cometa', 'Medalla de l’estel'),
+  },
 ];
 
 export function getMedal(id: string): MedalDefinition | undefined {

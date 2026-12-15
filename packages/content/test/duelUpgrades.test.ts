@@ -10,9 +10,12 @@ import {
   DUEL_UPGRADES,
   duelKit,
   EMPTY_METER,
+  forecastIntent,
   gestureGain,
   healHeart,
+  idleAfter,
   NEW_STORY,
+  nextIntent,
   parseCastles,
   spendMeter,
   startHearts,
@@ -22,6 +25,8 @@ import {
   winCastle,
   withCastlesSoFar,
   type CastlesState,
+  type IntentContext,
+  type IntentId,
 } from '../src/index.js';
 
 function profileAt(upTo: SkillId): MasteryProfile {
@@ -47,6 +52,7 @@ describe('mejoras de botón de los castillos', () => {
       ['molino-trozos', 'halfCells'],
       ['castillo-mercado', 'weightCard'],
       ['castillo-espejos', 'lighthouse'],
+      ['observatorio-nubes', 'forecast'],
     ]);
     for (const castle of CASTLES) expect(upgradeOfCastle(castle.id), castle.id).toBeDefined();
     expect(validateUpgrades([...DUEL_UPGRADES, { ...DUEL_UPGRADES[0]!, castle: 'no-existe' }])).not.toEqual([]);
@@ -113,5 +119,45 @@ describe('mejoras de botón de los castillos', () => {
     expect(upgradesWon(old).map((u) => u.id)).toEqual(['starCard', 'redShield', 'reserve', 'tableChain']);
     expect(duelKit(old)).toEqual({ shield: 'red', starCard: true, reserve: true, chain: [6, 12, 18], challenge: 14 });
     expect(duelKit(withCastlesSoFar({}, NEW_STORY))).toEqual(BASE_KIT);
+  });
+});
+
+describe('Previsión de las cartas (Observatorio de las Nubes, 15 dic)', () => {
+  const ctx = (o: Partial<IntentContext>): IntentContext => ({ band: 'older', who: 'boss', previous: undefined, turn: 0, phase: 0, tutorial: false, guardable: ['+'], weakTo: undefined, ...o });
+
+  it('la da el Guardián del Observatorio', () => {
+    expect(duelKit(won('observatorio-nubes')).forecast).toBe(true);
+    expect(duelKit(won('castillo-espejos')).forecast).toBeUndefined();
+  });
+
+  it('solo dice lo que se sabe seguro: tras cargar, el golpe fuerte; el jefe, su patrón', () => {
+    // Patrón de la fase 1 de 8 a 12: atacar, cargar, golpe fuerte, descansar.
+    expect(forecastIntent(ctx({ turn: 0 }), 'attack')).toBe('charge');
+    expect(forecastIntent(ctx({ turn: 1 }), 'charge')).toBe('smash');
+    expect(forecastIntent(ctx({ turn: 2 }), 'smash')).toBe('rest');
+    expect(forecastIntent(ctx({ turn: 3 }), 'rest')).toBe('attack');
+    // Lleva ya los turnos sin actuar que se puede: no descansará.
+    expect(forecastIntent(ctx({ turn: 2, idle: DUEL.maxIdle }), 'rest')).toBe('attack');
+    // Una criatura normal: solo se sabe tras cargar.
+    expect(forecastIntent(ctx({ who: 'sumus' }), 'attack')).toBeUndefined();
+    expect(forecastIntent(ctx({ who: 'sumus' }), 'charge')).toBe('smash');
+    expect(forecastIntent(ctx({ tutorial: true }), 'charge')).toBeUndefined();
+  });
+
+  it('acierta: lo que anuncia el jefe en el turno siguiente es lo previsto', () => {
+    for (const band of ['young', 'older'] as const) {
+      for (let phase = 0; phase < 3; phase++) {
+        let previous: IntentId | undefined;
+        let idle = 0;
+        for (let turn = 0; turn < 12; turn++) {
+          const c = ctx({ band, phase, turn, previous, idle });
+          const now = nextIntent(c, createRng(turn + 1)).id;
+          const next = nextIntent(ctx({ band, phase, turn: turn + 1, previous: now, idle: idleAfter(idle, now) }), createRng(turn + 7)).id;
+          expect(forecastIntent(c, now), `${band} ${phase} ${turn}`).toBe(next);
+          previous = now;
+          idle = idleAfter(idle, now);
+        }
+      }
+    }
   });
 });

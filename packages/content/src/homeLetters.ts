@@ -163,6 +163,24 @@ export const HOME_LETTERS: readonly HomeLetter[] = [
     },
     ask: t('¿Cuántos lados tiene una señal de stop?', 'Quants costats té un senyal de stop?'),
   },
+  {
+    // Debate de cuatro (15 dic): los datos se entienden mejor contando cosas de verdad de casa.
+    castle: 'observatorio-nubes',
+    place: t('al Observatorio de las Nubes', 'a l’Observatori dels Núvols'),
+    learned: [
+      t('Contar con palitos: cuatro rayas y la quinta cruzada hacen un grupo de cinco.', 'Comptar amb pals: quatre ratlles i la cinquena creuada fan un grup de cinc.'),
+      t('Leer una tabla, un pictograma y un gráfico de barras, y decir cuántos más hay de una cosa que de otra.', 'Llegir una taula, un pictograma i un gràfic de barres, i dir quants més n’hi ha d’una cosa que d’una altra.'),
+      t('Que la moda es el dato que más se repite, no cuántas veces se repite.', 'Que la moda és la dada que més es repeteix, no quantes vegades es repeteix.'),
+    ],
+    game: {
+      title: t('La encuesta de casa', 'L’enquesta de casa'),
+      text: t(
+        'Elegid una pregunta (¿qué fruta os gusta más?, ¿de qué color es cada coche que pasa?) y apuntad las respuestas con palitos, cruzando el quinto. Después dibujad un gráfico de barras con un cuadrito por voto. ¿Qué barra es la más alta? Esa es la moda. ¿Cuántos votos más tiene que la más baja?',
+        'Trieu una pregunta (quina fruita us agrada més?, de quin color és cada cotxe que passa?) i apunteu les respostes amb pals, creuant el cinquè. Després dibuixeu un gràfic de barres amb un quadret per vot. Quina barra és la més alta? Aquesta és la moda. Quants vots més té que la més baixa?',
+      ),
+    },
+    ask: t('Si tiras un dado diez veces, ¿qué cara ha salido más?', 'Si tires un dau deu vegades, quina cara ha sortit més?'),
+  },
 ];
 
 /** Lo que es igual en todas las cartas. */

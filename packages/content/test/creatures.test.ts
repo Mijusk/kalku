@@ -58,6 +58,11 @@ describe('criaturas de Pradera Uno', () => {
       'problemus-baldosa',
       'problemus-gemelo',
       'problemus-brujula',
+      // Observatorio de las Nubes (15 dic): pendientes de que Luis los vea.
+      'problemus-palito',
+      'problemus-tabla',
+      'problemus-barra',
+      'problemus-veleta',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

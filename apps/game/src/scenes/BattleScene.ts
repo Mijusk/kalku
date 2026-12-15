@@ -85,6 +85,7 @@ import {
   meterFull,
   meterSize,
   nextIntent,
+  forecastIntent,
   nextPhaseWildcards,
   raiseShield,
   rescuableDamage,
@@ -101,6 +102,7 @@ import {
   type DuelButton,
   type DuelKit,
   type Intent,
+  type IntentContext,
   type IntentId,
   type MeterState,
   type Parry,
@@ -280,6 +282,8 @@ const MANIA_TEXT: Record<ManiaId, StringKey> = {
 };
 /** El nombre de cada operación en los botones de la manía de Problemus. */
 const OPERATOR_NAME: Record<Operator, StringKey> = { '+': 'spellAdd', '-': 'spellSub', '*': 'spellMult', '/': 'spellDiv' };
+/** Previsión de las cartas: lo que hará en el turno siguiente, en corto. */
+const FORECAST_TEXT: Partial<Record<IntentId, StringKey>> = { attack: 'forecastAttack', charge: 'forecastCharge', smash: 'forecastSmash', rest: 'forecastRest', guard: 'forecastGuard' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
 const INTENT_NOTE: Record<IntentId, StringKey> = {
   attack: 'intentAttackNote',
@@ -424,6 +428,8 @@ export class BattleScene extends Phaser.Scene {
   private shieldBubble: Phaser.GameObjects.Ellipse | undefined;
   /** Lo que anuncia la criatura en este turno. */
   private intent: Intent = { id: 'attack' };
+  /** Previsión de las cartas (Observatorio de las Nubes): lo que hará en el turno siguiente, si se sabe seguro. */
+  private forecast: IntentId | undefined;
   /** Las cartas de este turno (las reparte el motor). */
   private cards: Card[] = [];
   /** Mejoras de los botones según los castillos ganados (#214). */
@@ -1197,24 +1203,24 @@ export class BattleScene extends Phaser.Scene {
   /** Decide lo que anuncia la criatura en el turno que empieza. */
   private chooseIntent(previous: IntentId | undefined, stunned: boolean): void {
     const forced = this.forcedSkill();
-    this.intent = nextIntent(
-      {
-        band: this.progress.band,
-        who: this.guardian ? 'guardian' : this.boss ? 'boss' : (this.creature?.family ?? 'sumus'),
-        previous,
-        turn: this.intentTurn,
-        phase: this.bossPhase,
-        tutorial: this.tutorial !== undefined,
-        guardable: guardableOperators(this.progress.profile, forced),
-        weakTo: this.weakTo,
-        idle: this.idle,
-        stunned,
-        // Las manías (#216): solo las criaturas, nunca en una prueba ni en el rato de clase.
-        mania: this.creature !== undefined && !this.boss && forced === undefined,
-      },
-      this.rng,
-    );
+    const ctx: IntentContext = {
+      band: this.progress.band,
+      who: this.guardian ? 'guardian' : this.boss ? 'boss' : (this.creature?.family ?? 'sumus'),
+      previous,
+      turn: this.intentTurn,
+      phase: this.bossPhase,
+      tutorial: this.tutorial !== undefined,
+      guardable: guardableOperators(this.progress.profile, forced),
+      weakTo: this.weakTo,
+      idle: this.idle,
+      stunned,
+      // Las manías (#216): solo las criaturas, nunca en una prueba ni en el rato de clase.
+      mania: this.creature !== undefined && !this.boss && forced === undefined,
+    };
+    this.intent = nextIntent(ctx, this.rng);
     if (this.tower) this.applyTowerIntent(previous, stunned, forced);
+    // En la Torre del día la regla del piso cambia los turnos: ahí no hay previsión segura.
+    this.forecast = this.kit.forecast && !this.tower ? forecastIntent(ctx, this.intent.id) : undefined;
     this.intentTurn += 1;
     this.refreshIntent();
   }
@@ -1284,6 +1290,14 @@ export class BattleScene extends Phaser.Scene {
         label.append(small);
         label.setAttribute('aria-label', plainText(`${this.intentTitle()}. ${trf(INTENT_NOTE[this.intent.id], this.progress.locale, { n: this.smashPower })}`, this.progress.locale));
       }
+    }
+    // Previsión de las cartas: lo de después, en pequeño, como el parte del tiempo.
+    const next = this.forecast ? FORECAST_TEXT[this.forecast] : undefined;
+    if (next) {
+      const small = document.createElement('span');
+      small.className = 'battle-intent-forecast';
+      richText(small, tr(next, this.progress.locale), this.progress.locale);
+      label.append(small);
     }
     // Se vuelve a pintar para que salte un poco al cambiar.
     label.style.animation = 'none';

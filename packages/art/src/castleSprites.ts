@@ -13,6 +13,7 @@ export type CastleSpriteId =
   | 'molan'
   | 'romana'
   | 'prisma'
+  | 'moda'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -141,6 +142,11 @@ export const CASTLE_SPRITES: Readonly<Record<CastleSpriteId, SpriteSpec>> = {
   prisma: {
     rows: guardianRows(['..e..', '.e.e.', '.e.e.', 'e...e', 'eeeee']),
     palette: { ...GUARDIAN, o: '#daf4ff', s: '#e8c6a0', b: '#53a8e4', e: '#ffffff' },
+  },
+  // Moda, del Observatorio de las Nubes: armadura lavanda con un gráfico de barras dorado (la más alta, la que más se lleva).
+  moda: {
+    rows: guardianRows(['....e', '..e.e', '..e.e', 'e.e.e', 'eeeee']),
+    palette: { ...GUARDIAN, o: '#d8c8f6', s: '#e8b48c', b: '#7462b4', e: '#ffe470' },
   },
   // Trufa: un bicho de hocico rosa que se come las zarzas.
   trufa: {
