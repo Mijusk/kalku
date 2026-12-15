@@ -72,6 +72,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'first-battle-shield': [
     l('uni', 'El bocadillo avisa de un golpe. Para con la tapa de Tecla, tu Escudo, o pierdes un corazón.', 'La bafarada avisa d’un cop. Atura’l amb la tapa de la Tecla, el teu Escut, o perds un cor.'),
   ],
+  'shield-remind': [l('uni', 'Si el bocadillo avisa de un golpe, usa el Escudo: así no pierdes corazones.', 'Si la bafarada avisa d’un cop, fes servir l’Escut: així no perds cors.')],
   'color-back': [l('uni', 'El gris se retira. Cada cuenta tuya le devuelve un trozo de color a Kalku.', 'El gris es retira. Cada compte teu retorna un tros de color a Kalku.')],
   'first-battle-miss': [
     l('uni', 'Fallar solo te da una pista y otro intento. Si te atascas, llámame y la hacemos juntos: 2 veces por combate.', 'Fallar només et dona una pista i un altre intent. Si t’encalles, crida’m i el fem junts: 2 vegades per combat.'),

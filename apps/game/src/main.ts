@@ -30,6 +30,7 @@ import { addPlayedMs, startPlayClock } from './session';
 import { getAdultSupabase } from './supabase';
 import { installTransitions } from './ui/transitions';
 import './ui/styles.css';
+import { installSpeed, requestedSpeed } from './dev/speed';
 
 // El cliente del adulto lee el enlace de acceso del correo al abrir el juego (#47).
 getAdultSupabase();
@@ -49,6 +50,9 @@ readSyllabusParam();
 document.addEventListener('click', (e) => {
   if (e.target instanceof Element && e.target.closest('button')) sfx('tap');
 });
+
+// Velocidad de prueba (x2, x4…) para pasarse el juego entero deprisa: solo en local, vistas previas o con ?prueba.
+if (__DEV_TOOLS__ || new URLSearchParams(window.location.search).has('prueba')) installSpeed(requestedSpeed());
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

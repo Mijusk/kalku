@@ -22,7 +22,7 @@ import type { MapSpriteId } from '@kalku/art';
 import { playMusic, sfx } from '../audio/sound';
 import { createHeroTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
-import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
+import { addAnswerCoins, earnedSince, wardrobeOf, earnedCoinsText } from '../items';
 import { applyMissionEvent } from '../missions';
 import { applyServerSkills, applySettings, healOnLevelUp, loadProgress, openShortcutSaved, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent, playScenes } from '../storyFlow';
@@ -321,7 +321,7 @@ export class PickScene extends Phaser.Scene {
     // Con varias formas buenas, se enseña otra: así se ve que no hay una sola respuesta.
     const mine = this.chosen.map((i) => p.pieces[i] ?? 0).sort((a, b) => b - a).join('+');
     const other = p.twist ? undefined : pickSolutions(p.target, p.pieces).find((way) => way.join('+') !== mine);
-    const lines = [`+${earned.coins} ${tr('coins', locale)}`, ...(other ? [trf('pickOtherWay', locale, { way: other.join(' + ') })] : [])];
+    const lines = [earnedCoinsText(earned.coins, locale), ...(other ? [trf('pickOtherWay', locale, { way: other.join(' + ') })] : [])];
     const equation = `${this.chosen.map((i) => p.pieces[i] ?? 0).join(' + ')} = ${p.target}`;
     this.time.delayedCall(reducedMotion() ? 400 : 1100, () => void this.afterSolved(equation, lines.join(' · ')));
   }

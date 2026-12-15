@@ -1,5 +1,5 @@
 import type { Rng } from './rng.js';
-import { getSkill, MULT_TABLES, skillDifficulty } from './skills.js';
+import { getSkill, MULT_TABLES } from './skills.js';
 import type { Exercise, ExerciseFormat, Locale, Localized, Operator, SkillId } from './types.js';
 
 /** Operandos de una operación a (op) b = c, antes de elegir el formato. */
@@ -470,6 +470,14 @@ export interface GenerateOptions {
 
 let counter = 0;
 
+/**
+ * Dificultad del premio de un ejercicio: igual en todos los cursos (debate del 15 dic). Completar el hueco y
+ * los problemas con enunciado cuestan más de verdad (leer, decidir la operación), así que dan un poco más.
+ */
+export function rewardDifficulty(skill: SkillId, format: ExerciseFormat): number {
+  return 1 + (format === 'missing' ? 0.5 : 0) + (skill.startsWith('word-problems') ? 0.5 : 0);
+}
+
 export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOptions = {}): Exercise {
   const skillOperator = getSkill(skill).operator;
   const op = GENERATORS[skill](rng);
@@ -484,8 +492,7 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
   if (format === 'missing') hidden = r !== undefined ? 'r' : rng.chance(0.5) ? 'b' : 'a';
 
   const answer = hidden === 'a' ? a : hidden === 'b' ? b : hidden === 'r' ? (r ?? 0) : c;
-  // Completar el hueco cuesta un poco más que calcular el resultado.
-  const difficulty = skillDifficulty(skill) + (format === 'missing' ? 0.5 : 0);
+  const difficulty = rewardDifficulty(skill, format);
 
   counter += 1;
   return {

@@ -27,7 +27,7 @@ import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, clearFx, reducedMotion } from '../ui/fx';
 import { showLevelUp } from '../ui/LevelUp';
 import { showNewItems } from '../ui/itemToast';
-import { addAnswerCoins, earnedSince, wardrobeOf } from '../items';
+import { addAnswerCoins, earnedSince, wardrobeOf, earnedCoinsText } from '../items';
 import { CASTLE_RESULT_KEY, PENDING_OUTCOME_KEY, PENDING_QUEST_KEY, type CastleResult } from '../worldState';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
@@ -270,7 +270,7 @@ export class RiddleScene extends Phaser.Scene {
       if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);
     }
     sfx('correct');
-    this.panel.showCasting(`${tr('correct', locale)} +${earnedCoins} ${tr('coins', locale)}`);
+    this.panel.showCasting(`${tr('correct', locale)} ${earnedCoinsText(earnedCoins, locale)}`);
     this.lightRune(this.runes[this.solved], true);
     this.solved += 1;
     if (this.castle) {

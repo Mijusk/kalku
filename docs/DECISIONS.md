@@ -3,6 +3,17 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-15 · Pasarse el juego entero: premio igual en todos los cursos, el portero cura, el Escudo se aprende y la flecha lleva a la región siguiente
+
+- **Contexto:** Luis probó el juego en el móvil y pidió pulirlo de punta a punta. Claude puso jugadores simulados a pasarse el juego entero a velocidad x4 (`--velocidad 4 --hasta-el-final 1` en `jugador-simulado.mjs`; en el juego, `?velocidad=4` o el panel DEV, solo en local y vistas previas). Debate de tres (maestra, diseñador de juegos, psicóloga infantil) en `/mnt/project-files/partida-entera/debate/`.
+- **Premio igual en todos los cursos:** la dificultad del premio era la posición de la habilidad en el currículo (1 a 25), así que un niño de 3.º ganaba 140–270 Cifras por acierto y uno de 1.º, 10–30; el de 3.º llevaba 9.000 Cifras y nivel 12 sin salir de Pradera Uno. Ahora `rewardDifficulty` = 1, +0,5 si es de completar el hueco y +0,5 si es un problema con enunciado; la experiencia pasa a 20 por punto de dificultad (el nivel 2 llega en unos 15 aciertos). Lo ya ganado no se toca. El reto ya da su +25 % con el límite diario. Las preguntas del centro valen 1,5.
+- **Sin corazones dentro de un castillo:** antes «¡Vamos!» solo enseñaba un aviso de 2 s y el niño se quedaba atascado. Ahora, con uno o ningún corazón, el portero pide una cuenta y cura todos, como antes del Guardián. Las cuentas del portero son de repaso (la habilidad anterior), igual que las de Olivia: curarse nunca es otro muro.
+- **El Escudo se aprende:** el Escudo late cada vez que la criatura avisa de un golpe hasta que el niño ha parado 3 (`progress.shieldParries`). Si pierde corazones sin parar, Uni lo recuerda (la primera vez mientras aún no lo domina; después, tras dos golpes seguidos), como mucho dos veces por combate, y el Escudo vuelve a latir. Los números del duelo no cambian.
+- **Al salvar una región:** la tarjeta dice «¡Sigue la aventura! Sigue el camino: …» y la flecha lleva al cartel de la región siguiente mientras no se haya empezado; si acepta un encargo, manda el encargo. «¡Has salvado Pradera Uno!» salía en todas las regiones: ahora «¡Región salvada!».
+- **De paso:** «+0 Cifras» al acertar algo ya dominado con el tope del día lleno → «Ya lo dominas: hoy no da más Cifras». Las capas eran un rectángulo y en «¡Has conseguido!» parecían un bloque: ahora son estrechas arriba y con vuelo abajo.
+- **Para más adelante (del debate):** que el jefe siga con las preguntas que quedaban tras escaparse; un golpe guiado al volver a un jefe; 8 preguntas en el jefe de Infantil a 2.º; premio fijo al dominar una habilidad; icono de la región en la tarjeta; proponer parar al salvar una región.
+
+
 ## 2026-12-14 · Entrenamiento con Tecla: 3 golpes a la tapa y la escalera sigue a escondidas; sin «Saltar»
 
 - **Contexto:** Luis vio la entrada nueva y pidió quitar «Saltar» de toda la entrada, y que el entrenamiento con Tecla (la prueba de nivel) fuera más fluido, dinámico y épico: «que no sean solo preguntas y siguiente», o llevarlo tras el primer mundo, o dejarlo en 3 preguntas. Debate de cinco perfiles simulados en dos vueltas (maestra, creador de juegos, diseño visual, psicóloga y un guionista creativo); acta en `/mnt/project-files/debate-entrada/entrenamiento/debate.md`.

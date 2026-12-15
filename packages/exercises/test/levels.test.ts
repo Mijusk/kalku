@@ -8,9 +8,9 @@ describe('xpForAnswer', () => {
     }
   });
 
-  it('acertar da 10 × dificultad; con pista, la mitad y nunca 0', () => {
-    expect(xpForAnswer({ correct: true, difficulty: 2, helped: false })).toBe(20);
-    expect(xpForAnswer({ correct: true, difficulty: 2, helped: true })).toBe(10);
+  it('acertar da 20 × dificultad; con pista, la mitad y nunca 0', () => {
+    expect(xpForAnswer({ correct: true, difficulty: 2, helped: false })).toBe(40);
+    expect(xpForAnswer({ correct: true, difficulty: 2, helped: true })).toBe(20);
     expect(xpForAnswer({ correct: true, difficulty: 1, helped: true })).toBeGreaterThan(0);
   });
 

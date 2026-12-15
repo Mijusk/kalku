@@ -22,6 +22,11 @@ export function addAnswerCoins(progress: PlayerProgress, coins: number, skillBef
   return result;
 }
 
+/** «+12 Cifras» o, si el tope del día no ha dejado sumar nada, que ya lo domina (antes salía «+0 Cifras»). */
+export function earnedCoinsText(coins: number, locale: Locale): string {
+  return coins > 0 ? `+${coins} ${tr('coins', locale)}` : tr('coinCapShort', locale);
+}
+
 /** Texto del candado de una pieza: «Desde el nivel 5», «En el cofre de: Cueva»… */
 export function lockText(reason: LockReason, locale: Locale): string {
   switch (reason.kind) {

@@ -97,6 +97,7 @@ export type SceneId =
   | 'tecla-training-done'
   | 'first-battle-tip'
   | 'first-battle-shield'
+  | 'shield-remind'
   | 'color-back'
   | 'first-battle-miss'
   | 'first-battle-chain'
@@ -267,6 +268,8 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'first-battle-shield': [
     l('uni', '¡Va a atacar! Toca tu tapa: el Escudo lo para.', 'Atacarà! Toca la teva tapa: l’Escut l’atura.'),
   ],
+  // Cuando se pierden corazones sin parar (debate del 15 dic): como mucho dos veces por combate.
+  'shield-remind': [l('uni', '¡Cuando avise que ataca, toca el Escudo! Así no pierdes corazones.', 'Quan avisi que ataca, toca l’Escut! Així no perds cors.')],
   // Cuando el gris del mapa baja al terminar un capítulo (remates del 14 dic): el gris es «lo que yo arreglo».
   'color-back': [l('uni', '¡Mira, vuelve el color! Lo has hecho tú.', 'Mira, torna el color! Ho has fet tu.')],
   'first-battle-miss': [

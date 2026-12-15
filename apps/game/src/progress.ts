@@ -147,6 +147,8 @@ export interface PlayerProgress {
   gadgetsShiny: string[];
   /** Pizarra Llena: la tiza del último combate sigue escrita para el siguiente. */
   chalk: boolean;
+  /** Golpes parados con el Escudo (hasta 3): mientras no llega a 3, el Escudo brilla cuando la criatura avisa (15 dic). */
+  shieldParries: number;
   /** Postas de Uni encendidas (`región:barrio`, #235). Solo se suman. */
   posts: string[];
   /** Atajos con sello abiertos (#237). Solo se suman. */
@@ -215,6 +217,7 @@ export function defaultProgress(): PlayerProgress {
     gadgetsSeen: [],
     gadgetsShiny: [],
     chalk: false,
+    shieldParries: 0,
   };
 }
 
@@ -259,7 +262,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const backpack = parseBackpack(parsed.backpack, gadgets, backpackSlots(band, castles));
   // Con la Bola de ábaco puesta cabe una bola más en la reserva.
   const meter = parseMeter(parsed.meter, band, backpack.small.includes('bola-abaco') ? 1 : 0);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), brincoDay: parseSurpriseDay(parsed.brincoDay), coldOpen: parseColdOpenMemory(parsed.coldOpen), placementRest: parsePlacementRest(parsed.placementRest), tower: parseTower(parsed.tower), towerSummits: parseSummits(parsed.towerSummits), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), brincoDay: parseSurpriseDay(parsed.brincoDay), coldOpen: parseColdOpenMemory(parsed.coldOpen), placementRest: parsePlacementRest(parsed.placementRest), tower: parseTower(parsed.tower), towerSummits: parseSummits(parsed.towerSummits), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, shieldParries: parseShieldParries(parsed.shieldParries), scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -342,6 +345,7 @@ export interface ExtraData {
   gadgetsSeen: string[];
   gadgetsShiny: string[];
   chalk: boolean;
+  shieldParries: number;
   posts: string[];
   shortcuts: string[];
   hidden: string[];
@@ -457,4 +461,11 @@ export function markMapNewsSeen(): void {
   if (progress.mapVersion >= MAP_VERSION) return;
   progress.mapVersion = MAP_VERSION;
   saveProgress(progress);
+}
+
+/** Golpes parados con el Escudo que se recuerdan: de 0 a 3 (más no hace falta). */
+export const SHIELD_LEARNED = 3;
+
+function parseShieldParries(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.min(SHIELD_LEARNED, Math.floor(raw))) : 0;
 }

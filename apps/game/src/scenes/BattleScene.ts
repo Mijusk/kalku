@@ -188,7 +188,7 @@ import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS, creatureStageTexture } from '../art/textures';
 import { tr, trf, type StringKey } from '../i18n';
-import { applyServerSkills, applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
+import { applyServerSkills, applySettings, loadProgress, saveProgress, SHIELD_LEARNED, type PlayerProgress } from '../progress';
 import { exerciseView, sendAnswer } from '../sync';
 import { playMusic, sfx, sfxNote, type TuneId } from '../audio/sound';
 import { applyMissionEvent } from '../missions';
@@ -496,6 +496,9 @@ export class BattleScene extends Phaser.Scene {
     this.toWorld = false;
     this.boss = this.storyBattle?.where === 'boss' || this.guardian !== undefined;
     this.tutorial = this.storyBattle?.where === 'first' ? { tip: false, hit: false, rescue: false } : undefined;
+    this.unparried = 0;
+    this.shieldReminders = 0;
+    this.shieldReminded = false;
     this.bossPhase = 0;
     this.won = false;
     this.exam = undefined;
@@ -954,7 +957,7 @@ export class BattleScene extends Phaser.Scene {
     }
     // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
-      choices: this.buttons.map((b) => this.taught(this.choiceOf(b), focus)),
+      choices: this.buttons.map((b) => this.shieldGlow(this.taught(this.choiceOf(b), focus), focus)),
       ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
     this.speakIntent();
@@ -1035,6 +1038,17 @@ export class BattleScene extends Phaser.Scene {
     if (!used.card && buttons.includes('card0')) return 'card0';
     if (!used.chain && buttons.includes('chain')) return 'chain';
     return undefined;
+  }
+
+  /**
+   * Fuera del primer combate, el Escudo late cuando la criatura avisa de un golpe hasta que el niño ha
+   * parado tres (debate del 15 dic: quien no lo entendía perdía todos los corazones contra el jefe), y
+   * también después de que Uni lo recuerde. Los demás botones no se apagan.
+   */
+  private shieldGlow(choice: DuelChoice, focus: DuelButton | undefined): DuelChoice {
+    if (focus || choice.id !== 'shield' || this.tutorial || DUEL.hits[this.intent.id] <= 0) return choice;
+    if (this.progress.shieldParries >= SHIELD_LEARNED && !this.shieldReminded) return choice;
+    return choice.face.includes('btn-face-pulse') ? choice : { ...choice, face: `${choice.face} btn-face-pulse` };
   }
 
   /** El botón que se aprende late; los demás se apagan un poco (sin dejar de funcionar). */
@@ -2832,6 +2846,32 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
+   * Lleva la cuenta del Escudo: los golpes parados se guardan (hasta 3) y, si se pierden corazones sin
+   * parar, Uni lo recuerda (la primera vez mientras aún no lo domina; luego, tras dos golpes seguidos),
+   * como mucho dos veces por combate.
+   */
+  private noteShield(blocked: boolean, lost: boolean): void {
+    if (blocked) {
+      this.unparried = 0;
+      if (this.progress.shieldParries < SHIELD_LEARNED) {
+        this.progress.shieldParries += 1;
+        if (!this.tower) saveProgress(this.progress);
+      }
+      return;
+    }
+    if (!lost || this.tutorial) return;
+    this.unparried += 1;
+    const learning = this.progress.shieldParries < SHIELD_LEARNED;
+    if (this.shieldReminders >= 2 || (!learning && this.unparried < 2)) return;
+    this.shieldReminders += 1;
+    this.shieldReminded = true;
+    this.unparried = 0;
+    this.time.delayedCall(700, () => {
+      if (this.scene.isActive() && !dialogOpen()) void playScenes(['shield-remind'], { inScene: true });
+    });
+  }
+
+  /**
    * La criatura se lanza contra el personaje: si se ha parado (`hearts` 0),
    * el escudo rojo o dorado le devuelve `bounce` y el dorado cura `heal`; si
    * no, se pierden `hearts` corazones. En el primer combate (el tutorial) y durante
@@ -2847,6 +2887,7 @@ export class BattleScene extends Phaser.Scene {
     const floor = this.tutorial !== undefined || this.classExamRunning();
     this.hearts = floor && !blocked && state.hearts < 1 ? { ...state, hearts: 1 } : state;
     const lost = this.hearts.hearts < before.hearts;
+    this.noteShield(blocked, lost);
     if (lost) {
       this.lostHeart = true;
       // La primera vez que se pierde un corazón, el Escudo del turno siguiente sale de goma.
@@ -3232,6 +3273,10 @@ export class BattleScene extends Phaser.Scene {
   /** Explicaciones de Uni en el primer combate (cada una sale una vez). */
   /** La carta de la escalera de nivel de este turno, si la hay. */
   private ladderCard: Card | undefined;
+  /** Golpes seguidos sin parar, recordatorios de Uni en este combate y si ya ha recordado el Escudo. */
+  private unparried = 0;
+  private shieldReminders = 0;
+  private shieldReminded = false;
   private tutorial: { tip: boolean; hit: boolean; rescue: boolean; miss?: boolean; chain?: boolean; shieldTold?: boolean; used?: { card?: boolean; shield?: boolean; chain?: boolean } } | undefined;
 
   /** El Borrón se encoge y empieza otra fase; un amigo rescatado ayuda con una chispa. */

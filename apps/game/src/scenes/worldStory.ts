@@ -425,7 +425,13 @@ export class WorldStory {
   target(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
     if (this.healTarget) return this.healTarget;
     const step = currentStep(this.story);
-    if (!step) return this.questTarget(wanderers, from);
+    if (!step) {
+      // Región terminada y la siguiente sin empezar: la flecha lleva al cartel del camino (partida entera del 15 dic).
+      // Si ya ha aceptado un encargo, manda el encargo.
+      const way = this.nextWay();
+      if (way && !this.quest?.accepted) return way.tile;
+      return this.questTarget(wanderers, from);
+    }
     switch (step.kind) {
       case 'firstRescue':
         return this.firstTile;
@@ -450,6 +456,20 @@ export class WorldStory {
       default:
         return undefined;
     }
+  }
+
+  /**
+   * El camino a la región siguiente cuando esta está terminada y aquella aún no
+   * se ha empezado: sin esto, al salvar una región la flecha solo llevaba a los
+   * encargos y nadie encontraba el cartel del camino.
+   */
+  nextWay(): { tile: Point; to: string } | undefined {
+    const next = this.data.next;
+    if (!next || !isStoryDone(this.story)) return undefined;
+    const saved = loadProgress().story;
+    if ((saved.region ?? this.data.id) !== this.data.id || !regionOpen(saved, next)) return undefined;
+    const path = this.paths.find((p) => p.to === next);
+    return path ? { tile: path.tile, to: next } : undefined;
   }
 
   /** Objetivo del encargo: quien lo da, Pedrolo para los acertijos o la criatura más cercana. */
@@ -659,6 +679,13 @@ export class WorldStory {
     title.className = 'quest-title';
     if (!obj) {
       const q = this.quest;
+      const way = this.nextWay();
+      if (way && !q?.accepted) {
+        chapter.textContent = tr('nextRegionChapter', locale);
+        title.textContent = trf('nextRegionGo', locale, { region: regionStory(way.to).name[locale] });
+        this.card.replaceChildren(chapter, title);
+        return;
+      }
       // Un encargo de alguien de otra región: se dice dónde vive.
       const away = q !== null && this.data.npcs[q.npc] === undefined;
       const template = q ? questTemplate(q.template) : undefined;

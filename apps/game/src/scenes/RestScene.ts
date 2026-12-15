@@ -9,7 +9,6 @@ import {
   generateExercise,
   getHint,
   levelForXp,
-  pickSkill,
   randomSeed,
   xpForAnswer,
   type Exercise,
@@ -180,19 +179,13 @@ export class RestScene extends Phaser.Scene {
   }
 
   private ask(): void {
-    // Red de corazones: Olivia pide una cuenta fácil (la habilidad anterior a la
-    // suya), para que curarse nunca sea otro muro. El portero de un castillo
-    // sigue pidiendo una de su nivel, con la mezcla de los combates.
+    // Red de corazones: Olivia y el portero de un castillo piden una cuenta fácil (la
+    // habilidad anterior a la suya), para que curarse nunca sea otro muro (debate del 15 dic:
+    // antes el portero pedía una de su nivel).
     this.seed = randomSeed();
-    if (this.doorman) {
-      const pick = pickSkill(this.progress.profile, createRng(randomSeed()));
-      this.slot = pick.slot;
-      this.exercise = generateExercise(pick.skill, createRng(this.seed));
-    } else {
-      const skill = easierSkill(this.progress.profile, currentSkill(this.progress.profile));
-      this.slot = 'review';
-      this.exercise = generateExercise(skill, createRng(this.seed));
-    }
+    const skill = easierSkill(this.progress.profile, currentSkill(this.progress.profile));
+    this.slot = 'review';
+    this.exercise = generateExercise(skill, createRng(this.seed));
     this.tries = 0;
     this.hintLevel = 0;
     this.busy = false;
