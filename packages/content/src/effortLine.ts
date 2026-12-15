@@ -54,6 +54,10 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'frac-read': { es: 'las fracciones', ca: 'les fraccions' },
   'frac-of': { es: 'las partes de una cantidad', ca: 'les parts d’una quantitat' },
   'frac-compare': { es: 'los trozos más grandes y más pequeños', ca: 'els trossos més grans i més petits' },
+  'money-change-100': { es: 'el cambio', ca: 'el canvi' },
+  'measure-length': { es: 'los metros y los centímetros', ca: 'els metres i els centímetres' },
+  'measure-mass': { es: 'los kilos y los gramos', ca: 'els quilos i els grams' },
+  'measure-capacity': { es: 'los litros y los mililitros', ca: 'els litres i els mil·lilitres' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';

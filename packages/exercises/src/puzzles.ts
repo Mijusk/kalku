@@ -151,6 +151,11 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'div-tables': ['mult-6-7', 'mult-8-9'],
   'div-remainder': ['mult-6-7', 'mult-8-9'],
   'word-problems-div': ['mult-3-4', 'mult-6-7'],
+  // El cambio y la medida son preguntas con texto (y dibujo): en una sala de puzles sale una cuenta de su edad.
+  'money-change-100': ['sub-within-100-borrow', 'add-within-100-carry'],
+  'measure-length': ['mult-2-5-10', 'add-within-100-carry'],
+  'measure-mass': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'measure-capacity': ['add-within-100-carry', 'sub-within-100-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */

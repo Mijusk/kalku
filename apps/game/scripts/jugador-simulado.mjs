@@ -21,6 +21,7 @@
  *   --salida DIR           carpeta de capturas e informe (por defecto prueba-jugadores/<id>, en la raíz)
  *   --url URL              por defecto http://localhost:5173/
  *   --video 1              graba un vídeo de la partida en <salida>/video (para ver transiciones)
+ *   --empezar-en R --pasos N  salta con el panel DEV a la región R (nombre en castellano) y pasa N pasos de su historia
  *   --velocidad N          el juego va N veces más deprisa (?velocidad=N, solo en dev) y el niño espera N veces menos
  *   --despues N            con --hasta-el-final, sigue jugando N minutos más tras salvar la última región
  *   --hasta-el-final 1     juega hasta terminar la historia de todas las regiones (o hasta --minutos) y apunta
@@ -51,6 +52,9 @@ const out = args.salida ?? join(dirname(fileURLToPath(import.meta.url)), '..', '
 const speed = Math.max(1, Number(args.velocidad ?? 1) || 1);
 const untilEnd = Boolean(args['hasta-el-final']);
 const baseUrl = args.url ?? 'http://localhost:5173/';
+const startAt = args['empezar-en'] ?? '';
+const startSteps = Number(args.pasos ?? 0) || 0;
+let startedAt = false;
 const url = speed > 1 ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}velocidad=${speed}` : baseUrl;
 mkdirSync(out, { recursive: true });
 
@@ -1016,6 +1020,26 @@ while (Date.now() < deadline) {
       const arrows = st.buttons.filter((b) => b.cls.includes('create-arrow'));
       if (arrows.length && rand() < (profile === 'explorador' ? 0.85 : profile === 'metodico' ? 0.5 : 0.3)) await tapBox(pick(arrows));
       else await pressForward(st);
+    } else if (scene === 'world' && st.world && startAt && !startedAt && !st.layer.length && !st.overlay) {
+      // --empezar-en «Región» --pasos N: con el panel DEV, salta a un punto de la historia (para probar un castillo nuevo sin jugar todo lo de antes).
+      startedAt = true;
+      const clickDev = (text) => page.evaluate((t) => {
+        const b = [...document.querySelectorAll('.dev-panel button')].find((x) => x.textContent.trim() === t);
+        if (b) b.click();
+        return Boolean(b);
+      }, text);
+      await page.evaluate(() => document.querySelector('.dev-toggle')?.click());
+      await wait(300);
+      const went = await clickDev(`Ir a ${startAt}`);
+      for (let i = 0; i < startSteps; i++) {
+        await wait(1200);
+        await clickDev('Pasar este paso');
+      }
+      await wait(600);
+      await page.evaluate(() => document.querySelector('.dev-toggle')?.click());
+      note(went ? `Empieza en ${startAt}, paso ${startSteps} (panel DEV).` : `No se ha podido ir a ${startAt}.`);
+      await wait(1500);
+      continue;
     } else if (scene === 'world' && st.world) {
       // Un panel abierto encima del mapa (armario, tienda, misiones, mapa, colección…).
       const panelOpen = st.layer.length > 0 || Boolean(st.overlay);

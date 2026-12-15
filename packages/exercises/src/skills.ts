@@ -223,6 +223,36 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['frac-read'],
   },
+  // Castillo del Mercado (3.º, nivel de inicio): el cambio hasta 100 € y la medida (metros y centímetros,
+  // kilos y gramos, litros y mililitros), solo equivalencias redondas (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'money-change-100',
+    operator: 'mixed',
+    name: { es: 'El cambio hasta 100 €', ca: 'El canvi fins a 100 €' },
+    grade: '3.º',
+    prerequisites: ['money-within-50', 'sub-within-100-borrow'],
+  },
+  {
+    id: 'measure-length',
+    operator: 'mixed',
+    name: { es: 'Metros y centímetros', ca: 'Metres i centímetres' },
+    grade: '3.º',
+    prerequisites: ['mult-2-5-10'],
+  },
+  {
+    id: 'measure-mass',
+    operator: 'mixed',
+    name: { es: 'Kilos y gramos', ca: 'Quilos i grams' },
+    grade: '3.º',
+    prerequisites: ['measure-length'],
+  },
+  {
+    id: 'measure-capacity',
+    operator: 'mixed',
+    name: { es: 'Litros y mililitros', ca: 'Litres i mil·lilitres' },
+    grade: '3.º',
+    prerequisites: ['measure-mass'],
+  },
 ];
 
 /**

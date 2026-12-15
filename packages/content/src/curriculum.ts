@@ -43,8 +43,8 @@ export interface Saber {
   id: string;
   curriculum: CurriculumId;
   cycle: Cycle;
-  /** Sentido del currículo. De momento solo el numérico. */
-  sense: 'numeric';
+  /** Sentido del currículo: el numérico y, desde el Castillo del Mercado, el de la medida. */
+  sense: 'numeric' | 'measure';
   text: Localized;
 }
 
@@ -254,6 +254,9 @@ const STATE_SABERS: readonly Saber[] = [
   es2('cuatro-operaciones', 'Suma, resta, multiplicación y división de naturales con flexibilidad y sentido: estrategias, herramientas y propiedades.', 'Suma, resta, multiplicació i divisió de naturals amb flexibilitat i sentit: estratègies, eines i propietats.'),
   es2('comparacion', 'Números naturales y fracciones en la vida cotidiana: comparación y ordenación.', 'Nombres naturals i fraccions en la vida quotidiana: comparació i ordenació.'),
   es2('relaciones', 'Relaciones entre la suma y la resta, y entre la multiplicación y la división, en contextos cotidianos.', 'Relacions entre la suma i la resta, i entre la multiplicació i la divisió, en contextos quotidians.'),
+  // B. Sentido de la medida (Castillo del Mercado, 15 dic).
+  { id: 'es.c2.med.magnitudes', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Magnitudes de longitud, masa y capacidad: unidades del sistema métrico decimal y relaciones entre ellas.', ca: 'Magnituds de longitud, massa i capacitat: unitats del sistema mètric decimal i relacions entre elles.' } },
+  { id: 'es.c2.med.medicion', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medición con instrumentos y elección de la unidad adecuada según la situación.', ca: 'Mesurament amb instruments i tria de la unitat adequada segons la situació.' } },
   es2('monetario', 'Cálculo y estimación de cantidades y cambios (euros y céntimos de euro) en problemas de la vida cotidiana.', "Càlcul i estimació de quantitats i canvis (euros i cèntims d'euro) en problemes de la vida quotidiana."),
   es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
   es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
@@ -288,6 +291,9 @@ const CAT_SABERS: readonly Saber[] = [
   sn('mitja', 'cm', 'quatre-operacions', 'Suma, resta, multiplicació i divisió de nombres naturals amb flexibilitat, mentalment, per escrit o amb calculadora, i càlcul aproximat.', 'Suma, resta, multiplicación y división de naturales con flexibilidad, de cabeza, por escrito o con calculadora, y cálculo aproximado.'),
   sn('mitja', 'cm', 'comparacio', 'Comparació i ordenació de nombres naturals en la vida quotidiana, observant el patró del sistema decimal.', 'Comparación y ordenación de naturales en la vida cotidiana, observando el patrón del sistema decimal.'),
   sn('mitja', 'cm', 'relacions', 'Ús de les relacions entre les operacions per entendre-les i agilitzar el càlcul.', 'Uso de las relaciones entre las operaciones para entenderlas y agilizar el cálculo.'),
+  // Sentit de la mesura (Castillo del Mercado, 15 dic): magnituds, unitats convencionals i estimació.
+  { id: 'cat.cm.mes.magnituds', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Magnituds de longitud, massa i capacitat: unitats convencionals (m, cm; kg, g; l, ml) i relacions entre elles.', es: 'Magnitudes de longitud, masa y capacidad: unidades convencionales (m, cm; kg, g; l, ml) y relaciones entre ellas.' } },
+  { id: 'cat.cm.mes.mesurament', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Mesurament amb instruments (regle, balança, recipients graduats) i tria de la unitat adequada.', es: 'Medición con instrumentos (regla, balanza, recipientes graduados) y elección de la unidad adecuada.' } },
   sn('mitja', 'cm', 'monetari', 'Càlcul i estimació de quantitats i canvis (euros i cèntims) en la vida quotidiana.', 'Cálculo y estimación de cantidades y cambios (euros y céntimos) en la vida cotidiana.'),
 ];
 
@@ -380,6 +386,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     scope: {
       es: 'Fracciones de uso habitual (mitad, tercio, cuarto… décimo) con dibujo: leer la parte pintada, parte de una colección y comparar trozos del mismo entero (nivel de inicio).',
       ca: 'Fraccions d’ús habitual (meitat, terç, quart… desè) amb dibuix: llegir la part pintada, part d’una col·lecció i comparar trossos del mateix sencer (nivell d’inici).',
+    },
+  },
+  {
+    // Castillo del Mercado (15 dic): el cambio hasta 100 € y medir con equivalencias redondas (nivel de inicio).
+    id: 'measure',
+    name: { es: 'Medida y cambio', ca: 'Mesura i canvi' },
+    skills: ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
+    sabers: ['cat.cm.num.monetari', 'cat.cm.mes.magnituds', 'cat.cm.mes.mesurament', 'es.c2.num.monetario', 'es.c2.med.magnitudes', 'es.c2.med.medicion'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'El cambio con euros enteros hasta 100; metros y centímetros, kilos y gramos, litros y mililitros con equivalencias redondas y medios; medir con regla desde el 0 (nivel de inicio, sin decimales).',
+      ca: 'El canvi amb euros sencers fins a 100; metres i centímetres, quilos i grams, litres i mil·lilitres amb equivalències rodones i meitats; mesurar amb regle des del 0 (nivell d’inici, sense decimals).',
     },
   },
 ];

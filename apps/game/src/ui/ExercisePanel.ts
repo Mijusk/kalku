@@ -9,6 +9,7 @@ import { leave } from './transitions';
 import { glyph, iconButton, keypadKeys, pips, richText, richTextPlain, type Glyph } from './icons';
 import { plainText } from '../iconText';
 import { fractionFigure, fractionNumber } from './fractionFigure';
+import { isMeasureFigure, measureFigure, unitBlank } from './measureFigure';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -248,7 +249,13 @@ export class ExercisePanel {
     const text = speakExercise(exercise, this.locale);
     const exerciseLine = el('div', 'exercise-line');
     const shown = formatExercise(exercise, '▢', this.locale);
-    if (exercise.figure) {
+    if (exercise.unit) {
+      // Medida (Castillo del Mercado): el dibujo si lo hay, la pregunta corta y la casilla con su unidad («▢ cm»).
+      const box = el('div', 'frac-figure');
+      const figure = exercise.figure && isMeasureFigure(exercise.figure) ? [measureFigure(exercise.figure, this.locale)] : [];
+      box.append(...figure, el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), unitBlank(exercise.unit));
+      exerciseLine.append(box);
+    } else if (exercise.figure && !isMeasureFigure(exercise.figure)) {
       // Fracciones: el dibujo, la pregunta corta y, al leer una barra, la fracción con su hueco.
       const box = el('div', 'frac-figure');
       const number = fractionNumber(exercise, this.locale);

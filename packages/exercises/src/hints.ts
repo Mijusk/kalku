@@ -1,5 +1,6 @@
 import { operatorSign } from './generators.js';
 import { fractionHint, fractionSteps } from './fractions.js';
+import { measureHint, measureSteps } from './measures.js';
 import type { Exercise, Hint, Locale } from './types.js';
 
 /**
@@ -20,6 +21,7 @@ export function getHint(exercise: Exercise, level: Hint['level'], locale: Locale
   if (exercise.skill === 'money-within-50' && level === 1) return { level, text: moneyHint(exercise, locale) };
   if (exercise.skill === 'div-remainder') return { level, text: remainderHint(exercise, level, locale) };
   if (exercise.skill.startsWith('frac-')) return { level, text: fractionHint(exercise, level, locale) };
+  if (exercise.skill.startsWith('measure-') || exercise.skill === 'money-change-100') return { level, text: measureHint(exercise, level, locale) };
   if (exercise.story) return { level, text: storyHint(exercise, level, locale) };
   if (exercise.operator === '/') {
     const text = exercise.format === 'missing' ? divMissingHint(exercise, level, locale) : divHint(exercise, level, locale);
@@ -537,6 +539,10 @@ export function uniGuide(exercise: Exercise, locale: Locale): UniGuide {
   if (ex.skill === 'tens-units') return tensUnitsGuide(ex, locale);
   if (ex.skill.startsWith('frac-')) {
     const { steps, head } = fractionSteps(ex, locale);
+    return { steps, ...lastStep(head, ex.answer) };
+  }
+  if (ex.skill.startsWith('measure-') || ex.skill === 'money-change-100') {
+    const { steps, head } = measureSteps(ex, locale);
     return { steps, ...lastStep(head, ex.answer) };
   }
   if (ex.story) return storyGuide(ex, locale);

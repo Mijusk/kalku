@@ -1,0 +1,247 @@
+/* Medida (Castillo del Mercado): regla, balanza, jarra y el cambio. Formas planas con contorno oscuro y números en letra clara. */
+.msr-ruler {
+  --cm: min(22px, calc(80vw / (var(--max) + 1)));
+  position: relative;
+  width: calc(var(--cm) * (var(--max) + 1));
+  padding-top: 26px;
+}
+
+.msr-ruler-thing {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--cm) / 2);
+  width: calc(var(--cm) * var(--len));
+  height: 20px;
+  border: 3px solid var(--ink);
+  border-radius: 4px 10px 10px 4px;
+  background: #3f86d9;
+  box-sizing: border-box;
+}
+
+.msr-ruler-stick {
+  position: relative;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: #f2d8a2;
+}
+
+.msr-tick {
+  position: absolute;
+  top: 0;
+  left: calc(var(--cm) / 2 + var(--cm) * var(--at) - 1px);
+  width: 2px;
+  height: 10px;
+  background: var(--ink);
+}
+
+.msr-tick-big {
+  height: 16px;
+}
+
+.msr-tick-n {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.msr-scale {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.msr-beam {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 6px solid #8a6a3a;
+}
+
+.msr-pan {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-width: 110px;
+  min-height: 56px;
+  padding: 4px 6px;
+  border: 3px solid var(--ink);
+  border-top: none;
+  border-radius: 0 0 40px 40px;
+  background: #d9b45a;
+}
+
+.msr-pivot {
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-bottom: 18px solid var(--ink);
+}
+
+.msr-stand {
+  width: 14px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-top: none;
+  background: #8a6a3a;
+}
+
+.msr-fruit {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #e8562f;
+}
+
+.msr-weight {
+  display: grid;
+  place-items: center;
+  width: calc(var(--size) * 1px + 18px);
+  height: calc(var(--size) * 1px);
+  border: 3px solid var(--ink);
+  border-radius: 8px 8px 4px 4px;
+  background: #e8c56a;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.msr-weight-kg {
+  background: #5a6270;
+  color: #fff;
+}
+
+.msr-jug {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: 64px;
+}
+
+.msr-glass {
+  position: relative;
+  width: 90px;
+  height: 160px;
+  border: 3px solid var(--ink);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  background: #eef8fb;
+  overflow: visible;
+}
+
+.msr-water {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #3fbcc0;
+  border-radius: 0 0 7px 7px;
+}
+
+.msr-marks {
+  position: absolute;
+  inset: 0;
+}
+
+.msr-mark {
+  position: absolute;
+  left: 0;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.msr-mark-n {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.msr-handle {
+  width: 22px;
+  height: 70px;
+  border: 5px solid var(--ink);
+  border-left: none;
+  border-radius: 0 24px 24px 0;
+}
+
+.msr-change {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.msr-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 6px 18px 18px 6px;
+  background: #fff7dc;
+}
+
+.msr-tag-word {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.msr-tag-price {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.msr-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #e9dcc0;
+}
+
+.msr-note {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 36px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.msr-note-5 { background: #c9ccd2; }
+.msr-note-10 { background: #f0a39a; }
+.msr-note-20 { background: #9ec3f0; }
+.msr-note-50 { background: #f7c07a; }
+.msr-note-100 { background: #a9dc9a; }
+
+.msr-blank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--ink);
+}

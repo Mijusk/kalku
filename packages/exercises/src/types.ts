@@ -39,7 +39,11 @@ export type SkillId =
   | 'word-problems-div'
   | 'frac-read'
   | 'frac-of'
-  | 'frac-compare';
+  | 'frac-compare'
+  | 'money-change-100'
+  | 'measure-length'
+  | 'measure-mass'
+  | 'measure-capacity';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -66,6 +70,23 @@ export type FractionFigure =
   | { kind: 'groups'; groups: number; each: number; taken: number }
   | { kind: 'bars'; parts: readonly [number, number] };
 
+/**
+ * El dibujo de un ejercicio de medida (Castillo del Mercado). Aquí sí van números: las rayas de la
+ * regla y la jarra y las etiquetas de las pesas y los billetes, siempre en letra clara.
+ * - `ruler`: regla de `max` cm con un objeto desde el 0 hasta `length`.
+ * - `scale`: balanza en equilibrio con la fruta en un plato y las pesas `weights` (gramos) en el otro.
+ * - `jug`: jarra de `max` ml con rayas cada 100 ml y el agua hasta `ml`.
+ * - `change`: la etiqueta del precio y los billetes `paid` con los que pagan.
+ */
+export type MeasureFigure =
+  | { kind: 'ruler'; length: number; max: number }
+  | { kind: 'scale'; weights: readonly number[] }
+  | { kind: 'jug'; ml: number; max: number }
+  | { kind: 'change'; price: number; paid: readonly number[] };
+
+/** Cualquier dibujo de un ejercicio. */
+export type ExerciseFigure = FractionFigure | MeasureFigure;
+
 export interface Exercise {
   /** Identificador estable, útil para registrar respuestas. */
   id: string;
@@ -88,10 +109,12 @@ export interface Exercise {
   answer: number;
   /** Enunciado ya redactado (problemas con texto). Si existe, sustituye a la operación al mostrarlo. */
   story?: Localized;
-  /** Dibujo (fracciones). Si existe, el juego lo enseña encima del enunciado. */
-  figure?: FractionFigure;
+  /** Dibujo (fracciones y medida). Si existe, el juego lo enseña encima del enunciado. */
+  figure?: ExerciseFigure;
   /** Pregunta corta para cuando se ve el dibujo (en papel y pizarra va `story`, que se entiende sin él). */
   ask?: Localized;
+  /** La unidad que va junto a la casilla («▢ cm», «▢ €»): ejercicios de medida. */
+  unit?: string;
   /** Pista propia (preguntas del temario de un centro); si existe, se enseña en vez de las pistas generadas. */
   hint?: Localized;
   /** Pregunta escrita por un docente: no pertenece a una habilidad del currículo y no cuenta para el dominio. */
