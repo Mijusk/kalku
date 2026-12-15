@@ -36,12 +36,16 @@ import {
 import { checkAnswer, createRng, currentSkill, generateExercise, getHint, levelForXp, randomSeed, uniGuide, xpForAnswer, type Exercise, type Rng, type Slot } from '@kalku/exercises';
 import { playMusic, sfx } from '../audio/sound';
 import { characterTexture, HERO_KEY } from '../art/textures';
-import { isClassDevice } from '../classDevice';
+import { activeClassId, CLASS_STUDENT_KEY, isClassDevice } from '../classDevice';
+import { supabaseClassLoginBackend, type ClassStudentName } from '../classLogin';
+import { createPartnerSender, enterPairPartner, PAIR_CLASS, registerPartner, unregisterPartner, withServerSkills, type CloseResult, type PartnerSender } from '../pairClass';
+import { createPartnerClient } from '../supabase';
+import { ClassLoginPanel } from '../ui/ClassLoginPanel';
 import { tr, trf, type StringKey } from '../i18n';
 import { NICKNAMES } from '../nickname';
 import { addPairProfile, loadPairProfiles, savePairProfile, type PairProfile } from '../pairProfiles';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
-import { exerciseView, NICKNAME_KEY, sendAnswer } from '../sync';
+import { appBackend, exerciseView, NICKNAME_KEY, sendAnswer, supabaseBackend } from '../sync';
 import { ExercisePanel, type DuelChoice } from '../ui/ExercisePanel';
 import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
 import { burst, drawBattleBackground, drawPlatform, ensureFxTextures } from './battleFx';
@@ -49,8 +53,20 @@ import { battleGameSize, battleLayout, fitGameView } from './battleLayout';
 import { GRADE_NAMES } from './GradeScene';
 import '../ui/pair.css';
 
-/** El compañero: un perfil guardado en el aparato o un invitado (no se guarda nada). */
-type Partner = { kind: 'saved'; saved: PairProfile } | { kind: 'guest'; nick: number; grade: number };
+/**
+ * El compañero: un perfil guardado en el aparato, un invitado (no se guarda nada) o,
+ * en un aparato de clase, un alumno con su tarjeta y su sesión en memoria (#274).
+ */
+type Partner =
+  | { kind: 'saved'; saved: PairProfile }
+  | { kind: 'guest'; nick: number; grade: number }
+  | { kind: 'class'; student: ClassStudentName; grade: number; profile: PairPlayer['profile']; sender: PartnerSender };
+
+/** Al reiniciar la escena: volver a pedir el animal del mismo alumno de clase («¿Sigue …?»). */
+interface PairSceneData {
+  again?: ClassStudentName;
+  idle?: boolean;
+}
 
 /** Un gesto en curso: la cuenta, cuántos fallos lleva, si eligió entre 3, si llamó a Uni. */
 interface PairTurn {
@@ -108,12 +124,15 @@ export class PairScene extends Phaser.Scene {
   private backdrop: Phaser.GameObjects.Graphics | undefined;
   private platforms: Phaser.GameObjects.Graphics[] = [];
   private labels: { hearts?: HTMLElement; boss?: HTMLElement; intent?: HTMLElement; meter?: HTMLElement; turn?: HTMLElement; hint?: HTMLButtonElement } = {};
+  private login: ClassLoginPanel | undefined;
+  /** Último toque (para parar la partida de clase tras 15 minutos sin nadie). */
+  private lastTouch = 0;
 
   constructor() {
     super('pair');
   }
 
-  create(): void {
+  create(data: PairSceneData = {}): void {
     this.progress = loadProgress();
     applySettings(this.progress.settings);
     this.partner = undefined;
@@ -121,7 +140,26 @@ export class PairScene extends Phaser.Scene {
     this.chain = undefined;
     this.busy = false;
     this.cameras.main.setBackgroundColor('#1b2a1f');
+    this.lastTouch = Date.now();
+    const touched = (): void => {
+      this.lastTouch = Date.now();
+    };
+    const online = (): void => {
+      if (this.partner?.kind === 'class') void this.partner.sender.retry().then((skills) => this.serverSkills(skills));
+    };
+    window.addEventListener('pointerdown', touched, true);
+    window.addEventListener('keydown', touched, true);
+    window.addEventListener('online', online);
+    // Pareja de clase: sin nadie tocando 15 minutos, se para y se cierra la sesión del segundo.
+    this.time.addEvent({ delay: 30_000, loop: true, callback: () => this.checkIdle() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('pointerdown', touched, true);
+      window.removeEventListener('keydown', touched, true);
+      window.removeEventListener('online', online);
+      this.login?.destroy();
+      this.login = undefined;
+      // Salga como salga de la escena, la sesión del segundo no se queda abierta.
+      void this.closePartner();
       clearFx();
       this.panel?.destroy();
       this.panel = undefined;
@@ -129,6 +167,11 @@ export class PairScene extends Phaser.Scene {
       this.labels = {};
       document.getElementById('game')?.classList.remove('pair-game');
     });
+    if (data.idle) banner(tr('pairClassIdle', this.progress.locale), 'info', 3200);
+    if (data.again) {
+      const classId = activeClassId(sessionStorage);
+      if (classId) return this.enterClassPartner(classId, data.again);
+    }
     this.showSetup();
   }
 
@@ -153,6 +196,7 @@ export class PairScene extends Phaser.Scene {
     const who = el('h2', 'pair-who', tr('pairWho', locale));
     const list = el('div', 'pair-list');
     const classDevice = isClassDevice(window.location.search, sessionStorage);
+    const classId = classDevice ? activeClassId(sessionStorage) : null;
     const saved = classDevice ? [] : loadPairProfiles();
     for (const p of saved) {
       const b = button(`${NICKNAMES[p.nick]?.[locale] ?? '?'} · ${GRADE_NAMES[locale][p.grade] ?? ''}`, 'btn pair-partner', () => {
@@ -161,7 +205,9 @@ export class PairScene extends Phaser.Scene {
       });
       list.append(b);
     }
-    const note = el('p', 'pair-note', classDevice ? tr('pairClassDevice', locale) : saved.length >= PAIR.maxProfiles ? tr('pairFull', locale) : '');
+    const note = el('p', 'pair-note', classId ? tr('pairClassNote', locale) : classDevice ? tr('pairClassDevice', locale) : saved.length >= PAIR.maxProfiles ? tr('pairFull', locale) : '');
+    // En clase (#274): el compañero entra con su tarjeta y lo que aprende es suyo.
+    if (classId) list.append(button(tr('pairClassEnter', locale), 'btn btn-primary pair-class', () => this.enterClassPartner(classId)));
     if (!classDevice && saved.length < PAIR.maxProfiles) list.append(button(tr('pairNew', locale), 'btn btn-primary pair-new', () => this.pickNew(root, false)));
     list.append(button(tr('pairGuest', locale), 'btn pair-guest', () => this.pickNew(root, true)));
     const back = button(tr('pairBack', locale), 'btn', () => this.scene.start('home'));
@@ -210,6 +256,102 @@ export class PairScene extends Phaser.Scene {
     render();
   }
 
+  /**
+   * Pareja de clase (#274): el segundo toca su apodo y su animal (o escribe su código).
+   * Su sesión va en un cliente solo en memoria; la del primero no se toca.
+   */
+  private enterClassPartner(classId: string, again?: ClassStudentName): void {
+    const ui = document.getElementById('ui');
+    if (!ui) return;
+    ui.replaceChildren();
+    const root = document.createElement('div');
+    root.className = 'settings pair-setup';
+    root.setAttribute('role', 'dialog');
+    ui.append(root);
+    const client = createPartnerClient();
+    if (!client) {
+      root.append(el('p', 'panel-feedback', tr('pairClassOffline', this.locale)), button(tr('pairBack', this.locale), 'btn', () => this.showSetup()));
+      return;
+    }
+    const login = supabaseClassLoginBackend(client, { pair: true });
+    const backend = supabaseBackend(client);
+    let firstStudent: string | null = null;
+    try {
+      firstStudent = sessionStorage.getItem(CLASS_STUDENT_KEY);
+    } catch {
+      firstStudent = null;
+    }
+    this.login?.destroy();
+    this.login = new ClassLoginPanel(root, this.locale, {
+      backend: login,
+      classId,
+      exclude: firstStudent,
+      student: again,
+      texts: { pickName: 'pairClassPickName', hello: 'pairClassAnimal', errors: { self: 'pairClassSelf', network: 'pairClassOffline' } },
+      onBack: () => this.showSetup(),
+      submit: async (id, credentials) => {
+        const firstChild = (await appBackend()?.userId().catch(() => null)) ?? null;
+        const entry = await enterPairPartner(login, backend, id, credentials, { childId: firstChild, studentId: firstStudent });
+        const student = { id: entry.studentId ?? '', nickname: entry.nickname };
+        const sender = createPartnerSender(backend, entry.childId, () => login.signOut());
+        registerPartner(sender);
+        this.login?.destroy();
+        this.login = undefined;
+        if (entry.level) {
+          const grade = entry.level.grade ?? (entry.level.band === 'young' ? 1 : 3);
+          this.partner = { kind: 'class', student, grade, profile: entry.level.profile, sender };
+          this.startDuel();
+          return;
+        }
+        this.pickClassGrade(root, student, sender);
+      },
+    });
+  }
+
+  /** Nunca ha jugado o no se pudo leer su nivel: elige su curso. */
+  private pickClassGrade(root: HTMLElement, student: ClassStudentName, sender: PartnerSender): void {
+    const locale = this.locale;
+    const grid = el('div', 'pair-grid');
+    GRADE_NAMES[locale].forEach((name, grade) => {
+      grid.append(
+        button(name, 'btn pair-grade', () => {
+          this.partner = { kind: 'class', student, grade, profile: gradeStartProfile(grade), sender };
+          this.startDuel();
+        }),
+      );
+    });
+    const back = button(tr('pairBack', locale), 'btn', () => {
+      void sender.close().then(() => unregisterPartner());
+      this.showSetup();
+    });
+    root.replaceChildren(el('h1', 'panel-title', tr('pairTitle', locale)), el('h2', 'pair-who', trf('pairClassGrade', locale, { name: student.nickname })), grid, back);
+  }
+
+  /** Cierra al segundo de la pareja de clase (envía lo pendiente 3 s como mucho y borra lo suyo). */
+  private async closePartner(): Promise<CloseResult | null> {
+    const partner = this.partner;
+    if (partner?.kind !== 'class') return null;
+    const result = await partner.sender.close();
+    unregisterPartner();
+    return result;
+  }
+
+  /** El dominio que devolvió el servidor pasa a su perfil en memoria. */
+  private serverSkills(skills: Parameters<typeof withServerSkills>[1]): void {
+    const [first, second] = this.players ?? [];
+    if (!skills || !first || !second || this.partner?.kind !== 'class') return;
+    this.players = [first, { ...second, profile: withServerSkills(second.profile, skills) }];
+    this.refreshLabels();
+  }
+
+  private checkIdle(): void {
+    if (this.partner?.kind !== 'class' || Date.now() - this.lastTouch < PAIR_CLASS.idleMs) return;
+    const partner = this.partner;
+    void this.closePartner().then(() => {
+      if (this.partner === partner && this.scene.isActive()) this.scene.restart({ idle: true });
+    });
+  }
+
   /** El apodo del dueño de la partida, si es uno de la lista (para no repetirlo). */
   private mainNickIndex(): number {
     const own = this.mainNick();
@@ -238,13 +380,13 @@ export class PairScene extends Phaser.Scene {
     const locale = this.locale;
     const grade = this.progress.grade ?? (this.progress.band === 'young' ? 1 : 3);
     const partnerGrade = partner.kind === 'saved' ? partner.saved.grade : partner.grade;
-    const partnerProfile = partner.kind === 'saved' ? partner.saved.profile : gradeStartProfile(partner.grade);
-    const nick = partner.kind === 'saved' ? partner.saved.nick : partner.nick;
+    const partnerProfile = partner.kind === 'saved' ? partner.saved.profile : partner.kind === 'class' ? partner.profile : gradeStartProfile(partner.grade);
     this.players = [
       { grade, profile: this.progress.profile },
       { grade: partnerGrade, profile: partnerProfile },
     ];
-    this.names = [this.mainNick() || '★', NICKNAMES[nick]?.[locale] ?? '?'];
+    const partnerName = partner.kind === 'class' ? partner.student.nickname : NICKNAMES[partner.kind === 'saved' ? partner.saved.nick : partner.nick]?.[locale] ?? '?';
+    this.names = [this.mainNick() || '★', partnerName];
     this.state = startPair(this.players);
     this.rng = createRng(randomSeed());
     this.boss = pairBoss(randomSeed());
@@ -326,6 +468,7 @@ export class PairScene extends Phaser.Scene {
   /** Empieza el turno de quien toque: el jefe anuncia, se reparten sus cartas y se pintan sus botones. */
   private nextTurn(): void {
     if (this.state.done) return this.finish();
+    if (this.partner?.kind === 'class') void this.partner.sender.retry().then((skills) => this.serverSkills(skills));
     const seat = this.state.seat;
     const player = this.players[seat];
     this.intent = pairIntent(this.state, this.players, this.rng);
@@ -389,6 +532,14 @@ export class PairScene extends Phaser.Scene {
     if (turn) {
       turn.textContent = trf('pairTurn', locale, { name: this.names[s.seat] });
       turn.className = `pair-turn ${SEAT_CLASS[s.seat]}`;
+      // Lo del segundo que espera a la red (sin culpas: solo una nubecita de píxeles).
+      if (this.partner?.kind === 'class' && this.partner.sender.pending() > 0) {
+        const cloud = el('span', 'pair-cloud', '');
+        cloud.setAttribute('role', 'img');
+        cloud.setAttribute('aria-label', tr('pairClassPending', locale));
+        cloud.title = tr('pairClassPending', locale);
+        turn.append(cloud);
+      }
     }
     if (hint) {
       const other = s.seat === 0 ? 1 : 0;
@@ -545,6 +696,16 @@ export class PairScene extends Phaser.Scene {
       if (turn.given !== undefined) {
         void sendAnswer(progress, { kind: 'answer', skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, slot: turn.slot, hintsUsed: turn.uni ? 3 : turn.hintLevel });
       }
+    } else if (this.partner?.kind === 'class') {
+      // Con su sesión, nunca con la del primero ni por la cola de la app.
+      const partner = this.partner;
+      partner.sender.addXp(xp);
+      if (turn.given !== undefined) {
+        void partner.sender
+          .send({ kind: 'answer', skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, slot: turn.slot, hintsUsed: turn.uni ? 3 : turn.hintLevel })
+          .then((skills) => this.serverSkills(skills));
+      }
+      this.refreshLabels();
     } else if (this.partner?.kind === 'saved') {
       const saved = { ...this.partner.saved, profile: this.players[1].profile, xp: this.partner.saved.xp + xp };
       this.partner = { kind: 'saved', saved };
@@ -606,6 +767,23 @@ export class PairScene extends Phaser.Scene {
     }
     // Nivel del dueño de la partida, por si ha subido (sin números de nadie en pantalla).
     void levelForXp(this.progress.xp);
+    const partner = this.partner;
+    if (partner?.kind === 'class') {
+      // Pareja de clase: primero se cierra la sesión del segundo (3 s como mucho) y luego se despide.
+      const title = won ? tr('pairWon', locale) : tr('pairRest', locale);
+      this.panel?.showOffer(title, tr('pairClassSaving', locale), []);
+      void this.closePartner().then((r) => {
+        if (!this.scene.isActive()) return;
+        const notes = [won ? tr('pairWonNote', locale) : tr('pairRestNote', locale), trf('pairClassBye', locale, { name: partner.student.nickname })];
+        if (r && r.lost > 0) notes.push(tr('pairClassLost', locale));
+        this.panel?.showOffer(title, notes.join(' '), [
+          ...(partner.student.id ? [{ label: trf('pairClassAgain', locale, { name: partner.student.nickname }), onPick: () => this.scene.restart({ again: partner.student }) }] : []),
+          { label: tr('pairClassOther', locale), onPick: () => this.scene.restart() },
+          { label: tr('pairHome', locale), onPick: () => this.scene.start('home') },
+        ]);
+      });
+      return;
+    }
     this.panel?.showOffer(won ? tr('pairWon', locale) : tr('pairRest', locale), won ? tr('pairWonNote', locale) : tr('pairRestNote', locale), [
       { label: tr('pairAgain', locale), onPick: () => this.restartSame() },
       { label: tr('pairHome', locale), onPick: () => this.scene.start('home') },
@@ -625,6 +803,15 @@ export class PairScene extends Phaser.Scene {
 
   /** «Parar» en cualquier momento: no se pierde nada (el dominio ya se ha guardado en cada respuesta). */
   private stop(): void {
+    if (this.partner?.kind === 'class') {
+      this.panel?.showOffer(tr('pairStop', this.locale), tr('pairClassSaving', this.locale), []);
+      void this.closePartner().then((r) => {
+        this.scene.start('home');
+        // Sin culpas: solo que una parte no llegó.
+        if (r && r.lost > 0) window.setTimeout(() => banner(tr('pairClassLost', this.locale), 'info', 3600), 700);
+      });
+      return;
+    }
     this.scene.start('home');
   }
 }

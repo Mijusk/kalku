@@ -1,6 +1,6 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizeCode } from '@kalku/content';
-import { CLASS_ACTIVE_KEY, CLASS_DEVICE_KEY, type Store } from './classDevice';
+import { CLASS_ACTIVE_KEY, CLASS_DEVICE_KEY, CLASS_STUDENT_KEY, type Store } from './classDevice';
 import { forgetOtherChild } from './family';
 import { getSupabase } from './supabase';
 import { LOCAL_KEYS, clearAnswerQueue, flushPending, pullProgress, type Backend, type KeyValueStore } from './sync';
@@ -19,6 +19,8 @@ export interface ClassStudentName {
 export interface ClassEntry {
   childId: string;
   nickname: string;
+  /** El alumno de la lista de la clase (si el servidor lo dice). */
+  studentId: string | null;
 }
 
 export type ClassLoginErrorCode =
@@ -26,7 +28,9 @@ export type ClassLoginErrorCode =
   | 'wrong'
   /** Demasiados fallos: espera `retryAfter` segundos y pide ayuda al docente. */
   | 'locked'
-  | 'network';
+  | 'network'
+  /** Pareja de clase (#274): la tarjeta es del que ya está dentro. */
+  | 'self';
 
 export class ClassLoginError extends Error {
   constructor(readonly code: ClassLoginErrorCode, readonly retryAfter = 0) {
@@ -44,8 +48,10 @@ export interface ClassLoginBackend {
   signOut(): Promise<void>;
 }
 
-export function supabaseClassLoginBackend(client: SupabaseClient): ClassLoginBackend {
-  const enter = async (body: Record<string, string>): Promise<ClassEntry> => {
+/** `pair`: es el segundo de una pareja de clase (#274); el servidor firma su sesión a 3 horas. */
+export function supabaseClassLoginBackend(client: SupabaseClient, opts: { pair?: boolean } = {}): ClassLoginBackend {
+  const enter = async (fields: Record<string, string>): Promise<ClassEntry> => {
+    const body = opts.pair ? { ...fields, pair: true } : fields;
     const { data, error } = await client.functions.invoke('class-session', { body });
     if (error) {
       if (error instanceof FunctionsHttpError) {
@@ -56,12 +62,12 @@ export function supabaseClassLoginBackend(client: SupabaseClient): ClassLoginBac
       }
       throw new ClassLoginError('network');
     }
-    const r = (data ?? {}) as { access_token?: unknown; child_id?: unknown; nickname?: unknown };
+    const r = (data ?? {}) as { access_token?: unknown; child_id?: unknown; nickname?: unknown; student_id?: unknown };
     if (typeof r.access_token !== 'string' || typeof r.child_id !== 'string') throw new ClassLoginError('network');
     // Sin token de refresco: la sesión dura lo que dice el servidor (un día).
     const { error: sessionError } = await client.auth.setSession({ access_token: r.access_token, refresh_token: 'sin-refresco' });
     if (sessionError) throw new ClassLoginError('network');
-    return { childId: r.child_id, nickname: typeof r.nickname === 'string' ? r.nickname : '' };
+    return { childId: r.child_id, nickname: typeof r.nickname === 'string' ? r.nickname : '', studentId: typeof r.student_id === 'string' ? r.student_id : null };
   };
   return {
     async listNicknames(classId) {
@@ -98,6 +104,9 @@ export async function enterClass(
   forgetOtherChild(local, entry.childId);
   local.setItem(CLASS_DEVICE_KEY, '1');
   session.setItem(CLASS_ACTIVE_KEY, classId);
+  const studentId = entry.studentId ?? (credentials.kind === 'animal' ? credentials.studentId : null);
+  if (studentId) session.setItem(CLASS_STUDENT_KEY, studentId);
+  else session.removeItem?.(CLASS_STUDENT_KEY);
   // El apodo del alumno es el de la clase: así el juego no le pide uno.
   if (entry.nickname) local.setItem('kalku:nickname', entry.nickname);
   if (sync) await pullProgress(sync, local);
@@ -116,6 +125,22 @@ export interface LeaveOptions {
   flush?: () => Promise<void>;
   /** Borra las respuestas sin enviar. Por defecto, la cola de la app. */
   clearQueue?: () => Promise<void>;
+  /** Cierra al segundo de una pareja de clase, si lo hay (#274). Por defecto, el que esté abierto. */
+  closePartner?: () => Promise<void>;
+}
+
+let partnerCloser: (() => Promise<void>) | undefined;
+
+/** La pareja de clase (#274) avisa de cómo cerrar al segundo; `undefined` cuando ya está cerrado. */
+export function setPartnerCloser(close: (() => Promise<void>) | undefined): void {
+  partnerCloser = close;
+}
+
+/** Cierra al segundo de la pareja de clase si hay uno dentro. Nunca lanza. */
+export async function closeOpenPartner(): Promise<void> {
+  const close = partnerCloser;
+  partnerCloser = undefined;
+  await close?.().catch(() => undefined);
 }
 
 /**
@@ -129,12 +154,15 @@ export async function leaveSharedDevice(
   options: LeaveOptions = {},
 ): Promise<string | null> {
   const classId = session.getItem(CLASS_ACTIVE_KEY);
+  // Primero el segundo de la pareja (tiene sus propios 3 s): su sesión no puede quedarse abierta.
+  await (options.closePartner ?? closeOpenPartner)();
   await upTo(options.waitMs ?? 3000, options.flush ?? flushPending);
   // Lo que no se pudo enviar se borra: con la sesión del siguiente niño se le asignaría a él.
   await upTo(1000, options.clearQueue ?? clearAnswerQueue);
   if (login) await upTo(1000, () => login.signOut());
   for (const key of LOCAL_KEYS) local.removeItem?.(key);
   session.removeItem?.(CLASS_ACTIVE_KEY);
+  session.removeItem?.(CLASS_STUDENT_KEY);
   return classId;
 }
 

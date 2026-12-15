@@ -1312,3 +1312,15 @@ Debate de tres (juegos, educación, privacidad): `/mnt/project-files/debate-post
 - **Brote (5–8):** el niño hace y mira la postal solo; «Descargar» e «Imprimir» van detrás de la cuenta de adultos con el texto «Llama a un adulto para guardarla» (una invitación a enseñarla, no un candado). En Aventura van directos. En las dos, una línea para la familia: «La postal no se envía a ningún sitio. Si la subís a redes, mejor sin apodo.»
 - **Marcos:** cuatro, todos libres desde el principio (Madera, Flores, Estrellas, Olas), sin región ni premio: un marco ganado sería otra colección con huecos y enseñaría por dónde va el niño. No se guarda cuál se eligió.
 - **De paso:** la casa dibuja al compañero en su forma (antes salía siempre como cría), igual que el mapa y la postal.
+
+## Pareja de clase con dos tarjetas (#274, 2026-12-15)
+
+Debate de tres (maestra, juegos, protección de datos): `/mnt/project-files/debate-pareja-clase/debate.md`.
+
+- **Solo en un aparato de clase con un alumno dentro.** En «¿Quién juega contigo?» salen «🎫 Entra con tu tarjeta» e «Invitado (no se guarda)». En casa no cambia nada.
+- **El segundo, con su sesión y solo en memoria.** Se usa un cliente de Supabase propio (`createSupabaseClient(…, 'pair')`, sin `localStorage`, `sessionStorage` ni IndexedDB). La Edge Function `class-session` con `pair: true` firma su sesión a **3 horas** (la normal dura un día) y devuelve también `student_id`. El primero guarda el suyo en `sessionStorage` (`kalku:class-student`), para no salir en la lista del segundo; al «Salir» se borra.
+- **El mismo niño no puede ser los dos** (por `child_id` o por alumno de la lista). Una tarjeta de otra clase da el «Ese no es» de siempre.
+- **Nivel:** su curso y su dominio se bajan a memoria. Si nunca ha jugado o no se pueden leer, elige curso.
+- **Sus respuestas van siempre por su cliente** (`pairClass.ts`), nunca por la cola de la app. El envío no crea cuentas ni sube el progreso del aparato. Su cola vive en memoria (200 como mucho) y se reintenta con cada respuesta, al cambiar de turno y al volver la red. La XP se suma a la suya en el servidor al cerrar. No gana Cifras ni historia, igual que en #182.
+- **Al acabar, en «Parar», al salir de la escena, tras 15 minutos sin tocar nada y antes del «Salir» del aparato,** se envía lo pendiente (3 s como mucho), se borra lo que no llegó y se cierra su sesión. Si algo no llegó, solo se dice «No había conexión y una parte no se ha guardado.», como ya pasa al «Salir» de #53. Mientras hay algo pendiente sale una nubecita ☁️.
+- **El docente no ve nada nuevo:** ni «en pareja» ni con quién se jugó, porque sería un dato nuevo y una relación entre menores. La pista del compañero ya cuenta como pista.
