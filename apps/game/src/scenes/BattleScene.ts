@@ -195,7 +195,8 @@ import { applyMissionEvent } from '../missions';
 import { ExercisePanel, type DuelChoice, type ManiaOption, type ManiaView, type UniView } from '../ui/ExercisePanel';
 import { hasVoice, speak } from '../speech';
 import { noteSessionAnswer, noteSessionRescue } from '../session';
-import { banner, clearFx, confetti, floatText, reducedMotion } from '../ui/fx';
+import { banner, clearFx, confetti, floatGlyph, floatText, reducedMotion } from '../ui/fx';
+import { glyph, glyphHtml, heartRow, icon, iconHtml, richText, type Glyph } from '../ui/icons';
 import { flushGrowthNews, growCompanion, queueGrowthNews } from '../growthNews';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { battleGameSize, battleLayout, fitGameView, SHORT_BATTLE } from './battleLayout';
@@ -215,6 +216,7 @@ import { castleExamQueueAtLevel, castleExamQueueForChild, castleProgress, getCas
 import type { MapSpriteId } from '@kalku/art';
 import { applyStoryEvent } from '../storyFlow';
 import { ownPaceOn, voiceOn } from '../ownPace';
+import { plainText, stripIconMarks } from '../iconText';
 
 /** Prueba del jefe en curso (#136): las primeras preguntas salen de una cola fija. */
 interface BossExam {
@@ -250,9 +252,11 @@ const BATTLE = {
 /** Tamaño del compañero en el combate según su forma (#177). */
 const BUDDY_SCALE = { 1: 1.6, 2: 1.8, 3: 2 } as const;
 
-/** El mismo dibujo de la operación que llevan las cartas. */
-const OP_ICON: Record<Operator, string> = { '+': '➕', '-': '➖', '*': '✖️', '/': '➗' };
-const CARD_ICON: Record<CardIcon, string> = { add: '➕', sub: '➖', mult: '✖️', div: '➗', think: '💡', chalk: '🪄', lens: '🔍', drum: '🥁' };
+/** El signo de la operación que llevan las cartas, en letra redonda (el mismo de la cuenta). */
+const OP_ICON: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+/** Lo que se ve en la carta: el signo de su operación, o un icono en pixel art (pensar, artilugios). */
+const CARD_SIGN: Partial<Record<CardIcon, string>> = { add: '+', sub: '−', mult: '×', div: '÷' };
+const CARD_ICON: Partial<Record<CardIcon, Glyph>> = { think: 'bulb', chalk: { gadget: 'varita' }, lens: { gadget: 'lupa' }, drum: { gadget: 'tambor' } };
 const CARD_NAME: Record<CardIcon, StringKey> = {
   add: 'spellAdd',
   sub: 'spellSub',
@@ -265,7 +269,7 @@ const CARD_NAME: Record<CardIcon, StringKey> = {
 };
 /** Lo que anuncia la criatura (bocadillo) y qué significa (panel), en corto. La guardia dice de qué operación. */
 const INTENT_TEXT: Record<Exclude<IntentId, 'guard' | 'mania'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest', stun: 'intentStun' };
-/** El anuncio de cada manía (#216): «🦘 ¡Va a saltar!», «🌫️ Se va a esconder»… */
+/** El anuncio de cada manía (#216): «¡Va a saltar!», «Se va a esconder»… */
 const MANIA_TEXT: Record<ManiaId, StringKey> = {
   jump: 'intentManiaJump',
   hide: 'intentManiaHide',
@@ -383,12 +387,12 @@ interface SparkTurn {
 
 /**
  * Combate por turnos (duelo de tres gestos, ver `duel.ts` en @kalku/content):
- * encima de la criatura se ve lo que hará; el niño elige un gesto (🛡️ Escudo,
- * una de las dos cartas que reparte el motor o la ⚡ Cadena si el Chispómetro
+ * encima de la criatura se ve lo que hará; el niño elige un gesto (Escudo,
+ * una de las dos cartas que reparte el motor o la Cadena si el Chispómetro
  * está lleno), resuelve la cuenta y el gesto hace su efecto. Luego la criatura
  * hace lo que anunció: solo quita corazones si ataca y no se ha parado.
  * Fallar nunca quita nada: da una pista y otra oportunidad, y la pista no
- * quita daño. Tras dos fallos, 🤝 Uni la hace contigo (si quedan comodines)
+ * quita daño. Tras dos fallos, Uni la hace contigo (si quedan comodines)
  * o enseña cómo se hace y el turno acaba sin efecto. Sin corazones, la
  * criatura se escapa (ver `hearts.ts`).
  */
@@ -674,9 +678,13 @@ export class BattleScene extends Phaser.Scene {
     this.shieldBubble?.setVisible(h.shield).setFillStyle(color, 0.22).setStrokeStyle(2, color, 0.9);
     if (!el) return;
     const locale = this.progress.locale;
-    const icons = Array.from({ length: h.max }, (_, i) => `<span class="heart${i < h.hearts ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`);
-    if (h.shield) icons.push(`<span class="heart-shield heart-shield-${this.kit.shield}" aria-hidden="true"></span>`);
-    el.innerHTML = icons.join('');
+    const icons: HTMLElement[] = heartRow(h.hearts, h.max);
+    if (h.shield) {
+      const shield = glyph({ icon: 'shield', tint: this.kit.shield }, 24);
+      shield.classList.add('heart-shield-icon');
+      icons.push(shield);
+    }
+    el.replaceChildren(...icons);
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', `${trf('heartsLabel', locale, { n: h.hearts, max: h.max })}${h.shield ? `, ${tr('shieldLabel', locale)}` : ''}`);
   }
@@ -695,12 +703,12 @@ export class BattleScene extends Phaser.Scene {
     const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: reserveSize(band, this.kit) }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
     // Lo que llevan los artilugios: el Trazo de la tiza y las gotas del cubo.
     const g = this.gadgets;
-    const trazo = g.trazo > 0 ? `<span class="meter-gadget">✏️ +${Math.min(g.trazo, GADGET_FX.trazo.max)}</span>` : '';
-    const drops = g.drops > 0 ? `<span class="meter-gadget">${'💧'.repeat(g.drops)}</span>` : '';
+    const trazo = g.trazo > 0 ? `<span class="meter-gadget">${iconHtml('pencil')} +${Math.min(g.trazo, GADGET_FX.trazo.max)}</span>` : '';
+    const drops = g.drops > 0 ? `<span class="meter-gadget">${iconHtml('drop').repeat(g.drops)}</span>` : '';
     // En el jefe y el Guardián, los puntos de Uni también salen aquí: ahí sí se planea («uno para cada mitad»).
     const uni = this.boss ? this.uniView() : undefined;
-    const dots = uni ? `<span class="meter-uni">🤝 ${'●'.repeat(uni.left)}${'○'.repeat(uni.max - uni.left)}</span>` : '';
-    el.innerHTML = `<span class="meter-icon" aria-hidden="true">⚡</span>${cells}${beads}${trazo}${drops}${dots}`;
+    const dots = uni ? `<span class="meter-uni">${glyphHtml({ portrait: 'uni' }, 24)} ${iconHtml('pip').repeat(uni.left)}${iconHtml('pip', { off: true }).repeat(uni.max - uni.left)}</span>` : '';
+    el.innerHTML = `<span class="meter-icon" aria-hidden="true">${iconHtml('bolt')}</span>${cells}${beads}${trazo}${drops}${dots}`;
     el.classList.toggle('meter-full', meterFull(m, band));
     el.setAttribute('role', 'img');
     const locale = this.progress.locale;
@@ -720,7 +728,7 @@ export class BattleScene extends Phaser.Scene {
     const wasFull = meterFull(this.meter, this.progress.band);
     this.meter = chargeMeter(this.meter, this.progress.band, gain, this.kit);
     this.saveMeter();
-    // La primera casilla del ⚡ en el primer combate: entonces se explica la Cadena.
+    // La primera casilla del Chispómetro en el primer combate: entonces se explica la Cadena.
     // Después de «¡Recupera el color!» y sin pisar otro globo (si hay uno, a la siguiente casilla).
     if (this.tutorial && this.tutorial.hit && !this.tutorial.chain && !dialogOpen()) {
       this.tutorial.chain = true;
@@ -841,13 +849,13 @@ export class BattleScene extends Phaser.Scene {
     if (this.exam?.kind === 'rematch') banner(tr('castleRematchBanner', this.progress.locale), 'tip', 2400);
     this.refreshCreatureLabels();
     this.enemy.hp = this.enemy.maxHp;
-    // Las mejoras de los castillos ganados, el reto con 💎 Saber (#223) y el Chispómetro que quedó del combate anterior.
+    // Las mejoras de los castillos ganados, el reto con Saber (#223) y el Chispómetro que quedó del combate anterior.
     // Los artilugios de la mochila (#gadgets): niveles, combos y lo que cambian del kit (la Bola de ábaco).
     this.gear = duelGear({ pack: this.progress.backpack, band: this.progress.band, profile: this.progress.profile, shinyKept: this.progress.gadgetsShiny });
     this.kit = kitWithGear(duelKit(this.progress.castles, this.progress.knowledge), this.gear);
-    // Torre (#181), 🪞 Escudo prestado: el Escudo devuelve el golpe aunque aún sea azul.
+    // Torre (#181), Escudo prestado: el Escudo devuelve el golpe aunque aún sea azul.
     if (this.tower?.rule === 'mirror' && this.kit.shield === 'blue') this.kit = { ...this.kit, shield: 'red' };
-    // En la torre, el Chispómetro es el suyo: pasa de piso a piso y se vacía al salir (⚡ Cadena lista: lleno).
+    // En la torre, el Chispómetro es el suyo: pasa de piso a piso y se vacía al salir (Cadena lista: lleno).
     const savedMeter = this.tower ? this.towerMeter() : this.progress.meter;
     // Sin ábaco no hay reserva que valga, aunque la traiga un guardado raro; y nunca más bolas de las que caben.
     this.meter = this.kit.reserve ? { ...savedMeter, reserve: Math.min(savedMeter.reserve, reserveSize(this.progress.band, this.kit)) } : { ...savedMeter, reserve: 0 };
@@ -958,7 +966,7 @@ export class BattleScene extends Phaser.Scene {
   private speakIntent(): void {
     const locale = this.progress.locale;
     if (!voiceOn(this.progress) || !hasVoice(locale)) return;
-    speak(this.intentTitle().replace(/^[^\p{L}¡¿]+/u, ''), locale);
+    speak(stripIconMarks(this.intentTitle()), locale);
   }
 
   /**
@@ -981,7 +989,7 @@ export class BattleScene extends Phaser.Scene {
     const forced = this.forcedSkill();
     // Torre (#181): la regla del piso puede cambiar el reparto (una carta, repaso, reto, eco), nunca la habilidad.
     const ruled = this.tower && !forced ? towerCards(this.tower.rule, this.progress.profile, this.rng, this.lastSolved) : undefined;
-    // 🃏 Una carta: solo la de lo que aprende, sin la del artilugio.
+    // Una carta: solo la de lo que aprende, sin la del artilugio.
     if (ruled && this.tower?.rule === 'oneCard') return ruled;
     // Sin pregunta obligada, «lo de esta semana» del docente (a su nivel) va en el sitio de lo que aprende.
     const focus = forced ? undefined : activeWeekFocus(this.progress.profile);
@@ -1058,22 +1066,22 @@ export class BattleScene extends Phaser.Scene {
                   ? trf('shieldReturns', locale, { n })
                   : tr('shieldBlocks', locale);
       const label = tr('shieldSpell', locale);
-      return { id: button, icon: twist === 'goma' ? '🩹' : twist === 'share' ? '☂️' : '🛡️', ...(twist ? {} : { lid: this.kit.shield }), label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
+      return { id: button, icon: twist === 'goma' ? { gadget: 'goma' } : twist === 'share' ? { gadget: 'paraguas' } : { icon: 'shield', tint: this.kit.shield }, ...(twist ? {} : { lid: this.kit.shield }), label, detail, face: `shield-${this.kit.shield}${twist ? ` btn-face-${twist}` : ''}${hits && !this.hearts.shield && this.earlyFights() ? ' btn-face-pulse' : ''}`, aria: `${label} (${detail})` };
     }
     if (button === 'chain') {
       const label = tr('chainSpell', locale);
       const detail = this.kit.chain.join(' · ');
-      return { id: button, icon: '⚡', label, detail, face: 'chain', aria: `${label} (${detail})` };
+      return { id: button, icon: 'bolt', label, detail, face: 'chain', aria: `${label} (${detail})` };
     }
     if (button === 'mania') {
       const label = tr('maniaSpell', locale);
-      const icon = this.creature ? MANIA_ICON[creatureMania(this.creature)] : '✨';
+      const icon: Glyph = this.creature ? MANIA_ICON[creatureMania(this.creature)] : 'sparkle';
       const detail = tr('maniaDetail', locale);
       return { id: button, icon, label, big: String(DUEL.mania.hit), detail, face: 'mania', aria: `${label}: ${DUEL.mania.hit} (${detail})` };
     }
     if (button === 'rescue') {
       const label = tr('rescue', locale);
-      return { id: button, icon: '💛', label, detail: '+1 ♥', face: 'rescue', aria: label };
+      return { id: button, icon: { icon: 'heart', tint: 'gold' }, label, detail: `+1 ${tr('heartWord', locale)}`, face: 'rescue', aria: label };
     }
     const index = button === 'card0' ? 0 : 1;
     const card = this.cards[index] as Card;
@@ -1096,17 +1104,21 @@ export class BattleScene extends Phaser.Scene {
             ? tr('cardChallenge', locale)
             : '';
     const star = card.slot === 'challenge' && this.kit.starCard;
-    const badge = effect.weak ? '×1,5' : star ? '⭐' : trazo > 0 ? '✏️' : undefined;
+    const badge = effect.weak ? '×1,5' : undefined;
+    const badgeIcon: Glyph | undefined = effect.weak ? undefined : star ? 'star' : trazo > 0 ? 'pencil' : undefined;
+    const sign = CARD_SIGN[card.icon];
+    const cardIcon = CARD_ICON[card.icon];
     // El tambor son tres golpes: «3×5».
     const big = card.special === 'drum' ? `3×${drumPower(this.gear)}` : String(effect.damage + trazo);
     return {
       id: button,
-      icon: CARD_ICON[card.icon],
-      label,
+      ...(cardIcon ? { icon: cardIcon } : {}),
+      label: sign ? `${sign} ${label}` : label,
       big,
       detail,
       face: star ? `${card.icon} btn-face-star` : card.special ? `${card.icon} btn-face-gadget` : card.icon,
       ...(badge ? { badge } : {}),
+      ...(badgeIcon ? { badgeIcon } : {}),
       aria: `${label}: ${big}${twin && !effect.guarded && !card.special ? ` (${tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)})` : detail ? ` (${detail})` : ''}`,
     };
   }
@@ -1134,8 +1146,8 @@ export class BattleScene extends Phaser.Scene {
     this.progress.tricks = findCombo(this.progress.tricks, id);
     saveProgress(this.progress);
     sfx('quest');
-    const text = first ? trf('comboFound', locale, { name: combo.name[locale] }) : `✨ ${combo.name[locale]}`;
-    this.time.delayedCall(first ? 500 : 200, () => banner(text, 'streak', first ? 2600 : 1600));
+    const text = first ? trf('comboFound', locale, { name: combo.name[locale] }) : combo.name[locale];
+    this.time.delayedCall(first ? 500 : 200, () => banner(text, 'streak', first ? 2600 : 1600, 'normal', 'sparkle'));
   }
 
   /** Al empezar: la tiza que quedó escrita (Pizarra Llena) y, si un combo lleva tres combates sin salir, la pista de Uni. */
@@ -1232,11 +1244,11 @@ export class BattleScene extends Phaser.Scene {
     this.intentLabel.removeAttribute('aria-label');
   }
 
-  /** Lo que quita el anuncio si no se para, en corto («−1 ♥»), o nada si este turno no ataca. */
+  /** Lo que quita el anuncio si no se para, en corto («−1» y un corazón), o nada si este turno no ataca. */
   private intentCost(): string | undefined {
     const id = this.intent.id;
-    if (id === 'attack' || id === 'guard' || id === 'mania') return '−1 ♥';
-    if (id === 'smash') return `−${this.smashPower} ♥`;
+    if (id === 'attack' || id === 'guard' || id === 'mania') return '−1';
+    if (id === 'smash') return `−${this.smashPower}`;
     return undefined;
   }
 
@@ -1244,9 +1256,9 @@ export class BattleScene extends Phaser.Scene {
   private refreshIntent(): void {
     const label = this.intentLabel;
     if (!label) return;
-    label.textContent = this.intentTitle();
+    richText(label, this.intentTitle(), this.progress.locale);
     label.dataset.intent = this.intent.id;
-    // Brote (#260): el bocadillo dice también lo que pasa si no se para («−1 ♥»), porque el panel ya no lo repite.
+    // Brote (#260): el bocadillo dice también lo que pasa si no se para («−1» y un corazón), porque el panel ya no lo repite.
     label.removeAttribute('aria-label');
     if (this.young) {
       const cost = this.intentCost();
@@ -1254,8 +1266,9 @@ export class BattleScene extends Phaser.Scene {
         const small = document.createElement('span');
         small.className = 'battle-intent-cost';
         small.textContent = cost;
+        small.append(icon('heart', 24));
         label.append(small);
-        label.setAttribute('aria-label', `${this.intentTitle()}. ${trf(INTENT_NOTE[this.intent.id], this.progress.locale, { n: this.smashPower })}`);
+        label.setAttribute('aria-label', plainText(`${this.intentTitle()}. ${trf(INTENT_NOTE[this.intent.id], this.progress.locale, { n: this.smashPower })}`, this.progress.locale));
       }
     }
     // Se vuelve a pintar para que salte un poco al cambiar.
@@ -1337,7 +1350,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const card = this.cards[action === 'card0' ? 0 : 1];
     if (!card) return;
-    // 🥁 El tambor: tres cuentas seguidas de la misma tabla.
+    // El tambor: tres cuentas seguidas de la misma tabla.
     if (card.special === 'drum') return this.startDrum(card);
     const exercise = cardExercise(card);
     const tag = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : undefined;
@@ -1349,7 +1362,7 @@ export class BattleScene extends Phaser.Scene {
     this.turn = { ...t, chose: t.choices !== undefined, given: undefined, tries: 0, hintLevel: 0, uni: false, uniMisses: 0, startedAt: performance.now() };
   }
 
-  /** ⚡ Cadena: tres cuentas seguidas. El Chispómetro se gasta entero (el ábaco rellena hasta la mitad). */
+  /** Cadena: tres cuentas seguidas. El Chispómetro se gasta entero (el ábaco rellena hasta la mitad). */
   private startChain(): void {
     const band = this.progress.band;
     const links = chainLinks(this.progress.profile, this.rng, this.kit);
@@ -1370,7 +1383,7 @@ export class BattleScene extends Phaser.Scene {
     this.startLink();
   }
 
-  /** 🥁 El tambor: tres redobles de la misma tabla con el otro factor seguido. No gasta el Chispómetro ni aturde. */
+  /** El tambor: tres redobles de la misma tabla con el otro factor seguido. No gasta el Chispómetro ni aturde. */
   private startDrum(card: Card): void {
     this.chain = { links: drumBeats(card, this.gear), index: 0, kind: 'drum', allFirst: true };
     sfx('quest');
@@ -1386,10 +1399,10 @@ export class BattleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const tag =
       chain.kind === 'drum'
-        ? `🥁 ${drumRhythm(chain.links, chain.index)}`
+        ? drumRhythm(chain.links, chain.index)
         : chain.index >= CHAIN_LINKS
-          ? `💧 ${tr('dropLink', locale)}`
-          : `⚡ ${trf('chainLink', locale, { n: chain.index + 1 })}`;
+          ? `{icon:drop} ${tr('dropLink', locale)}`
+          : `{icon:bolt} ${trf('chainLink', locale, { n: chain.index + 1 })}`;
     this.beginTurn({ gesture: 'chain', exercise, slot: link.slot, card: undefined, strong: link.slot === 'challenge', choices: undefined, seed: link.seed, examIndex: undefined, tag });
     this.panel.showExercise(exercise, tag);
   }
@@ -1569,11 +1582,11 @@ export class BattleScene extends Phaser.Scene {
 
   private sayWildcards(text: string): void {
     if (!this.scene.isActive()) return;
-    banner(`🤝 ${text}`, 'tip', 2200);
+    banner(text, 'tip', 2200, 'normal', { portrait: 'uni' });
     if (voiceOn(this.progress) && hasVoice(this.progress.locale)) speak(text, this.progress.locale);
   }
 
-  /** 🤝 Gasta un comodín (solo al pulsarlo): Uni hace la cuenta paso a paso y el niño escribe el último número. */
+  /** Gasta un comodín (solo al pulsarlo): Uni hace la cuenta paso a paso y el niño escribe el último número. */
   private callUni(): void {
     if (this.sparkTurn) return this.sparkUni();
     const turn = this.turn;
@@ -1615,7 +1628,7 @@ export class BattleScene extends Phaser.Scene {
     // Para la nota solo cuenta acertar a la primera sin pista. El tiempo no se mira.
     if (turn.examIndex !== undefined) this.exam?.answers.push({ skill, firstTry: correct && !helped });
     this.tally.push({ skill, solved: correct, firstTry: correct && !helped });
-    // 🔗 Eco (torre): la carta siguiente puede empezar por este resultado.
+    // Eco (torre): la carta siguiente puede empezar por este resultado.
     if (correct) this.lastSolved = turn.exercise.answer;
 
     const skillBefore = this.progress.profile[skill];
@@ -1627,7 +1640,7 @@ export class BattleScene extends Phaser.Scene {
       const answer = turn.given === undefined ? undefined : { skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, hintsUsed: turn.hintLevel };
       notePlacement(this.progress, answer, correct && !helped);
     }
-    // 💎 Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
+    // Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
     this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
     this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };
     const score = scoreAnswer({
@@ -1673,7 +1686,7 @@ export class BattleScene extends Phaser.Scene {
     if (levelAfter > levelBefore) {
       const ui = document.getElementById('ui');
       if (ui) showLevelUp(ui, levelAfter, locale, voiceOn(this.progress));
-      // Subir de nivel cura 1 ♥ (#225): en un combate normal, dentro del tope por combate; en el jefe, el
+      // Subir de nivel cura 1 corazón (#225): en un combate normal, dentro del tope por combate; en el jefe, el
       // Guardián o una prueba se guarda y se da al acabar, gane o pierda (acta del Guardián, tema 3).
       const heal = levelUpHeal(this.hearts, this.healed, { boss: this.boss, exam: this.exam !== undefined });
       this.savedHeal += heal.saved;
@@ -1880,6 +1893,8 @@ export class BattleScene extends Phaser.Scene {
     const node = document.createElement('div');
     node.className = `fx-fly${gold ? ' fx-fly-gold' : ''}`;
     node.textContent = text;
+    // Sin número (la nube que escondía la manía): vuela un brillo.
+    if (text === '') node.append(glyph('sparkle', 36));
     node.setAttribute('aria-hidden', 'true');
     const x = from.left + from.width / 2;
     const y = from.top + from.height / 2;
@@ -1925,8 +1940,7 @@ export class BattleScene extends Phaser.Scene {
     this.mood = mood;
     if (this.enemy.hp <= 0) return;
     const at = this.enemy.home;
-    if (mood === 'hurt') floatText(at.x + 34, at.y - 46, '💦', 'info', this.gameWidth);
-    if (mood === 'faint') floatText(at.x + 34, at.y - 56, '💫', 'info', this.gameWidth);
+    if (mood === 'faint') floatGlyph(at.x + 34, at.y - 56, ['dizzy'], 'info', this.gameWidth);
   }
 
   private moodTimer: Phaser.Time.TimerEvent | undefined;
@@ -2011,10 +2025,10 @@ export class BattleScene extends Phaser.Scene {
     let view: ManiaView;
     switch (c.kind) {
       case 'jump':
-        view = { ...base, ask: trf('maniaJumpAsk', locale, { from: c.from, jump: c.jump }), layout: 'line', options: [{ label: String(c.from), value: '', done: true, small: '🦘' }, ...c.marks.map((n) => pick(n))] };
+        view = { ...base, ask: trf('maniaJumpAsk', locale, { from: c.from, jump: c.jump }), layout: 'line', options: [{ label: String(c.from), value: '', done: true, smallIcon: 'trick' }, ...c.marks.map((n) => pick(n))] };
         break;
       case 'hide':
-        view = { ...base, ask: tr('maniaHideAsk', locale), layout: 'clouds', options: c.clouds.map((cloud, i) => ({ label: cloud.text, value: String(i), off: m.off.includes(String(i)), small: '☁️' })) };
+        view = { ...base, ask: tr('maniaHideAsk', locale), layout: 'clouds', options: c.clouds.map((cloud, i) => ({ label: cloud.text, value: String(i), off: m.off.includes(String(i)) })) };
         break;
       case 'grow':
         view = { ...base, ask: tr('maniaGrowAsk', locale), figure: { kind: 'series', numbers: c.series }, layout: 'row', options: c.options.map((n) => pick(n)) };
@@ -2073,7 +2087,7 @@ export class BattleScene extends Phaser.Scene {
       return this.showMania();
     }
     const given = c.kind === 'story' ? (value as Operator) : Number(value);
-    if (checkMania(c, given)) return this.finishMania(true, c.kind === 'hide' ? '☁️' : value);
+    if (checkMania(c, given)) return this.finishMania(true, c.kind === 'hide' ? '' : value);
     this.maniaMiss(value);
   }
 
@@ -2106,7 +2120,7 @@ export class BattleScene extends Phaser.Scene {
 
   /**
    * Fin de la manía. Pillada: para su golpe, le pega `DUEL.mania.hit` y, a la
-   * primera, carga el Chispómetro. Si no, su golpe llega (−1 ♥, como un ataque
+   * primera, carga el Chispómetro. Si no, su golpe llega (−1 corazón, como un ataque
    * sin parar). No toca dominio, XP ni Cifras.
    */
   private finishMania(solved: boolean, label: string): void {
@@ -2154,7 +2168,7 @@ export class BattleScene extends Phaser.Scene {
     // Tras dos fallos: Uni (si quedan comodines) enseña las piedras, o se mira cómo sale.
     const stuck = t.misses >= DUEL.freeTries && !t.uni;
     this.panel.showStones({
-      title: `💛 ${trf('rescueSparkTitle', locale, { target: sp.target })}`,
+      title: trf('rescueSparkTitle', locale, { target: sp.target }),
       ask,
       stones: sp.stones.map((n, i) => ({ label: String(n), picked: t.picked.includes(i), glow: glow.includes(i) })),
       sum,
@@ -2192,7 +2206,7 @@ export class BattleScene extends Phaser.Scene {
     this.showSpark({ text: `${tr('wrong', locale)} ${text}`, kind: 'bad' });
   }
 
-  /** 🤝 Uni enseña las piedras de una forma buena (gasta un comodín); el niño las toca y comprueba. */
+  /** Uni enseña las piedras de una forma buena (gasta un comodín); el niño las toca y comprueba. */
   private sparkUni(): void {
     const t = this.sparkTurn;
     if (!t || this.busy || wildcardsLeft(this.wildcards) <= 0) return;
@@ -2215,7 +2229,7 @@ export class BattleScene extends Phaser.Scene {
     this.panel.showOffer(tr('rescueHowTitle', locale), text, [{ label: tr('howNext', locale), onPick: () => this.finishSpark(false) }]);
   }
 
-  /** Fin del rescate. Justo: la criatura entra en la colección, +1 ♥ (con tope) y se acaba el combate. No toca dominio. */
+  /** Fin del rescate. Justo: la criatura entra en la colección, +1 corazón (con tope) y se acaba el combate. No toca dominio. */
   private finishSpark(solved: boolean): void {
     const t = this.sparkTurn;
     const creature = this.creature;
@@ -2275,7 +2289,7 @@ export class BattleScene extends Phaser.Scene {
     this.beginTurn({ gesture: 'question', exercise, slot: 'current', card: undefined, strong: false, choices: undefined, seed, examIndex, tag, finisher: step === 'finisher' });
     const label = this.intentLabel;
     if (label) {
-      label.textContent = tr(step === 'finisher' ? 'guardianFinisher' : 'guardianAsks', locale);
+      richText(label, tr(step === 'finisher' ? 'guardianFinisher' : 'guardianAsks', locale), locale);
       label.dataset.intent = step;
       label.removeAttribute('aria-label');
       requestAnimationFrame(() => this.placeIntent());
@@ -2312,7 +2326,7 @@ export class BattleScene extends Phaser.Scene {
       // De remate: el número vuela y el Guardián, aturdido, suelta estrellas.
       this.landHit(0, { firstTry, strong: true, label: String(turn.given ?? turn.exercise.answer) }, () => {
         burst(this, this.enemy.home.x, this.enemy.home.y - 30, 'star', 14);
-        floatText(this.enemy.home.x + 30, this.enemy.home.y - 60, '💫', 'info', this.gameWidth);
+        floatGlyph(this.enemy.home.x + 30, this.enemy.home.y - 60, ['dizzy'], 'info', this.gameWidth);
         return true;
       });
     }
@@ -2396,7 +2410,7 @@ export class BattleScene extends Phaser.Scene {
     const bounced = gearBounce(raw, this.gadgets, this.gear);
     this.setGadgets(bounced.state);
     const act = { ...raw, bounce: bounced.bounce };
-    // Botón de la abuela Tecla: con 1 corazón, parar a la primera cura 1 (dentro del tope de 1 por combate).
+    // Botón de la abuela Tecla: con 1 corazón, parar a la primera cura 1 corazón (dentro del tope de 1 por combate).
     const button = buttonHeal(this.gear, { hearts: this.hearts.hearts, firstTry: this.parry?.firstTry === true, blocked: act.blocked }) ? 1 : 0;
     // Le han dado el golpe fuerte del Guardián sin parar: si pierde, Uni se lo recuerda en el trono.
     if (this.guardian && this.intent.id === 'smash' && act.hearts > 0) this.smashTaken = true;
@@ -2413,7 +2427,7 @@ export class BattleScene extends Phaser.Scene {
       burst(this, enemy.home.x, enemy.home.y, 'star', 10);
       if (!reducedMotion()) this.tweens.add({ targets: enemy.sprite, scaleX: enemy.sprite.scaleX * 1.08, scaleY: enemy.sprite.scaleY * 1.08, duration: 120, yoyo: true });
     } else if (this.intent.id === 'stun') {
-      floatText(enemy.home.x + 30, enemy.home.y - 60, '💫', 'info', this.gameWidth);
+      floatGlyph(enemy.home.x + 30, enemy.home.y - 60, ['dizzy'], 'info', this.gameWidth);
     } else {
       floatText(enemy.home.x + 30, enemy.home.y - 60, tr('duelRest', locale), 'info', this.gameWidth);
     }
@@ -2674,7 +2688,8 @@ export class BattleScene extends Phaser.Scene {
       this.refreshGrey();
       this.updateMood();
       // De 5 a 8 años, sin números (debate de #177): solo el nombre y unas estrellas.
-      floatText(this.enemy.home.x, this.enemy.home.y - 50, this.young ? '✨' : `-${dealt}`, 'damage', this.gameWidth);
+      if (this.young) floatGlyph(this.enemy.home.x, this.enemy.home.y - 50, ['sparkle'], 'damage', this.gameWidth);
+      else floatText(this.enemy.home.x, this.enemy.home.y - 50, `-${dealt}`, 'damage', this.gameWidth);
       // Debajo de la compañera: arriba se cruzaría con lo que anuncia la criatura.
       floatText(buddy.x + 20, home.y + 34, trf('buddyHelps', locale, { name }), 'info', this.gameWidth);
       burst(this, this.enemy.home.x, this.enemy.home.y, 'star', 8);
@@ -2730,7 +2745,7 @@ export class BattleScene extends Phaser.Scene {
   private specialFx(): void {
     const home = this.player.home;
     sfx('special');
-    floatText(home.x, home.y - 92, '⭐⭐⭐', 'info', this.gameWidth);
+    floatGlyph(home.x, home.y - 92, ['star', 'star', 'star'], 'info', this.gameWidth);
     if (reducedMotion()) return;
     const hero = this.player.sprite;
     this.spinning = true;
@@ -2865,7 +2880,7 @@ export class BattleScene extends Phaser.Scene {
       } else {
         sfx('enemyHit');
         const gone = before.hearts - this.hearts.hearts;
-        if (lost) floatText(this.player.home.x, this.player.home.y - 40, gone > 1 ? `−${gone}♥` : '−♥', 'damage', this.gameWidth);
+        if (lost) floatGlyph(this.player.home.x, this.player.home.y - 40, ['heart'], 'damage', this.gameWidth, gone > 1 ? `−${gone}` : '−');
         else if (spared) floatText(this.player.home.x, this.player.home.y - 40, tr('ownPaceNoHeart', locale), 'info', this.gameWidth);
         this.heroHurt();
       }
@@ -3174,7 +3189,7 @@ export class BattleScene extends Phaser.Scene {
   private storyBattle: StoryBattle | undefined;
   /** Piso de la Torre del día (#181), o undefined. */
   private tower: TowerBattle | undefined;
-  /** Resultado de la última cuenta acertada (para 🔗 Eco en la torre). */
+  /** Resultado de la última cuenta acertada (para Eco en la torre). */
   private lastSolved: number | undefined;
   private boss = false;
   /** El castillo del Guardián, si el combate es contra él (cuenta como jefe: dos fases y prueba). */
@@ -3333,7 +3348,7 @@ export class BattleScene extends Phaser.Scene {
 
   private examText(result: ExamResult, record: boolean, kind: BossExam['kind']): { stars: string; note: string } {
     const locale = this.progress.locale;
-    const stars = `${tr(kind === 'class' ? 'classExamStars' : 'examStars', locale)} ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}`;
+    const stars = `${tr(kind === 'class' ? 'classExamStars' : 'examStars', locale)} ${'{icon:star}'.repeat(result.stars)}${'{icon:star:off}'.repeat(3 - result.stars)}`;
     const { best, toPractise } = examHighlights(result);
     const name = (block: string): string => CURRICULUM_BLOCKS.find((b) => b.id === block)?.name[locale] ?? block;
     const parts: string[] = [];

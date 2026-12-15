@@ -3,6 +3,7 @@ import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import './count.css';
 import { expectAnswer } from '../testHook';
+import { keypadKeys } from './icons';
 
 export interface CountPanelOptions {
   /** «¿Cuántas setas rojas hay alrededor de Olma?» */
@@ -80,10 +81,7 @@ export function openCountPanel(container: HTMLElement, options: CountPanelOption
       value = value.slice(0, -1);
       render();
     };
-    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
-      const action = key === '⌫' ? erase : key === '✓' ? submit : () => type(key);
-      keys.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', locale) : key === '✓' ? tr('countSay', locale) : undefined));
-    }
+    keys.append(...keypadKeys(type, erase, submit, { erase: tr('erase', locale), ok: tr('countSay', locale) }));
     const later = button(tr('sparkLater', locale), 'btn btn-quiet', () => close(false));
     bottom.append(keys, later);
     const onKey = (e: KeyboardEvent): void => {

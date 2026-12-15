@@ -1,4 +1,5 @@
 import type { Localized } from '@kalku/exercises';
+import type { IconId } from '@kalku/art';
 import { castleProgress, getCastle, type CastlesState } from './castles.js';
 import { DUEL } from './duel.js';
 import { DUEL_UPGRADES, type DuelButtonKind, type DuelUpgrade } from './duelUpgrades.js';
@@ -12,12 +13,12 @@ import type { Band } from './story/scenes.js';
  * aprendiendo, puesto en barras. Nada de esto se compra (regla 1), no hay
  * poder de rapidez (regla 3) y no hay botones de «mejorar».
  *
- * - ♥ Corazones: de 6 a 8 con los trocitos de corazón de las salas (`rooms.ts`).
- * - 🛡️ Escudo, 🃏 Cartas y ⚡ Cadena: las mejoras de botón de los castillos
+ * - Corazones: de 6 a 8 con los trocitos de corazón de las salas (`rooms.ts`).
+ * - Escudo, Cartas y Cadena: las mejoras de botón de los castillos
  *   (`duelUpgrades.ts`), una fila por botón. Cada fila empieza con una casilla
  *   (lo de partida) y tiene una más por mejora de su botón: un castillo nuevo
  *   con mejora alarga su barra solo.
- * - 💎 Saber: habilidades dominadas, con marcas donde sube el reto (`knowledge.ts`).
+ * - Saber: habilidades dominadas, con marcas donde sube el reto (`knowledge.ts`).
  *
  * Los comodines no son una barra: no suben ni bajan (`wildcardsPerBattle`).
  */
@@ -26,7 +27,7 @@ export type PowerId = 'hearts' | 'shield' | 'cards' | 'chain' | 'knowledge';
 
 export interface PowerRow {
   id: PowerId;
-  icon: string;
+  icon: IconId;
   name: Localized;
   /** Casillas llenas. */
   have: number;
@@ -45,7 +46,7 @@ export interface PowersInput {
   band: Band;
   roomsDone: readonly string[];
   castles: CastlesState;
-  /** 💎 Saber: la mejor marca de habilidades dominadas (`knowledgeLevel`). */
+  /** Saber: la mejor marca de habilidades dominadas (`knowledgeLevel`). */
   knowledge: number;
 }
 
@@ -59,10 +60,10 @@ const BASE_LINE: Record<DuelButtonKind, Localized> = {
   },
 };
 
-const BUTTON_ROW: Record<DuelButtonKind, { id: PowerId; icon: string; name: Localized }> = {
-  shield: { id: 'shield', icon: '🛡️', name: { es: 'Escudo', ca: 'Escut' } },
-  cards: { id: 'cards', icon: '🃏', name: { es: 'Cartas', ca: 'Cartes' } },
-  chain: { id: 'chain', icon: '⚡', name: { es: 'Cadena', ca: 'Cadena' } },
+const BUTTON_ROW: Record<DuelButtonKind, { id: PowerId; icon: IconId; name: Localized }> = {
+  shield: { id: 'shield', icon: 'shield', name: { es: 'Escudo', ca: 'Escut' } },
+  cards: { id: 'cards', icon: 'card', name: { es: 'Cartas', ca: 'Cartes' } },
+  chain: { id: 'chain', icon: 'bolt', name: { es: 'Cadena', ca: 'Cadena' } },
 };
 
 function upgradeNext(u: DuelUpgrade): Localized {
@@ -97,16 +98,16 @@ function heartsRow(band: Band, roomsDone: readonly string[]): PowerRow {
   const left = toward ? toward.need - toward.have : 0;
   return {
     id: 'hearts',
-    icon: '♥',
+    icon: 'heart',
     name: { es: 'Corazones', ca: 'Cors' },
     have: max,
     cells: HEARTS.base[band] + HEART_PIECES.maxExtra,
     marks: [],
-    now: { es: `Llevas ${max} ♥ como máximo.`, ca: `Portes ${max} ♥ com a màxim.` },
+    now: { es: `Llevas ${max} corazones como máximo.`, ca: `Portes ${max} cors com a màxim.` },
     next: toward
       ? left === 1
-        ? { es: 'Siguiente: termina 1 sala más y tendrás un ♥ más.', ca: 'Següent: acaba 1 sala més i tindràs un ♥ més.' }
-        : { es: `Siguiente: termina ${left} salas más y tendrás un ♥ más.`, ca: `Següent: acaba ${left} sales més i tindràs un ♥ més.` }
+        ? { es: 'Siguiente: termina 1 sala más y tendrás un corazón más.', ca: 'Següent: acaba 1 sala més i tindràs un cor més.' }
+        : { es: `Siguiente: termina ${left} salas más y tendrás un corazón más.`, ca: `Següent: acaba ${left} sales més i tindràs un cor més.` }
       : undefined,
   };
 }
@@ -118,7 +119,7 @@ function knowledgeRow(knowledge: number): PowerRow {
   const left = step ? step.mastered - have : 0;
   return {
     id: 'knowledge',
-    icon: '💎',
+    icon: 'gem',
     name: { es: 'Saber', ca: 'Saber' },
     have,
     cells,

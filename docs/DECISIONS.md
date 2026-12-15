@@ -1324,3 +1324,10 @@ Debate de tres (maestra, juegos, protección de datos): `/mnt/project-files/deba
 - **Sus respuestas van siempre por su cliente** (`pairClass.ts`), nunca por la cola de la app. El envío no crea cuentas ni sube el progreso del aparato. Su cola vive en memoria (200 como mucho) y se reintenta con cada respuesta, al cambiar de turno y al volver la red. La XP se suma a la suya en el servidor al cerrar. No gana Cifras ni historia, igual que en #182.
 - **Al acabar, en «Parar», al salir de la escena, tras 15 minutos sin tocar nada y antes del «Salir» del aparato,** se envía lo pendiente (3 s como mucho), se borra lo que no llegó y se cierra su sesión. Si algo no llegó, solo se dice «No había conexión y una parte no se ha guardado.», como ya pasa al «Salir» de #53. Mientras hay algo pendiente sale una nubecita ☁️.
 - **El docente no ve nada nuevo:** ni «en pareja» ni con quién se jugó, porque sería un dato nuevo y una relación entre menores. La pista del compañero ya cuenta como pista.
+## Sin emojis: iconos en pixel art (2026-12-15)
+
+- **Regla de Luis (14 dic):** nada de emojis ni emoticonos en el juego; todo icono es pixel art dibujado por código. Estilo de los 39 iconos aprobado por Luis el 15 dic (`docs/maquetas/iconos.html`).
+- **Qué cuenta como emoji:** todo carácter `\p{So}` o `\p{Extended_Pictographic}` (más U+FE0F y U+20E3), salvo ▢ y las líneas de caja U+2500–257F. Los signos de las cuentas (+ − × ÷ → ←) se quedan: son matemáticas, no adornos.
+- **Dónde va cada cosa:** pantallas del niño, icono + texto (`withIcon`, `iconButton`, `{icon:x}` dentro de las frases de `i18n.ts`, que la voz lee como palabra con `plainText`); pantallas de adultos, solo texto o CSS; impresos del niño, `<img>` del icono.
+- **Trinquete:** `apps/game/test/noEmoji.test.ts` lleva la cuenta de emojis que quedan por fichero (`PENDING`); solo puede bajar. Al terminar la tercera entrega se queda vacío y el test pasa a ser estricto.
+- **Entrega 1 (combate y teclado):** botones Escudo/cartas/Cadena, corazones, Chispómetro, anuncios de la criatura, manías, Guardián, «Mis poderes», teclado numérico y altavoces. La tapa del Escudo de la entrada 17 ya está dibujada.

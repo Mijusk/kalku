@@ -522,7 +522,7 @@ export class PuzzleScene extends Phaser.Scene {
       this.moveHero(from);
       this.render();
       if (this.at >= p.jumps) return this.solved(p.top);
-      this.panel.say(`✓ ${value}`, 'good');
+      this.panel.say(String(value), 'good');
       return;
     }
     this.tries += 1;
@@ -861,7 +861,7 @@ export class PuzzleScene extends Phaser.Scene {
       if (skills) applyServerSkills(progress, skills);
     });
     if (levelForXp(this.progress.xp) > before) {
-      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      // Subir de nivel fuera del combate cura 1 corazón (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
       if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);

@@ -3,11 +3,11 @@ import { isIconId, type IconId } from '@kalku/art';
 
 /**
  * Iconos dentro de una frase (debate «sin emojis», 15 dic 2026): un texto
- * puede llevar `{icon:heart}` donde antes iba un emoji. La interfaz lo pinta
+ * puede llevar `{icon:heart}` donde antes iba un emoji (`{icon:star:off}`: gastado o sin ganar). La interfaz lo pinta
  * como icono en pixel art (`richText` en `ui/icons.ts`); la voz y el lector
  * de pantalla leen la palabra (`plainText`).
  */
-export const ICON_MARK = /\{icon:([a-z]+)\}/g;
+export const ICON_MARK = /\{icon:([a-z]+)(:off)?\}/g;
 
 /** Lo que se lee en voz alta en lugar de cada icono. */
 export const ICON_WORDS: Record<IconId, Record<Locale, string>> = {
@@ -52,7 +52,7 @@ export const ICON_WORDS: Record<IconId, Record<Locale, string>> = {
   hand: { es: 'mano', ca: 'mà' },
 };
 
-export type IconTextPart = { text: string } | { icon: IconId };
+export type IconTextPart = { text: string } | { icon: IconId; off?: true };
 
 /** Trozos de texto e iconos, en orden. Una marca con un nombre que no existe se deja como texto. */
 export function splitIconText(text: string): IconTextPart[] {
@@ -62,7 +62,7 @@ export function splitIconText(text: string): IconTextPart[] {
     const id = m[1];
     if (!isIconId(id)) continue;
     if (m.index > last) out.push({ text: text.slice(last, m.index) });
-    out.push({ icon: id });
+    out.push(m[2] ? { icon: id, off: true } : { icon: id });
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });
@@ -72,4 +72,9 @@ export function splitIconText(text: string): IconTextPart[] {
 /** El texto con la palabra de cada icono, para la voz y el lector de pantalla. */
 export function plainText(text: string, locale: Locale): string {
   return text.replace(ICON_MARK, (all, id: string) => (isIconId(id) ? ICON_WORDS[id][locale] : all));
+}
+
+/** El texto sin las marcas de icono (para un `aria-label` cuando no se sabe el idioma). */
+export function stripIconMarks(text: string): string {
+  return text.replace(ICON_MARK, '').replace(/\s{2,}/g, ' ').trim();
 }

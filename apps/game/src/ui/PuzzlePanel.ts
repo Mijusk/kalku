@@ -2,6 +2,7 @@ import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
 import { equationClass } from './ExercisePanel';
 import { leave } from './transitions';
+import { heartRow, keypadKeys } from './icons';
 
 /**
  * Panel en HTML de los puzles de números (#117): la cuenta en grande, las
@@ -18,7 +19,7 @@ export interface PuzzlePanelCallbacks {
   /** «¡Listo!» o «¡Aquí!», en los puzles que no se resuelven solos. */
   onConfirm(): void;
   onExit(): void;
-  /** Número escrito con el teclado y «✓» (piedras de saltos, #140). */
+  /** Número escrito con el teclado y la tecla de comprobar (piedras de saltos, #140). */
   onNumber?(value: number): void;
 }
 
@@ -115,10 +116,7 @@ export class PuzzlePanel {
       const ask = el('p', 'puzzle-ask');
       ask.append(this.prompt, this.typedEl);
       const keys = el('div', 'keypad');
-      for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
-        const action = key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
-        keys.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : undefined));
-      }
+      keys.append(...keypadKeys((d) => this.type(d), () => this.erase(), () => this.submit(), { erase: tr('erase', this.locale), ok: tr('check', this.locale) }));
       keypad.push(ask, keys);
     }
 
@@ -245,7 +243,8 @@ export class PuzzlePanel {
     heartsRow.setAttribute('role', 'img');
     heartsRow.setAttribute('aria-label', `${hearts.filled} / ${hearts.total}`);
     for (let i = 0; i < hearts.total; i++) {
-      const heart = el('span', i < hearts.filled ? 'heart' : 'heart heart-lost', '♥');
+      const heart = heartRow(i < hearts.filled ? 1 : 0, 1)[0];
+      if (!heart) continue;
       if (i === hearts.fresh) heart.classList.add('heart-pop');
       heartsRow.append(heart);
     }

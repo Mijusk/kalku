@@ -52,6 +52,7 @@ import { burst, drawBattleBackground, drawPlatform, ensureFxTextures } from './b
 import { battleGameSize, battleLayout, fitGameView } from './battleLayout';
 import { GRADE_NAMES } from './GradeScene';
 import '../ui/pair.css';
+import { heartRow, icon, pips, richText } from '../ui/icons';
 
 /**
  * El compañero: un perfil guardado en el aparato, un invitado (no se guarda nada) o,
@@ -85,6 +86,8 @@ interface PairTurn {
 }
 
 const INTENT_TEXT: Record<Exclude<IntentId, 'guard' | 'mania'>, StringKey> = { attack: 'intentAttack', charge: 'intentCharge', smash: 'intentSmash', rest: 'intentRest', stun: 'intentStun' };
+/** El signo de la operación de la carta, en letra redonda. */
+const CARD_SIGN: Partial<Record<CardIcon, string>> = { add: '+', sub: '−', mult: '×', div: '÷' };
 const CARD_NAME: Record<CardIcon, StringKey> = { add: 'spellAdd', sub: 'spellSub', mult: 'spellMult', div: 'spellDiv', think: 'spellThink', chalk: 'spellChalk', lens: 'spellLens', drum: 'spellDrum' };
 /** Colores de cada lado (el panel se tiñe con el de quien tiene el turno). */
 const SEAT_CLASS = ['pair-seat-a', 'pair-seat-b'] as const;
@@ -386,7 +389,7 @@ export class PairScene extends Phaser.Scene {
       { grade: partnerGrade, profile: partnerProfile },
     ];
     const partnerName = partner.kind === 'class' ? partner.student.nickname : NICKNAMES[partner.kind === 'saved' ? partner.saved.nick : partner.nick]?.[locale] ?? '?';
-    this.names = [this.mainNick() || '★', partnerName];
+    this.names = [this.mainNick() || 'A', partnerName];
     this.state = startPair(this.players);
     this.rng = createRng(randomSeed());
     this.boss = pairBoss(randomSeed());
@@ -503,18 +506,19 @@ export class PairScene extends Phaser.Scene {
       const hits = DUEL.hits[this.intent.id] > 0;
       const label = tr('shieldSpell', locale);
       const detail = hits ? tr('shieldBlocks', locale) : tr('shieldIdle', locale);
-      return { id: b, icon: '🛡️', lid: 'blue', label, detail, face: 'shield-blue', aria: `${label} (${detail})` };
+      return { id: b, icon: 'shield', lid: 'blue', label, detail, face: 'shield-blue', aria: `${label} (${detail})` };
     }
     if (b === 'chain') {
       const label = tr('chainSpell', locale);
       const detail = BASE_KIT.chain.join(' · ');
-      return { id: b, icon: '⚡', label, detail, face: 'chain', aria: `${label} (${detail})` };
+      return { id: b, icon: 'bolt', label, detail, face: 'chain', aria: `${label} (${detail})` };
     }
     const card = this.cards[b === 'card0' ? 0 : 1] as Card;
     const effect = cardEffect(card, { weakTo: undefined, intent: this.intent.id, guard: undefined }, BASE_KIT);
     const label = tr(CARD_NAME[card.icon], locale);
     const detail = card.slot === 'challenge' ? tr('challenge', locale) : card.slot === 'review' ? tr('review', locale) : tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale);
-    return { id: b, icon: card.operator ? '' : '🤔', label, big: String(effect.damage), detail, face: `card-${card.icon}`, aria: `${label}: ${effect.damage} (${detail})` };
+    const sign = CARD_SIGN[card.icon];
+    return { id: b, ...(card.operator ? {} : { icon: 'bulb' as const }), label: sign ? `${sign} ${label}` : label, big: String(effect.damage), detail, face: `card-${card.icon}`, aria: `${label}: ${effect.damage} (${detail})` };
   }
 
   private refreshLabels(): void {
@@ -522,13 +526,13 @@ export class PairScene extends Phaser.Scene {
     const s = this.state;
     const { hearts, boss, intent, meter, turn, hint } = this.labels;
     if (hearts) {
-      hearts.replaceChildren(...Array.from({ length: PAIR.hearts }, (_, i) => el('span', i < s.hearts ? 'heart' : 'heart heart-empty', '♥')));
+      hearts.replaceChildren(...heartRow(s.hearts, PAIR.hearts));
       hearts.setAttribute('role', 'img');
       hearts.setAttribute('aria-label', trf('pairHearts', locale, { n: s.hearts, max: PAIR.hearts }));
     }
     if (boss) boss.textContent = `${trf('pairBossName', locale, { name: this.boss.name[locale] })} · ${trf('pairPhase', locale, { n: s.phase + 1, max: PAIR.phases })} · ${s.hp}/${PAIR.phaseHp}`;
-    if (intent) intent.textContent = this.intentTitle();
-    if (meter) meter.textContent = `⚡ ${'■'.repeat(s.meter.sparks)}${'□'.repeat(Math.max(0, 3 - s.meter.sparks))}`;
+    if (intent) richText(intent, this.intentTitle(), locale);
+    if (meter) meter.replaceChildren(icon('bolt', 24), ...pips('pip', s.meter.sparks, 3, 24));
     if (turn) {
       turn.textContent = trf('pairTurn', locale, { name: this.names[s.seat] });
       turn.className = `pair-turn ${SEAT_CLASS[s.seat]}`;
@@ -584,7 +588,7 @@ export class PairScene extends Phaser.Scene {
     if (!chain || !link) return this.creatureActs();
     const exercise = cardExercise(link);
     this.turn = { gesture: 'chain', exercise, seed: link.seed, slot: link.slot, chose: false, tries: 0, hintLevel: 0, uni: false, uniMisses: 0 };
-    this.panel?.showExercise(exercise, `⚡ ${chain.index + 1}/${chain.links.length}`);
+    this.panel?.showExercise(exercise, `{icon:bolt} ${chain.index + 1}/${chain.links.length}`);
     this.refreshLabels();
   }
 
@@ -746,7 +750,7 @@ export class PairScene extends Phaser.Scene {
     if (out.state.phase !== phase) this.uni = [1, 1];
     if (out.action.blocked) {
       sfx('tap');
-      banner('🛡️', 'tip', 700);
+      banner(tr('shieldSpell', this.locale), 'tip', 700, 'normal', 'shield');
     } else if (out.state.hearts < before) {
       sfx('wrong');
       if (!reducedMotion()) this.cameras.main.shake(160, 0.006);

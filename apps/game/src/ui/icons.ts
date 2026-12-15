@@ -1,6 +1,6 @@
 import type { Locale } from '@kalku/exercises';
-import { drawIcon, gridToRgba, ICON_PX, type IconId, type IconOptions } from '@kalku/art';
-import { plainText, splitIconText } from '../iconText';
+import { drawGadget, drawIcon, drawPortrait, gridToRgba, type Grid, type IconId, type IconOptions, type PortraitId } from '@kalku/art';
+import { plainText, splitIconText, stripIconMarks } from '../iconText';
 
 /**
  * Iconos en pixel art en el HTML (debate «sin emojis», 15 dic 2026). Cada
@@ -8,47 +8,86 @@ import { plainText, splitIconText } from '../iconText';
  * se escala solo por números enteros (24, 36, 48 px) para que no se emborrone.
  * Siempre `aria-hidden`: el significado lo lleva el texto o el `aria-label`.
  */
-const cache = new Map<string, string>();
+const cache = new Map<string, { url: string; w: number; h: number }>();
 
 export type IconSize = 24 | 36 | 48;
 
-/** La imagen del icono como `data:` PNG (vacía si no hay canvas). */
-export function iconUrl(id: IconId, options: IconOptions = {}): string {
-  const key = `${id}:${options.off ? 1 : 0}:${options.tint ?? ''}:${options.dir ?? ''}`;
-  const hit = cache.get(key);
-  if (hit !== undefined) return hit;
-  const canvas = document.createElement('canvas');
-  canvas.width = ICON_PX;
-  canvas.height = ICON_PX;
-  const ctx = canvas.getContext('2d');
-  let url = '';
-  if (ctx) {
-    const g = drawIcon(id, options);
-    const image = ctx.createImageData(g.width, g.height);
-    image.data.set(gridToRgba(g));
-    ctx.putImageData(image, 0, 0);
-    url = canvas.toDataURL('image/png');
-  }
-  cache.set(key, url);
-  return url;
+/**
+ * Algo que se pinta como icono: uno de los 39 de `@kalku/art`, con variante si
+ * hace falta, el dibujo de un artilugio o un retrato (Uni). Nunca un emoji.
+ */
+export type Glyph = IconId | ({ icon: IconId } & IconOptions) | { gadget: string } | { portrait: PortraitId };
+
+function glyphKey(g: Glyph): string {
+  return typeof g === 'string' ? g : JSON.stringify(g);
 }
 
-/** El icono como `<img>` (también sale al imprimir, a diferencia de un fondo CSS). */
-export function icon(id: IconId, size: IconSize = 36, options: IconOptions = {}): HTMLImageElement {
+function glyphGrid(g: Glyph): Grid {
+  if (typeof g === 'string') return drawIcon(g);
+  if ('icon' in g) return drawIcon(g.icon, g);
+  if ('gadget' in g) return drawGadget(g.gadget);
+  return drawPortrait(g.portrait);
+}
+
+function gridUrl(grid: Grid): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = grid.width;
+  canvas.height = grid.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const image = ctx.createImageData(grid.width, grid.height);
+  image.data.set(gridToRgba(grid));
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+/** La imagen como `data:` PNG (vacía si no hay canvas) y su tamaño en píxeles de dibujo. */
+function glyphImage(g: Glyph): { url: string; w: number; h: number } {
+  const key = glyphKey(g);
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const grid = glyphGrid(g);
+  const out = { url: gridUrl(grid), w: grid.width, h: grid.height };
+  cache.set(key, out);
+  return out;
+}
+
+/** La imagen del icono como `data:` PNG (vacía si no hay canvas). */
+export function iconUrl(id: IconId, options: IconOptions = {}): string {
+  return glyphImage({ icon: id, ...options }).url;
+}
+
+/**
+ * Cualquier `Glyph` como `<img>` (también sale al imprimir). Se escala por un
+ * número entero que quepa en `size`, para que los píxeles no se emborronen.
+ */
+export function glyph(g: Glyph, size: IconSize = 36): HTMLImageElement {
+  const { url, w, h } = glyphImage(g);
+  const scale = Math.max(1, Math.floor(size / Math.max(w, h)));
   const img = document.createElement('img');
   img.className = `px-icon px-${size}`;
-  img.src = iconUrl(id, options);
-  img.width = size;
-  img.height = size;
+  img.src = url;
+  img.width = w * scale;
+  img.height = h * scale;
   img.alt = '';
   img.setAttribute('aria-hidden', 'true');
   img.draggable = false;
   return img;
 }
 
+/** El icono como `<img>` (también sale al imprimir, a diferencia de un fondo CSS). */
+export function icon(id: IconId, size: IconSize = 36, options: IconOptions = {}): HTMLImageElement {
+  return glyph({ icon: id, ...options }, size);
+}
+
+/** Una fila de puntos o corazones: `on` llenos y el resto gastados. */
+export function pips(id: IconId, on: number, total: number, size: IconSize = 24): HTMLImageElement[] {
+  return Array.from({ length: Math.max(0, total) }, (_, i) => icon(id, size, i < on ? {} : { off: true }));
+}
+
 /** Pone un icono delante del contenido de un elemento (un botón, una etiqueta). */
-export function withIcon<T extends HTMLElement>(el: T, id: IconId, size: IconSize = 36, options: IconOptions = {}): T {
-  el.prepend(icon(id, size, options));
+export function withIcon<T extends HTMLElement>(el: T, g: Glyph, size: IconSize = 36): T {
+  el.prepend(glyph(g, size));
   el.classList.add('has-icon');
   return el;
 }
@@ -59,8 +98,71 @@ export function withIcon<T extends HTMLElement>(el: T, id: IconId, size: IconSiz
  */
 export function richText<T extends HTMLElement>(el: T, text: string, locale: Locale, size: IconSize = 24): T {
   const parts = splitIconText(text);
-  el.replaceChildren(...parts.map((p) => ('icon' in p ? icon(p.icon, size) : document.createTextNode(p.text))));
+  el.replaceChildren(...parts.map((p) => ('icon' in p ? icon(p.icon, size, p.off ? { off: true } : {}) : document.createTextNode(p.text))));
   if (parts.some((p) => 'icon' in p)) el.setAttribute('aria-label', plainText(text, locale));
   else el.removeAttribute('aria-label');
+  return el;
+}
+
+/** Botón que solo lleva un icono: el `aria-label` dice qué hace (teclado, altavoz, cerrar). */
+export function iconButton(g: Glyph, className: string, onClick: () => void, ariaLabel: string, size: IconSize = 36): HTMLButtonElement {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.className = `${className} icon-only`;
+  node.setAttribute('aria-label', ariaLabel);
+  node.title = ariaLabel;
+  node.append(glyph(g, size));
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+/** Teclas del teclado numérico en pantalla: las cifras con letra clara, borrar y comprobar con icono. */
+export function keypadKeys(type: (digit: string) => void, erase: () => void, ok: () => void, labels: { erase: string; ok: string }): HTMLButtonElement[] {
+  const keys: HTMLButtonElement[] = [];
+  for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'erase', '0', 'ok']) {
+    if (key === 'erase') keys.push(iconButton('erase', 'key', erase, labels.erase));
+    else if (key === 'ok') keys.push(iconButton('check', 'key key-ok', ok, labels.ok));
+    else {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key';
+      b.textContent = key;
+      b.addEventListener('click', () => type(key));
+      keys.push(b);
+    }
+  }
+  return keys;
+}
+
+/** El `<img>` de un `Glyph` como texto HTML (para los marcadores que se pintan con `innerHTML`). */
+export function glyphHtml(g: Glyph, size: IconSize = 24): string {
+  return glyph(g, size).outerHTML;
+}
+
+/** El `<img>` de un icono como texto HTML. */
+export function iconHtml(id: IconId, options: IconOptions = {}, size: IconSize = 24): string {
+  return glyphHtml({ icon: id, ...options }, size);
+}
+
+/** Corazones en pixel art: llenos los que quedan y grises los gastados (con las clases de siempre para las animaciones). */
+export function heartRow(on: number, total: number, size: IconSize = 24): HTMLImageElement[] {
+  return Array.from({ length: Math.max(0, total) }, (_, i) => {
+    const img = icon('heart', size, i < on ? {} : { off: true });
+    img.classList.add('heart');
+    if (i >= on) img.classList.add('heart-lost');
+    return img;
+  });
+}
+
+/** Los nodos de un texto con marcas `{icon:x}`: texto e iconos, en orden. */
+export function richNodes(text: string, size: IconSize = 24): Node[] {
+  return splitIconText(text).map((p) => ('icon' in p ? icon(p.icon, size, p.off ? { off: true } : {}) : document.createTextNode(p.text)));
+}
+
+/** Como `richText`, sin idioma: el `aria-label` es la frase sin los iconos. */
+export function richTextPlain<T extends HTMLElement>(el: T, text: string, size: IconSize = 24): T {
+  const nodes = richNodes(text, size);
+  el.replaceChildren(...nodes);
+  if (nodes.some((n) => n instanceof HTMLImageElement)) el.setAttribute('aria-label', stripIconMarks(text));
   return el;
 }

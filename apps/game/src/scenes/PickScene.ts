@@ -309,7 +309,7 @@ export class PickScene extends Phaser.Scene {
     });
     showNewItems(earnedSince(wardrobeBefore, this.progress), this.progress);
     if (levelForXp(this.progress.xp) > before) {
-      // Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3).
+      // Subir de nivel fuera del combate cura 1 corazón (acta del Guardián, tema 3).
       const healed = healOnLevelUp(this.progress);
       const ui = document.getElementById('ui');
       if (ui) showLevelUp(ui, levelForXp(this.progress.xp), locale, voiceOn(this.progress), healed);

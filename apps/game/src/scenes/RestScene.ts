@@ -29,6 +29,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import { playScenes } from '../storyFlow';
 import type { EncounterData } from '../worldState';
 import { voiceOn } from '../ownPace';
+import { heartRow } from '../ui/icons';
 
 /**
  * Con `doorman`, la cura es la del portero de un castillo antes del duelo con
@@ -114,7 +115,7 @@ export class RestScene extends Phaser.Scene {
     this.panel.setAutoVoice(voiceOn(this.progress));
     this.heartsBox = document.createElement('div');
     this.heartsBox.className = 'world-hearts rest-hearts';
-    // Un div solo puede llevar aria-label con un rol: se lee como una imagen («♥ 2 de 7»).
+    // Un div solo puede llevar aria-label con un rol: se lee como una imagen («2 de 7»).
     this.heartsBox.setAttribute('role', 'img');
     ui.append(this.heartsBox);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -175,7 +176,7 @@ export class RestScene extends Phaser.Scene {
   private drawHearts(shown: number): void {
     if (!this.heartsBox) return;
     this.heartsBox.setAttribute('aria-label', trf('restProgress', this.progress.locale, { n: shown, max: this.max }));
-    this.heartsBox.innerHTML = Array.from({ length: this.max }, (_, i) => `<span class="heart${i < shown ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`).join('');
+    this.heartsBox.replaceChildren(...heartRow(shown, this.max));
   }
 
   private ask(): void {

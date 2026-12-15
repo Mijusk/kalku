@@ -6,6 +6,8 @@ import { portraitCanvas } from './spriteCanvas';
 import { hasVoice, onVoicesChanged, speak, stopSpeaking } from '../speech';
 import { expectAnswer, expectChoice } from '../testHook';
 import { leave } from './transitions';
+import { glyph, iconButton, keypadKeys, pips, richText, richTextPlain, type Glyph } from './icons';
+import { plainText } from '../iconText';
 
 /**
  * Panel de ejercicios en HTML, encima del canvas de Phaser.
@@ -20,7 +22,7 @@ export interface PanelCallbacks {
   onOpenSettings(): void;
   /** Tocar mientras sale el golpe o contesta la criatura: se salta la espera. */
   onSkip?(): void;
-  /** 🤝 Gastar un comodín: Uni la hace contigo. */
+  /** Gastar un comodín: Uni la hace contigo. */
   onUni?(): void;
   /** Sin resolver: Uni enseña cómo se hace y el turno acaba sin efecto. */
   onShowHow?(): void;
@@ -69,6 +71,8 @@ export interface ManiaOption {
   done?: boolean;
   /** Número pequeño encima (el nombre de la operación, por ejemplo). */
   small?: string;
+  /** Icono pequeño encima, en pixel art (la manía, por ejemplo). */
+  smallIcon?: Glyph;
   aria?: string;
 }
 
@@ -86,7 +90,7 @@ export interface StonesView {
   how: boolean;
 }
 
-/** Comodines de Uni que quedan, para los puntos del botón (●●○ = quedan 2 de 3). */
+/** Comodines de Uni que quedan, para los puntos del botón (dos llenos y uno vacío = quedan 2 de 3). */
 export interface UniView {
   left: number;
   max: number;
@@ -94,7 +98,7 @@ export interface UniView {
 
 /**
  * Las ayudas del panel de la cuenta (nunca más de 3 botones además del
- * teclado): «Pista» si queda alguna, «🤝 Uni» desde el primer fallo si quedan
+ * teclado): «Pista» si queda alguna, «Uni» desde el primer fallo si quedan
  * comodines, y «Comprobar».
  */
 export interface HelpView {
@@ -109,14 +113,17 @@ export interface HelpView {
  */
 export interface DuelChoice {
   id: DuelButton;
-  icon: string;
+  /** Icono en pixel art del gesto (o ninguno). */
+  icon?: Glyph;
   label: string;
   /** Número grande (el daño de una carta), si lo hay. */
   big?: string;
   detail: string;
   face: string;
-  /** Marca pequeña en la esquina, por ejemplo «×1,5» en la debilidad o la estrella de la carta estrella. */
+  /** Marca pequeña en la esquina, por ejemplo «×1,5» en la debilidad. */
   badge?: string;
+  /** Marca con icono en la esquina (la estrella de la carta estrella, el lápiz del Trazo). */
+  badgeIcon?: Glyph;
   /** Texto completo para el lector de pantalla. */
   aria: string;
   /** En el Escudo: la tapa de Tecla dibujada en vez del icono (su color es el del Escudo; `empty`, el hueco de la entrada). */
@@ -195,11 +202,11 @@ export class ExercisePanel {
     const grid = el('div', 'spell-grid');
     grid.dataset.count = String(options.choices.length);
     for (const choice of options.choices) {
-      const node = gesture(choice, () => this.callbacks.onAction(choice.id));
+      const node = gesture(choice, () => this.callbacks.onAction(choice.id), this.locale);
       grid.append(node);
     }
     this.root.replaceChildren(
-      ...(options.intent ? [intentLine(options.intent)] : []),
+      ...(options.intent ? [intentLine(options.intent, this.locale)] : []),
       ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
@@ -227,7 +234,7 @@ export class ExercisePanel {
       row3.append(node);
     }
     this.root.replaceChildren(
-      tag ? el('p', 'panel-tag', tag) : el('span'),
+      tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       line,
       el('p', 'panel-feedback', tr('shieldChoose', this.locale)),
       row3,
@@ -245,7 +252,7 @@ export class ExercisePanel {
     // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
     const showSpeaker = (): void => {
       if (exerciseLine.querySelector('.btn-speaker') || !hasVoice(this.locale)) return;
-      exerciseLine.append(button('🔊', 'btn-speaker', () => speak(text, this.locale), tr('listen', this.locale)));
+      exerciseLine.append(iconButton('sound', 'btn-speaker', () => speak(text, this.locale), tr('listen', this.locale)));
       if (this.autoVoice) speak(text, this.locale);
     };
     showSpeaker();
@@ -264,7 +271,7 @@ export class ExercisePanel {
 
     this.root.replaceChildren(
       ...(chrome ? headerOf(chrome) : []),
-      tag ? el('p', 'panel-tag', tag) : el('span'),
+      tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       exerciseLine,
       el('p', 'answer', ''),
       el('p', 'panel-feedback', ''),
@@ -278,15 +285,12 @@ export class ExercisePanel {
   /** Teclado numérico en pantalla (teclas de 48 px como poco). */
   private keypad(): HTMLElement {
     const keypad = el('div', 'keypad');
-    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
-      const action = key === '⌫' ? () => this.erase() : key === '✓' ? () => this.submit() : () => this.type(key);
-      keypad.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', this.locale) : key === '✓' ? tr('check', this.locale) : undefined));
-    }
+    keypad.append(...keypadKeys((d) => this.type(d), () => this.erase(), () => this.submit(), { erase: tr('erase', this.locale), ok: tr('check', this.locale) }));
     return keypad;
   }
 
   /**
-   * Los botones de debajo del teclado: pista y Uni. Comprobar es la tecla ✓
+   * Los botones de debajo del teclado: pista y Uni. Comprobar es la tecla de la marca
    * del teclado; antes había también un botón «Comprobar» que hacía lo mismo
    * (revisión del 13 dic: dos botones para una cosa).
    */
@@ -307,7 +311,8 @@ export class ExercisePanel {
   /** El botón de Uni: su cara, el nombre y un punto por comodín (los gastados, vacíos). */
   private uniButton(uni: UniView, label: string, className: string): HTMLButtonElement {
     const node = button('', className, () => this.callbacks.onUni?.(), trf('uniAria', this.locale, { n: uni.left, max: uni.max }));
-    const dots = el('span', 'uni-dots', '●'.repeat(uni.left) + '○'.repeat(Math.max(0, uni.max - uni.left)));
+    const dots = el('span', 'uni-dots');
+    dots.append(...pips('pip', uni.left, uni.max, 24));
     dots.setAttribute('aria-hidden', 'true');
     const name = el('span', 'uni-name', label);
     name.setAttribute('aria-hidden', 'true');
@@ -316,7 +321,7 @@ export class ExercisePanel {
   }
 
   /**
-   * Tras el segundo fallo con comodines: «🤝 Con Uni» o «Ver cómo se hace».
+   * Tras el segundo fallo con comodines: «Con Uni» o «Ver cómo se hace».
    * Sin teclado: o se llama a Uni o se mira cómo se hace.
    */
   showStuck(exercise: Exercise, uni: UniView, tag?: string): void {
@@ -326,7 +331,7 @@ export class ExercisePanel {
     const feedback = el('p', 'panel-feedback', tr('uniStuck', this.locale));
     feedback.dataset.kind = 'info';
     this.root.replaceChildren(
-      tag ? el('p', 'panel-tag', tag) : el('span'),
+      tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       this.exerciseLine(exercise),
       feedback,
       row(this.uniButton(uni, tr('uniWith', this.locale), 'btn btn-uni btn-uni-big'), button(tr('showHow', this.locale), 'btn btn-small', () => this.callbacks.onShowHow?.())),
@@ -349,7 +354,7 @@ export class ExercisePanel {
     ask.append(document.createTextNode(guide.ask.slice(0, -1)), el('span', 'answer', ''));
     const feedback = el('p', 'panel-feedback', tr('uniYourTurn', this.locale));
     feedback.dataset.kind = 'info';
-    this.root.replaceChildren(tag ? el('p', 'panel-tag', tag) : el('span'), this.uniBox(guide, tr('uniTitle', this.locale)), ask, feedback, keypad, this.helpRow({ hint: false }));
+    this.root.replaceChildren(tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'), this.uniBox(guide, tr('uniTitle', this.locale)), ask, feedback, keypad, this.helpRow({ hint: false }));
     this.renderAnswer();
     if (this.autoVoice && hasVoice(this.locale)) speak([...guide.steps, guide.ask.slice(0, -1)].join(' '), this.locale);
   }
@@ -367,7 +372,7 @@ export class ExercisePanel {
     const note = el('p', 'panel-feedback', tr('howNote', this.locale));
     note.dataset.kind = 'info';
     this.root.replaceChildren(
-      tag ? el('p', 'panel-tag', tag) : el('span'),
+      tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       this.exerciseLine(exercise),
       this.uniBox(guide, tr('howTitle', this.locale)),
       done,
@@ -411,7 +416,7 @@ export class ExercisePanel {
     const right = view.options.find((o) => view.right !== undefined && o.value === view.right);
     expectAnswer(view.typed && view.right !== undefined && view.right !== '' && Number.isFinite(Number(view.right)) ? Number(view.right) : undefined);
     expectChoice(view.typed || !right ? undefined : (right.aria ?? right.label));
-    const head = el('p', 'panel-tag mania-title', view.title);
+    const head = richText(el('p', 'panel-tag mania-title'), view.title, this.locale);
     const ask = el('p', 'mania-ask', view.ask);
     const parts: HTMLElement[] = [head];
     if (view.figure) parts.push(maniaFigure(view.figure));
@@ -426,8 +431,9 @@ export class ExercisePanel {
           this.fromRect = node.getBoundingClientRect();
           this.callbacks.onManiaPick?.(o.value);
         }, o.aria ?? o.label);
-        if (o.small) {
-          const small = el('small', '', o.small);
+        if (o.small || o.smallIcon) {
+          const small = el('small', '', o.small ?? '');
+          if (o.smallIcon) small.append(glyph(o.smallIcon, 24));
           small.setAttribute('aria-hidden', 'true');
           node.append(small);
         }
@@ -477,7 +483,7 @@ export class ExercisePanel {
       button(tr('check', this.locale), 'btn btn-primary', () => this.callbacks.onStonesCheck?.()),
     );
     help.classList.add('panel-help');
-    this.root.replaceChildren(el('p', 'panel-tag spark-title', view.title), stones, sum, feedback, help);
+    this.root.replaceChildren(richText(el('p', 'panel-tag spark-title'), view.title, this.locale), stones, sum, feedback, help);
     if (this.autoVoice && hasVoice(this.locale)) speak(`${view.title}. ${view.ask}`, this.locale);
   }
 
@@ -523,7 +529,7 @@ export class ExercisePanel {
       el('p', 'panel-title', title),
       ...(summary ? [this.summaryLine(summary)] : []),
       el('p', 'panel-feedback', detail),
-      ...(exam ? [el('p', 'exam-stars', exam.stars), el('p', 'panel-feedback exam-note', exam.note)] : []),
+      ...(exam ? [richText(el('p', 'exam-stars'), exam.stars, this.locale, 36), el('p', 'panel-feedback exam-note', exam.note)] : []),
       button(buttonLabel, 'btn btn-primary', () => this.callbacks.onNext()),
     );
   }
@@ -532,7 +538,7 @@ export class ExercisePanel {
   private summaryLine(summary: string): HTMLElement {
     const line = el('p', 'panel-summary');
     line.append(el('span', '', summary));
-    if (hasVoice(this.locale)) line.append(button('🔊', 'btn-speaker', () => speak(summary, this.locale), tr('summaryListen', this.locale)));
+    if (hasVoice(this.locale)) line.append(iconButton('sound', 'btn-speaker', () => speak(summary, this.locale), tr('summaryListen', this.locale)));
     return line;
   }
 
@@ -611,9 +617,9 @@ function headerOf(chrome: ExerciseChrome): HTMLElement[] {
   return [el('p', 'panel-title', chrome.title), bar, el('p', 'panel-progress', chrome.progressLabel)];
 }
 
-function intentLine(intent: { title: string; note: string }): HTMLElement {
+function intentLine(intent: { title: string; note: string }, locale: Locale): HTMLElement {
   const node = el('p', 'panel-intent');
-  node.append(el('strong', '', intent.title), el('span', '', intent.note));
+  node.append(richText(el('strong', ''), intent.title, locale), richText(el('span', ''), intent.note, locale));
   return node;
 }
 
@@ -680,11 +686,15 @@ function row(...children: HTMLElement[]): HTMLElement {
 }
 
 /** Botón de un gesto: icono y nombre, el número grande (si lo hay) y una línea pequeña. */
-function gesture(choice: DuelChoice, onClick: () => void): HTMLButtonElement {
-  const node = button('', `btn btn-spell btn-face-${choice.face}${choice.id === 'rescue' ? ' btn-rescue' : ''}`, onClick, choice.aria);
+function gesture(choice: DuelChoice, onClick: () => void, locale: Locale): HTMLButtonElement {
+  const node = button('', `btn btn-spell btn-face-${choice.face}${choice.id === 'rescue' ? ' btn-rescue' : ''}`, onClick, plainText(choice.aria, locale));
   node.dataset.gesture = choice.id;
   const lid = choice.lid ? lidIconUrl(choice.lid) : undefined;
-  const top = el('span', 'spell-label', lid ? choice.label : `${choice.icon} ${choice.label}`);
+  const top = el('span', 'spell-label', choice.label);
+  if (!lid && choice.icon) {
+    top.prepend(glyph(choice.icon, 24));
+    top.classList.add('has-icon');
+  }
   top.setAttribute('aria-hidden', 'true');
   if (lid) {
     const img = document.createElement('img');
@@ -699,11 +709,13 @@ function gesture(choice: DuelChoice, onClick: () => void): HTMLButtonElement {
     big.setAttribute('aria-hidden', 'true');
     node.append(big);
   }
-  const small = el('small', '', choice.detail);
+  const small = richTextPlain(el('small', ''), choice.detail);
+  small.removeAttribute('aria-label');
   small.setAttribute('aria-hidden', 'true');
   node.append(small);
-  if (choice.badge) {
-    const badge = el('span', 'spell-badge', choice.badge);
+  if (choice.badge || choice.badgeIcon) {
+    const badge = el('span', 'spell-badge', choice.badge ?? '');
+    if (choice.badgeIcon) badge.append(glyph(choice.badgeIcon, 24));
     badge.setAttribute('aria-hidden', 'true');
     node.append(badge);
   }
