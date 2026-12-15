@@ -301,6 +301,8 @@ async function auditLayout() {
     }
     for (const e of [...document.querySelectorAll('#ui *')].filter(visible)) {
       if (!e.childNodes.length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      // Lo escondido a propósito para el lector de pantalla (el capítulo de la tarjeta) no cuenta.
+      if (e.getBoundingClientRect().width <= 2) continue;
       const st = getComputedStyle(e);
       if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis' || st.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 3) {
         issues.push(`Texto cortado: «${label(e)}».`);
