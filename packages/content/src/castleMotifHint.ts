@@ -96,6 +96,9 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
           ca: `Com els canals: reparteix ${count(a, 'gota', 'gotes')} en ${count(b, 'canal', 'canals iguals')}.`,
         },
       };
+    case 'loaves':
+      // Las fracciones ya llevan su dibujo (barra o panecillos) en el propio ejercicio.
+      return undefined;
   }
 }
 

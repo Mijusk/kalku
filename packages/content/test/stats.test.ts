@@ -104,7 +104,7 @@ describe('«Mis poderes» (#224)', () => {
     expect(shield).toMatchObject({ have: 1, cells: 3 });
     expect(shield?.next?.es).toBe('Siguiente: Escudo rojo, en Torre de las Restas.');
     expect(cards).toMatchObject({ have: 1, cells: 2 });
-    expect(chain).toMatchObject({ have: 1, cells: 3 });
+    expect(chain).toMatchObject({ have: 1, cells: 4 });
     expect(chain?.now.es).toBe('La Cadena pega 6, 8 y 16.');
     expect(chain?.now.ca).toBe('La Cadena pica 6, 8 i 16.');
     expect(knowledge).toMatchObject({ have: 0, cells: SKILLS.length, marks: [4, 10, 16] });

@@ -34,6 +34,7 @@ export type CharacterId =
   | 'decimon'
   | 'multina'
   | 'mitad'
+  | 'molan'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -70,6 +71,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'decimon', name: { es: 'Decimón', ca: 'Decimó' } },
   { id: 'multina', name: { es: 'Multina', ca: 'Multina' } },
   { id: 'mitad', name: { es: 'Mitad', ca: 'Meitat' } },
+  { id: 'molan', name: { es: 'Molán', ca: 'Molan' } },
   { id: 'trufa', name: { es: 'Trufa', ca: 'Trufa' } },
   { id: 'nora', name: { es: 'Nora', ca: 'Nora' } },
   { id: 'tachon', name: { es: 'Tachón', ca: 'Ratllot' } },
@@ -194,6 +196,11 @@ export type SceneId =
   | 'mitad-throne'
   | 'mitad-phase'
   | 'mitad-bell'
+  | 'nacar-mill'
+  | 'grain-back'
+  | 'molan-throne'
+  | 'molan-phase'
+  | 'molan-bell'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -579,6 +586,26 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('mitad', '¡Bien repartido! El Sello del Reparto, la quinta campana, la cesta y el Paraguas de Gotas.', 'Ben repartit! El Segell del Repartiment, la cinquena campana, la cistella i el Paraigua de Gotes.'),
     l('uni', '¡Remo nos espera en el muelle!', 'En Remo ens espera al moll!'),
   ],
+  // Molino de los Trozos (15 dic): Nácar es la portera; Molán, el Guardián panadero que cree que un octavo es más que un cuarto.
+  'nacar-mill': [
+    l('nacar', '¡El Borrón ha esparcido el trigo del molino! Las criaturas se han llevado los sacos.', 'El Borrón ha escampat el blat del molí! Les criatures s’han endut els sacs.'),
+    l('nacar', '¿Me traes tres sacos de trigo?', 'Em portes tres sacs de blat?'),
+  ],
+  'grain-back': [
+    l('nacar', '¡Tres sacos! Pero el molino corta el pan en trozos desiguales.', 'Tres sacs! Però el molí talla el pa en trossos desiguals.'),
+    l('nacar', 'Dentro está Molán. Cuando cargue, ¡escudo!', 'A dins hi ha en Molan. Quan carregui, escut!'),
+  ],
+  'molan-throne': [
+    l('molan', '¡Soy Molán, el panadero! Yo me quedo un octavo, que 8 es más que 4.', 'Soc en Molan, el forner! Jo em quedo un vuitè, que 8 és més que 4.'),
+    l('molan', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'molan-phase': [
+    l('molan', '¡Me has dejado en un cuarto de fuerza! ¡Sigo!', 'M’has deixat amb un quart de força! Continuo!'),
+  ],
+  'molan-bell': [
+    l('molan', '¡Trozos iguales! El Sello de los Trozos, la sexta campana y la muela partidora.', 'Trossos iguals! El Segell dels Trossos, la sisena campana i la mola partidora.'),
+    l('uni', 'Más gente, trozo más pequeño. ¡Ahora el pan se reparte bien!', 'Més gent, tros més petit. Ara el pa es reparteix bé!'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', '¡Mira! Una cría ve su madriguera y se mete dentro. ¡Ya está en casa!', 'Mira! Una cria veu el seu cau i s’hi fica. Ja és a casa!'),
@@ -662,6 +689,7 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   decimon: 'decimon',
   multina: 'multina',
   mitad: 'mitad',
+  molan: 'molan',
   trufa: 'trufa',
   nora: 'nora',
   tachon: 'tachon',

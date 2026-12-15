@@ -19,7 +19,7 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
 }
 
 /** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
-export const BELL_SLOTS = 5;
+export const BELL_SLOTS = 6;
 
 /** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
 export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
@@ -100,13 +100,13 @@ function drawClockTower(g: Grid, bells: number): void {
   for (let i = 0; i <= 6; i++) setPx(g, ccx + Math.round(i * 0.5), clockY - Math.round(i * 0.87), OUTLINE);
   setPx(g, ccx, clockY, GOLD);
 
-  // Galería de las campanas (hito 11): cinco arcos, uno por castillo. Las campanas que han vuelto, doradas.
-  const slotW = 5;
+  // Galería de las campanas (hito 11): un arco por castillo. Las campanas que han vuelto, doradas.
+  const slotW = 4;
   const gap = 1;
   const slotsX = Math.floor(cx) - Math.floor((BELL_SLOTS * slotW + (BELL_SLOTS - 1) * gap) / 2);
   for (let i = 0; i < BELL_SLOTS; i++) {
     const sx = slotsX + i * (slotW + gap);
-    shape(g, sx, 50, slotW, 9, (x, y) => y >= 2.5 || (x - 2.5) ** 2 + (y - 2.5) ** 2 <= 6.5, () => tone(MATERIAL.runa, 3), OUTLINE);
+    shape(g, sx, 50, slotW, 9, (x, y) => y >= 2 || (x - 2) ** 2 + (y - 2) ** 2 <= 4.5, () => tone(MATERIAL.runa, 3), OUTLINE);
     if (i >= bells) continue;
     const bell = [[2, 52], [1, 53], [2, 53], [3, 53], [1, 54], [2, 54], [3, 54], [1, 55], [2, 55], [3, 55], [2, 56]] as const;
     for (const [bx, by] of bell) setPx(g, sx + bx, by, bx === 1 && by < 55 ? WHITE : GOLD);

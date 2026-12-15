@@ -111,6 +111,23 @@ export const HOME_LETTERS: readonly HomeLetter[] = [
     },
     ask: t('Cuando sobra algo al repartir, ¿qué se puede hacer?', 'Quan sobra alguna cosa en repartir, què es pot fer?'),
   },
+  {
+    castle: 'molino-trozos',
+    place: t('al Molino de los Trozos', 'al Molí dels Trossos'),
+    learned: [
+      t('Partir en trozos iguales y llamarlos por su nombre: mitad, tercio, cuarto…', 'Partir en trossos iguals i dir-los pel seu nom: meitat, terç, quart…'),
+      t('Calcular la mitad o un cuarto de una cantidad: la mitad de 12 es 6.', 'Calcular la meitat o un quart d’una quantitat: la meitat de 12 és 6.'),
+      t('Que cuanta más gente se reparte algo, más pequeño es cada trozo.', 'Que com més gent es reparteix una cosa, més petit és cada tros.'),
+    ],
+    game: {
+      title: t('Partir la tortilla', 'Partir la truita'),
+      text: t(
+        'Con una tortilla, una pizza o una hoja de papel, partidla en trozos iguales: en 2, en 4, en 8. ¿Cómo se llama cada trozo? Comparad un trozo de la que se parte en 4 con uno de la que se parte en 8: ¿cuál es más grande?',
+        'Amb una truita, una pizza o un full de paper, partiu-la en trossos iguals: en 2, en 4, en 8. Com es diu cada tros? Compareu un tros de la que es parteix en 4 amb un de la que es parteix en 8: quin és més gran?',
+      ),
+    },
+    ask: t('¿Cómo sabes que los trozos son iguales?', 'Com saps que els trossos són iguals?'),
+  },
 ];
 
 /** Lo que es igual en todas las cartas. */

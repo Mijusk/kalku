@@ -9,8 +9,8 @@ import { TILE_PX } from './tiles.js';
  * que se gana el castillo y vuelve su campana. Luz desde arriba a la
  * izquierda, contorno oscuro y hiladas de piedra de 4 px.
  */
-export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto';
-export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto'];
+export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino';
+export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino'];
 
 interface CastleLook {
   wall: Ramp;
@@ -18,6 +18,8 @@ interface CastleLook {
   flag: Ramp;
   /** Cúpulas redondas en vez de tejados en punta (el palacio del Lago). */
   domes?: boolean;
+  /** Un molino: torre redonda y cuatro aspas con lona (el Molino de los Trozos). */
+  mill?: boolean;
 }
 
 const ramp = (...colors: string[]): Ramp => colors.map(hex);
@@ -28,6 +30,7 @@ const LOOKS: Readonly<Record<CastleStyle, CastleLook>> = {
   decenas: { wall: MATERIAL.pared, roof: MATERIAL.hoja, flag: CREATURE_RAMPS.verde },
   tablas: { wall: MATERIAL.piedra, roof: ramp('#ffffff', '#e6f0fa', '#b8cce8', '#8aa3c8'), flag: CREATURE_RAMPS.morado },
   reparto: { wall: MATERIAL.pared, roof: MATERIAL.agua, flag: CREATURE_RAMPS.azul, domes: true },
+  molino: { wall: MATERIAL.pared, roof: MATERIAL.tejadoRojo, flag: CREATURE_RAMPS.amarillo, mill: true },
 };
 
 const DARK = hex('#24212a');
@@ -118,6 +121,57 @@ function door(g: Grid, look: CastleLook, cx: number): void {
   }
 }
 
+/**
+ * Un aspa del molino: el palo de madera desde el eje y la lona a un lado, con
+ * sus listones. Las cuatro iguales: un molino que corta justo (si están
+ * torcidas, es cosa del Borrón, y eso se cuenta en la historia, no aquí).
+ */
+function sail(g: Grid, hub: { x: number; y: number }, dx: number, dy: number, length: number): void {
+  const wood = MATERIAL.corteza;
+  const cloth = ramp('#fbf3dc', '#eadcb6', '#cdbb8e', '#a8946a');
+  for (let i = 3; i <= length; i++) {
+    const x = Math.round(hub.x + dx * i);
+    const y = Math.round(hub.y + dy * i);
+    // La lona, a la derecha del palo (girando como las agujas del reloj).
+    if (i >= 6) {
+      for (let w = 1; w <= 5; w++) {
+        const lx = Math.round(hub.x + dx * i - dy * w);
+        const ly = Math.round(hub.y + dy * i + dx * w);
+        const lath = i % 4 === 0 || w === 5;
+        setPx(g, lx, ly, lath ? tone(wood, 1) : tone(cloth, w < 3 ? 0 : 1));
+      }
+    }
+    setPx(g, x, y, tone(wood, 2));
+  }
+}
+
+/** El Molino de los Trozos: torre redonda que se estrecha, tejado en cono, cuatro aspas y la puerta abajo. */
+function drawMill(g: Grid, look: CastleLook, bell: boolean): Grid {
+  const W = g.width;
+  const H = g.height;
+  const cx = Math.floor(W / 2);
+  const top = Math.floor(H * 0.34);
+  // La torre: más ancha abajo, como los molinos de verdad.
+  shape(g, 0, 0, W, H,
+    (x, y) => {
+      if (y < top || y > H - 0.5) return false;
+      const t = (y - top) / (H - top);
+      return Math.abs(x - cx) <= W * 0.17 + t * W * 0.09;
+    },
+    masonry(look.wall, cx - W * 0.26, cx + W * 0.26, top), OUTLINE);
+  const tip = roof(g, look, Math.floor(cx - W * 0.17), Math.ceil(cx + W * 0.17) - 1, top + 1, Math.floor(H * 0.2));
+  flag(g, look, tip);
+  belfry(g, cx, top + 14, bell);
+  door(g, look, cx);
+  // Las aspas, en aspa (X), por delante de la torre.
+  const hub = { x: cx, y: top + 4 };
+  const length = Math.min(Math.floor(W / 2) - 3, Math.floor(H * 0.42));
+  const d = Math.SQRT1_2;
+  for (const [dx, dy] of [[d, -d], [d, d], [-d, d], [-d, -d]] as const) sail(g, hub, dx, dy, length);
+  shape(g, hub.x - 2, hub.y - 2, 5, 5, (x, y) => Math.hypot(x - 2, y - 2) <= 2.2, () => tone(MATERIAL.corteza, 0), OUTLINE);
+  return g;
+}
+
 /** Dibuja la fachada de un castillo del tamaño de sus casillas (`width` × `height`). `bell`: ya ha vuelto su campana. */
 export function drawCastle(style: CastleStyle, width: number, height: number, bell: boolean): Grid {
   const look = LOOKS[style];
@@ -125,6 +179,7 @@ export function drawCastle(style: CastleStyle, width: number, height: number, be
   const H = height * TILE_PX;
   const g = newGrid(W, H);
   const cx = Math.floor(W / 2);
+  if (look.mill) return drawMill(g, look, bell);
   if (width <= 3) {
     // Una torre alta (la de las Restas): cuerpo, tejado, campanario y puerta.
     const x0 = 6;

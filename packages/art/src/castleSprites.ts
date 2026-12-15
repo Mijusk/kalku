@@ -10,6 +10,7 @@ export type CastleSpriteId =
   | 'decimon'
   | 'multina'
   | 'mitad'
+  | 'molan'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -123,6 +124,11 @@ export const CASTLE_SPRITES: Readonly<Record<CastleSpriteId, SpriteSpec>> = {
   mitad: {
     rows: guardianRows(['..e..', '.....', 'eeeee', '.....', '..e..']),
     palette: { ...GUARDIAN, o: '#9fd8f7', s: '#f2c79b', b: '#2f9fb0', e: '#ffffff' },
+  },
+  // Molán, del Molino de los Trozos: armadura color pan con una muela partida en cuatro.
+  molan: {
+    rows: guardianRows(['.eee.', 'e.e.e', 'eeeee', 'e.e.e', '.eee.']),
+    palette: { ...GUARDIAN, o: '#fbf3dc', s: '#e0a878', b: '#c98436', e: '#fbf3dc' },
   },
   // Trufa: un bicho de hocico rosa que se come las zarzas.
   trufa: {

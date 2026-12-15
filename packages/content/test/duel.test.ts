@@ -239,6 +239,12 @@ describe('duelo de tres gestos: Chispómetro y Cadena', () => {
     expect(gestureGain({ gesture: 'card', slot: 'current', firstTry: false }, BASE_KIT)).toBe(0);
     expect(gestureGain({ gesture: 'chain', slot: 'current', firstTry: true }, BASE_KIT)).toBe(0);
     expect(gestureGain({ gesture: 'rescue', slot: 'current', firstTry: true }, BASE_KIT)).toBe(0);
+    // Medias casillas (Molino de los Trozos): una carta acertada con pista llena media; el Escudo con pista, nada.
+    const half = { ...BASE_KIT, halfCells: true };
+    expect(gestureGain({ gesture: 'card', slot: 'current', firstTry: false }, half)).toBe(0.5);
+    expect(gestureGain({ gesture: 'shield', slot: 'current', firstTry: false }, half)).toBe(0);
+    expect(chargeMeter(chargeMeter(EMPTY_METER, 'young', 0.5, half), 'young', 0.5, half)).toEqual({ sparks: 1, reserve: 0 });
+    expect(chargeMeter({ sparks: 2.5, reserve: 0 }, 'young', 1, half)).toEqual({ sparks: 3, reserve: 0 });
     let meter = EMPTY_METER;
     const seen: number[] = [];
     for (const gain of [1, 0, 1, 0, 1, 1, 0]) {
@@ -255,7 +261,10 @@ describe('duelo de tres gestos: Chispómetro y Cadena', () => {
   it('se guarda entre combates y se lee sin fiarse', () => {
     expect(parseMeter({ sparks: 2, reserve: 1 }, 'older')).toEqual({ sparks: 2, reserve: 1 });
     expect(parseMeter({ sparks: 9, reserve: 9 }, 'young')).toEqual({ sparks: 3, reserve: 1 });
-    for (const raw of [null, undefined, 'x', { sparks: -1 }, { sparks: 1.5 }]) expect(parseMeter(raw, 'young')).toEqual(EMPTY_METER);
+    for (const raw of [null, undefined, 'x', { sparks: -1 }, { sparks: Number.NaN }]) expect(parseMeter(raw, 'young')).toEqual(EMPTY_METER);
+    // Medias casillas (Molino de los Trozos): se guardan de media en media.
+    expect(parseMeter({ sparks: 1.5 }, 'young')).toEqual({ sparks: 1.5, reserve: 0 });
+    expect(parseMeter({ sparks: 1.3 }, 'young')).toEqual({ sparks: 1, reserve: 0 });
   });
 
   it('tres eslabones: lo que aprende, otra que usa su resultado cuando se puede y un reto; pegan 6, 8 y 16', () => {

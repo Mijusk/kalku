@@ -74,7 +74,6 @@ export interface ScholarDefinition {
 
 /** Sitios del curso de 3.º que aún no están en el juego: sus sabios salen solos cuando se construyan. */
 export const PLANNED_PLACES: Readonly<Record<string, Localized>> = {
-  'molino-trozos': { es: 'Molino de los Trozos', ca: 'Molí dels Trossos' },
   'castillo-mercado': { es: 'Castillo del Mercado', ca: 'Castell del Mercat' },
   'castillo-espejos': { es: 'Castillo de los Espejos', ca: 'Castell dels Miralls' },
   'observatorio-nubes': { es: 'Observatorio de las Nubes', ca: 'Observatori dels Núvols' },

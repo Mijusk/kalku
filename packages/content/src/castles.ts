@@ -324,6 +324,47 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 5,
     style: 'reparto',
   },
+  {
+    // Molino de los Trozos (15 dic, debate en /mnt/project-files/molino-trozos/debate): fracciones con dibujo.
+    // Nácar es la portera; Molán, el Guardián panadero que cree que un octavo es más que un cuarto.
+    id: 'molino-trozos',
+    region: 'lago-reparto',
+    name: { es: 'Molino de los Trozos', ca: 'Molí dels Trossos' },
+    step: 'castle-trozos',
+    doorman: 'nacar',
+    guardian: 'molan',
+    weakness: { es: 'Cuando Molán cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Molan carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'molan-throne', phase: 'molan-phase' },
+    skills: ['frac-read', 'frac-of', 'frac-compare'],
+    rooms: [
+      room('muela', 'rescue', ['Sala de la muela', 'Sala de la mola'], 'key-creature', [
+        'Un Repartus se ha quedado con la llave bajo la muela agrietada. Devuélvele la chispa.',
+        "Un Repartus s'ha quedat amb la clau sota la mola esquerdada. Torna-li l'espurna.",
+      ]),
+      room('tapiz', 'painting', ['Galería del tapiz', 'Galeria del tapís'], 'painting', [
+        'Soy el tapiz de los panes. Mi problema va de trozos: cuenta todos, no solo los pintados.',
+        'Soc el tapís dels pans. El meu problema va de trossos: compta’ls tots, no només els pintats.',
+      ]),
+      room('aspas', 'lookout', ['Azotea de las aspas', 'Terrat de les aspes'], 'key-creature', [
+        'El vigía de las aspas no deja pasar sin un duelo corto. Mira bien qué trozo es más grande.',
+        'El vigia de les aspes no deixa passar sense un duel curt. Mira bé quin tros és més gran.',
+      ]),
+      room('puerta-harina', 'choice', ['Puerta de la harina', 'Porta de la farina'], 'talking-door', [
+        '¿Tres preguntas de trozos, o un duelo con mi guardia de harina? Tú eliges.',
+        'Tres preguntes de trossos, o un duel amb la meva guàrdia de farina? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de los Trozos', ca: 'Segell dels Trossos' },
+      power: 'split',
+      powerName: { es: 'La muela partidora', ca: 'La mola partidora' },
+      powerLine: { es: 'Parte en trozos iguales las rocas grandes del camino.', ca: 'Parteix en trossos iguals les roques grans del camí.' },
+      block: 'frac',
+    },
+    bell: 6,
+    style: 'molino',
+  },
 ];
 
 /** Un castillo por su id. */

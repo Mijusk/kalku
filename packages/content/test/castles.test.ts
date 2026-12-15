@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile, createRng, SKILLS, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
-import { isCastleStyle, MAP_SPRITES } from '@kalku/art';
+import { BELL_SLOTS, isCastleStyle, MAP_SPRITES } from '@kalku/art';
 import {
   BASE_KIT,
   bellsBack,
@@ -76,7 +76,7 @@ describe('datos de los castillos', () => {
   });
 
   it('uno por bloque del currículo, cada uno en el paso de su región', () => {
-    expect(CASTLES).toHaveLength(5);
+    expect(CASTLES).toHaveLength(6);
     for (const castle of CASTLES) {
       const step = regionStory(castle.region).steps.find((s) => s.id === castle.step);
       expect(step?.kind, castle.id).toBe('castle');
@@ -94,9 +94,10 @@ describe('datos de los castillos', () => {
     }
   });
 
-  it('una campana por castillo, del 1 al 5, sin repetir', () => {
-    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5]);
-    expect(BELLS_TOTAL).toBe(5);
+  it('una campana por castillo, del 1 al 6, sin repetir, y un arco para cada una en la torre del reloj', () => {
+    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(BELLS_TOTAL).toBe(6);
+    expect(BELL_SLOTS).toBe(BELLS_TOTAL);
   });
 
   it('portero, Guardián, diálogos, dibujos y fachada existen', () => {
@@ -367,7 +368,7 @@ describe('golpe fuerte del Guardián y portero (acta del Guardián, 10 dic)', ()
       expect(guardianSmash(castle), castle.id).toBe(GUARDIAN.smashBase + extraHearts(pieces));
     }
     expect(PRADERA.map((c) => guardianSmash(c))).toEqual([3, 3]);
-    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4]);
+    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4]);
   });
 
   it('nunca baja de 2 ni pasa de 4, y en la revancha baja 1 por derrota hasta 2', () => {

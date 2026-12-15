@@ -274,6 +274,7 @@ export const MONTES_TABLAS: RegionSpec = {
     { place: 'refugio-montes', dx: -3, dy: 4 },
     { place: 'refugio-montes', dx: 3, dy: -2 },
     { place: 'refugio-montes', dx: -9, dy: -8 },
+    { place: 'refugio-montes', dx: 4, dy: 5 },
   ],
   // Borde (#229): montaña alrededor y bosque abajo, por donde se sube desde el Bosque. Al Lago
   // se baja por el este, a la altura del refugio.
@@ -320,6 +321,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { piece: roomPiece('sala-tres-orillas'), x: 84, y: 56, room: 'sala-tres-orillas' },
     // Palacio del Reparto (hito 11), en el agua junto al muelle de Remo, su portero.
     { piece: castlePiece('palacio-reparto', 'A'), x: 60, y: 22, castle: 'palacio-reparto' },
+    // Molino de los Trozos (15 dic), en el juncal: un molino de agua junto a la cala de Nácar, su portera.
+    { piece: castlePiece('molino-trozos', 'A'), x: 30, y: 16, castle: 'molino-trozos' },
   ],
   // Barrios (#232): la orilla de arriba (muelle y faro), las islas del medio (palacio y
   // remolino), el juncal de la izquierda y la gruta de abajo a la izquierda.

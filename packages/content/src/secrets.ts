@@ -106,6 +106,15 @@ export const SECRETS: readonly SecretDefinition[] = [
     anchor: { place: 'faro-lago', dx: -3, dy: 6 },
     treasure: { id: 'tesoro-faro', name: { es: 'Gorra de farero', ca: 'Gorra de farer' } },
   },
+  {
+    id: 'secreto-roca',
+    region: 'montes-tablas',
+    name: { es: 'Roca del camino viejo', ca: 'Roca del camí vell' },
+    // Una roca grande junto al refugio: se parte en trozos iguales con la muela partidora del Sello de los Trozos.
+    anchor: { place: 'refugio-montes', dx: 4, dy: 5 },
+    treasure: { id: 'tesoro-roca', name: { es: 'Gorro de molinero', ca: 'Barret de moliner' } },
+    tool: 'split',
+  },
 ];
 
 /** Los secretos de una región. */

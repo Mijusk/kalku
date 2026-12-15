@@ -96,6 +96,8 @@ export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: Ma
   trufa: { todo: 'bush-small', done: 'bush-done' },
   block: { todo: 'blocks', done: 'blocks-done' },
   rope: { todo: 'rope-post', done: 'rope-done' },
+  // La muela partidora parte rocas: por ahora, con el dibujo de los bloques.
+  split: { todo: 'blocks', done: 'blocks-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;

@@ -22,18 +22,19 @@ export type LockSymbol = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
 /**
  * Cómo se abre el paso en cada castillo (acta del debate, punto 2): una
  * puerta, un rastrillo que sube, un puente de tablones, una escala que baja o
- * una compuerta que deja bajar el agua. Todas llevan el mismo candado con el
- * símbolo de su llave.
+ * una compuerta que deja bajar el agua o una trampilla en el suelo (el
+ * molino). Todas llevan el mismo candado con el símbolo de su llave.
  */
-export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice';
+export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch';
 
 /**
  * La cosa contable de cada castillo (acta, punto 6): ramos de flores
  * (sumas), peldaños (restas), cajas de diez (decenas), macizos en filas
- * (tablas) y canales con gotas (reparto). La pista del ejercicio dibuja la
- * misma cosa con sus números.
+ * (tablas), canales con gotas (reparto) y panes partidos en trozos iguales
+ * (fracciones). La pista del ejercicio dibuja la misma cosa con sus números
+ * (en las fracciones, el dibujo ya va en el propio ejercicio).
  */
-export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels';
+export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves';
 
 interface InsideLook {
   wall: Ramp;
@@ -51,6 +52,7 @@ const LOOKS: Readonly<Record<CastleStyle, InsideLook>> = {
   decenas: { wall: MATERIAL.pared, floor: MATERIAL.tierra, pattern: 'planks', carpet: ramp('#8fd96d', '#52b350', '#2f8340', '#1f5a2f') },
   tablas: { wall: MATERIAL.piedra, floor: ramp('#e9ecf2', '#cdd3de', '#aab3c3', '#7f8a9e'), pattern: 'stone', carpet: CREATURE_RAMPS.morado },
   reparto: { wall: MATERIAL.pared, floor: ramp('#eefaff', '#c6efff', '#9fd4ee', '#6aa8cc'), pattern: 'tiles', carpet: MATERIAL.tejadoAzul },
+  molino: { wall: MATERIAL.pared, floor: MATERIAL.tierra, pattern: 'planks', carpet: CREATURE_RAMPS.amarillo },
 };
 
 const DARK = hex('#24212a');
@@ -295,6 +297,7 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
   if (opener === 'bridge') return drawBridge(style, symbol, side, open);
   if (opener === 'ladder') return drawLadder(style, symbol, open);
   if (opener === 'sluice') return drawSluice(style, symbol, side, open);
+  if (opener === 'hatch') return drawHatch(style, symbol, open);
   const look = LOOKS[style];
   const g = newGrid(TILE_PX, TILE_PX);
   if (side) {
@@ -456,6 +459,34 @@ function drawSluice(style: CastleStyle, symbol: LockSymbol, side: boolean, open:
   return g;
 }
 
+/**
+ * Trampilla (Molino de los Trozos): cerrada, una tapa de tablones en el suelo
+ * con su argolla y el candado; abierta, el hueco con la escalera de mano por
+ * donde suben los sacos de harina.
+ */
+function drawHatch(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, y % 4 === 3 ? 2 : 1));
+  if (open) {
+    shape(g, 2, 1, 12, 14, () => true, () => DARK, OUTLINE);
+    for (let y = 2; y < 15; y++) {
+      setPx(g, 5, y, tone(WOOD, 1));
+      setPx(g, 10, y, tone(WOOD, 1));
+      if (y % 3 === 0) for (let x = 6; x < 10; x++) setPx(g, x, y, tone(WOOD, 0));
+    }
+    return g;
+  }
+  // La tapa: tablones de arriba abajo, con dos barras y la argolla.
+  shape(g, 1, 1, 14, 14, () => true, (x) => tone(WOOD, x % 4 === 3 ? 2 : x < 6 ? 0 : 1), OUTLINE);
+  for (const y of [3, 12]) for (let x = 2; x < 14; x++) setPx(g, x, y, tone(IRON, 2));
+  setPx(g, 12, 7, tone(IRON, 0));
+  setPx(g, 13, 8, tone(IRON, 1));
+  setPx(g, 12, 9, tone(IRON, 0));
+  lockSymbol(g, symbol, 4, 5);
+  return g;
+}
+
 /** El pictograma de 5 × 5 de cada cosa contable (en las cerraduras del trono). */
 const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number])[]>> = {
   // Una flor.
@@ -468,6 +499,8 @@ const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number]
   rows: [[0, 2], [2, 2], [4, 2]],
   // Una gota.
   channels: [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
+  // Un cuarto de pan (un trozo con su corteza).
+  loaves: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
 };
 
 /**
@@ -523,6 +556,8 @@ export function motifTiles(kind: MotifKind, n: number, per = 1): number {
       return Math.max(1, Math.ceil(per / 3));
     case 'channels':
       return Math.max(1, Math.ceil(groups / 2));
+    case 'loaves':
+      return Math.max(1, Math.ceil(groups / 2));
   }
 }
 
@@ -540,10 +575,13 @@ export function motifFits(kind: MotifKind, n: number, per = 1): boolean {
       return n % per === 0 && n / per <= 3;
     case 'channels':
       return n % per === 0 && per <= 5 && n / per <= 6;
+    case 'loaves':
+      return n % per === 0 && per >= 2 && per <= 8 && n / per <= 4;
   }
 }
 
 const PETALS = [hex('#ff6f8a'), hex('#ffd447'), hex('#ffffff'), hex('#c39bff'), hex('#ff9f43')];
+const CRUST = ramp('#f2c27a', '#d99a48', '#b0702c', '#7a4a1c');
 const ACORN = ramp('#c98a4a', '#9a6331', '#6e4220', '#4a2a12');
 
 /**
@@ -608,6 +646,21 @@ export function drawInsideMotif(kind: MotifKind, n: number, per = 1, asleep = fa
         shape(g, x, y, 3, 3, () => true, () => PETALS[r % PETALS.length] as number, null);
         setPx(g, x + 1, y + 1, asleep ? OUTLINE : GOLD);
       }
+    }
+    return g;
+  }
+  if (kind === 'loaves') {
+    // Panes de pie, dos por casilla, cada uno partido en `per` trozos iguales.
+    const loaves = Math.round(n / per);
+    for (let l = 0; l < loaves; l++) {
+      const x = 1 + l * 7 + Math.floor(l / 2) * 2;
+      shape(g, x, 1, 6, 15, (px, py) => py >= 2 || Math.abs(px - 2.5) <= 2, (px) => tone(CRUST, px < 2 ? 0 : 1), OUTLINE);
+      // Las rayas del corte: `per` trozos de alto igual.
+      for (let c = 1; c < per; c++) {
+        const y = 1 + Math.round((c * 15) / per);
+        for (let px = x + 1; px < x + 5; px++) setPx(g, px, y, asleep ? tone(CRUST, 3) : OUTLINE);
+      }
+      if (!asleep) setPx(g, x + 1, 3, hex('#fff3c4'));
     }
     return g;
   }

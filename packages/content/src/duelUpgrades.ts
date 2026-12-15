@@ -11,7 +11,7 @@ import { challengeDamage } from './knowledge.js';
  * castillos que la historia ya dejó atrás). Solo se ganan aprendiendo (regla 1).
  */
 
-export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield';
+export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells';
 /** El botón que cambia: las cartas, el Escudo o la Cadena. */
 export type DuelButtonKind = 'cards' | 'shield' | 'chain';
 
@@ -61,6 +61,13 @@ export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
     name: { es: 'Escudo dorado', ca: 'Escut daurat' },
     line: { es: 'Parar a la primera un golpe fuerte cura 1 corazón.', ca: 'Aturar a la primera un cop fort cura 1 cor.' },
   },
+  {
+    id: 'halfCells',
+    castle: 'molino-trozos',
+    button: 'chain',
+    name: { es: 'Medias casillas', ca: 'Mitges caselles' },
+    line: { es: 'Acertar con pista llena media casilla del Chispómetro.', ca: 'Encertar amb pista omple mitja casella de l’Espurnòmetre.' },
+  },
 ];
 
 /** Las mejoras que ya tiene: las de los castillos cuyo Guardián ha ganado. */
@@ -86,6 +93,7 @@ export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {
     reserve: won.has('reserve'),
     chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
     challenge: challengeDamage(knowledge),
+    ...(won.has('halfCells') ? { halfCells: true } : {}),
   };
 }
 

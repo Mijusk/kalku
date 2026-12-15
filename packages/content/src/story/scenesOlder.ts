@@ -377,6 +377,25 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('mitad', 'Repartos justos. El Sello del Reparto, la campana, la cesta y la mitad de mi equipaje: el Paraguas de Gotas.', 'Repartiments justos. El Segell del Repartiment, la campana, la cistella i la meitat del meu equipatge: el Paraigua de Gotes.'),
     l('uni', 'Las compuertas se abren con un reparto justo; lo que sobra también cuenta. Remo nos espera en el muelle.', 'Les comportes s’obren amb un repartiment just; el que sobra també compta. En Remo ens espera al moll.'),
   ],
+  'nacar-mill': [
+    l('nacar', 'El Borrón ha esparcido el trigo del molino de la orilla. Las criaturas de la hierba se han llevado los sacos.', 'El Borrón ha escampat el blat del molí de la riba. Les criatures de l’herba s’han endut els sacs.'),
+    l('nacar', 'Tres sacos. Sin trigo no hay pan que partir.', 'Tres sacs. Sense blat no hi ha pa per partir.'),
+  ],
+  'grain-back': [
+    l('nacar', 'Trigo de vuelta. Pero el molino corta el pan torcido: trozos desiguales, nadie sabe qué le toca.', 'Blat de tornada. Però el molí talla el pa tort: trossos desiguals, ningú no sap què li toca.'),
+    l('nacar', 'Molán, el panadero, guarda la campana. Cuando cargue, escudo.', 'En Molan, el forner, guarda la campana. Quan carregui, escut.'),
+  ],
+  'molan-throne': [
+    l('molan', 'Molán. Siempre me quedo el trozo grande: un octavo, que 8 es más que 4.', 'Molan. Sempre em quedo el tros gran: un vuitè, que 8 és més que 4.'),
+    l('molan', 'Duelo y prueba. Si sabes partir mejor que yo, la campana es tuya.', 'Duel i prova. Si saps partir millor que jo, la campana és teva.'),
+  ],
+  'molan-phase': [
+    l('molan', 'Me queda un cuarto de fuerza. Que no es poco.', 'Em queda un quart de força. Que no és poc.'),
+  ],
+  'molan-bell': [
+    l('molan', 'Vale: entre más gente, trozo más pequeño. El Sello de los Trozos, la campana y la muela partidora.', 'D’acord: entre més gent, tros més petit. El Segell dels Trossos, la campana i la mola partidora.'),
+    l('uni', 'El molino ya corta trozos iguales. Al Remolino le queda poco.', 'El molí ja talla trossos iguals. Al Remolí li queda poc.'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', 'Una cría menos perdida. Y en el barro… una huella redonda.', 'Una cria menys perduda. I al fang… una petjada rodona.'),

@@ -13,8 +13,9 @@ import type { ChapterInfo, StoryStep } from './story.js';
 export const CHAPTERS: readonly ChapterInfo[] = [
   { chapter: 1, title: { es: 'El Palacio del Reparto', ca: 'El Palau del Repartiment' } },
   { chapter: 2, title: { es: 'Perdida en la cala', ca: 'Perduda a la cala' } },
-  { chapter: 3, title: { es: 'La gruta de Nácar', ca: 'La gruta de la Nàcar' } },
-  { chapter: 4, title: { es: 'El Gran Remolino', ca: 'El Gran Remolí' } },
+  { chapter: 3, title: { es: 'El Molino de los Trozos', ca: 'El Molí dels Trossos' } },
+  { chapter: 4, title: { es: 'La gruta de Nácar', ca: 'La gruta de la Nàcar' } },
+  { chapter: 5, title: { es: 'El Gran Remolino', ca: 'El Gran Remolí' } },
 ];
 
 export const STORY: readonly StoryStep[] = [
@@ -78,8 +79,32 @@ export const STORY: readonly StoryStep[] = [
     objective: { es: 'Enciende los farolillos de la cala', ca: 'Encén els fanalets de la cala' },
   },
   {
-    id: 'meet-nacar',
+    // El trigo del molino: lo llevan las criaturas de la hierba (15 dic).
+    id: 'mill-grain',
     chapter: 3,
+    kind: 'collect',
+    count: 3,
+    item: 'grain',
+    intro: 'nacar-mill',
+    outro: 'grain-back',
+    helps: 'nacar',
+    why: 'nacar-mill',
+    objective: { es: 'Recupera el trigo del molino', ca: 'Recupera el blat del molí' },
+  },
+  {
+    // Molino de los Trozos (15 dic): fracciones. Nácar es la portera; Molán, el Guardián.
+    id: 'castle-trozos',
+    chapter: 3,
+    helps: 'nacar',
+    why: 'grain-back',
+    kind: 'castle',
+    castle: 'molino-trozos',
+    outro: 'molan-bell',
+    objective: { es: 'Arregla el Molino de los Trozos', ca: 'Arregla el Molí dels Trossos' },
+  },
+  {
+    id: 'meet-nacar',
+    chapter: 4,
     kind: 'talk',
     npc: 'nacar',
     outro: 'nacar-opens',
@@ -88,7 +113,7 @@ export const STORY: readonly StoryStep[] = [
   },
   {
     id: 'boss',
-    chapter: 4,
+    chapter: 5,
     kind: 'boss',
     intro: 'remolino-appears',
     outro: 'lake-finale',

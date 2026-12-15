@@ -2425,6 +2425,11 @@ textarea:focus-visible,
   box-shadow: 0 0 6px #ffd23f;
 }
 
+/* Media casilla (medias casillas del Molino de los Trozos): llena la mitad de abajo. */
+.meter-cell.meter-half {
+  background: linear-gradient(to top, #ffd23f 50%, transparent 50%);
+}
+
 .battle-meter.meter-full {
   animation: chain-ready 1.2s ease-in-out infinite;
 }

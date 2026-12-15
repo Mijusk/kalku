@@ -64,6 +64,7 @@ export function toolOpens(tool: ToolId, spot: Pick<PlacedShortcut, 'barrier' | '
     case 'trufa':
       return spot.barrier === 'trees';
     case 'block':
+    case 'split':
       return spot.barrier === 'rocks';
   }
 }

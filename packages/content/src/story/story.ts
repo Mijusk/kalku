@@ -56,7 +56,7 @@ export interface ChapterInfo {
   title: Localized;
 }
 
-export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice' | 'bramble';
+export type ItemId = 'plank' | 'crystal' | 'rune' | 'acorn' | 'lantern' | 'spring' | 'ledge' | 'reed' | 'sluice' | 'bramble' | 'grain';
 
 export interface StoryStep {
   id: StepId;
@@ -114,6 +114,7 @@ export const ITEMS: Readonly<Record<ItemId, { one: Localized; found: Localized }
   reed: { one: { es: 'Mimbre', ca: 'Vim' }, found: { es: '¡Has encontrado un mimbre!', ca: 'Has trobat un vim!' } },
   sluice: { one: { es: 'Compuerta', ca: 'Comporta' }, found: { es: '¡Compuerta abierta!', ca: 'Comporta oberta!' } },
   bramble: { one: { es: 'Capa de zarzas', ca: "Capa d'esbarzers" }, found: { es: '¡Trufa se ha comido una capa de zarzas!', ca: "La Trufa s'ha menjat una capa d'esbarzers!" } },
+  grain: { one: { es: 'Saco de trigo', ca: 'Sac de blat' }, found: { es: '¡Has recuperado un saco de trigo!', ca: 'Has recuperat un sac de blat!' } },
 };
 
 /** Pasos en los que importa cuál de los sitios del mapa se ha hecho (luces o saltos de piedra), no solo cuántos. */
@@ -451,7 +452,7 @@ export function regionOpen(state: StoryState, id: string): boolean {
  * Se tienen al pasar el paso donde se ganan (`step`): quien ya tenía las botas
  * o la cesta las conserva.
  */
-export type ToolId = 'boots' | 'basket' | 'plank' | 'block' | 'trufa' | 'rope';
+export type ToolId = 'boots' | 'basket' | 'plank' | 'block' | 'trufa' | 'rope' | 'split';
 
 /** Cómo es el puzle de una herramienta: saltos de piedra, repartir peces o elegir piezas (#197, con su dibujo). */
 export type ToolPuzzle = 'stones' | 'share' | 'pick';
@@ -463,10 +464,12 @@ export const TOOLS: Readonly<Record<ToolId, { region: string; step: StepId; puzz
   rope: { region: 'bosque-decenas', step: 'castle-decenas', puzzle: 'pick', look: 'rope' },
   boots: { region: 'montes-tablas', step: 'castle-tablas', puzzle: 'stones' },
   basket: { region: 'lago-reparto', step: 'castle-reparto', puzzle: 'share' },
+  // La muela partidora del Molino de los Trozos (15 dic): partir en trozos iguales es repartir.
+  split: { region: 'lago-reparto', step: 'castle-trozos', puzzle: 'share' },
 };
 
 /** Todas las herramientas, en el orden en que se ganan. */
-export const TOOL_IDS: readonly ToolId[] = ['plank', 'trufa', 'block', 'rope', 'boots', 'basket'];
+export const TOOL_IDS: readonly ToolId[] = ['plank', 'trufa', 'block', 'rope', 'boots', 'basket', 'split'];
 
 /** Dónde da Cima las botas de saltos (#140): al terminar este paso de los Montes. */
 export const BOOTS_FROM = TOOLS.boots;

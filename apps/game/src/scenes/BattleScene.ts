@@ -699,7 +699,7 @@ export class BattleScene extends Phaser.Scene {
     const band = this.progress.band;
     const size = meterSize(band);
     const m = this.meter;
-    const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i < m.sparks ? ' meter-on' : ''}"></span>`).join('');
+    const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i + 1 <= m.sparks ? ' meter-on' : i < m.sparks ? ' meter-half' : ''}"></span>`).join('');
     const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: reserveSize(band, this.kit) }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
     // Lo que llevan los artilugios: el Trazo de la tiza y las gotas del cubo.
     const g = this.gadgets;
@@ -713,7 +713,7 @@ export class BattleScene extends Phaser.Scene {
     el.setAttribute('role', 'img');
     const locale = this.progress.locale;
     const parts = [
-      trf('meterLabel', locale, { n: m.sparks, max: size }),
+      trf('meterLabel', locale, { n: String(m.sparks).replace('.', ','), max: size }),
       ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []),
       ...(g.trazo > 0 ? [trf('chalkLabel', locale, { n: Math.min(g.trazo, GADGET_FX.trazo.max) })] : []),
       ...(g.drops > 0 ? [trf('dropsLabel', locale, { n: g.drops })] : []),

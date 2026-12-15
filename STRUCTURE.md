@@ -48,6 +48,7 @@ kalku/
 │   │   │   ├── clock.ts        clockPhrase: la hora en palabras, en castellano y en catalán con quarts («dos quarts de deu»)
 │   │   │   ├── skills.ts       Currículo: habilidades en orden, nombres es/ca, requisitos
 │   │   │   ├── generators.ts   Un generador por habilidad + formato del ejercicio
+│   │   │   ├── fractions.ts    Fracciones con dibujo (Molino de los Trozos): leer la parte pintada, parte de una cantidad, qué trozo es más grande; nombres es/ca, pistas y pasos de Uni
 │   │   │   ├── check.ts        Corrección de respuestas
 │   │   │   ├── hints.ts        Pistas en 3 niveles y los pasos de «Uni la hace contigo» (comodín del duelo, con recta, bloques o grupos), es/ca
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
@@ -167,7 +168,7 @@ kalku/
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
 │       │   ├── castlePlans.ts  Planos de los castillos por dentro como texto (una letra por casilla), con su lectura, su verbo de abrir, su cosa contable, cuántas hay por sección y lo que cuentan las cerraduras (ver docs/CASTILLOS.md)
 │       │   ├── castleInside.ts El castillo por dentro a partir de su plano: secciones (lo que abre cada llave), caminos, quién está dónde, lo siguiente que toca, dónde se aparece al volver, el público del trono y validateCastleInside (las reglas del debate)
-│       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales) y desde qué pista sale según la edad
+│       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales; los panes del Molino no, porque las fracciones ya llevan dibujo) y desde qué pista sale según la edad
 │       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── shortcuts.ts    Atajos con sello (#237): la herramienta que abre cada uno (una de la región y otra de más adelante) y validateShortcuts
@@ -291,6 +292,7 @@ kalku/
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, sabias y sabios, gemas, tesoros y medallas; se abre desde el mapa; desde ella se abre «Mis poderes»
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»); `ui/icons.ts` pinta los iconos en pixel art como `<img>` (icon, withIcon, richText, iconButton, keypadKeys, heartRow)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
+                ├── fractionFigure.ts El dibujo de una fracción en HTML (barra, panecillos en grupos o dos barras) y el número de arriba sobre el de abajo
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo

@@ -211,7 +211,7 @@ export const BIG_GADGETS: readonly BigGadget[] = [
   {
     id: 'anillo',
     name: t('Anillo de la Mitad', 'Anell de la Meitat'),
-    source: later('Molino de los Trozos', 'Molí dels Trossos'),
+    source: { kind: 'castle', castle: 'molino-trozos' },
     slot: 'chain',
     line: t('Con medio Chispómetro sueltas una Media Cadena.', 'Amb mig Espurnòmetre deixes anar una Mitja Cadena.'),
     shiny: t('Reluciente: la Media Cadena pega 8 y 12.', 'Lluent: la Mitja Cadena pica 8 i 12.'),

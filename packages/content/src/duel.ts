@@ -73,6 +73,8 @@ export const DUEL = {
   reserve: { young: 1, older: 2 } as Readonly<Record<Band, number>>,
   /** Casillas que llena la carta estrella (Castillo de las Sumas): un reto acertado a la primera. */
   starGain: 2,
+  /** Lo que llena una carta acertada con pista con las medias casillas (Molino de los Trozos). */
+  halfGain: 0.5,
   /** Turnos seguidos que la criatura puede pasar sin actuar (descansar o aturdida). */
   maxIdle: 2,
   /** Opciones del Escudo cuando se elige. */
@@ -129,6 +131,8 @@ export interface DuelKit {
   challenge: number;
   /** Bolas de más en el ábaco (la Bola de ábaco, `gadgets.ts`). */
   reserveBonus?: number;
+  /** Medias casillas (Molino de los Trozos): acertar una carta con pista llena media casilla. */
+  halfCells?: boolean;
 }
 
 /** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
@@ -350,24 +354,27 @@ export type Gesture = 'shield' | 'card' | 'chain' | 'rescue' | 'mania';
 
 /**
  * Cuántas casillas da un gesto: 1 si se acierta a la primera y sin pista (2
- * con la carta estrella en un reto); pillar una manía a la primera, 1. La
- * Cadena y el rescate no cargan.
+ * con la carta estrella en un reto); pillar una manía a la primera, 1. Con
+ * las medias casillas, una carta acertada con pista llena media. La Cadena y
+ * el rescate no cargan.
  */
 export function gestureGain(o: { gesture: Gesture; slot: Slot; firstTry: boolean }, kit: DuelKit): number {
-  if (!o.firstTry || o.gesture === 'chain' || o.gesture === 'rescue') return 0;
+  if (o.gesture === 'chain' || o.gesture === 'rescue') return 0;
+  if (!o.firstTry) return o.gesture === 'card' && kit.halfCells ? DUEL.halfGain : 0;
   if (o.gesture === 'mania') return 1;
   return o.gesture === 'card' && o.slot === 'challenge' && kit.starCard ? DUEL.starGain : 1;
 }
 
 /**
- * Suma casillas. Nunca baja ni pasa del máximo; lo que sobra con el
- * Chispómetro lleno va al ábaco si se tiene la reserva (1 o 2 como mucho).
+ * Suma casillas (de media en media como mucho). Nunca baja ni pasa del
+ * máximo; lo que sobra con el Chispómetro lleno va al ábaco si se tiene la
+ * reserva (1 o 2 bolas enteras como mucho).
  */
 export function chargeMeter(meter: MeterState, band: Band, gain: number, kit: DuelKit): MeterState {
   const size = meterSize(band);
-  const add = Math.max(0, Math.floor(gain));
+  const add = Math.max(0, Math.floor(gain * 2) / 2);
   const sparks = Math.min(size, meter.sparks + add);
-  const extra = meter.sparks + add - sparks;
+  const extra = Math.floor(meter.sparks + add - sparks);
   const reserve = kit.reserve ? Math.min(reserveSize(band, kit), meter.reserve + extra) : meter.reserve;
   return { sparks, reserve };
 }
@@ -387,7 +394,9 @@ export function spendMeter(meter: MeterState, band: Band): MeterState {
 export function parseMeter(raw: unknown, band: Band, reserveBonus = 0): MeterState {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const int = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
-  return { sparks: int(r.sparks, meterSize(band)), reserve: int(r.reserve, reserveSize(band, { reserveBonus })) };
+  // Las casillas pueden ir de media en media (medias casillas del Molino).
+  const halves = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v * 2) / 2, max) : 0);
+  return { sparks: halves(r.sparks, meterSize(band)), reserve: int(r.reserve, reserveSize(band, { reserveBonus })) };
 }
 
 /** Un eslabón de la Cadena: su cuenta y cuánto pega. */
