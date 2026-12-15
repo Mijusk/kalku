@@ -6,6 +6,7 @@ import type { PlayerProgress } from '../progress';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import './powers.css';
 import { leave } from './transitions';
+import { glyph, iconButton, richText, withIcon } from './icons';
 
 /** Lo que dice una fila en voz alta (y su etiqueta para el lector de pantalla). */
 function rowSpeech(row: PowerRow, locale: Locale): string {
@@ -70,7 +71,7 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
     const fill = document.createElement('span');
     fill.style.width = `${Math.round(100 * level.fraction)}%`;
     xp.append(fill);
-    const heal = el('p', 'powers-heal', tr('powersLevelHeal', locale));
+    const heal = richText(el('p', 'powers-heal'), tr('powersLevelHeal', locale), locale);
     const heroText = el('div', 'powers-hero-text');
     heroText.append(title, levelLine, xp, heal);
     hero.append(heroCanvas(progress.outfit, 'powers-hero-pic'), heroText);
@@ -81,7 +82,8 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
       const li = el('li', 'power');
       li.dataset.power = row.id;
       li.dataset.full = String(row.have >= row.cells);
-      const icon = el('span', 'power-icon', row.icon);
+      const icon = el('span', 'power-icon');
+      icon.append(glyph(row.icon, 36));
       icon.setAttribute('aria-hidden', 'true');
       const body = el('div', 'power-body');
       const head = el('p', 'power-name', row.name[locale]);
@@ -96,10 +98,7 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
       }
       li.append(icon, body);
       if (voice) {
-        const say = el('button', 'btn-speaker power-speak', '🔊') as HTMLButtonElement;
-        say.type = 'button';
-        say.setAttribute('aria-label', trf('powersListenRow', locale, { name: row.name[locale] }));
-        say.addEventListener('click', () => speak(rowSpeech(row, locale), locale));
+        const say = iconButton('sound', 'btn-speaker power-speak', () => speak(rowSpeech(row, locale), locale), trf('powersListenRow', locale, { name: row.name[locale] }));
         li.append(say);
       }
       list.append(li);
@@ -110,12 +109,14 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
     const wildcards = el('p', 'powers-wildcards');
     const wildText = trf('powersWildcards', locale, { n });
     if (young) {
-      const faces = el('span', 'powers-wild-faces', '🤝'.repeat(n));
+      const faces = el('span', 'powers-wild-faces');
+      faces.append(...Array.from({ length: n }, () => glyph({ portrait: 'uni' }, 36)));
       faces.setAttribute('aria-hidden', 'true');
       wildcards.append(faces, el('span', 'visually-hidden', wildText), el('span', 'powers-wild-text', tr('powersWildcardsYoung', locale)));
       wildcards.lastElementChild?.setAttribute('aria-hidden', 'true');
     } else {
-      wildcards.textContent = `🤝 ${wildText}`;
+      wildcards.append(glyph({ portrait: 'uni' }, 24), document.createTextNode(` ${wildText}`));
+      wildcards.classList.add('has-icon');
     }
     const foot = el('p', 'powers-foot', tr('powersFoot', locale));
     const actions = el('div', 'powers-actions');
@@ -134,7 +135,7 @@ export function openPowersPanel(container: HTMLElement, progress: PlayerProgress
     };
     close.addEventListener('click', done);
     if (voice) {
-      const all = el('button', 'btn', `🔊 ${tr('powersListen', locale)}`) as HTMLButtonElement;
+      const all = withIcon(el('button', 'btn', tr('powersListen', locale)) as HTMLButtonElement, 'sound');
       all.type = 'button';
       all.addEventListener('click', () => {
         const parts = [tr('powersTitle', locale), `${tr('level', locale)} ${level.level}`, tr('powersLevelHeal', locale), ...rows.map((r) => rowSpeech(r, locale)), wildText, tr('powersFoot', locale)];

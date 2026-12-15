@@ -1301,3 +1301,35 @@ Lo que quedaba del cambio 3 del comité («menos lectura»), con el «sigamos» 
 - **Las 39 escenas de 3 o más globos de cada historia pasan a 2 globos** (los finales de región, a 3). Se queda lo que hace falta para jugar (el consejo del Escudo de cada portero, qué poder da cada sello, adónde ir) y el hilo de la historia (el cero que firma, Nora, «alguien muy redondo»). El prólogo no cambia: sus 4 globos van con las viñetas.
 - **Ningún globo pasa de 20 palabras en Brote ni de 22 en Aventura**, en los dos idiomas (lo pide `storyMissions.test.ts`).
 - **Objetivos de la tarjeta de misión de 2 a 6 palabras** («Arregla el puente de Bruno», «Calma al Gran Alud»). El detalle lo cuentan la escena y la pista.
+
+## Postal de mi casa (#183, 2026-12-14)
+
+Debate de tres (juegos, educación, privacidad): `/mnt/project-files/debate-postal/debate.md`. El apodo lo eligió Luis en una tarjeta («según de dónde sale»).
+
+- **Qué sale:** la habitación tal como está, el personaje con su ropa y el compañero en su forma de crecimiento (brillante si lo es). Arriba «Mi casa»; abajo «{apodo} y {compañero}» o «Con {compañero}», y el mes y el año con letras. **Nada más:** ni sellos, cumbres, castillos, nivel, Cifras, gemas, corazones, región ni el nombre de la forma («Gigante» compite con «Cría»). Lo prueba `postcard.test.ts`.
+- **El apodo, según de dónde sale** (`postcardNickname`): uno de la lista de apodos propuestos sale encendido y se puede quitar; uno escrito a mano de una palabra sale apagado y se puede poner; con dos palabras o más (puede ser un nombre real) no se ofrece; en un aparato de clase, nunca. La elección no se guarda.
+- **Formato:** PNG de 1480 × 1050 (A6 apaisado a unos 254 ppp), dibujado en un lienzo aparte a escala entera ×7 sin suavizar, nunca una captura del juego. El archivo se llama `kalku-postal-AAAA-MM.png`, nunca con el apodo. «Imprimir» saca solo la postal a 148 × 105 mm (`@page postal`). **Sin menú de compartir del sistema** (`navigator.share`): «no se envía a ningún sitio» y, con él, la imagen llegaría a un grupo en dos toques sin que la vea un adulto. Si las familias con iPhone se quejan, se puede añadir detrás de la cuenta de adultos.
+- **Brote (5–8):** el niño hace y mira la postal solo; «Descargar» e «Imprimir» van detrás de la cuenta de adultos con el texto «Llama a un adulto para guardarla» (una invitación a enseñarla, no un candado). En Aventura van directos. En las dos, una línea para la familia: «La postal no se envía a ningún sitio. Si la subís a redes, mejor sin apodo.»
+- **Marcos:** cuatro, todos libres desde el principio (Madera, Flores, Estrellas, Olas), sin región ni premio: un marco ganado sería otra colección con huecos y enseñaría por dónde va el niño. No se guarda cuál se eligió.
+- **De paso:** la casa dibuja al compañero en su forma (antes salía siempre como cría), igual que el mapa y la postal.
+
+## Pareja de clase con dos tarjetas (#274, 2026-12-15)
+
+Debate de tres (maestra, juegos, protección de datos): `/mnt/project-files/debate-pareja-clase/debate.md`.
+
+- **Solo en un aparato de clase con un alumno dentro.** En «¿Quién juega contigo?» salen «🎫 Entra con tu tarjeta» e «Invitado (no se guarda)». En casa no cambia nada.
+- **El segundo, con su sesión y solo en memoria.** Se usa un cliente de Supabase propio (`createSupabaseClient(…, 'pair')`, sin `localStorage`, `sessionStorage` ni IndexedDB). La Edge Function `class-session` con `pair: true` firma su sesión a **3 horas** (la normal dura un día) y devuelve también `student_id`. El primero guarda el suyo en `sessionStorage` (`kalku:class-student`), para no salir en la lista del segundo; al «Salir» se borra.
+- **El mismo niño no puede ser los dos** (por `child_id` o por alumno de la lista). Una tarjeta de otra clase da el «Ese no es» de siempre.
+- **Nivel:** su curso y su dominio se bajan a memoria. Si nunca ha jugado o no se pueden leer, elige curso.
+- **Sus respuestas van siempre por su cliente** (`pairClass.ts`), nunca por la cola de la app. El envío no crea cuentas ni sube el progreso del aparato. Su cola vive en memoria (200 como mucho) y se reintenta con cada respuesta, al cambiar de turno y al volver la red. La XP se suma a la suya en el servidor al cerrar. No gana Cifras ni historia, igual que en #182.
+- **Al acabar, en «Parar», al salir de la escena, tras 15 minutos sin tocar nada y antes del «Salir» del aparato,** se envía lo pendiente (3 s como mucho), se borra lo que no llegó y se cierra su sesión. Si algo no llegó, solo se dice «No había conexión y una parte no se ha guardado.», como ya pasa al «Salir» de #53. Mientras hay algo pendiente sale una nubecita ☁️.
+- **El docente no ve nada nuevo:** ni «en pareja» ni con quién se jugó, porque sería un dato nuevo y una relación entre menores. La pista del compañero ya cuenta como pista.
+## Sin emojis: iconos en pixel art (2026-12-15)
+
+- **Regla de Luis (14 dic):** nada de emojis ni emoticonos en el juego; todo icono es pixel art dibujado por código. Estilo de los 39 iconos aprobado por Luis el 15 dic (`docs/maquetas/iconos.html`).
+- **Qué cuenta como emoji:** todo carácter `\p{So}` o `\p{Extended_Pictographic}` (más U+FE0F y U+20E3), salvo ▢ y las líneas de caja U+2500–257F. Los signos de las cuentas (+ − × ÷ → ←) se quedan: son matemáticas, no adornos.
+- **Dónde va cada cosa:** pantallas del niño, icono + texto (`withIcon`, `iconButton`, `{icon:x}` dentro de las frases de `i18n.ts`, que la voz lee como palabra con `plainText`); pantallas de adultos, solo texto o CSS; impresos del niño, `<img>` del icono.
+- **Test:** `apps/game/test/noEmoji.test.ts`. Durante las entregas llevó la cuenta de lo que quedaba por fichero (solo podía bajar); desde la tercera es estricto.
+- **Entrega 1 (combate y teclado):** botones Escudo/cartas/Cadena, corazones, Chispómetro, anuncios de la criatura, manías, Guardián, «Mis poderes», teclado numérico y altavoces. La tapa del Escudo de la entrada 17 ya está dibujada.
+- **Entrega 2 (mundo, Colección, mochila, castillos, torre, Uni te cuida, login de clase):** los animales secretos se dibujan (`drawSecretAnimal`, `packages/art/src/animals.ts`; `SECRET_ANIMALS` ya no lleva emoji y el id `whale` sigue siendo el delfín), Uni tiene tres caras (`drawUniMood`: sonrisa, boca recta y boca hacia abajo, nunca llorando), el catalejo tiene dibujo, la casilla sin hacer es una casilla vacía (`check` con `off`), y las bambas, la bici y el carro de Bartola salen de sus propios dibujos. En los diálogos de la historia, que se escriben letra a letra, el símbolo se cambia por la palabra («el Chispómetro», «corazón»).
+- **Entrega 3 (pizarra, docentes, familias, impresos, herramientas de desarrollo):** las estrellas de la pizarra y del diploma son iconos (`<img>`, salen al imprimir); la tarjeta de clase impresa lleva el dibujo del animal; en las pantallas de adultos el símbolo se quita y queda el texto (el tramo de dominio del panel docente es un círculo en CSS que se llena un cuarto, medio, tres cuartos o entero). `PENDING` desaparece: el test es estricto desde ahora, también en comentarios.

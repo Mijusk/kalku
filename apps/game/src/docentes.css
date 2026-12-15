@@ -112,6 +112,9 @@ body.teacher .panel a {
   }
 
   .card-animal {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 12pt;
     font-weight: 700;
   }
@@ -172,7 +175,26 @@ body.teacher #ui:has(.progress-table) {
 .progress-cell {
   white-space: nowrap;
   font-weight: 700;
+  --fill: 0%;
 }
+
+/* El tramo también como un círculo que se llena (sin emojis): un cuarto, medio, tres cuartos, entero. */
+.progress-cell[class*='level-']::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--fill), transparent 0);
+}
+
+.progress-cell.level-starting { --fill: 25%; }
+.progress-cell.level-progressing { --fill: 50%; }
+.progress-cell.level-good { --fill: 75%; }
+.progress-cell.level-mastered { --fill: 100%; }
 
 .progress-cell.level-none {
   background: #fff;

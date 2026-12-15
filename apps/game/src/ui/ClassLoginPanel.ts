@@ -1,9 +1,10 @@
 import type { Locale } from '@kalku/exercises';
 import { SECRET_ANIMALS } from '@kalku/content';
-import { ClassLoginError, type ClassCredentials, type ClassLoginBackend, type ClassStudentName } from '../classLogin';
+import { ClassLoginError, type ClassCredentials, type ClassLoginBackend, type ClassLoginErrorCode, type ClassStudentName } from '../classLogin';
 import { classIdFromText } from '../classDevice';
-import { tr } from '../i18n';
+import { tr, type StringKey } from '../i18n';
 import { button, say, show, status, text } from './dom';
+import { glyph } from './icons';
 
 export interface ClassLoginPanelOptions {
   backend: ClassLoginBackend;
@@ -13,6 +14,12 @@ export interface ClassLoginPanelOptions {
   submit(classId: string, credentials: ClassCredentials): Promise<void>;
   /** Vuelta a la pantalla anterior, si la hay. */
   onBack?(): void;
+  /** Pareja de clase (#274): el alumno que ya está dentro no sale en la lista. */
+  exclude?: string | null;
+  /** Empieza directamente en los animales de este alumno («¿Sigue …?»). */
+  student?: ClassStudentName;
+  /** Otros textos para la pareja de clase. `{name}` es el apodo. */
+  texts?: { pickName?: StringKey; hello?: StringKey; errors?: Partial<Record<ClassLoginErrorCode, StringKey>> };
 }
 
 /**
@@ -26,7 +33,8 @@ export class ClassLoginPanel {
 
   constructor(private readonly root: HTMLElement, private readonly locale: Locale, private readonly options: ClassLoginPanelOptions) {
     this.classId = options.classId;
-    if (this.classId) void this.showNames();
+    if (this.classId && options.student) this.showAnimals(options.student);
+    else if (this.classId) void this.showNames();
     else this.showLink();
   }
 
@@ -68,16 +76,17 @@ export class ClassLoginPanel {
     try {
       students = await this.options.backend.listNicknames(classId);
     } catch {
-      show(this.root, text('panel-title', tr('classLoginTitle', this.locale)), status(tr('classLoginNetwork', this.locale), 'bad'), ...this.extra());
+      show(this.root, text('panel-title', tr('classLoginTitle', this.locale)), status(tr(this.errorKey('network'), this.locale), 'bad'), ...this.extra());
       return;
     }
+    if (this.options.exclude) students = students.filter((s) => s.id !== this.options.exclude);
     const grid = document.createElement('div');
     grid.className = 'class-grid';
     for (const s of students) grid.append(button('btn', s.nickname, () => this.showAnimals(s)));
     const code = button('btn btn-small', tr('classLoginHaveCode', this.locale), () => this.showCode());
     show(
       this.root,
-      text('panel-title', tr('classLoginPickName', this.locale)),
+      text('panel-title', tr(this.options.texts?.pickName ?? 'classLoginPickName', this.locale)),
       students.length > 0 ? grid : status(tr('classLoginNoStudents', this.locale), 'bad'),
       code,
       ...this.extra(),
@@ -90,16 +99,18 @@ export class ClassLoginPanel {
     grid.className = 'class-grid';
     const buttons = SECRET_ANIMALS.map((a) => {
       const b = button('btn btn-animal', '', () => void this.attempt(feedback, buttons, { kind: 'animal', studentId: student.id, animal: a.id }));
-      const emoji = document.createElement('span');
-      emoji.className = 'animal-emoji';
-      emoji.setAttribute('aria-hidden', 'true');
-      emoji.textContent = a.emoji;
-      b.append(emoji, document.createTextNode(a.name[this.locale]));
+      const face = document.createElement('span');
+      face.className = 'animal-emoji';
+      face.append(glyph({ animal: a.id }, 64));
+      b.append(face, document.createTextNode(a.name[this.locale]));
       grid.append(b);
       return b;
     });
     const names = button('btn btn-small', tr('back', this.locale), () => void this.showNames());
-    show(this.root, text('panel-title', tr('classLoginHello', this.locale).replace('{name}', student.nickname)), text('panel-feedback', tr('classLoginPickAnimal', this.locale)), grid, feedback, names);
+    const own = this.options.texts?.hello;
+    const title = text('panel-title', tr(own ?? 'classLoginHello', this.locale).replace('{name}', student.nickname));
+    // Con su propio saludo («{name}, toca tu animal secreto») no hace falta repetirlo debajo.
+    show(this.root, title, ...(own ? [] : [text('panel-feedback', tr('classLoginPickAnimal', this.locale))]), grid, feedback, names);
   }
 
   private showCode(): void {
@@ -140,11 +151,18 @@ export class ClassLoginPanel {
           for (const b of buttons) b.disabled = false;
         }, Math.max(error.retryAfter, 1) * 1000);
       } else {
-        say(feedback, tr(error.code === 'wrong' ? 'classLoginWrong' : 'classLoginNetwork', this.locale), 'bad');
+        say(feedback, tr(this.errorKey(error.code), this.locale), 'bad');
       }
     } finally {
       this.busy = false;
     }
+  }
+
+  /** El texto de cada error; la pareja de clase cambia algunos. */
+  private errorKey(code: ClassLoginErrorCode): StringKey {
+    const own = this.options.texts?.errors?.[code];
+    if (own) return own;
+    return code === 'wrong' || code === 'self' ? 'classLoginWrong' : code === 'locked' ? 'classLoginHelp' : 'classLoginNetwork';
   }
 
   destroy(): void {

@@ -15,6 +15,7 @@ import {
   type SkillId,
 } from '@kalku/exercises';
 import type { CreatureDefinition, CreatureFamily } from './creatures.js';
+import type { IconId } from '@kalku/art';
 
 /**
  * Manías de cada familia (#216; debate del duelo del 9 dic, tema 4). Cada
@@ -43,7 +44,7 @@ import type { CreatureDefinition, CreatureFamily } from './creatures.js';
  * manía y esa es su golpe del turno. El botón de la manía ocupa el sitio del
  * Escudo: pillarla para el golpe, le hace daño y, a la primera, carga el
  * Chispómetro. Si se elige una carta, o no se pilla, el golpe llega como un
- * ataque sin parar (−1 ♥, la regla de siempre: solo se pierde por no parar).
+ * ataque sin parar (−1 corazón, la regla de siempre: solo se pierde por no parar).
  * Las manías no tocan dominio, XP ni Cifras: el servidor aún no sabe
  * corregirlas (debate del remate, 11 dic).
  */
@@ -60,8 +61,8 @@ export const FAMILY_MANIA: Readonly<Record<CreatureFamily, ManiaId>> = {
   problemus: 'story',
 };
 
-/** Icono de cada manía (bocadillo y botón). */
-export const MANIA_ICON: Readonly<Record<ManiaId, string>> = { jump: '🦘', hide: '🌫️', grow: '🌱', split: '✂️', story: '📜', order: '🔢' };
+/** Icono de cada manía (bocadillo y botón): el remolino de las manías, en pixel art (sin emojis). */
+export const MANIA_ICON: Readonly<Record<ManiaId, IconId>> = { jump: 'trick', hide: 'trick', grow: 'trick', split: 'trick', story: 'trick', order: 'trick' };
 
 /** La manía de una criatura: la suya si la tiene en los datos y si no, la de su familia. */
 export function creatureMania(creature: Pick<CreatureDefinition, 'family' | 'mania'>): ManiaId {

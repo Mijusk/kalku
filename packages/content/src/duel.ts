@@ -27,7 +27,7 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
  * En cada turno la criatura anuncia lo que hará y el niño elige **uno de tres
  * gestos**:
  *
- * - **🛡️ Escudo:** una cuenta de lo que aprende, eligiendo entre 3 (si falla
+ * - **Escudo:** una cuenta de lo que aprende, eligiendo entre 3 (si falla
  *   eligiendo, la escribe). Para el golpe anunciado de **este** turno. Solo se
  *   pierden corazones si la criatura ataca y no se ha parado.
  * - **Cartas:** el motor reparte dos. Una es siempre de lo que aprende; la
@@ -35,7 +35,7 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
  *   habilidad con el otro formato: el resultado o el número que falta). Lo que
  *   aprende pega 10, un repaso 8 y un reto 14; la debilidad, ×1,5. Pedir pista
  *   no quita daño.
- * - **⚡ Cadena:** el Chispómetro (3 casillas de 5 a 8 años, 4 de 8 a 12) sube
+ * - **Cadena:** el Chispómetro (3 casillas de 5 a 8 años, 4 de 8 a 12) sube
  *   1 con cada gesto acertado a la primera y sin pista, y nunca baja. Lleno,
  *   suelta 3 cuentas seguidas (lo que aprende, otra que usa ese resultado
  *   cuando se puede, y un reto) que pegan 6, 8 y 16, cortan la carga de la
@@ -46,7 +46,7 @@ import { WEAKNESS_MULTIPLIER } from './weakness.js';
  */
 
 export type IntentId = 'attack' | 'charge' | 'smash' | 'rest' | 'guard' | 'stun' | 'mania';
-/** Icono de una carta: la operación de su cuenta (💡 si es de pensar, sin operación). */
+/** Icono de una carta: la operación de su cuenta (si es de pensar, sin operación). */
 export type CardIcon = 'add' | 'sub' | 'mult' | 'div' | 'think' | 'chalk' | 'lens' | 'drum';
 /** Carta especial de un artilugio de la Mano (`duelGear.ts`): sale en el sitio de la segunda carta. */
 export type SpecialCard = 'chalk' | 'lens' | 'drum';
@@ -87,7 +87,7 @@ export const DUEL = {
    */
   freeTries: 2,
   /**
-   * Comodines 🤝 «Uni la hace contigo» (#220). Se rellenan en cada combate (y
+   * Comodines «Uni la hace contigo» (#220). Se rellenan en cada combate (y
    * en cada fase del jefe o del Guardián); nunca se compran ni se acumulan, ni
    * suben con el nivel o el dominio.
    * - `battle`: combate normal (también el primero), por edad.
@@ -125,7 +125,7 @@ export interface DuelKit {
   reserve: boolean;
   /** Golpes de los tres eslabones de la Cadena. */
   chain: readonly [number, number, number];
-  /** Golpe de la carta de reto: 14, y más con 💎 Saber (habilidades dominadas, ver `knowledge.ts`). */
+  /** Golpe de la carta de reto: 14, y más con Saber (habilidades dominadas, ver `knowledge.ts`). */
   challenge: number;
   /** Bolas de más en el ábaco (la Bola de ábaco, `gadgets.ts`). */
   reserveBonus?: number;
@@ -229,7 +229,7 @@ export interface EffectContext {
   guard: Operator | undefined;
 }
 
-/** Golpe de una carta antes de la debilidad: el de `DUEL.damage`, salvo el reto, que sube con 💎 Saber. */
+/** Golpe de una carta antes de la debilidad: el de `DUEL.damage`, salvo el reto, que sube con Saber. */
 export function cardDamage(slot: Slot, kit: Pick<DuelKit, 'challenge'> = BASE_KIT): number {
   return slot === 'challenge' ? kit.challenge : DUEL.damage[slot];
 }

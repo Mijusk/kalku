@@ -7,7 +7,7 @@
 // No necesita sesión previa (verify_jwt = false en config.toml): el niño todavía no tiene ninguna.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { childClaims, signJwt } from '../child-session/jwt.ts';
-import { CLASS_SESSION_DAYS, hashStudentCode, parseLoginRequest, parseLoginResult } from './code.ts';
+import { hashStudentCode, parseLoginRequest, parseLoginResult, sessionSeconds } from './code.ts';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -58,12 +58,20 @@ Deno.serve(async (req) => {
   if (result.status === 'locked') return json(429, { error: 'locked', retry_after: result.retryAfter });
   if (result.status === 'wrong') return json(403, { error: 'wrong', retry_after: result.retryAfter });
 
+  // El alumno de la lista (para que en una pareja de clase el primero no salga como compañero, #274).
+  const student =
+    request.kind === 'animal'
+      ? request.studentId
+      : ((await admin.from('class_students').select('id').eq('class_id', request.classId).eq('child_id', result.childId).maybeSingle()).data?.id ?? null);
+
   const now = Math.floor(Date.now() / 1000);
-  const accessToken = await signJwt(childClaims(result.childId, `${url}/auth/v1`, now, CLASS_SESSION_DAYS), secret);
+  const seconds = sessionSeconds(request.pair);
+  const accessToken = await signJwt(childClaims(result.childId, `${url}/auth/v1`, now, seconds / (24 * 3600)), secret);
   return json(200, {
     access_token: accessToken,
-    expires_in: CLASS_SESSION_DAYS * 24 * 3600,
+    expires_in: seconds,
     child_id: result.childId,
+    student_id: student,
     nickname: result.nickname,
   });
 });

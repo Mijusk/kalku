@@ -7,6 +7,14 @@ export const ANIMALS = ['fox', 'owl', 'frog', 'whale', 'hedgehog', 'turtle'] as 
 /** Sesión del alumno en un aparato compartido: un día, no una semana. */
 export const CLASS_SESSION_DAYS = 1;
 
+/** Sesión del segundo de una pareja de clase (#274): solo en memoria, y dura una sesión de clase, no un día. */
+export const PAIR_SESSION_HOURS = 3;
+
+/** Segundos que dura la sesión que se firma: un día, o 3 horas si es el segundo de una pareja. */
+export function sessionSeconds(pair: boolean): number {
+  return pair ? PAIR_SESSION_HOURS * 3600 : CLASS_SESSION_DAYS * 24 * 3600;
+}
+
 /** «luna 47», «LUNA-47» y «lúna–47» son el mismo código: «LUNA-47». */
 export function normalizeCode(raw: string): string {
   const clean = raw
@@ -26,22 +34,24 @@ export async function hashStudentCode(classId: string, code: string): Promise<st
 }
 
 export type LoginRequest =
-  | { kind: 'animal'; classId: string; studentId: string; animal: string }
-  | { kind: 'code'; classId: string; code: string };
+  | { kind: 'animal'; classId: string; studentId: string; animal: string; pair: boolean }
+  | { kind: 'code'; classId: string; code: string; pair: boolean };
 
 /** Lee el cuerpo sin fiarse de él. `null` si no vale. */
 export function parseLoginRequest(body: unknown): LoginRequest | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { classId, studentId, animal, code } = body as Record<string, unknown>;
+  const { classId, studentId, animal, code, pair: rawPair } = body as Record<string, unknown>;
   if (typeof classId !== 'string' || !UUID.test(classId)) return null;
+  // Solo `true` cuenta: así nadie alarga una sesión mandando otra cosa.
+  const pair = rawPair === true;
   if (typeof code === 'string') {
     // Un código de verdad mide una decena de letras: lo demás ni se calcula.
     if (code.length === 0 || code.length > 30) return null;
-    return { kind: 'code', classId: classId.toLowerCase(), code };
+    return { kind: 'code', classId: classId.toLowerCase(), code, pair };
   }
   if (typeof studentId !== 'string' || !UUID.test(studentId)) return null;
   if (typeof animal !== 'string' || !(ANIMALS as readonly string[]).includes(animal)) return null;
-  return { kind: 'animal', classId: classId.toLowerCase(), studentId: studentId.toLowerCase(), animal };
+  return { kind: 'animal', classId: classId.toLowerCase(), studentId: studentId.toLowerCase(), animal, pair };
 }
 
 export type LoginResult =

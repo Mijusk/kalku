@@ -143,7 +143,7 @@ export interface LevelUpHeal {
 }
 
 /**
- * Subir de nivel cura 1 ♥, sin pasar del máximo (#225; acta del Guardián del
+ * Subir de nivel cura 1 corazón, sin pasar del máximo (#225; acta del Guardián del
  * 10 dic, tema 3: «una regla con excepciones es una regla que no existe»):
  * - En un combate normal, al momento, dentro del tope de
  *   `HEARTS.healPerBattle` recuperados por combate (como rescatar o el Escudo

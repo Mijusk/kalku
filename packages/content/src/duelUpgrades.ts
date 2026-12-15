@@ -59,7 +59,7 @@ export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
     castle: 'palacio-reparto',
     button: 'shield',
     name: { es: 'Escudo dorado', ca: 'Escut daurat' },
-    line: { es: 'Parar a la primera un golpe fuerte cura 1 ♥.', ca: 'Aturar a la primera un cop fort cura 1 ♥.' },
+    line: { es: 'Parar a la primera un golpe fuerte cura 1 corazón.', ca: 'Aturar a la primera un cop fort cura 1 cor.' },
   },
 ];
 
@@ -75,7 +75,7 @@ export function upgradeOfCastle(castleId: string): DuelUpgrade | undefined {
 
 /**
  * El kit del duelo con las mejoras ganadas. El Escudo dorado también devuelve,
- * como el rojo. `knowledge`: 💎 Saber (habilidades dominadas, mejor marca), que
+ * como el rojo. `knowledge`: Saber (habilidades dominadas, mejor marca), que
  * sube el golpe del reto (#223).
  */
 export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {

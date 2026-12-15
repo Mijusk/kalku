@@ -108,7 +108,9 @@ kalku/
 │   │   │   ├── gear.ts         La bici de lado (24×11, ruedas que giran, mejoras como detalles) y el personaje montado en ella
 │   │   │   ├── furniture.ts    Muebles de la casa (drawFurniture) y la habitación vacía (drawRoom)
 │   │   │   ├── character.ts    El personaje del niño por capas (espalda, piel, pelo, ropa, accesorio, sombrero)
-│   │   │   ├── portraits.ts    Retratos de 16 px de los personajes de la historia (diálogos)
+│   │   │   ├── portraits.ts    Retratos de 16 px de los personajes de la historia (diálogos) y las tres caras de Uni (`drawUniMood`)
+│   │   │   ├── icons.ts        Los 39 iconos de 12 px que sustituyen a los emojis (`drawIcon(id, { off, tint, dir })`), siluetas en texto con contorno y luz automáticos
+│   │   │   ├── animals.ts      Los 6 animales secretos del login de clase, 16 px (`drawSecretAnimal`)
 │   │   │   ├── npcs.ts         Personajes y objetos de la historia en el mapa: Tecla, Bruno, Lina, Pedrolo, Uni, el Gran Borrón, cristales, tablones y puente
 │   │   │   └── title.ts        Portada: atardecer de Pradera Uno para cualquier tamaño (cielo con tramado, sol, montañas, lago, colinas), nubes, isla flotante y cifras de adorno
 │   │   └── test/             Tests con vitest
@@ -204,7 +206,8 @@ kalku/
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
-            ├── i18n.ts         Textos de interfaz es/ca
+            ├── i18n.ts         Textos de interfaz es/ca (un icono dentro de una frase se escribe `{icon:x}`)
+            ├── iconText.ts     Marcas `{icon:x}` de los textos: partirlas y leerlas como palabra (`plainText`) para la voz
             ├── speech.ts       Envoltorio de speechSynthesis: hay voz, leer, parar (el texto sale de @kalku/exercises)
             ├── supabase.ts     Cliente de Supabase con clave pública; null si faltan las variables (copia apps/game/.env.example a .env). Segundo cliente, con otra sesión, para el adulto
             ├── family.ts       Cuenta de familia: enlace por correo, unir niños (código de 10 min), entrar como un niño; FamilyBackend falso en los tests
@@ -285,7 +288,7 @@ kalku/
             │   ├── PizarraScene.ts Modo pizarra: toda la clase contra un jefe en la pantalla del aula; marca golpes (o los cuenta el servidor con aparatos), se encoge y se salva o se guarda para mañana
             │   ├── battleFx.ts     Escenario del combate, proyectiles con estela y ráfagas de partículas, dibujados por código
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, sabias y sabios, gemas, tesoros y medallas; se abre desde el mapa; desde ella se abre «Mis poderes»
-            └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»)
+            └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»); `ui/icons.ts` pinta los iconos en pixel art como `<img>` (icon, withIcon, richText, iconButton, keypadKeys, heartRow)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista

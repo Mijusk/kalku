@@ -1,5 +1,6 @@
 import { levelProgress, type Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
+import { icon } from './icons';
 
 export interface HudState {
   locale: Locale;
@@ -30,7 +31,8 @@ export class Hud {
   update(state: HudState): void {
     const coins = document.createElement('span');
     coins.className = 'hud-coins';
-    coins.textContent = `● ${state.coins} ${tr('coins', state.locale)}`;
+    coins.textContent = ` ${state.coins} ${tr('coins', state.locale)}`;
+    coins.prepend(icon('coin', 24));
 
     const lp = levelProgress(state.xp);
     const level = document.createElement('span');
@@ -49,7 +51,9 @@ export class Hud {
 
     const gems = document.createElement('span');
     gems.className = 'hud-gems';
-    gems.textContent = `◆ ${state.gems}`;
+    gems.textContent = ` ${state.gems}`;
+    gems.prepend(icon('gem', 24));
+    gems.setAttribute('aria-label', `${state.gems} ${tr('gemsWord', state.locale)}`);
 
     const skill = document.createElement('span');
     skill.className = 'hud-skill';

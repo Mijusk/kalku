@@ -10,6 +10,8 @@
 export const CLASS_DEVICE_KEY = 'kalku:class-device';
 /** En `sessionStorage`: hay un alumno dentro en esta pestaña; el valor es el id de su clase. */
 export const CLASS_ACTIVE_KEY = 'kalku:class-active';
+/** En `sessionStorage`: el alumno de la lista de la clase que está dentro (para no ofrecerlo como su propio compañero, #274). */
+export const CLASS_STUDENT_KEY = 'kalku:class-student';
 /** Clave de la sesión de Supabase del alumno, en `sessionStorage`. */
 export const CLASS_AUTH_KEY = 'kalku-class-auth';
 

@@ -241,7 +241,7 @@ export class SurpriseScene extends Phaser.Scene {
     });
   }
 
-  /** Subir de nivel fuera del combate cura 1 ♥ (acta del Guardián, tema 3). */
+  /** Subir de nivel fuera del combate cura 1 corazón (acta del Guardián, tema 3). */
   private levelUpCheck(before: number): void {
     if (levelForXp(this.progress.xp) <= before) return;
     const healed = healOnLevelUp(this.progress);

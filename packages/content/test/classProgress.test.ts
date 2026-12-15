@@ -42,8 +42,10 @@ describe('masteryLevel', () => {
     }
   });
 
-  it('cada tramo tiene icono distinto y nombre es/ca', () => {
-    expect(new Set(MASTERY_LEVELS.map((l) => l.icon)).size).toBe(MASTERY_LEVELS.length);
+  // Sin emojis (15 dic): el tramo se distingue sin color por su nombre (y en el panel, por un círculo en CSS que se llena).
+  it('cada tramo tiene nombre distinto en es y ca', () => {
+    expect(new Set(MASTERY_LEVELS.map((l) => l.name.es)).size).toBe(MASTERY_LEVELS.length);
+    expect(new Set(MASTERY_LEVELS.map((l) => l.name.ca)).size).toBe(MASTERY_LEVELS.length);
     for (const l of MASTERY_LEVELS) {
       expect(l.name.es.length).toBeGreaterThan(0);
       expect(l.name.ca.length).toBeGreaterThan(0);

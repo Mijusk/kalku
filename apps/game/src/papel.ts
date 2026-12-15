@@ -83,7 +83,7 @@ function castleSelect(): HTMLElement {
 }
 
 function printButton(): HTMLButtonElement {
-  return button('btn btn-primary', `🖨️ ${tr('paperPrint', locale)}`, () => window.print());
+  return button('btn btn-primary', tr('paperPrint', locale), () => window.print());
 }
 
 function menu(): HTMLElement[] {

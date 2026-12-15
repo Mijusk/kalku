@@ -46,7 +46,7 @@
 }
 
 .tower-next-icon {
-  font-size: 64px;
+  display: inline-flex;
   line-height: 1;
 }
 
@@ -123,8 +123,11 @@
   font-weight: 700;
 }
 
-.tower-floor-icon {
-  font-size: 1.2rem;
+.tower-floor-icon,
+.tower-floor-done,
+.tower-floor-lookout {
+  display: inline-flex;
+  align-items: center;
 }
 
 .tower-floor-name {

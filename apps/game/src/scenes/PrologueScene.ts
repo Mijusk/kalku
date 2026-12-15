@@ -23,6 +23,7 @@ import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { closeDialog } from '../ui/DialogBox';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, floatText, reducedMotion } from '../ui/fx';
+import { withIcon } from '../ui/icons';
 import { expectAnswer } from '../testHook';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
@@ -816,6 +817,7 @@ export class PrologueScene extends Phaser.Scene {
       together.type = 'button';
       together.className = 'btn btn-small prologue-rescue-together';
       together.textContent = tr('coldOpenTogether', locale);
+      withIcon(together, { portrait: 'uni' }, 24);
       together.addEventListener('click', () => {
         if (!busy && !this.finished) countTogether(true);
       });
@@ -974,7 +976,7 @@ export class PrologueScene extends Phaser.Scene {
         resolve();
       };
       panel.showActions({
-        choices: [{ id: 'card0', icon: '✨', label, detail: tr('coldOpenPick', locale), face: 'add', aria: label }],
+        choices: [{ id: 'card0', icon: 'sparkle', label, detail: tr('coldOpenPick', locale), face: 'add', aria: label }],
         plain: true,
       });
     });
@@ -1040,7 +1042,7 @@ export class PrologueScene extends Phaser.Scene {
     const locale = this.progress.locale;
     const label = tr('shieldSpell', locale);
     panel.showActions({
-      choices: [{ id: 'shield', icon: '🛡️', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
+      choices: [{ id: 'shield', icon: 'shield', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
       intent: { title: tr('coldOpenErase', locale), note: '' },
       plain: true,
     });

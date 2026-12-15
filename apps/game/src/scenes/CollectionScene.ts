@@ -47,6 +47,7 @@ import { sfx } from '../audio/sound';
 import { creatureStageTexture } from '../art/textures';
 import { stageName } from '../growthNews';
 import { banner } from '../ui/fx';
+import { glyph, pips, richText, withIcon } from '../ui/icons';
 import { reducedMotion } from '../ui/motion';
 import { gemCanvas } from '../ui/gemCanvas';
 import { scholarCardCanvas } from '../ui/scholarCanvas';
@@ -186,7 +187,7 @@ export class CollectionScene extends Phaser.Scene {
     text.className = 'album-top-text';
     const title = document.createElement('h1');
     title.className = 'album-title';
-    title.textContent = `${tr('collection', locale)} · ${rescued}/${total} ${tr('collectionCount', locale)}${shinies > 0 ? ` · ✨ ${shinies} ${tr('shinyCount', locale)}` : ''}`;
+    richText(title, `${tr('collection', locale)} · ${rescued}/${total} ${tr('collectionCount', locale)}${shinies > 0 ? ` · {icon:sparkle} ${shinies} ${tr('shinyCount', locale)}` : ''}`, locale);
     text.append(title, this.rankLine());
 
     const actions = document.createElement('div');
@@ -201,16 +202,17 @@ export class CollectionScene extends Phaser.Scene {
     const powersButton = document.createElement('button');
     powersButton.type = 'button';
     powersButton.className = 'btn btn-small album-powers';
-    powersButton.textContent = `💪 ${tr('powersOpen', locale)}`;
+    powersButton.textContent = tr('powersOpen', locale);
+    withIcon(powersButton, 'star', 24);
     powersButton.addEventListener('click', () => {
       sfx('tap');
       void this.openPowers(powersButton);
     });
-    // 🎒 La mochila: los artilugios y el cuaderno de trucos (mochila, 10 dic). La chispita: un truco listo para probar.
+    // La mochila: los artilugios y el cuaderno de trucos (mochila, 10 dic). La chispita: un truco listo para probar.
     const backpackButton = document.createElement('button');
     backpackButton.type = 'button';
     backpackButton.className = 'btn btn-small album-backpack';
-    backpackButton.textContent = `🎒 ${tr('backpackOpen', locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
+    backpackLabel(backpackButton, locale);
     backpackButton.addEventListener('click', () => {
       sfx('tap');
       void this.openBackpack(backpackButton);
@@ -249,7 +251,7 @@ export class CollectionScene extends Phaser.Scene {
     await openBackpackPanel(ui);
     this.book?.removeAttribute('inert');
     this.powersOpen = false;
-    from.textContent = `🎒 ${tr('backpackOpen', this.locale)}${readyTricks(loadProgress()) > 0 ? ' ✨' : ''}`;
+    backpackLabel(from, this.locale);
     if (from.isConnected) from.focus();
   }
 
@@ -272,7 +274,7 @@ export class CollectionScene extends Phaser.Scene {
       name.textContent = this.sectionName(section);
       const count = document.createElement('span');
       count.className = 'album-tab-count';
-      count.textContent = `${section.complete ? '⭐ ' : ''}${section.have}/${section.total}`;
+      richText(count, `${section.complete ? '{icon:star} ' : ''}${section.have}/${section.total}`, this.locale);
       button.append(this.tabIcon(section), name, count);
       button.addEventListener('click', () => {
         if (section.id === this.section) return;
@@ -392,7 +394,7 @@ export class CollectionScene extends Phaser.Scene {
     if (section.complete) {
       const sticker = document.createElement('span');
       sticker.className = 'album-sticker';
-      sticker.textContent = `⭐ ${tr('albumComplete', this.locale)}`;
+      richText(sticker, `{icon:star} ${tr('albumComplete', this.locale)}`, this.locale);
       count.append(' ', sticker);
     }
     titleBox.append(title, count);
@@ -417,7 +419,7 @@ export class CollectionScene extends Phaser.Scene {
       if (sticker.badges) {
         const badges = document.createElement('span');
         badges.className = 'album-slot-badges';
-        badges.textContent = sticker.badges;
+        richText(badges, sticker.badges, this.locale);
         badges.setAttribute('aria-hidden', 'true');
         slot.append(badges);
       }
@@ -445,7 +447,7 @@ export class CollectionScene extends Phaser.Scene {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'album-turn-button';
-    button.textContent = step > 0 ? '▶' : '◀';
+    button.append(glyph({ icon: 'arrow', dir: step > 0 ? 'right' : 'left' }, 36));
     button.setAttribute('aria-label', tr(step > 0 ? 'albumNext' : 'albumPrev', this.locale));
     button.addEventListener('click', () => this.turn(step, true));
     return button;
@@ -471,7 +473,8 @@ export class CollectionScene extends Phaser.Scene {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'btn btn-small album-detail-close';
-    close.textContent = `✕ ${tr('studyClose', this.locale)}`;
+    close.textContent = tr('studyClose', this.locale);
+    withIcon(close, 'close', 24);
     close.addEventListener('click', () => {
       sfx('tap');
       this.closeDetail();
@@ -504,16 +507,16 @@ export class CollectionScene extends Phaser.Scene {
     const box = document.createElement('p');
     box.className = 'album-shiny-goal';
     if (goal.due) {
-      box.textContent = trf('shinyGoalDue', locale, { name: creature.name[locale] });
+      richText(box, trf('shinyGoalDue', locale, { name: creature.name[locale] }), locale);
       return box;
     }
     const young = progress.band === 'young';
-    box.textContent = young ? tr('shinyGoalYoung', locale) : trf('shinyGoal', locale, { need: goal.need, done: goal.done });
+    richText(box, young ? tr('shinyGoalYoung', locale) : trf('shinyGoal', locale, { need: goal.need, done: goal.done }), locale);
     if (young) {
       const dots = document.createElement('span');
       dots.className = 'album-shiny-dots';
       dots.setAttribute('aria-label', `${goal.done} / ${goal.need}`);
-      dots.textContent = '●'.repeat(goal.done) + '○'.repeat(goal.need - goal.done);
+      dots.append(...pips('pip', goal.done, goal.need));
       box.append(dots);
     }
     return box;
@@ -529,12 +532,12 @@ export class CollectionScene extends Phaser.Scene {
     box.className = 'album-growth';
     const title = document.createElement('h3');
     title.className = 'album-growth-title';
-    title.textContent = `🌱 ${tr('growthHowTitle', locale)} · ${stageName(stage, locale)}${young ? '' : ` · ${trf('growthLevel', locale, { n: growthLevel(count) })}`}`;
+    richText(title, `{icon:sprout} ${tr('growthHowTitle', locale)} · ${stageName(stage, locale)}${young ? '' : ` · ${trf('growthLevel', locale, { n: growthLevel(count) })}`}`, locale);
     box.append(title);
     if (count >= GROWTH.max) {
       const full = document.createElement('p');
       full.className = 'album-growth-full';
-      full.textContent = `⭐ ${tr('growthFull', locale)}`;
+      richText(full, `{icon:star} ${tr('growthFull', locale)}`, locale);
       box.append(full);
     } else if (young) {
       const leaves = growthLeaves(count);
@@ -543,7 +546,7 @@ export class CollectionScene extends Phaser.Scene {
         row.className = 'album-growth-leaves';
         row.setAttribute('role', 'img');
         row.setAttribute('aria-label', trf('growthLeaves', locale, { n: leaves.filled, total: leaves.total }));
-        row.textContent = '🍃'.repeat(leaves.filled) + '·'.repeat(leaves.total - leaves.filled);
+        row.append(...pips('sprout', leaves.filled, leaves.total));
         box.append(row);
       }
     } else {
@@ -603,7 +606,7 @@ export class CollectionScene extends Phaser.Scene {
     return {
       owned: rescued,
       label: rescued ? creature.name[locale] : '?',
-      badges: `${shiny ? '✨' : ''}${card?.complete ? '⭐' : ''}${companion ? '🐾' : ''}`,
+      badges: `${shiny ? '{icon:sparkle}' : ''}${card?.complete ? '{icon:star}' : ''}${companion ? '{icon:paw}' : ''}`,
       picture: () => this.drawCreature(creature, rescued, shiny),
       detail: () => this.creatureDetail(creature, rescued, shiny),
     };
@@ -628,13 +631,13 @@ export class CollectionScene extends Phaser.Scene {
       if (shiny) {
         const badge = document.createElement('span');
         badge.className = 'album-shiny';
-        badge.textContent = `✨ ${tr('shinyTag', locale)}`;
+        richText(badge, `{icon:sparkle} ${tr('shinyTag', locale)}`, locale);
         tags.append(badge);
       }
       if (card?.complete) {
         const done = document.createElement('span');
         done.className = 'album-study-done';
-        done.textContent = `⭐ ${tr('studyCompleteTag', locale)}`;
+        richText(done, `{icon:star} ${tr('studyCompleteTag', locale)}`, locale);
         tags.append(done);
       }
       out.push(tags);
@@ -652,13 +655,13 @@ export class CollectionScene extends Phaser.Scene {
       pick.type = 'button';
       pick.className = 'btn btn-small companion-button';
       pick.setAttribute('aria-pressed', String(on));
-      pick.textContent = tr(on ? 'companionActive' : 'companionChoose', locale);
+      richText(pick, tr(on ? 'companionActive' : 'companionChoose', locale), locale);
       pick.addEventListener('click', () => {
         const p = loadProgress();
         p.companion = p.companion?.id === creature.id ? null : (chooseCompanion(p.collection, creature.id) ?? null);
         saveProgress(p);
         sfx(p.companion ? 'quest' : 'tap');
-        // Repinta la página (la huella 🐾 cambia de pegatina) sin moverse de esta.
+        // Repinta la página (la huella cambia de pegatina) sin moverse de esta.
         const open = this.book?.dataset.detail === 'open';
         this.showSection(this.section, 0, true);
         if (open && this.book) this.book.dataset.detail = 'open';
@@ -684,20 +687,20 @@ export class CollectionScene extends Phaser.Scene {
       study.className = 'album-study';
       const title = document.createElement('h3');
       title.className = 'album-study-title';
-      title.textContent = `📖 ${tr('studyTitle', locale)} · ${card.done}/${card.tasks.length}`;
+      richText(title, `{icon:book} ${tr('studyTitle', locale)} · ${card.done}/${card.tasks.length}`, locale);
       const list = document.createElement('ul');
       list.className = 'study-tasks';
       for (const { task, done, count } of card.tasks) {
         const li = document.createElement('li');
         li.dataset.done = String(done);
         const counted = task.n !== undefined && !done ? ` (${count}/${task.n})` : '';
-        li.textContent = `${done ? '✅' : '⬜'} ${studyTaskText(task, creature)[locale]}${counted}`;
+        richText(li, `{icon:check${done ? '' : ':off'}} ${studyTaskText(task, creature)[locale]}${counted}`, locale);
         list.append(li);
       }
       const fact = document.createElement('p');
       fact.className = 'study-fact';
       fact.dataset.open = String(card.complete);
-      fact.textContent = card.complete ? `⭐ ${tr('studyFact', locale)}: ${card.entry.fact[locale]}` : `🔒 ${tr('studyFactLocked', locale)}`;
+      richText(fact, card.complete ? `{icon:star} ${tr('studyFact', locale)}: ${card.entry.fact[locale]}` : `{icon:lock} ${tr('studyFactLocked', locale)}`, locale);
       study.append(title, list, fact);
       out.push(study);
     }
@@ -717,13 +720,13 @@ export class CollectionScene extends Phaser.Scene {
     return CASTLES.map((castle) => {
       const seal = won.get(castle.id);
       const has = seal !== undefined;
-      const stars = seal ? '★'.repeat(seal.stars) + '☆'.repeat(3 - seal.stars) : '';
+      const stars = seal ? '{icon:star}'.repeat(seal.stars) + '{icon:star:off}'.repeat(3 - seal.stars) : '';
       // Un castillo de una región aún cerrada no se nombra: sorpresa.
       const known = has || castleProgress(progress.castles, castle.id).keys.length > 0 || regionOpen(progress.story, castle.region);
       return {
         owned: has,
         label: has ? castle.seal.name[locale] : known ? castle.name[locale] : '?',
-        badges: seal ? '★'.repeat(seal.stars) : '',
+        badges: seal ? '{icon:star}'.repeat(seal.stars) : '',
         picture: () => this.castleCanvas(castle, has),
         detail: () => {
           const picture = this.castleCanvas(castle, has);
@@ -735,7 +738,7 @@ export class CollectionScene extends Phaser.Scene {
           if (seal) {
             const starLine = document.createElement('p');
             starLine.className = 'album-detail-stars';
-            starLine.textContent = stars;
+            richText(starLine, stars, locale, 36);
             starLine.setAttribute('aria-label', `${seal.stars}/3`);
             const power = document.createElement('p');
             power.className = 'album-detail-about';
@@ -749,7 +752,7 @@ export class CollectionScene extends Phaser.Scene {
           }
           const bellLine = document.createElement('p');
           bellLine.className = 'album-detail-hint';
-          bellLine.textContent = `🔔 ${bells}`;
+          richText(bellLine, `{icon:bell} ${bells}`, locale);
           out.push(bellLine);
           return out;
         },
@@ -800,7 +803,7 @@ export class CollectionScene extends Phaser.Scene {
     toldTitle.textContent = tr('scholarTold', locale);
     const isTrue = document.createElement('span');
     isTrue.className = 'scholar-true';
-    isTrue.textContent = `✔ ${tr('scholarTrue', locale)}`;
+    richText(isTrue, `{icon:check} ${tr('scholarTrue', locale)}`, locale);
     const lines = scholarLines(scholar, progress.band).map((line) => {
       const p = document.createElement('p');
       p.textContent = line.who === 'uni' ? `${characterName('uni')[locale]}: ${line.text[locale]}` : line.text[locale];
@@ -814,7 +817,7 @@ export class CollectionScene extends Phaser.Scene {
     const tip = document.createElement('section');
     tip.className = 'scholar-tip';
     const tipTitle = document.createElement('h3');
-    tipTitle.textContent = `💡 ${tr('scholarTip', locale)}`;
+    richText(tipTitle, `{icon:bulb} ${tr('scholarTip', locale)}`, locale);
     const tipText = document.createElement('p');
     tipText.textContent = scholar.tip[locale];
     tip.append(tipTitle, tipText);
@@ -823,7 +826,8 @@ export class CollectionScene extends Phaser.Scene {
     const listen = document.createElement('button');
     listen.type = 'button';
     listen.className = 'btn btn-small';
-    listen.textContent = `🔊 ${tr('scholarListen', locale)}`;
+    listen.textContent = tr('scholarListen', locale);
+    withIcon(listen, 'sound', 24);
     listen.addEventListener('click', () => {
       sfx('tap');
       speak([scholar.name[locale], scholar.fact[locale], ...scholarLines(scholar, progress.band).map((l) => l.text[locale])].join('. '), locale);
@@ -1002,9 +1006,10 @@ export class CollectionScene extends Phaser.Scene {
     const next = EXPLORER_RANKS[explorerRank(study) + 1];
     const line = document.createElement('p');
     line.className = 'study-rank';
-    line.textContent = `🔍 ${tr('studyRank', locale)}: ${rank?.name[locale] ?? ''} · ${trf('studyPoints', locale, { n: studyPoints(study) })}. ${
+    line.textContent = `${tr('studyRank', locale)}: ${rank?.name[locale] ?? ''} · ${trf('studyPoints', locale, { n: studyPoints(study) })}. ${
       missing !== undefined && next ? trf('studyNext', locale, { n: missing, rank: next.name[locale].toLowerCase() }) : tr('studyTopRank', locale)
     }`;
+    withIcon(line, { gadget: 'lupa' }, 24);
     return line;
   }
 
@@ -1047,4 +1052,11 @@ export class CollectionScene extends Phaser.Scene {
     }
     return canvas;
   }
+}
+
+/** «Mochila», con un destello si hay un truco listo para probar. */
+function backpackLabel(button: HTMLElement, locale: Locale): void {
+  const ready = readyTricks(loadProgress()) > 0;
+  richText(button, `{icon:bag} ${tr('backpackOpen', locale)}${ready ? ' {icon:sparkle}' : ''}`, locale);
+  button.setAttribute('aria-label', tr('backpackOpen', locale));
 }

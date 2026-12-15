@@ -102,7 +102,7 @@ export function mountDevTools(game: Phaser.Game): void {
 
     section('Salas');
     for (const room of roomsIn(progress.at)) {
-      const mark = progress.roomsDone.includes(room.id) ? '✓ ' : '';
+      const mark = progress.roomsDone.includes(room.id) ? '» ' : '';
       add(`${mark}Sala: ${room.name.es}`, () => startPuzzle({ room: room.id }));
     }
     add('Todas las salas hechas', () => apply((p) => void (p.roomsDone = ROOMS.map((r) => r.id)), 'Salas hechas (2 corazones más)'));
@@ -212,16 +212,16 @@ export function mountDevTools(game: Phaser.Game): void {
 
     section('Bartola, la viajera (#180)');
     const merchantOn = readKey(DEV_MERCHANT_KEY) !== null;
-    add(merchantOn ? '✓ Bartola viene hoy (quitar)' : 'Bartola viene hoy', () => forceKey(DEV_MERCHANT_KEY, merchantOn ? null : '1', merchantOn ? 'Bartola como siempre' : 'Bartola viene hoy'));
+    add(merchantOn ? '» Bartola viene hoy (quitar)' : 'Bartola viene hoy', () => forceKey(DEV_MERCHANT_KEY, merchantOn ? null : '1', merchantOn ? 'Bartola como siempre' : 'Bartola viene hoy'));
 
     section('Brinco (#180)');
     const brincoOn = readKey(DEV_BRINCO_KEY) !== null;
-    add(brincoOn ? '✓ Brinco en todas las regiones (quitar)' : 'Brinco en todas las regiones', () => forceKey(DEV_BRINCO_KEY, brincoOn ? null : '1', brincoOn ? 'Brinco como siempre' : 'Brinco aquí'));
+    add(brincoOn ? '» Brinco en todas las regiones (quitar)' : 'Brinco en todas las regiones', () => forceKey(DEV_BRINCO_KEY, brincoOn ? null : '1', brincoOn ? 'Brinco como siempre' : 'Brinco aquí'));
     add('Brinco otra vez hoy', () => apply((p) => void (p.brincoDay = null), 'Brinco otra vez'));
 
     section('Torre del día (#181)');
     const towerOn = readKey(DEV_TOWER_KEY) !== null;
-    add(towerOn ? '✓ Torre abierta sin el castillo (quitar)' : 'Torre abierta sin el castillo', () => forceKey(DEV_TOWER_KEY, towerOn ? null : '1', towerOn ? 'Torre como siempre' : 'Torre abierta'));
+    add(towerOn ? '» Torre abierta sin el castillo (quitar)' : 'Torre abierta sin el castillo', () => forceKey(DEV_TOWER_KEY, towerOn ? null : '1', towerOn ? 'Torre como siempre' : 'Torre abierta'));
     add('Torre: subir un piso', () => apply((p) => void (p.tower = climbFloor(towerToday(p.tower, dateKey(new Date())))), 'Un piso más'));
     add('Torre: al piso 9', () => apply((p) => void (p.tower = { day: dateKey(new Date()), floor: 9, losses: 0 }), 'Delante del Vigía'));
     add('Torre: empezar abajo', () => apply((p) => void (p.tower = null), 'Torre desde abajo'));
@@ -239,22 +239,22 @@ export function mountDevTools(game: Phaser.Game): void {
     section('Tiempo y hora');
     const weatherNow = readKey(DEV_WEATHER_KEY);
     for (const [id, label] of [['sun', 'Sol'], ['clouds', 'Nubes'], ['rain', 'Lluvia'], ['snow', 'Nieve'], ['leaves', 'Hojas'], ['petals', 'Pétalos']] as const) {
-      add(`${weatherNow === id ? '✓ ' : ''}${label}`, () => forceKey(DEV_WEATHER_KEY, id, `Tiempo: ${label}`));
+      add(`${weatherNow === id ? '» ' : ''}${label}`, () => forceKey(DEV_WEATHER_KEY, id, `Tiempo: ${label}`));
     }
-    add(`${weatherNow === null ? '✓ ' : ''}Tiempo de verdad`, () => forceKey(DEV_WEATHER_KEY, null, 'Tiempo de verdad'));
+    add(`${weatherNow === null ? '» ' : ''}Tiempo de verdad`, () => forceKey(DEV_WEATHER_KEY, null, 'Tiempo de verdad'));
     const timeNow = readKey(DEV_DAYTIME_KEY);
     for (const [id, label] of [['dawn', 'Amanecer'], ['day', 'Día'], ['dusk', 'Atardecer'], ['night', 'Noche']] as const) {
-      add(`${timeNow === id ? '✓ ' : ''}${label}`, () => forceKey(DEV_DAYTIME_KEY, id, `Hora: ${label}`));
+      add(`${timeNow === id ? '» ' : ''}${label}`, () => forceKey(DEV_DAYTIME_KEY, id, `Hora: ${label}`));
     }
-    add(`${timeNow === null ? '✓ ' : ''}Hora de verdad`, () => forceKey(DEV_DAYTIME_KEY, null, 'Hora de verdad'));
+    add(`${timeNow === null ? '» ' : ''}Hora de verdad`, () => forceKey(DEV_DAYTIME_KEY, null, 'Hora de verdad'));
 
     section('Eventos y brillantes');
     const forced = readForcedEvent();
     for (const event of EVENTS) {
-      add(`${forced === event.id ? '✓ ' : ''}Evento: ${event.name.es}`, () => forceEvent(event.id, `Evento: ${event.name.es}`));
+      add(`${forced === event.id ? '» ' : ''}Evento: ${event.name.es}`, () => forceEvent(event.id, `Evento: ${event.name.es}`));
     }
-    add(`${forced === 'ninguno' ? '✓ ' : ''}Sin evento`, () => forceEvent('ninguno', 'Sin evento'));
-    add(`${forced === null ? '✓ ' : ''}Fechas reales`, () => forceEvent(null, 'Fechas reales'));
+    add(`${forced === 'ninguno' ? '» ' : ''}Sin evento`, () => forceEvent('ninguno', 'Sin evento'));
+    add(`${forced === null ? '» ' : ''}Fechas reales`, () => forceEvent(null, 'Fechas reales'));
     add('Brillantes en el mapa', () => {
       const world = active('world') as (Phaser.Scene & { state?: WorldState; tile?: Point }) | undefined;
       if (!world?.state || !world.tile) return void banner('Ve al mapa primero', 'info');

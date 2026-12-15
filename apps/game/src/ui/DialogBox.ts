@@ -5,6 +5,7 @@ import { sfx } from '../audio/sound';
 import { tr } from '../i18n';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import { reducedMotion } from './fx';
+import { glyph } from './icons';
 
 export interface DialogOptions {
   locale: Locale;
@@ -102,7 +103,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       const repeat = document.createElement('button');
       repeat.type = 'button';
       repeat.className = 'dialog-repeat';
-      repeat.textContent = '🔊';
+      repeat.append(glyph('sound', 36));
       repeat.setAttribute('aria-label', tr('dialogRepeat', locale));
       repeat.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -143,7 +144,9 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       root.dataset.who = line.who;
       portrait.replaceChildren(...(line.portrait ? [line.portrait()] : []));
       portrait.hidden = !line.portrait;
-      next.textContent = index === lines.length - 1 ? tr('dialogDone', locale) : tr('dialogNext', locale);
+      const last = index === lines.length - 1;
+      next.textContent = last ? tr('dialogDone', locale) : tr('dialogNext', locale);
+      if (!last) next.append(' ', glyph('arrow', 24));
       options.onLine?.(index);
       if (options.voice) speak(full, locale);
       if (reducedMotion()) {

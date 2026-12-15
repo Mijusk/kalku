@@ -6,6 +6,8 @@ import { heroCanvas, wardrobeOf } from '../items';
 import { loadProgress, saveProgress } from '../progress';
 import './sparks.css';
 import { leave } from './transitions';
+import { drawMapSprite } from '@kalku/art';
+import { withIcon } from './icons';
 
 /**
  * El carro de Bartola, la viajera (#180): las piezas que trae hoy (4 de 6),
@@ -83,7 +85,7 @@ export function openMerchantPanel(container: HTMLElement, day: string, onOutfit:
         leave(root);
         resolve();
       });
-      root.replaceChildren(el('p', 'panel-title', tr('merchantTitle', locale)), hello, have, items, later, bye);
+      root.replaceChildren(withIcon(el('p', 'panel-title', tr('merchantTitle', locale)), { art: 'merchant-cart', draw: () => drawMapSprite('merchant-cart') }, 36), hello, have, items, later, bye);
       bye.focus();
     };
 

@@ -1,3 +1,4 @@
+import { isIconId } from '@kalku/art';
 import { describe, expect, it } from 'vitest';
 import { createProfile, SKILLS, type MasteryProfile, type SkillId } from '@kalku/exercises';
 import {
@@ -59,7 +60,7 @@ describe('manías de cada familia (#216)', () => {
   it('una manía por familia, con su icono; cada criatura tiene la suya (de los datos o de su familia)', () => {
     for (const family of FAMILIES) expect(MANIA_IDS).toContain(FAMILY_MANIA[family.id]);
     expect(new Set(Object.values(FAMILY_MANIA)).size).toBe(FAMILIES.length);
-    for (const id of MANIA_IDS) expect(MANIA_ICON[id].length).toBeGreaterThan(0);
+    for (const id of MANIA_IDS) expect(isIconId(MANIA_ICON[id])).toBe(true);
     for (const c of CREATURES) expect(creatureMania(c)).toBe(c.mania ?? FAMILY_MANIA[c.family]);
     expect(creatureMania({ family: 'sumus', mania: 'order' })).toBe('order');
   });

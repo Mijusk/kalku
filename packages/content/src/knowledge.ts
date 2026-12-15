@@ -2,7 +2,7 @@ import { masteredSkills, SKILLS, type MasteryProfile } from '@kalku/exercises';
 import { DUEL } from './duel.js';
 
 /**
- * 💎 Saber (#223, debate del 10 dic, tema 2): el único poder nuevo de «Mis
+ * Saber (#223, debate del 10 dic, tema 2): el único poder nuevo de «Mis
  * poderes». Cuenta las habilidades dominadas (también las que la prueba de
  * nivel dio por sabidas) y guarda la mejor marca, así que **nunca baja**
  * aunque el dominio de una habilidad baje un poco.

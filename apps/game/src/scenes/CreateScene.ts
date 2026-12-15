@@ -8,6 +8,7 @@ import { stepTag } from '../ui/dom';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { reducedMotion } from '../ui/fx';
+import { glyph } from '../ui/icons';
 import { GAME_WIDTH } from './BattleScene';
 
 const LAYER_LABEL: Record<OutfitLayer, StringKey> = {
@@ -90,8 +91,8 @@ export class CreateScene extends Phaser.Scene {
         if (!reducedMotion()) this.tweens.add({ targets: this.hero, scale: 10, duration: 90, yoyo: true });
         refresh();
       };
-      const prev = arrow('◀', tr('outfitPrev', locale), () => cycle(-1));
-      const nextBtn = arrow('▶', tr('outfitNext', locale), () => cycle(1));
+      const prev = arrow('left', tr('outfitPrev', locale), () => cycle(-1));
+      const nextBtn = arrow('right', tr('outfitNext', locale), () => cycle(1));
       const mid = document.createElement('div');
       mid.className = 'create-mid';
       mid.append(label, name);
@@ -121,11 +122,11 @@ export class CreateScene extends Phaser.Scene {
   }
 }
 
-function arrow(text: string, label: string, onClick: () => void): HTMLButtonElement {
+function arrow(dir: 'left' | 'right', label: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'btn create-arrow';
-  b.textContent = text;
+  b.append(glyph({ icon: 'arrow', dir }, 36));
   b.setAttribute('aria-label', label);
   b.addEventListener('click', onClick);
   return b;

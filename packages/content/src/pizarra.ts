@@ -30,7 +30,7 @@ export const PIZARRA = {
 
 export type PizarraMinutes = (typeof PIZARRA.minutes)[number];
 
-/** Nivel de cada cuenta del turno: ⭐ repaso, ⭐⭐ la de hoy, ⭐⭐⭐ reto. */
+/** Nivel de cada cuenta del turno: una estrella repaso, dos estrellas la de hoy, tres estrellas reto. */
 export type PizarraLevel = 1 | 2 | 3;
 
 export interface PizarraCard {
@@ -133,7 +133,7 @@ export function reviewSkill(skill: SkillId): SkillId {
 
 /**
  * Las tres cuentas de un turno, siempre las mismas para la misma partida y turno:
- * ⭐ una de repaso, ⭐⭐ una de la habilidad elegida y ⭐⭐⭐ la misma habilidad
+ * una estrella: una de repaso; dos estrellas: una de la habilidad elegida; tres estrellas: la misma habilidad
  * completando el hueco (o, si es un problema, otro problema). Distintas entre sí.
  */
 export function pizarraTurn(game: Pick<PizarraGame, 'skill' | 'seed' | 'turn'>): PizarraCard[] {

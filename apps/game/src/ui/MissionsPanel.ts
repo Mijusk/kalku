@@ -6,6 +6,7 @@ import type { PlayerProgress } from '../progress';
 import { fetchMyWeekly } from '../weeklyChallenge';
 import { spriteCanvas } from './spriteCanvas';
 import { leave } from './transitions';
+import { glyph } from './icons';
 
 /**
  * Reto de la clase (#128): el jefe de la semana y el total de golpes de toda la
@@ -70,7 +71,8 @@ export function openMissionsPanel(container: HTMLElement, progress: PlayerProgre
         li.dataset.done = String(done);
         const text = document.createElement('span');
         text.className = 'mission-text';
-        text.textContent = `${done ? '✅ ' : ''}${missionText(mission, locale)}`;
+        text.textContent = missionText(mission, locale);
+        if (done) text.prepend(glyph('check', 24), ' ');
         const bar = document.createElement('span');
         bar.className = 'progress-bar';
         const fill = document.createElement('span');

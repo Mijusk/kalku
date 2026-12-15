@@ -1,6 +1,8 @@
 import qrcode from 'qrcode-generator';
 import { animalName, classEntryUrl, type StudentCard } from '../classes';
 import { tr } from '../i18n';
+import { isSecretAnimalId } from '@kalku/art';
+import { glyph } from './icons';
 
 /** Tarjetas por hoja A4: 2 columnas × 4 filas. */
 export const CARDS_PER_SHEET = 8;
@@ -47,6 +49,13 @@ function el(tag: string, className: string, content?: string): HTMLElement {
 }
 
 /** Una tarjeta: apodo, código, animal secreto, QR de la clase e instrucciones en los dos idiomas. */
+/** El animal secreto en la tarjeta: su dibujo (sale al imprimir, es un `<img>`) y el nombre en los dos idiomas. */
+function animalLine(animal: string): HTMLElement {
+  const line = el('p', 'card-animal', `${animalName(animal, 'es')} · ${animalName(animal, 'ca')}`);
+  if (isSecretAnimalId(animal)) line.prepend(glyph({ animal }, 48), ' ');
+  return line;
+}
+
 export function renderCard(card: StudentCard, classId: string, origin: string): HTMLElement {
   const root = el('article', 'card');
   const qr = qrSvg(classEntryUrl(origin, classId));
@@ -58,7 +67,7 @@ export function renderCard(card: StudentCard, classId: string, origin: string): 
     el('p', 'card-label', `${tr('cardCode', 'es')} / ${tr('cardCode', 'ca')}`),
     el('p', 'card-code', card.code),
     el('p', 'card-label', `${tr('cardAnimal', 'es')} / ${tr('cardAnimal', 'ca')}`),
-    el('p', 'card-animal', `${animalName(card.animal, 'es')} · ${animalName(card.animal, 'ca')}`),
+    animalLine(card.animal),
     steps,
   );
   const side = el('div', 'card-side');

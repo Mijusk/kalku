@@ -27,6 +27,7 @@ import { dialogOpen, playDialog } from '../ui/DialogBox';
 import { openMissionsPanel } from '../ui/MissionsPanel';
 import { openBackpackPanel } from '../ui/BackpackPanel';
 import { banner, confetti, reducedMotion } from '../ui/fx';
+import { heartRow, withIcon } from '../ui/icons';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
@@ -761,7 +762,7 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * Mundo de cerca y mapa limpio (revisión del 13 dic): un solo botón,
-   * «🎒 Mochila», arriba a la derecha. Al tocarlo se despliegan Artilugios,
+   * «Mochila», arriba a la derecha. Al tocarlo se despliegan Artilugios,
    * Colección, Misiones, Armario, Mi casa y Mapa. Si algo nuevo espera (en
    * casa o en el mapa), un punto dorado en la Mochila, sin número.
    */
@@ -772,7 +773,8 @@ export class WorldScene extends Phaser.Scene {
     const bag = document.createElement('button');
     bag.type = 'button';
     bag.className = 'btn btn-small world-button world-button-bag';
-    bag.textContent = `🎒 ${tr('bagButton', locale)}`;
+    bag.textContent = tr('bagButton', locale);
+    withIcon(bag, 'bag', 24);
     bag.setAttribute('aria-expanded', 'false');
     bag.setAttribute('aria-controls', 'world-bag');
     const list = document.createElement('div');
@@ -810,10 +812,10 @@ export class WorldScene extends Phaser.Scene {
       });
       return b;
     };
-    const gadgets = item('world-bag-gadgets', `✨ ${tr('bagGadgets', locale)}`, () => {
+    const gadgets = withIcon(item('world-bag-gadgets', tr('bagGadgets', locale), () => {
       if (this.encounterStarted || this.storyBusy) return;
       void this.tell(() => openBackpackPanel(ui));
-    });
+    }), 'sparkle', 24);
     const collection = item('world-bag-collection', tr('collection', locale), () => this.openCollection());
     const missions = item('world-button-missions', tr('missions', locale), () => {
       if (this.encounterStarted || this.storyBusy) return;
@@ -841,7 +843,7 @@ export class WorldScene extends Phaser.Scene {
     hearts.className = 'world-hearts';
     const heartsText = (): string => trf('heartsWorldLabel', loadProgress().locale, { n: left, max });
     hearts.setAttribute('aria-label', heartsText());
-    hearts.innerHTML = Array.from({ length: max }, (_, i) => `<span class="heart${i < left ? '' : ' heart-lost'}" aria-hidden="true">♥</span>`).join('');
+    hearts.replaceChildren(...heartRow(left, max, 24));
     hearts.addEventListener('pointerdown', (e) => e.stopPropagation());
     hearts.addEventListener('click', () => this.showMessage(heartsText()));
     // Con pocos corazones, los corazones laten para que se vea que hay que ir a curarse.

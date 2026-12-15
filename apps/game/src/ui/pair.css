@@ -79,6 +79,9 @@
 }
 
 .pair-meter {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   position: absolute;
   left: 8px;
   top: 8px;
@@ -114,4 +117,15 @@
     font: 800 1.4rem/1.3 system-ui, sans-serif;
     text-align: center;
   }
+}
+
+/* Nubecita de píxeles (sin emoji): respuestas del segundo que esperan a la red. */
+.pair-cloud {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 30px 0 10px;
+  vertical-align: 2px;
+  background: transparent;
+  box-shadow: 9px 0px #fff, 12px 0px #fff, 18px 0px #fff, 3px 3px #fff, 6px 3px #fff, 9px 3px #fff, 12px 3px #fff, 15px 3px #fff, 18px 3px #fff, 21px 3px #fff, 0px 6px #fff, 3px 6px #fff, 6px 6px #fff, 9px 6px #fff, 12px 6px #fff, 15px 6px #fff, 18px 6px #fff, 21px 6px #fff, 24px 6px #fff, 3px 9px #a9bccf, 6px 9px #a9bccf, 9px 9px #a9bccf, 12px 9px #a9bccf, 15px 9px #a9bccf, 18px 9px #a9bccf, 21px 9px #a9bccf;
 }

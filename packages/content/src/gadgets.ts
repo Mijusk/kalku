@@ -724,12 +724,12 @@ export function hintsFrom(source: GadgetSource): ComboDefinition[] {
 
 /**
  * Lo que dice Uni en la mochila: piezas que hacen lo mismo y no se suman (el
- * tope de 1 ♥ por combate). Devuelve los pares que lleva a la vez.
+ * tope de 1 corazón por combate). Devuelve los pares que lleva a la vez.
  */
 export const OVERLAPS: readonly { pieces: readonly GadgetId[]; line: Localized }[] = [
   {
     pieces: ['goma', 'boton-tecla'],
-    line: t('La goma y el botón curan, y solo se cura 1 ♥ por combate.', 'La goma i el botó curen, i només es cura 1 ♥ per combat.'),
+    line: t('La goma y el botón curan, y solo se cura 1 corazón por combate.', 'La goma i el botó curen, i només es cura 1 cor per combat.'),
   },
 ];
 

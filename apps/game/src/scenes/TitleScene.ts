@@ -64,10 +64,10 @@ export class TitleScene extends Phaser.Scene {
       hello.append(level);
       actions.append(hello);
     }
-    const play = button('btn btn-primary btn-play', `▶  ${tr(returning ? 'titleContinue' : 'titlePlay', locale)}`, () => {
+    const play = button('btn btn-primary btn-play', tr(returning ? 'titleContinue' : 'titlePlay', locale), () => {
       play.disabled = true;
       void goToStory(this);
-    });
+    }, 'arrow');
     // Entra como aparato de clase: la sesión vive solo en esta pestaña (#53).
     const classroom = button('btn btn-title', tr('classLoginMine', locale), () => window.location.assign(`${window.location.pathname}?clase`));
     actions.append(play, classroom);

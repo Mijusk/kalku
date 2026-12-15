@@ -1,19 +1,20 @@
+import type { IconId } from '@kalku/art';
 import type { TowerRule } from '@kalku/content';
 import type { StringKey } from './i18n';
 
 /** Icono de cada regla de la Torre del día (#181): se ve en la puerta del piso y en el cartel del combate. */
-export const TOWER_RULE_ICON: Readonly<Record<TowerRule | 'top', string>> = {
-  sleepy: '😴',
-  chainReady: '⚡',
-  shielded: '🛡️',
-  smash: '💥',
-  oneCard: '🃏',
-  review: '🔁',
-  challenge: '🌟',
-  maniaNow: '🌀',
-  echo: '🔗',
-  mirror: '🪞',
-  top: '🏰',
+export const TOWER_RULE_ICON: Readonly<Record<TowerRule | 'top', IconId>> = {
+  sleepy: 'sleep',
+  chainReady: 'bolt',
+  shielded: 'shield',
+  smash: 'boom',
+  oneCard: 'card',
+  review: 'repeat',
+  challenge: 'star',
+  maniaNow: 'trick',
+  echo: 'link',
+  mirror: 'mirror',
+  top: 'castle',
 };
 
 const KEY: Readonly<Record<TowerRule | 'top', string>> = {

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SECRET_ANIMALS, normalizeCode } from '@kalku/content';
 import { createProfile } from '@kalku/exercises';
+import { isSecretAnimalId } from '@kalku/art';
 import { hashStudentCode } from '../src/classes';
 import { CLASS_ACTIVE_KEY, CLASS_DEVICE_KEY, activeClassId, classIdFromSearch, classIdFromText, isClassDevice, wipeAbandonedClassData } from '../src/classDevice';
 import { ClassLoginError, enterClass, leaveSharedDevice, type ClassLoginBackend } from '../src/classLogin';
@@ -32,13 +33,13 @@ function fakeServer() {
       const s = students.find((x) => x.id === studentId);
       if (classId !== CLASS || !s || s.animal !== animal) throw new ClassLoginError('wrong');
       state.session = s.childId;
-      return { childId: s.childId, nickname: s.nickname };
+      return { childId: s.childId, nickname: s.nickname, studentId: s.id };
     },
     async enterWithCode(classId, code) {
       const s = students.find((x) => x.code === normalizeCode(code));
       if (classId !== CLASS || !s) throw new ClassLoginError('wrong');
       state.session = s.childId;
-      return { childId: s.childId, nickname: s.nickname };
+      return { childId: s.childId, nickname: s.nickname, studentId: s.id };
     },
     async signOut() {
       state.session = null;
@@ -80,7 +81,7 @@ describe('entrar en la clase', () => {
     const local = memoryStore();
     vi.stubGlobal('localStorage', local);
     const entry = await enterClass(login, sync, local, memoryStore(), CLASS, { kind: 'animal', studentId: 's-ana', animal: 'owl' });
-    expect(entry).toEqual({ childId: 'kid-ana', nickname: 'Ana' });
+    expect(entry).toEqual({ childId: 'kid-ana', nickname: 'Ana', studentId: 's-ana' });
     expect(state.session).toBe('kid-ana');
     expect(loadLocalProgress()?.coins).toBe(7);
     expect(local.data[NICKNAME_KEY]).toBe('Ana');
@@ -226,14 +227,24 @@ describe('Edge Function class-session', () => {
 
   it('lee la petición sin fiarse: ids válidos y uno de los 6 animales', () => {
     expect(functionCode.parseLoginRequest({ classId: CLASS, studentId: CLASS, animal: 'fox' })).toMatchObject({ kind: 'animal', animal: 'fox' });
-    expect(functionCode.parseLoginRequest({ classId: CLASS, code: 'LUNA-47' })).toEqual({ kind: 'code', classId: CLASS, code: 'LUNA-47' });
+    expect(functionCode.parseLoginRequest({ classId: CLASS, code: 'LUNA-47' })).toEqual({ kind: 'code', classId: CLASS, code: 'LUNA-47', pair: false });
     expect(functionCode.parseLoginRequest({ classId: CLASS, studentId: CLASS, animal: 'perro' })).toBeNull();
     expect(functionCode.parseLoginRequest({ classId: 'x', code: 'LUNA-47' })).toBeNull();
     expect(functionCode.parseLoginRequest({ classId: CLASS, studentId: 'x', animal: 'fox' })).toBeNull();
     expect(functionCode.parseLoginRequest({ classId: CLASS, code: 'A'.repeat(31) })).toBeNull();
     expect(functionCode.parseLoginRequest(null)).toBeNull();
+    // Pareja de clase (#274): solo `true` pide la sesión corta; cualquier otra cosa es una entrada normal.
+    expect(functionCode.parseLoginRequest({ classId: CLASS, code: 'LUNA-47', pair: true })).toMatchObject({ pair: true });
+    expect(functionCode.parseLoginRequest({ classId: CLASS, code: 'LUNA-47', pair: 'true' })).toMatchObject({ pair: false });
+    expect(functionCode.parseLoginRequest({ classId: CLASS, studentId: CLASS, animal: 'fox', pair: 1 })).toMatchObject({ pair: false });
     // Los animales de la función son los de @kalku/content.
     expect([...functionCode.ANIMALS]).toEqual(SECRET_ANIMALS.map((a) => a.id));
+  });
+
+  it('la sesión del segundo de una pareja dura 3 horas; la de siempre, un día (#274)', () => {
+    expect(functionCode.sessionSeconds(true)).toBe(3 * 3600);
+    expect(functionCode.sessionSeconds(false)).toBe(24 * 3600);
+    expect(functionCode.PAIR_SESSION_HOURS).toBe(3);
   });
 
   it('lee lo que devuelve la base', () => {
@@ -261,7 +272,7 @@ describe('textos y botones de entrar en clase', () => {
     for (const a of SECRET_ANIMALS) {
       expect(a.name.es.length).toBeGreaterThan(0);
       expect(a.name.ca.length).toBeGreaterThan(0);
-      expect(a.emoji.length).toBeGreaterThan(0);
+      expect(isSecretAnimalId(a.id), a.id).toBe(true);
     }
   });
 

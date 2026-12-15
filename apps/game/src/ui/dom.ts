@@ -1,6 +1,8 @@
 import { randomSeed, type Locale } from '@kalku/exercises';
 import { checkAdultGate, createAdultGate } from '../adultGate';
 import { tr } from '../i18n';
+import type { IconId } from '@kalku/art';
+import { withIcon } from './icons';
 
 export function text(className: string, content: string): HTMLElement {
   const p = document.createElement('p');
@@ -9,12 +11,14 @@ export function text(className: string, content: string): HTMLElement {
   return p;
 }
 
-export function button(className: string, label: string, onClick: () => void): HTMLButtonElement {
+/** Un botón con texto y, si se pasa, un icono en pixel art delante (nunca un emoji). */
+export function button(className: string, label: string, onClick: () => void, iconId?: IconId): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = className;
   b.textContent = label;
   b.addEventListener('click', onClick);
+  if (iconId) withIcon(b, iconId);
   return b;
 }
 

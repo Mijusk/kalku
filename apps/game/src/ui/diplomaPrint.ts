@@ -1,6 +1,7 @@
 import { pizarraBoss } from '@kalku/content';
 import { clampDiplomas, DIPLOMAS, diplomaText, type DiplomaInfo } from '../diplomas';
 import { spriteCanvas } from './spriteCanvas';
+import { icon } from './icons';
 
 function el(tag: string, className: string, content?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -18,7 +19,12 @@ function renderDiploma(info: DiplomaInfo, picture: string): HTMLElement {
   img.src = picture;
   img.alt = '';
   const head = el('header', 'diploma-head');
-  head.append(el('p', 'diploma-star', '★'), el('h2', 'diploma-title', text.title), el('p', 'diploma-star', '★'));
+  const star = (): HTMLElement => {
+    const node = el('p', 'diploma-star');
+    node.append(icon('star', 48));
+    return node;
+  };
+  head.append(star(), el('h2', 'diploma-title', text.title), star());
   const name = el('div', 'diploma-name');
   name.append(el('span', 'diploma-line'), el('span', 'diploma-name-label', text.nameLabel));
   const body = el('div', 'diploma-body');

@@ -5,6 +5,7 @@ import { hasVoice, speak, stopSpeaking } from '../speech';
 import { sfx } from '../audio/sound';
 import { confetti, reducedMotion } from './fx';
 import { portraitCanvas } from './spriteCanvas';
+import { glyph, withIcon, type Glyph } from './icons';
 import './uniCare.css';
 
 /**
@@ -85,7 +86,7 @@ export function careOpen(): boolean {
 }
 
 /**
- * 🔔 La campana de parar: lo que ha hecho hoy y «Parar aquí» o «Un poco más».
+ * La campana de parar: lo que ha hecho hoy y «Parar aquí» o «Un poco más».
  * Nadie se pone triste por parar.
  */
 export function showStopBell(options: CareOptions, today: { answers: number; rescued: number }): Promise<'stop' | 'more'> {
@@ -96,6 +97,8 @@ export function showStopBell(options: CareOptions, today: { answers: number; res
   return new Promise((resolve) => {
     const c = card(options, tr('bellTitle', locale), lines);
     c.root.classList.add('uni-care-bell');
+    const title = c.root.querySelector<HTMLElement>('.uni-care-title');
+    if (title) withIcon(title, 'bell', 24);
     const stop = btn(tr('bellStop', locale), 'btn btn-primary', () => {
       c.close();
       resolve('stop');
@@ -122,11 +125,8 @@ export function showBye(options: CareOptions): Promise<void> {
   });
 }
 
-const FACE: Record<Mood, { emoji: string; key: StringKey }> = {
-  happy: { emoji: '😊', key: 'moodHappy' },
-  ok: { emoji: '😐', key: 'moodOk' },
-  sad: { emoji: '😟', key: 'moodSad' },
-};
+/** Las tres caras de Uni (pixel art, nunca llorando) y su palabra. */
+const FACE: Record<Mood, StringKey> = { happy: 'moodHappy', ok: 'moodOk', sad: 'moodSad' };
 
 /** «¿Cómo vas?» con tres caritas. Se puede no contestar («Seguir»). */
 export function askMood(options: CareOptions): Promise<Mood | undefined> {
@@ -137,18 +137,17 @@ export function askMood(options: CareOptions): Promise<Mood | undefined> {
       btn('', `btn uni-care-face-btn uni-care-${m}`, () => {
         c.close();
         resolve(m);
-      }, tr(FACE[m].key, locale)),
+      }, tr(FACE[m], locale)),
     );
     faces.forEach((b, i) => {
       const m = MOODS[i] as Mood;
-      const emoji = document.createElement('span');
-      emoji.className = 'uni-care-emoji';
-      emoji.setAttribute('aria-hidden', 'true');
-      emoji.textContent = FACE[m].emoji;
+      const face = document.createElement('span');
+      face.className = 'uni-care-emoji';
+      face.append(glyph({ uni: m }, 64));
       const label = document.createElement('span');
       label.setAttribute('aria-hidden', 'true');
-      label.textContent = tr(FACE[m].key, locale);
-      b.append(emoji, label);
+      label.textContent = tr(FACE[m], locale);
+      b.append(face, label);
     });
     const skip = btn(tr('moodSkip', locale), 'btn btn-small', () => {
       c.close();
@@ -173,6 +172,7 @@ export function moodReply(options: CareOptions, mood: Exclude<Mood, 'sad'>): Pro
 }
 
 const OFFER_KEY: Record<MoodOffer, StringKey> = { stop: 'offerStop', easy: 'offerEasy', breathe: 'offerBreathe' };
+const OFFER_ICON: Record<MoodOffer, Glyph> = { stop: 'sleep', easy: { uni: 'happy' }, breathe: 'balloon' };
 
 /** La carita triste: Uni ofrece parar, una cuenta fácil o respirar (o seguir sin más). */
 export function offerAfterSad(options: CareOptions): Promise<MoodOffer | undefined> {
@@ -180,10 +180,14 @@ export function offerAfterSad(options: CareOptions): Promise<MoodOffer | undefin
   return new Promise((resolve) => {
     const c = card(options, tr('moodSadOffer', locale), []);
     const offers = moodOffers('sad').map((o) =>
-      btn(tr(OFFER_KEY[o], locale), `btn uni-care-offer uni-care-offer-${o}`, () => {
-        c.close();
-        resolve(o);
-      }),
+      withIcon(
+        btn(tr(OFFER_KEY[o], locale), `btn uni-care-offer uni-care-offer-${o}`, () => {
+          c.close();
+          resolve(o);
+        }),
+        OFFER_ICON[o],
+        36,
+      ),
     );
     const none = btn(tr('offerNone', locale), 'btn btn-small', () => {
       c.close();

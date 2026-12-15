@@ -91,8 +91,8 @@ export class GradeScene extends Phaser.Scene {
       saveProgress(progress);
       void goToStory(this);
     };
-    const yes = button(`btn btn-grade btn-read-choice${young ? ' btn-primary' : ''}`, tr('readYes', locale), pick(true));
-    const no = button(`btn btn-grade btn-read-choice${young ? '' : ' btn-primary'}`, tr('readNo', locale), pick(false));
+    const yes = button(`btn btn-grade btn-read-choice${young ? ' btn-primary' : ''}`, tr('readYes', locale), pick(true), 'sound');
+    const no = button(`btn btn-grade btn-read-choice${young ? '' : ' btn-primary'}`, tr('readNo', locale), pick(false), 'book');
     const grid = document.createElement('div');
     grid.className = 'grade-grid read-grid';
     grid.append(yes, no);

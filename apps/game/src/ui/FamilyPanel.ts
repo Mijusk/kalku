@@ -333,7 +333,7 @@ export class FamilyPanel {
       item.append(name, document.createTextNode(` ${blockResultLabel(result, locale)}`));
       // Los sellos de los castillos de ese bloque, con su nota (#201).
       const seals = student ? blockSealLabels(student, b.id, locale) : [];
-      if (seals.length > 0) item.append(document.createTextNode(` · 🏰 ${seals.join(' · ')}`));
+      if (seals.length > 0) item.append(document.createTextNode(` · ${seals.join(' · ')}`));
       list.append(item);
     }
     const missing = uncoveredSabers('inicial', curriculum).map((s) => s.text[locale]);

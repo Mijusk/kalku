@@ -31,7 +31,7 @@ function inside(x: number, y: number): boolean {
 
 const cache = new Map<LidKind, string | undefined>();
 
-/** La tapa como imagen (data URL), o `undefined` si el navegador no puede dibujarla (entonces sale el 🛡️). */
+/** La tapa como imagen (data URL), o `undefined` si el navegador no puede dibujarla (entonces sale el icono del escudo). */
 export function lidIconUrl(kind: LidKind): string | undefined {
   if (cache.has(kind)) return cache.get(kind);
   let url: string | undefined;

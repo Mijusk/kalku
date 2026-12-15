@@ -1,5 +1,6 @@
 import { createRng, randomSeed } from '@kalku/exercises';
 import { celebrate, type CelebrationWeight } from './celebrations';
+import { glyph, richNodes, type Glyph } from './icons';
 
 /**
  * Efectos en HTML encima del canvas: números que saltan, carteles de racha
@@ -27,12 +28,18 @@ export type FloatKind = 'damage' | 'big' | 'heal' | 'info' | 'coins' | 'gold' | 
 
 /** Texto que salta y sube desde un punto del juego y se quita solo. */
 export function floatText(gameX: number, gameY: number, text: string, kind: FloatKind, gameWidth: number): void {
+  floatGlyph(gameX, gameY, [], kind, gameWidth, text);
+}
+
+/** Iconos en pixel art (y un texto, si se pasa) que saltan y suben desde un punto del juego. */
+export function floatGlyph(gameX: number, gameY: number, glyphs: readonly Glyph[], kind: FloatKind, gameWidth: number, text = ''): void {
   const pos = toScreen(gameX, gameY, gameWidth);
   const host = document.getElementById('game');
   if (!pos || !host) return;
   const el = document.createElement('div');
-  el.className = `fx-float fx-${kind}`;
-  el.textContent = text;
+  el.className = `fx-float fx-${kind}${glyphs.length > 0 || text.includes('{icon:') ? ' has-icon' : ''}`;
+  el.replaceChildren(...richNodes(text, 36));
+  for (const g of glyphs) el.append(glyph(g, 36));
   el.setAttribute('aria-hidden', 'true');
   el.style.left = `${pos.x}px`;
   el.style.top = `${pos.y}px`;
@@ -46,7 +53,7 @@ export function floatText(gameX: number, gameY: number, text: string, kind: Floa
  * pequeño y pegado arriba: en el combate no tapa a la criatura ni lo que
  * anuncia que va a hacer.
  */
-export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = 'info', ms = 1400, weight: CelebrationWeight = 'normal'): void {
+export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = 'info', ms = 1400, weight: CelebrationWeight = 'normal', icon?: Glyph): void {
   // En fila con las demás celebraciones: nunca dos a la vez ni encima de un fallo.
   celebrate(
     () => {
@@ -56,7 +63,12 @@ export function banner(text: string, kind: 'streak' | 'win' | 'info' | 'tip' = '
       const el = document.createElement('div');
       el.className = `fx-banner fx-banner-${kind}`;
       el.setAttribute('role', 'status');
-      el.textContent = text;
+      el.replaceChildren(...richNodes(text, 36));
+      if (text.includes('{icon:')) el.classList.add('has-icon');
+      if (icon) {
+        el.prepend(glyph(icon, 36));
+        el.classList.add('has-icon');
+      }
       host.append(el);
       setTimeout(() => el.remove(), ms);
       return ms;

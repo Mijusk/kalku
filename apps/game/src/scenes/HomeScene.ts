@@ -5,32 +5,35 @@ import {
   FURNITURE,
   furnitureAt,
   furnitureLock,
-  getCreature,
   getFurniture,
+  growthOf,
+  growthStage,
   HOME,
   homeState,
   ownsFurniture,
   placeFurniture,
   removeFurniture,
-  shinySprite,
   type FurniturePiece,
 } from '@kalku/content';
 import { CREATURE_FRAMES, TILE_PX } from '@kalku/art';
 import { playMusic, sfx } from '../audio/sound';
 import { gotFurniture, showItemGet } from '../ui/itemToast';
 import { announceHomeNews } from '../gadgetNews';
-import { ANIMATION_MS, createHeroTexture, furnitureTexture, HERO_KEY, roomTexture } from '../art/textures';
+import { ANIMATION_MS, createHeroTexture, creatureStageTexture, furnitureTexture, HERO_KEY, roomTexture } from '../art/textures';
 import { tr, trf } from '../i18n';
 import { furnitureCanvas, lockText, wardrobeOf } from '../items';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { banner, confetti, reducedMotion } from '../ui/fx';
+import { richText, withIcon } from '../ui/icons';
 import '../ui/items.css';
+import { openPostcardPanel } from '../ui/PostcardPanel';
+import { HOME_BUDDY_SCALE, HOME_SCALE, HOME_WALL_ROWS } from '../ui/postcardCanvas';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 
 /** Filas de pared encima del suelo, en casillas. */
-const WALL_ROWS = 2;
+const WALL_ROWS = HOME_WALL_ROWS;
 /** Tamaño de la habitación en pantalla: cada píxel del dibujo, 2,5 del juego. */
-const SCALE = 2.5;
+const SCALE = HOME_SCALE;
 const CELL = TILE_PX * SCALE;
 const ROOM_W = HOME.width * CELL;
 const ROOM_H = (HOME.height + WALL_ROWS) * CELL;
@@ -120,11 +123,12 @@ export class HomeScene extends Phaser.Scene {
 
     const chosen = this.progress.companion;
     if (!chosen) return;
-    const sprite = getCreature(chosen.id).sprite;
-    const key = chosen.shiny ? shinySprite(sprite) : sprite;
-    if (!this.textures.exists(key)) return;
+    // En su forma (#177), igual que en el mapa y en la postal.
+    const stage = growthStage(growthOf(this.progress.collection, chosen.id));
+    const key = creatureStageTexture(this, chosen.id, stage, chosen.shiny);
+    if (!key || !this.textures.exists(key)) return;
     const at = this.cellBottomLeft(buddyCell.x, buddyCell.y);
-    const buddy = this.add.image(at.x + CELL / 2, at.y, key, 0).setOrigin(0.5, 1).setScale(1.3).setDepth(10 + buddyCell.y);
+    const buddy = this.add.image(at.x + CELL / 2, at.y, key, 0).setOrigin(0.5, 1).setScale(HOME_BUDDY_SCALE[stage]).setDepth(10 + buddyCell.y);
     if (reducedMotion()) return;
     let frame = 0;
     this.time.addEvent({ delay: ANIMATION_MS * 2, loop: true, callback: () => buddy.setFrame((frame = (frame + 1) % CREATURE_FRAMES)) });
@@ -205,7 +209,7 @@ export class HomeScene extends Phaser.Scene {
   }
 
   private say(text: string, kind: 'good' | 'bad' | 'info'): void {
-    this.feedback.textContent = text;
+    richText(this.feedback, text, this.progress.locale);
     this.feedback.dataset.kind = kind;
   }
 
@@ -277,11 +281,22 @@ export class HomeScene extends Phaser.Scene {
     pair.type = 'button';
     pair.className = 'btn home-pair';
     pair.textContent = tr('pairOpen', locale);
+    withIcon(pair, 'pair', 24);
     pair.addEventListener('click', () => {
       sfx('tap');
       this.scene.start('pair');
     });
-    actions.append(this.buy, this.store, pair, exit);
+    // Postal de mi casa (#183): una imagen para enseñarla en persona; no se envía a ningún sitio.
+    const postcard = document.createElement('button');
+    postcard.type = 'button';
+    postcard.className = 'btn home-postcard';
+    postcard.textContent = tr('postcardOpen', locale);
+    postcard.addEventListener('click', () => {
+      sfx('tap');
+      this.cancelSelection();
+      void openPostcardPanel(this, this.progress);
+    });
+    actions.append(this.buy, this.store, postcard, pair, exit);
 
     root.append(head, tabs, this.grid, this.feedback, actions);
     ui.append(root);
@@ -292,7 +307,7 @@ export class HomeScene extends Phaser.Scene {
   private renderGrid(): void {
     const locale = this.progress.locale;
     const state = homeState(wardrobeOf(this.progress), this.progress.home);
-    this.coins.textContent = `● ${trf('shopYouHave', locale, { n: this.progress.coins })}`;
+    richText(this.coins, `{icon:coin} ${trf('shopYouHave', locale, { n: this.progress.coins })}`, locale);
     for (const t of this.tabs) t.setAttribute('aria-selected', String(t.dataset.tab === this.tab));
     const pieces = FURNITURE.filter((p) => (this.tab === 'mine') === ownsFurniture(p, state));
     const cards = pieces.map((piece) => {
@@ -311,8 +326,8 @@ export class HomeScene extends Phaser.Scene {
       name.textContent = piece.name[locale];
       const status = document.createElement('span');
       status.className = 'wardrobe-card-status';
-      if (owned) status.textContent = placed ? tr('homePlaced', locale) : tr('homeInBox', locale);
-      else if (lock) status.textContent = lock.kind === 'price' ? `● ${lock.price}` : `🔒 ${lockText(lock, locale)}`;
+      if (owned) richText(status, placed ? tr('homePlaced', locale) : tr('homeInBox', locale), locale);
+      else if (lock) richText(status, lock.kind === 'price' ? `{icon:coin} ${lock.price}` : `{icon:lock} ${lockText(lock, locale)}`, locale);
       b.append(furnitureCanvas(piece, `home-card-art home-card-art-${piece.width}`), name, status);
       b.addEventListener('click', () => (owned ? this.select(piece.id) : this.look(piece)));
       return b;
@@ -350,7 +365,7 @@ export class HomeScene extends Phaser.Scene {
       const missing = lock.price - this.progress.coins;
       this.say(missing > 0 ? trf('shopNeedCoins', locale, { n: missing }) : `${piece.name[locale]} · ${lock.price} ${tr('coins', locale)}`, missing > 0 ? 'bad' : 'info');
     } else if (lock) {
-      this.say(`🔒 ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
+      this.say(`{icon:lock} ${piece.name[locale]}: ${lockText(lock, locale)}`, 'info');
     }
     this.renderGrid();
   }

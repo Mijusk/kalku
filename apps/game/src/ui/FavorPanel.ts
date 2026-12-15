@@ -5,6 +5,7 @@ import { tr, trf } from '../i18n';
 import './count.css';
 import { expectAnswer } from '../testHook';
 import { leave } from './transitions';
+import { keypadKeys, withIcon } from './icons';
 
 export interface FavorPanelOptions {
   link: FavorLink;
@@ -33,7 +34,7 @@ export function openFavorPanel(container: HTMLElement, options: FavorPanelOption
       resolve(right);
     };
 
-    const title = el('p', 'panel-title', `🔗 ${tr('favorsTitle', locale)} · ${options.index + 1}/${FAVOR_LINKS.length}`);
+    const title = withIcon(el('p', 'panel-title', `${tr('favorsTitle', locale)} · ${options.index + 1}/${FAVOR_LINKS.length}`), 'link', 24);
     const who = el('p', 'favor-who', characterName(link.npc)[locale]);
     const intro = el('p', 'favor-intro', favorText(link.intro, link, band, locale));
     const problem = el('p', 'favor-problem', favorText(link.problem, link, band, locale));
@@ -80,10 +81,7 @@ export function openFavorPanel(container: HTMLElement, options: FavorPanelOption
       value = value.slice(0, -1);
       render();
     };
-    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓']) {
-      const action = key === '⌫' ? erase : key === '✓' ? submit : () => type(key);
-      keys.append(button(key, key === '✓' ? 'key key-ok' : 'key', action, key === '⌫' ? tr('erase', locale) : key === '✓' ? tr('countSay', locale) : undefined));
-    }
+    keys.append(...keypadKeys(type, erase, submit, { erase: tr('erase', locale), ok: tr('countSay', locale) }));
     const onKey = (e: KeyboardEvent): void => {
       if (done) return;
       if (/^[0-9]$/.test(e.key)) type(e.key);

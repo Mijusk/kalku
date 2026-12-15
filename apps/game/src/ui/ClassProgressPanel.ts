@@ -68,7 +68,7 @@ export class ClassProgressPanel {
       const row = body.insertRow();
       const name = document.createElement('th');
       name.scope = 'row';
-      const open = button('btn btn-small', s.flagged ? `⚑ ${s.nickname}` : s.nickname, () => void this.showStudent(s));
+      const open = button('btn btn-small', s.nickname, () => void this.showStudent(s));
       if (s.flagged) open.title = tr('progressFlag', locale);
       name.append(open);
       if (s.flagged) name.append(text('progress-flag', tr('progressFlagShort', locale)));
@@ -145,7 +145,7 @@ export class ClassProgressPanel {
         for (const seal of officialSealLabels(s, b.id, locale)) {
           const line = document.createElement('span');
           line.className = 'progress-seal';
-          line.textContent = `🏰 ${seal}`;
+          line.textContent = seal;
           cell.append(line);
         }
       }
