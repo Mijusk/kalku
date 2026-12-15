@@ -355,6 +355,6 @@ export function openBackpackPanel(container: HTMLElement, opts: { tab?: Backpack
     render();
     container.append(root);
     window.addEventListener('keydown', onKey, true);
-    close.focus();
+    close.focus({ preventScroll: true });
   });
 }

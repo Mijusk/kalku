@@ -229,7 +229,7 @@ export function openMapPanel(container: HTMLElement, view: MapView, locale: Loca
     root.append(el('p', 'panel-title', `${tr('mapTitle', locale)} · ${view.regionName}`), board, legend, stats, ...(treasure ? [treasure] : []), ...(clue ? [clue] : []), ...(lit.length > 0 ? [travel] : []), closeButton);
     container.append(root);
     keepLabelsInside(board, tags);
-    closeButton.focus();
+    closeButton.focus({ preventScroll: true });
   });
 }
 

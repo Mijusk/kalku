@@ -102,7 +102,7 @@ export function openMissionsPanel(container: HTMLElement, progress: PlayerProgre
     classSlot.className = 'weekly-slot';
     root.append(title(tr('missionsToday', locale)), list(false), title(tr('missionsWeek', locale)), list(true), classSlot, note, close);
     container.append(root);
-    close.focus();
+    close.focus({ preventScroll: true });
     void weekly.then((status) => {
       if (status && status.on && root.isConnected) classSlot.replaceChildren(title(tr('weeklyTitle', locale)), weeklySection(status, locale));
     });

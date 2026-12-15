@@ -359,6 +359,6 @@ export function openWardrobe(container: HTMLElement, options: WardrobeOptions): 
     container.append(root);
     renderStage();
     renderGrid();
-    (shop ? close : tabs.querySelector<HTMLButtonElement>('button'))?.focus();
+    (shop ? close : tabs.querySelector<HTMLButtonElement>('button'))?.focus({ preventScroll: true });
   });
 }
