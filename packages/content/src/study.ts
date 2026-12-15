@@ -95,6 +95,11 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'problemus-cinta', tasks: [meet, rescue, wet, wins(3)], fact: t('1 metro son 100 centímetros: 3 metros son 300.', '1 metre són 100 centímetres: 3 metres són 300.') },
   { creature: 'problemus-pesa', tasks: [meet, rescue, strong, wins(3)], fact: t('1 kilo son 1.000 gramos, no 100: medio kilo son 500 gramos.', '1 quilo són 1.000 grams, no 100: mig quilo són 500 grams.') },
   { creature: 'problemus-cantaro', tasks: [meet, rescue, evening, companion(3)], fact: t('1 litro son 1.000 mililitros: si hay 700, faltan 300.', '1 litre són 1.000 mil·lilitres: si n’hi ha 700, en falten 300.') },
+  // Castillo de los Espejos (15 dic).
+  { creature: 'problemus-vertice', tasks: [meet, rescue, strong, wins(3)], fact: t('Un triángulo tiene 3 lados y 3 vértices: tantos como lados.', 'Un triangle té 3 costats i 3 vèrtexs: tants com costats.') },
+  { creature: 'problemus-baldosa', tasks: [meet, rescue, wet, wins(3)], fact: t('El perímetro es el borde: se cuentan los palitos de fuera, no los cuadritos de dentro.', 'El perímetre és la vora: es compten els bastonets de fora, no els quadrets de dins.') },
+  { creature: 'problemus-gemelo', tasks: [meet, rescue, strong, wins(3)], fact: t('Si doblas un papel por el eje, las dos mitades de una figura simétrica coinciden.', 'Si dobles un paper per l’eix, les dues meitats d’una figura simètrica coincideixen.') },
+  { creature: 'problemus-brujula', tasks: [meet, rescue, evening, companion(3)], fact: t('En un recorrido, la casilla de salida no se cuenta: se cuentan los pasos.', 'En un recorregut, la casella de sortida no es compta: es compten els passos.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },

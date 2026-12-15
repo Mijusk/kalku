@@ -260,8 +260,9 @@ describe('el compañero que ha crecido (#177): ayuda poco y no quita práctica',
         const plain: number[] = [];
         const buddy: number[] = [];
         for (const policy of POLICIES) {
-          const a = sessions({ band, profile, policy, accuracy }, 4);
-          const b = sessions({ band, profile, policy, accuracy, companion: 3 }, 4);
+          // 10 tandas (antes 4): con más criaturas en el juego, 4 daban ruido alrededor del 90 % (15 dic).
+          const a = sessions({ band, profile, policy, accuracy }, 10);
+          const b = sessions({ band, profile, policy, accuracy, companion: 3 }, 10);
           const meanB = b.exercises / b.battles;
           expect(meanB, `${band} ${policy} ${accuracy}`).toBeGreaterThanOrEqual(3);
           plain.push(a.exercises / a.battles);

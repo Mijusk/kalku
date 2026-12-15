@@ -17,3 +17,4 @@ export * from './pick.js';
 export * from './clock.js';
 export * from './fractions.js';
 export * from './measures.js';
+export * from './geometry.js';

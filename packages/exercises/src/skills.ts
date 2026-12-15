@@ -253,6 +253,36 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º',
     prerequisites: ['measure-mass'],
   },
+  // Castillo de los Espejos (3.º, nivel de inicio): figuras, perímetro en cuadrícula, simetría y
+  // recorridos, todo contado en un dibujo (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'geo-sides',
+    operator: 'mixed',
+    name: { es: 'Lados y vértices', ca: 'Costats i vèrtexs' },
+    grade: '3.º',
+    prerequisites: ['measure-length'],
+  },
+  {
+    id: 'geo-perimeter',
+    operator: 'mixed',
+    name: { es: 'El perímetro en cuadrícula', ca: 'El perímetre en quadrícula' },
+    grade: '3.º',
+    prerequisites: ['geo-sides', 'add-within-20-carry'],
+  },
+  {
+    id: 'geo-symmetry',
+    operator: 'mixed',
+    name: { es: 'Completar la simetría', ca: 'Completar la simetria' },
+    grade: '3.º',
+    prerequisites: ['geo-sides'],
+  },
+  {
+    id: 'geo-path',
+    operator: 'mixed',
+    name: { es: 'Recorridos en cuadrícula', ca: 'Recorreguts en quadrícula' },
+    grade: '3.º',
+    prerequisites: ['geo-symmetry'],
+  },
 ];
 
 /**

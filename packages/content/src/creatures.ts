@@ -69,6 +69,10 @@ export type CreatureId =
   | 'problemus-cinta'
   | 'problemus-pesa'
   | 'problemus-cantaro'
+  | 'problemus-vertice'
+  | 'problemus-baldosa'
+  | 'problemus-gemelo'
+  | 'problemus-brujula'
   | 'problemus-brinco';
 
 export interface CreatureDefinition {
@@ -504,6 +508,55 @@ export const CREATURES: readonly CreatureDefinition[] = [
     look: { ramp: 'azul', body: 'pear', top: 'antenna', eyes: 'big', cheeks: true, sign: '±' },
     provisional: true,
     album: 'valle-mercado',
+  },
+  // Castillo de los Espejos (15 dic): la geometría. Nombres provisionales; viven en la Costa de los Espejos.
+  {
+    id: 'problemus-vertice',
+    family: 'problemus',
+    skill: 'geo-sides',
+    name: { es: 'Problemus Vértice', ca: 'Problemus Vèrtex' },
+    description: { es: 'Tiene una punta por cada esquina y presume de todas.', ca: 'Té una punxa per cada cantonada i presumeix de totes.' },
+    hp: 45,
+    sprite: 'creature-problemus-vertice',
+    look: { ramp: 'naranja', body: 'drop', top: 'horns', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'costa-espejos',
+  },
+  {
+    id: 'problemus-baldosa',
+    family: 'problemus',
+    skill: 'geo-perimeter',
+    name: { es: 'Problemus Baldosa', ca: 'Problemus Rajola' },
+    description: { es: 'Pasea por el borde de las baldosas, nunca por el medio.', ca: 'Passeja per la vora de les rajoles, mai pel mig.' },
+    hp: 45,
+    sprite: 'creature-problemus-baldosa',
+    look: { ramp: 'gris', body: 'round', top: 'none', eyes: 'small', spots: true, sign: '±' },
+    provisional: true,
+    album: 'costa-espejos',
+  },
+  {
+    id: 'problemus-gemelo',
+    family: 'problemus',
+    skill: 'geo-symmetry',
+    name: { es: 'Problemus Gemelo', ca: 'Problemus Bessó' },
+    description: { es: 'Cuando se mira en el agua, saluda a su gemelo.', ca: 'Quan es mira a l’aigua, saluda el seu bessó.' },
+    hp: 45,
+    sprite: 'creature-problemus-gemelo',
+    look: { ramp: 'azul', body: 'bean', top: 'ears', eyes: 'big', cheeks: true, sign: '±' },
+    provisional: true,
+    album: 'costa-espejos',
+  },
+  {
+    id: 'problemus-brujula',
+    family: 'problemus',
+    skill: 'geo-path',
+    name: { es: 'Problemus Brújula', ca: 'Problemus Brúixola' },
+    description: { es: 'Cuenta sus pasos de casilla en casilla para no perderse.', ca: 'Compta els passos de casella en casella per no perdre’s.' },
+    hp: 45,
+    sprite: 'creature-problemus-brujula',
+    look: { ramp: 'rosa', body: 'pear', top: 'antenna', eyes: 'sleepy', sign: '±' },
+    provisional: true,
+    album: 'costa-espejos',
   },
   // Invitadas de los eventos de temporada (events.ts). Nombres pendientes de aprobar por Luis.
   {

@@ -156,6 +156,11 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'measure-length': ['mult-2-5-10', 'add-within-100-carry'],
   'measure-mass': ['add-within-100-carry', 'sub-within-100-borrow'],
   'measure-capacity': ['add-within-100-carry', 'sub-within-100-borrow'],
+  // La geometría se cuenta en su dibujo: en una sala de puzles sale una cuenta corta.
+  'geo-sides': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'geo-perimeter': ['add-within-20-carry', 'mult-2-5-10'],
+  'geo-symmetry': ['sub-within-20-borrow', 'add-within-20-carry'],
+  'geo-path': ['add-within-20-carry', 'sub-within-20-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */

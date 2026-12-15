@@ -53,6 +53,11 @@ describe('criaturas de Pradera Uno', () => {
       'problemus-cinta',
       'problemus-pesa',
       'problemus-cantaro',
+      // Castillo de los Espejos (15 dic): pendientes de que Luis los vea.
+      'problemus-vertice',
+      'problemus-baldosa',
+      'problemus-gemelo',
+      'problemus-brujula',
       'problemus-castana',
       'problemus-copito',
       'problemus-roseta',

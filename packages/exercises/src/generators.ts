@@ -1,4 +1,5 @@
 import { fractionCompare, fractionOf, fractionRead } from './fractions.js';
+import { geoPath, geoPerimeter, geoSides, geoSymmetry } from './geometry.js';
 import { measureCapacity, measureLength, measureMass, moneyChange } from './measures.js';
 import type { Rng } from './rng.js';
 import { getSkill, MULT_TABLES } from './skills.js';
@@ -396,6 +397,12 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
   'measure-length': (rng) => measureLength(rng),
   'measure-mass': (rng) => measureMass(rng),
   'measure-capacity': (rng) => measureCapacity(rng),
+
+  // Castillo de los Espejos: geometría con dibujo (geometry.ts).
+  'geo-sides': (rng) => geoSides(rng),
+  'geo-perimeter': (rng) => geoPerimeter(rng),
+  'geo-symmetry': (rng) => geoSymmetry(rng),
+  'geo-path': (rng) => geoPath(rng),
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {

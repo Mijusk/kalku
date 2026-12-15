@@ -43,8 +43,8 @@ export interface Saber {
   id: string;
   curriculum: CurriculumId;
   cycle: Cycle;
-  /** Sentido del currículo: el numérico y, desde el Castillo del Mercado, el de la medida. */
-  sense: 'numeric' | 'measure';
+  /** Sentido del currículo: el numérico, el de la medida (Castillo del Mercado) y el espacial (Castillo de los Espejos). */
+  sense: 'numeric' | 'measure' | 'spatial';
   text: Localized;
 }
 
@@ -257,6 +257,9 @@ const STATE_SABERS: readonly Saber[] = [
   // B. Sentido de la medida (Castillo del Mercado, 15 dic).
   { id: 'es.c2.med.magnitudes', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Magnitudes de longitud, masa y capacidad: unidades del sistema métrico decimal y relaciones entre ellas.', ca: 'Magnituds de longitud, massa i capacitat: unitats del sistema mètric decimal i relacions entre elles.' } },
   { id: 'es.c2.med.medicion', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medición con instrumentos y elección de la unidad adecuada según la situación.', ca: 'Mesurament amb instruments i tria de la unitat adequada segons la situació.' } },
+  // C. Sentido espacial (Castillo de los Espejos, 15 dic).
+  { id: 'es.c2.esp.figuras', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Figuras geométricas de dos dimensiones en objetos de la vida cotidiana: identificación, clasificación y descripción de sus elementos (lados, vértices) y del perímetro.', ca: 'Figures geomètriques de dues dimensions en objectes de la vida quotidiana: identificació, classificació i descripció dels seus elements (costats, vèrtexs) i del perímetre.' } },
+  { id: 'es.c2.esp.localizacion', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Localización y desplazamientos en el plano (cuadrículas, itinerarios) y simetría respecto a un eje.', ca: 'Localització i desplaçaments en el pla (quadrícules, itineraris) i simetria respecte d’un eix.' } },
   es2('monetario', 'Cálculo y estimación de cantidades y cambios (euros y céntimos de euro) en problemas de la vida cotidiana.', "Càlcul i estimació de quantitats i canvis (euros i cèntims d'euro) en problemes de la vida quotidiana."),
   es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
   es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
@@ -294,6 +297,9 @@ const CAT_SABERS: readonly Saber[] = [
   // Sentit de la mesura (Castillo del Mercado, 15 dic): magnituds, unitats convencionals i estimació.
   { id: 'cat.cm.mes.magnituds', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Magnituds de longitud, massa i capacitat: unitats convencionals (m, cm; kg, g; l, ml) i relacions entre elles.', es: 'Magnitudes de longitud, masa y capacidad: unidades convencionales (m, cm; kg, g; l, ml) y relaciones entre ellas.' } },
   { id: 'cat.cm.mes.mesurament', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Mesurament amb instruments (regle, balança, recipients graduats) i tria de la unitat adequada.', es: 'Medición con instrumentos (regla, balanza, recipientes graduados) y elección de la unidad adecuada.' } },
+  // Sentit espacial (Castillo de los Espejos, 15 dic).
+  { id: 'cat.cm.esp.figures', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Figures planes: elements (costats, vèrtexs), classificació i perímetre en quadrícula, amb materials manipulatius i eines digitals.', es: 'Figuras planas: elementos (lados, vértices), clasificación y perímetro en cuadrícula, con materiales manipulativos y herramientas digitales.' } },
+  { id: 'cat.cm.esp.posicio', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Posició i moviment en el pla: itineraris en quadrícules i simetria respecte d’un eix.', es: 'Posición y movimiento en el plano: itinerarios en cuadrículas y simetría respecto a un eje.' } },
   sn('mitja', 'cm', 'monetari', 'Càlcul i estimació de quantitats i canvis (euros i cèntims) en la vida quotidiana.', 'Cálculo y estimación de cantidades y cambios (euros y céntimos) en la vida cotidiana.'),
 ];
 
@@ -398,6 +404,18 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     scope: {
       es: 'El cambio con euros enteros hasta 100; metros y centímetros, kilos y gramos, litros y mililitros con equivalencias redondas y medios; medir con regla desde el 0 (nivel de inicio, sin decimales).',
       ca: 'El canvi amb euros sencers fins a 100; metres i centímetres, quilos i grams, litres i mil·lilitres amb equivalències rodones i meitats; mesurar amb regle des del 0 (nivell d’inici, sense decimals).',
+    },
+  },
+  {
+    // Castillo de los Espejos (15 dic): figuras planas, perímetro en cuadrícula, simetría y recorridos (nivel de inicio).
+    id: 'spatial',
+    name: { es: 'Formas y espacio', ca: 'Formes i espai' },
+    skills: ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+    sabers: ['cat.cm.esp.figures', 'cat.cm.esp.posicio', 'es.c2.esp.figuras', 'es.c2.esp.localizacion'],
+    criteria: ['cat.cm.1.2', 'cat.cm.3.3', 'es.c2.1.2', 'es.c2.3.1'],
+    scope: {
+      es: 'Lados y vértices de figuras de 3 a 6 lados (también giradas), perímetro contando lados de cuadrito (hasta 18), completar una figura simétrica con eje vertical y contar las casillas de un recorrido (nivel de inicio; caras de los cuerpos y ángulo recto, en 4.º).',
+      ca: 'Costats i vèrtexs de figures de 3 a 6 costats (també girades), perímetre comptant costats de quadret (fins a 18), completar una figura simètrica amb eix vertical i comptar les caselles d’un recorregut (nivell d’inici; cares dels cossos i angle recte, a 4t).',
     },
   },
 ];

@@ -81,6 +81,10 @@ const STORY_GENDER: Partial<Record<Exercise['skill'], 'feminine' | 'beforeNoun' 
   'measure-length': 'beforeNoun',
   'measure-mass': 'beforeNoun',
   'measure-capacity': 'beforeNoun',
+  'geo-sides': 'beforeNoun',
+  'geo-perimeter': 'beforeNoun',
+  'geo-symmetry': 'beforeNoun',
+  'geo-path': 'feminine',
 };
 
 function sayInStory(n: number, locale: Locale, gender: 'feminine' | 'beforeNoun' | 'plain'): string {

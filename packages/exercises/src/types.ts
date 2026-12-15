@@ -43,7 +43,11 @@ export type SkillId =
   | 'money-change-100'
   | 'measure-length'
   | 'measure-mass'
-  | 'measure-capacity';
+  | 'measure-capacity'
+  | 'geo-sides'
+  | 'geo-perimeter'
+  | 'geo-symmetry'
+  | 'geo-path';
 
 /** Operación: suma, resta, multiplicación (`*`, que se escribe «×») o división (`/`, que se escribe «÷»; ver `operatorSign`). */
 export type Operator = '+' | '-' | '*' | '/';
@@ -84,8 +88,24 @@ export type MeasureFigure =
   | { kind: 'jug'; ml: number; max: number }
   | { kind: 'change'; price: number; paid: readonly number[] };
 
+/** Un punto o un paso en la cuadrícula: [x, y], con y hacia abajo. */
+export type GridPoint = readonly [number, number];
+
+/**
+ * El dibujo de un ejercicio de geometría (Castillo de los Espejos). Sin números dentro: contar es el
+ * ejercicio (debate del 15 dic). Formas planas en CSS/SVG nítido, nunca en perspectiva.
+ * - `shape`: una figura plana cerrada; `points` son sus vértices en una caja de 0 a 100.
+ * - `grid`: una cuadrícula de `cols` × `rows` con los cuadritos `cells` pintados. Con `axis`, el eje de
+ *   simetría vertical va en la raya de esa columna (la mitad que falta se queda vacía, nunca en fantasma).
+ * - `path`: el recorrido desde el faro (`from`) por tramos rectos `legs` ([dx, dy]) hasta la barca.
+ */
+export type GeoFigure =
+  | { kind: 'shape'; points: readonly GridPoint[] }
+  | { kind: 'grid'; cols: number; rows: number; cells: readonly GridPoint[]; axis?: number }
+  | { kind: 'path'; cols: number; rows: number; from: GridPoint; legs: readonly GridPoint[] };
+
 /** Cualquier dibujo de un ejercicio. */
-export type ExerciseFigure = FractionFigure | MeasureFigure;
+export type ExerciseFigure = FractionFigure | MeasureFigure | GeoFigure;
 
 export interface Exercise {
   /** Identificador estable, útil para registrar respuestas. */

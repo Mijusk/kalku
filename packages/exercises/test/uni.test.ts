@@ -104,7 +104,9 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
 
   it('los dibujos caben en el panel y la recta nunca pinta el número del niño', () => {
     let pictures = 0;
+    let plain = 0;
     for (const ex of samples()) {
+      if (!ex.figure) plain += 1;
       const guide: UniGuide = uniGuide(ex, 'es');
       const p = guide.picture;
       if (!p) continue;
@@ -125,7 +127,7 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
         expect(p.numbers.every((n) => n >= 0 && n <= 199), label).toBe(true);
       }
     }
-    // Casi siempre hay dibujo.
-    expect(pictures).toBeGreaterThan(SKILLS.length * 400 * 0.7);
+    // Casi siempre hay dibujo (los ejercicios que ya traen el suyo, como la geometría, no lo necesitan).
+    expect(pictures).toBeGreaterThan(plain * 0.7);
   });
 });

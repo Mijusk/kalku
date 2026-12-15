@@ -511,7 +511,8 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let trips = 0;
       let healed = 0;
-      const runs = 20;
+      // 40 tandas (antes 20): con más criaturas en el juego, 20 tandas daban ruido de ±0,2 (15 dic).
+      const runs = 40;
       // Al principio se sube de nivel cada unas 20 respuestas (acta del 10 dic).
       for (let seed = 1; seed <= runs; seed += 1) {
         const s = session('careless', band, profile, seed, 0.75, { levelUpEvery: 20 });
@@ -537,7 +538,8 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let careful = 0;
       let careless = { trips: 0, battles: 0 };
-      const runs = 20;
+      // 40 tandas (antes 20): con más criaturas en el juego, 20 tandas daban ruido de ±0,2 (15 dic).
+      const runs = 40;
       for (let seed = 1; seed <= runs; seed += 1) {
         careful += session('careful', band, profile, seed, 0.75).trips;
         const c = session('careless', band, profile, seed, 0.75);
@@ -554,10 +556,11 @@ describe('duelo de tres gestos: combates simulados', () => {
 
   it('los comodines sirven de verdad: al 75 % se gasta como mucho 1 por combate; al 40 %, al menos 1,5', () => {
     for (const { band, profile } of cases) {
+      // 30 tandas (antes 12): con más criaturas, 12 daban ruido alrededor del límite (15 dic).
       const used = (accuracy: number): number => {
         let wild = 0;
         let battles = 0;
-        for (let seed = 1; seed <= 12; seed += 1) {
+        for (let seed = 1; seed <= 30; seed += 1) {
           const s = session('careful', band, profile, seed, accuracy);
           wild += s.wildcards;
           battles += s.battles;

@@ -58,6 +58,10 @@ export const SKILL_TOPIC: Readonly<Record<SkillId, Localized>> = {
   'measure-length': { es: 'los metros y los centímetros', ca: 'els metres i els centímetres' },
   'measure-mass': { es: 'los kilos y los gramos', ca: 'els quilos i els grams' },
   'measure-capacity': { es: 'los litros y los mililitros', ca: 'els litres i els mil·lilitres' },
+  'geo-sides': { es: 'los lados y los vértices', ca: 'els costats i els vèrtexs' },
+  'geo-perimeter': { es: 'el perímetro', ca: 'el perímetre' },
+  'geo-symmetry': { es: 'la simetría', ca: 'la simetria' },
+  'geo-path': { es: 'los recorridos', ca: 'els recorreguts' },
 };
 
 export type EffortWhen = 'today' | 'week' | 'before';
