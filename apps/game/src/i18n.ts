@@ -1713,7 +1713,7 @@ export const STRINGS = {
   pairAdultsNone: { es: 'No hay ninguno.', ca: 'No n’hi ha cap.' },
   pairAdultsDelete: { es: 'Borrar a {name}', ca: 'Esborrar {name}' },
   // Postal de mi casa (#183)
-  postcardOpen: { es: '🖼️ Hacer postal', ca: '🖼️ Fer postal' },
+  postcardOpen: { es: 'Hacer postal', ca: 'Fer postal' },
   postcardTitle: { es: 'Mi casa', ca: 'Casa meva' },
   postcardBoth: { es: '{name} y {companion}', ca: '{name} i {companion}' },
   postcardWith: { es: 'Con {companion}', ca: 'Amb {companion}' },

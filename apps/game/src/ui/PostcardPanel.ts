@@ -77,7 +77,7 @@ function print(canvas: HTMLCanvasElement): void {
 }
 
 /**
- * «🖼️ Hacer postal» (#183): pantalla completa con la postal grande, cuatro
+ * «Hacer postal» (#183): pantalla completa con la postal grande, cuatro
  * marcos libres, el interruptor del apodo (solo si se puede ofrecer) y
  * «Descargar» e «Imprimir». En Brote, guardar o imprimir lo hace un adulto
  * (la cuenta de adultos). Nada se envía ni se guarda.
@@ -174,7 +174,7 @@ export function openPostcardPanel(scene: Phaser.Scene, progress: PlayerProgress)
     const paintActions = (): void => {
       if (!unlocked) {
         actions.replaceChildren(
-          btn(`🧑 ${tr('postcardAskAdult', locale)}`, 'btn-primary postcard-adult', () => {
+          btn(tr('postcardAskAdult', locale), 'btn-primary postcard-adult', () => {
             sfx('tap');
             showGate();
           }),
@@ -187,7 +187,7 @@ export function openPostcardPanel(scene: Phaser.Scene, progress: PlayerProgress)
           sfx('tap');
           download(canvas, date);
         }),
-        btn(`🖨️ ${tr('postcardPrint', locale)}`, 'postcard-print-btn', () => {
+        btn(tr('postcardPrint', locale), 'postcard-print-btn', () => {
           if (!canvas) return;
           sfx('tap');
           print(canvas);
