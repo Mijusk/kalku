@@ -663,7 +663,7 @@ async function solveStones(st) {
   const target = Number(m[1]);
   const picked = stones.filter((x) => x.b.pressed);
   // Con multiplicar (desde 4.º): justo 2 piedras cuyo producto sea la chispa justa.
-  if (/multiplica|×/i.test(st.text)) {
+  if (/multiplicad/i.test(st.text)) { // «que, multiplicadas, den» (la cabecera puede decir «Problemas de multiplicar»)
     await wait(level === 'fuerte' ? 250 : 600);
     const product = picked.reduce((a, x) => a * x.value, 1);
     if (picked.length === 2 && product === target && check) return tapBox(check);
@@ -1014,6 +1014,13 @@ while (Date.now() < deadline) {
         await tapBox(faces.find((b) => b.cls.includes(`uni-care-${mood}`)) ?? faces[0]);
         continue;
       }
+      // Campana de parar: el que se pasa el juego pide «Un poco más».
+      const more = st.buttons.find((b) => /^(Un poco más|Una mica més)/.test(b.text));
+      if (more) {
+        note('Suena la campana de parar; pide «Un poco más».');
+        await tapBox(more);
+        continue;
+      }
       // Región salvada: «Parar por hoy» o «Seguir jugando» (sin botón marcado). El que se pasa el juego sigue.
       const keepOn = st.buttons.find((b) => /^(Seguir jugando|Continuar jugant)/.test(b.text));
       if (keepOn) {
@@ -1037,7 +1044,7 @@ while (Date.now() < deadline) {
       if (panelOpen) {
         menuTicks += 1;
         // «Seguir explorando», «Continuar»…: el botón grande de seguir se pulsa antes que nada.
-        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(¡?Seguir|¡?Seguimos|Continuar|¡?Vale|¡?Genial|Gracias|Seguim|Som-hi|D'acord)/i.test(b.text));
+        const go = st.buttons.find((b) => b.cls.includes('btn-primary') && /^(¡?Seguir|¡?Seguimos|Continuar|¡?Vale|¡?Genial|Gracias|Seguim|Som-hi|D'acord|Continuem|Endavant|Genial)/i.test(b.text));
         if (go) {
           await tapBox(go);
           menuTicks = 0;

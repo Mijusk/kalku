@@ -501,7 +501,7 @@ export const STRINGS = {
   growthYoungLine: { es: '¡Sigue creciendo contigo!', ca: 'Continua creixent amb tu!' },
   growthLevel: { es: 'Nivel {n}', ca: 'Nivell {n}' },
   growthFull: { es: 'Ha crecido del todo', ca: 'Ha crescut del tot' },
-  growthTogether: { es: '{name}: habéis resuelto {n} cuentas juntos', ca: '{name}: heu resolt {n} comptes junts' },
+  growthTogether: { es: '{name}: habéis resuelto {n} cuentas juntos.', ca: '{name}: heu resolt {n} comptes junts.' },
   growthHowTitle: { es: 'Cómo crece', ca: 'Com creix' },
   growthHowNote: { es: 'Crece con cada cuenta que resolvéis juntos. Nunca se hace pequeña.', ca: 'Creix amb cada compte que resoleu junts. Mai no es fa petita.' },
   growthLeaves: { es: '{n} de {total} hojas para crecer', ca: '{n} de {total} fulles per créixer' },
