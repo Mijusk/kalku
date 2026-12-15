@@ -1,4 +1,5 @@
 import type { Locale } from '@kalku/exercises';
+import { plainText } from './iconText';
 
 /**
  * Envoltorio fino de speechSynthesis (voz del navegador). El texto que se
@@ -50,7 +51,7 @@ export function speak(text: string, locale: Locale): void {
   s.cancel();
   pending = setTimeout(() => {
     pending = undefined;
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(plainText(text, locale));
     utterance.lang = LANG[locale];
     utterance.voice = voice;
     s.speak(utterance);

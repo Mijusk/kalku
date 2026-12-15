@@ -3333,3 +3333,29 @@ html[data-motion='less'] .btn-face-pulse {
 .btn-face-dim {
   opacity: 0.6;
 }
+
+/* Iconos en pixel art (sin emojis): escalados por números enteros, sin emborronar. */
+.px-icon {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.has-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Sobre fondo oscuro, el icono va en una pastilla clara para que se vea el contorno. */
+.px-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 8px;
+  background: #fffaf0;
+}
