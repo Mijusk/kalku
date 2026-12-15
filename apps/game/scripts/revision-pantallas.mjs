@@ -133,6 +133,7 @@ const VISTAS = [
   { id: 'poderes', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Mis poderes')(p)) },
   { id: 'medallas', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Medallas')(p)) },
   { id: 'collection', go: startScene('collection'), wait: 2000 },
+  { id: 'gemas', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Mis gemas')(p)) },
   { id: 'battle', go: startScene('battle'), wait: 3000 },
   {
     id: 'battle-ejercicio',
@@ -150,7 +151,7 @@ const VISTAS = [
   { id: 'rest', go: startScene('rest'), wait: 2500 },
   { id: 'home', go: startScene('home'), wait: 2500 },
   { id: 'puzzle', go: startScene('puzzle', {}), wait: 2500 },
-  { id: 'pick', go: startScene('pick'), wait: 2500 },
+  { id: 'pick', go: startScene('pick', { kind: 'secret', id: 'secreto-pradera' }), wait: 2500 },
   { id: 'castle', go: startScene('castle', { castle: 'castillo-sumas' }), wait: 3000 },
   { id: 'tower', go: startScene('tower'), wait: 2500 },
   { id: 'pair', go: startScene('pair'), wait: 2500 },
@@ -192,6 +193,8 @@ async function audit(page) {
     }
     for (const e of [...document.querySelectorAll('#ui *, body > div:not(#app) *')].filter(visible)) {
       if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      // Lo escondido a propósito para el lector de pantalla no cuenta.
+      if (e.getBoundingClientRect().width <= 2) continue;
       const st = getComputedStyle(e);
       if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis' || st.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 3) issues.push(`Texto cortado: «${label(e)}».`);
       if (parseFloat(st.fontSize) < 12 && e.textContent.trim().length > 3) issues.push(`Letra muy pequeña (${st.fontSize}): «${label(e)}».`);
