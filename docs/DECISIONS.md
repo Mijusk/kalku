@@ -3,6 +3,14 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-15 · Cierre de temporada, proponer parar y Cifras para quien ya lo domina todo
+
+- **Contexto:** los jugadores simulados ya se pasan las cuatro regiones programadas (2–3 h para un niño rápido). Al ganar al jefe del Lago no había sensación de final. Segunda ronda del debate de tres en `/mnt/project-files/partida-entera/debate/` (`*-2.md`).
+- **Cierre de temporada** al salvar la última región programada (`season-close`, 5 globos, sin «Saltar»): suenan las campanas ganadas, Bruno dice lo aprendido (sumar, restar, multiplicar, repartir), Tecla da el **Sello de las cuatro tierras** (un objeto: sin género), una nota firmada con un cero sin fecha ni amenaza («La Torre aún no da la hora… ¿Quién la ayudará?») y la última frase es de logro: «¡Lo has conseguido! Continuará…». **«Trotamundos» se guarda** para el final de verdad en la Torre del Reloj.
+- **Proponer parar al salvar cada región**, todos los cursos: lo hecho hoy, «es un buen momento para parar», qué le espera al volver, y dos botones iguales y sin marcar, «Parar por hoy» y «Seguir jugando». Sin «¿seguro?» ni pena. Si sigue, la campana de parar y «¿Cómo vas?» no vuelven a preguntar enseguida.
+- **Cifras para los mayores:** si ya domina todas las habilidades programadas (5.º y 6.º, hasta que haya su temario), el tope diario de lo dominado sube de 150 a 600. El tope sigue para el resto (quitarlo premiaría repetir lo fácil). Fuera el aviso negativo: al llegar al tope no sale nada en cada cuenta, y en el combate sale una vez por sesión y en positivo («Hoy ya has ganado muchas Cifras. ¡Sigue, que aún hay criaturas por rescatar!»).
+- **Para Luis y los colegios (del debate):** hoy, para 5.º y 6.º, Kalku es repaso y no temario nuevo; presentarlo de 1.º a 4.º hasta que exista ese temario.
+
 ## 2026-12-15 · Pasarse el juego entero: premio igual en todos los cursos, el portero cura, el Escudo se aprende y la flecha lleva a la región siguiente
 
 - **Contexto:** Luis probó el juego en el móvil y pidió pulirlo de punta a punta. Claude puso jugadores simulados a pasarse el juego entero a velocidad x4 (`--velocidad 4 --hasta-el-final 1` en `jugador-simulado.mjs`; en el juego, `?velocidad=4` o el panel DEV, solo en local y vistas previas). Debate de tres (maestra, diseñador de juegos, psicóloga infantil) en `/mnt/project-files/partida-entera/debate/`.
