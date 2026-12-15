@@ -167,7 +167,7 @@ export function letterSheet(castle: CastleDefinition, copies: LetterCopies, loca
   const sheet = el('section', 'paper-sheet letter-sheet');
   const [top, bottom] = letterLocales(copies);
   const cut = el('div', 'letter-cut');
-  cut.append(el('span', 'letter-cut-label', `✂ ${tr('paperCut', locale)}`));
+  cut.append(el('span', 'letter-cut-label', tr('paperCut', locale)));
   sheet.append(letterHalf(castle, top), cut, letterHalf(castle, bottom));
   return sheet;
 }
@@ -189,7 +189,7 @@ export function routeSheet(castle: CastleDefinition, locale: Locale): HTMLElemen
       const scene = el('p', 'route-scene');
       scene.append(el('strong', '', `${tr('paperRouteScene', locale)} `), sceneSummary(s.scene, locale));
       box.append(scene);
-      const project = el('a', 'btn btn-small route-project no-print', `📽️ ${tr('paperRouteProject', locale)}`);
+      const project = el('a', 'btn btn-small route-project no-print', tr('paperRouteProject', locale));
       project.href = sceneLink(castle.id, s.index, locale);
       box.append(project);
     }

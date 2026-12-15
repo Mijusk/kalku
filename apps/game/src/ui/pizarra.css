@@ -224,9 +224,10 @@ body.pizarra-mode #ui:has(> .panel) {
 }
 
 .pizarra-stars {
-  color: #c98a00;
-  letter-spacing: 0.08em;
-  -webkit-text-stroke: 1px var(--ink);
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 /* Los números, tan grandes como quepan: se leen desde la última fila. */

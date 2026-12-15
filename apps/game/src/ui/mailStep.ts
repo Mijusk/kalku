@@ -67,7 +67,6 @@ function showCheckMail(root: HTMLElement, locale: Locale, email: string, o: Emai
   const other = button('btn btn-small', tr('mailOther', locale), () => showEmailStep(root, locale, o));
   show(
     root,
-    text('mail-icon', '✉'),
     text('panel-title', tr('mailTitle', locale)),
     stepList([trf('mailStep1', locale, { email }), tr('mailStep2', locale), tr('mailStep3', locale)]),
     feedback,

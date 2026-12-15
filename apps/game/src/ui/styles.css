@@ -337,7 +337,7 @@ a.btn {
   }
 
   /* El panel mide como mucho 360 px: el ejercicio tiene que caber entero
-     («13 + 3 = □» sin cortarse), así que su letra sigue al ancho del panel. */
+     («13 + 3 = ▢» sin cortarse), así que su letra sigue al ancho del panel. */
   .exercise {
     font-size: clamp(1.75rem, 5vw, 2.75rem);
   }
@@ -671,7 +671,7 @@ a.btn {
   color: #f4c542;
 }
 
-/* Al subir de nivel fuera del combate se recupera 1 ♥. */
+/* Al subir de nivel fuera del combate se recupera 1 corazón. */
 .levelup-heal {
   margin: 0;
   font-size: 1.25rem;
@@ -1164,7 +1164,7 @@ a.btn {
   font-weight: 900;
 }
 
-/* «🙋 Olma · ¿por qué?»: para quién es la misión; al tocarlo se vuelve a oír. */
+/* «Olma · ¿por qué?», con su retrato: para quién es la misión; al tocarlo se vuelve a oír. */
 .quest-why {
   display: block;
   min-height: 48px;
@@ -1549,13 +1549,20 @@ a.btn {
   font-weight: 900;
 }
 
+/* La marca de sí, dibujada con bordes (sin emojis): una «L» girada. */
 .bullet-yes li::before {
-  content: '✓';
-  color: var(--good);
+  content: '';
+  top: 0.15em;
+  left: 9px;
+  width: 0.35em;
+  height: 0.75em;
+  border: solid var(--good);
+  border-width: 0 0.2em 0.2em 0;
+  transform: rotate(45deg);
 }
 
 .bullet-no li::before {
-  content: '✗';
+  content: '×';
   color: var(--bad);
 }
 
@@ -1627,12 +1634,6 @@ a.btn {
   color: var(--muted);
   box-shadow: none;
   text-decoration: underline;
-}
-
-.mail-icon {
-  margin: 0;
-  font-size: 3rem;
-  line-height: 1;
 }
 
 .big-code {
@@ -1875,8 +1876,14 @@ a.btn {
 }
 
 .puzzle-pieces .btn-piece[aria-pressed='true']::after {
-  content: '✓';
-  font-size: 0.875rem;
+  content: '';
+  display: inline-block;
+  width: 0.3em;
+  height: 0.6em;
+  margin-left: 0.35em;
+  border: solid currentColor;
+  border-width: 0 0.18em 0.18em 0;
+  transform: rotate(45deg) translateY(-0.1em);
 }
 
 /* Uni señala una pieza que sirve (pista del puzle de elegir, #197). */
@@ -2065,7 +2072,7 @@ textarea:focus-visible,
   opacity: 0;
 }
 
-/* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1 ♥»). */
+/* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1» y el corazón). */
 .battle-intent-cost {
   display: block;
   color: var(--bad);
@@ -2247,7 +2254,7 @@ textarea:focus-visible,
   }
 }
 
-/* Duelo de operaciones: el nombre del hechizo en una línea (✖️ Multiplicar cabe) y, si el Escudo queda solo, ocupa la fila. */
+/* Duelo de operaciones: el nombre del hechizo en una línea («× Multiplicar» cabe) y, si el Escudo queda solo, ocupa la fila. */
 .spell-grid .spell-label {
   font-size: 1.05rem;
   white-space: nowrap;
@@ -2352,7 +2359,7 @@ textarea:focus-visible,
 /* Móvil en horizontal: todo el turno cabe sin desplazar. */
 @media (orientation: landscape) and (max-height: 480px) {
   /* Móvil en horizontal: el ejercicio y el teclado tienen que caber sin desplazar
-     (la prueba con jugadores simulados vio el ✓ y «Comprobar» por debajo del borde).
+     (la prueba con jugadores simulados vio la tecla de comprobar por debajo del borde).
      Teclado en dos filas de seis, con teclas de 48 px (el mínimo para dedos de 6 años). */
   .panel {
     gap: 4px;
@@ -3230,7 +3237,7 @@ html[data-motion='less'] .btn-face-pulse {
 
 /* ---------- Mundo de cerca y mapa limpio (revisión del 13 dic) ---------- */
 
-/* Un solo botón, «🎒 Mochila», arriba a la derecha; la lista se despliega debajo. */
+/* Un solo botón, «Mochila», arriba a la derecha; la lista se despliega debajo. */
 .world-bag {
   position: fixed;
   top: calc(64px + env(safe-area-inset-top));

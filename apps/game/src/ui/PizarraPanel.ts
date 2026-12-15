@@ -14,6 +14,7 @@ import { clampDiplomas, cleanClassName, DIPLOMAS } from '../diplomas';
 import { clampPlayers, type PizarraMode, type PizarraSetup } from '../pizarra';
 import { button, checkRow } from './dom';
 import { spriteCanvas } from './spriteCanvas';
+import { icon, pips } from './icons';
 import './pizarra.css';
 
 export { spriteCanvas };
@@ -285,7 +286,6 @@ export function showPizarraSetup(root: HTMLElement, setup: PizarraSetup, saved: 
   }
 }
 
-const STARS: Record<PizarraCard['level'], string> = { 1: '★', 2: '★★', 3: '★★★' };
 const LEVEL_KEY = { 1: 'pizarraLevel1', 2: 'pizarraLevel2', 3: 'pizarraLevel3' } as const;
 
 /** La cuenta en letra grande; con `reveal`, con la respuesta en su hueco y resaltada. */
@@ -336,7 +336,10 @@ export function showPizarraTurn(root: HTMLElement, cards: readonly PizarraCard[]
   for (const card of cards) {
     const box = el('section', `pizarra-card pizarra-card-${card.level}`);
     const label = el('p', 'pizarra-level');
-    label.append(el('span', 'pizarra-stars', STARS[card.level]), document.createTextNode(` ${tr(LEVEL_KEY[card.level], locale)}`));
+    const stars = el('span', 'pizarra-stars');
+    stars.setAttribute('aria-hidden', 'true');
+    stars.append(...pips('star', card.level, card.level, 36));
+    label.append(stars, document.createTextNode(` ${tr(LEVEL_KEY[card.level], locale)}`));
     box.append(label, exerciseNode(card.exercise, locale, reveal));
     if (reveal) {
       const how = el('p', 'pizarra-how-text', getHint(card.exercise, 2, locale).text);

@@ -10,6 +10,7 @@ import { STRINGS } from '../src/i18n';
  * pixel art dibujado por código (`drawIcon` en `@kalku/art`). Este test busca
  * símbolos pictográficos en el código del juego, comentarios incluidos.
  * Los signos de las cuentas (+ − × ÷ = < > → ←) no son símbolos de este tipo y se quedan.
+ * Desde la tercera entrega (15 dic) es estricto: ni un solo símbolo, ningún fichero exento.
  */
 const FORBIDDEN = /[\p{So}\p{Extended_Pictographic}]\u{FE0F}?|[\u{FE0F}\u{20E3}]/gu;
 /** Permitidos: el hueco de la cuenta y las líneas de los separadores de comentarios. */
@@ -19,25 +20,6 @@ const ROOT = join(__dirname, '..', '..', '..');
 const DIRS = ['apps/game/src', 'packages/content/src', 'packages/exercises/src', 'packages/art/src', 'packages/world/src', 'supabase/functions'];
 const EXT = /\.(ts|css|html)$/;
 
-/**
- * Lo que queda por cambiar, por fichero (se va quitando en tres entregas).
- * Solo puede bajar: si un fichero tiene menos, hay que bajar su número aquí;
- * un fichero nuevo o con más símbolos hace fallar el test.
- */
-const PENDING: Record<string, number> = {
-  'apps/game/src/dev/devTools.ts': 11,
-  'apps/game/src/i18n.ts': 12,
-  'apps/game/src/papel.ts': 1,
-  'apps/game/src/ui/ClassProgressPanel.ts': 2,
-  'apps/game/src/ui/FamilyPanel.ts': 1,
-  'apps/game/src/ui/PizarraPanel.ts': 6,
-  'apps/game/src/ui/diplomaPrint.ts': 2,
-  'apps/game/src/ui/mailStep.ts': 1,
-  'apps/game/src/ui/paperSheets.ts': 2,
-  'apps/game/src/ui/styles.css': 10,
-  'packages/content/src/classProgress.ts': 4,
-  'packages/content/src/pizarra.ts': 12,
-};
 
 function files(dir: string): string[] {
   const out: string[] = [];
@@ -65,14 +47,9 @@ describe('sin emojis en el juego', () => {
     if (hits.length > 0) found.set(relative(ROOT, f), hits);
   }
 
-  it('ningún fichero tiene más símbolos que los que le quedan por cambiar', () => {
-    const extra = [...found].filter(([f, hits]) => hits.length > (PENDING[f] ?? 0)).map(([f, hits]) => `${f}: ${hits.length} (máx. ${PENDING[f] ?? 0}) · ${hits.slice(0, 5).map((h) => `${h.line} ${h.ch}`).join(', ')}`);
-    expect(extra, 'Usa un icono de @kalku/art (drawIcon / icon()) en vez de un emoji').toEqual([]);
-  });
-
-  it('la lista de pendientes no se queda vieja: cuando un fichero baja, se baja su número', () => {
-    const stale = Object.entries(PENDING).filter(([f, n]) => (found.get(f)?.length ?? 0) < n).map(([f, n]) => `${f}: quedan ${found.get(f)?.length ?? 0}, pone ${n}`);
-    expect(stale).toEqual([]);
+  it('ningún fichero tiene emojis ni símbolos pictográficos (tampoco en comentarios)', () => {
+    const hits = [...found].map(([f, list]) => `${f}: ${list.slice(0, 5).map((h) => `${h.line} ${h.ch}`).join(', ')}`);
+    expect(hits, 'Usa un icono de @kalku/art (drawIcon / icon() / {icon:x}) o una palabra, nunca un emoji').toEqual([]);
   });
 
   it('la regla distingue emojis de signos de las cuentas', () => {

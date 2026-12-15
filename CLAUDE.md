@@ -94,6 +94,7 @@ Si te piden algo fuera de estos comandos y es más que un arreglo pequeño, prop
 - **Una habilidad nueva:** su id en `SkillId` (`types.ts`), su definición en `SKILLS` (`skills.ts`, en orden de currículo), su generador en `GENERATORS` (`generators.ts`), sus pistas en `hints.ts` y tests de sus reglas.
 - **Un texto de interfaz:** en `apps/game/src/i18n.ts`, con `es` y `ca`.
 - **Un dibujo nuevo:** se genera por código siguiendo las reglas de estilo (paleta por material, luz desde arriba a la izquierda, contorno oscuro, casillas de 16 px y criaturas de 32 px). Una criatura nueva es una combinación de piezas en datos, no un dibujo suelto.
+- **Un icono nuevo:** en `ICONS` de `packages/art/src/icons.ts` (12 px, silueta en texto), con su palabra en `ICON_WORDS` (`apps/game/src/iconText.ts`). **Nunca un emoji** (regla de Luis): ni en la interfaz, ni en los textos, ni en los comentarios; el test `noEmoji.test.ts` lo impide. En una frase de `i18n.ts`, `{icon:x}` y se pinta con `richText`.
 
 ## Estado actual
 

@@ -14,19 +14,18 @@ export interface MasteryLevel {
   id: MasteryLevelId;
   /** Dominio mínimo (incluido) del tramo. */
   from: number;
-  icon: string;
   name: Localized;
 }
 
 /** Tramos de color como datos. `none` = sin empezar (casilla vacía). */
 export const MASTERY_LEVELS: readonly MasteryLevel[] = [
-  { id: 'starting', from: 0, icon: '◔', name: { es: 'Empezando', ca: 'Començant' } },
-  { id: 'progressing', from: 40, icon: '◑', name: { es: 'Avanzando', ca: 'Avançant' } },
-  { id: 'good', from: 70, icon: '◕', name: { es: 'Bien', ca: 'Bé' } },
-  { id: 'mastered', from: 90, icon: '●', name: { es: 'Dominada', ca: 'Dominada' } },
+  { id: 'starting', from: 0, name: { es: 'Empezando', ca: 'Començant' } },
+  { id: 'progressing', from: 40, name: { es: 'Avanzando', ca: 'Avançant' } },
+  { id: 'good', from: 70, name: { es: 'Bien', ca: 'Bé' } },
+  { id: 'mastered', from: 90, name: { es: 'Dominada', ca: 'Dominada' } },
 ];
 
-export const NO_LEVEL: MasteryLevel = { id: 'none', from: -1, icon: '·', name: { es: 'Sin empezar', ca: 'Sense començar' } };
+export const NO_LEVEL: MasteryLevel = { id: 'none', from: -1, name: { es: 'Sin empezar', ca: 'Sense començar' } };
 
 /** Tramo de un dominio 0–100; `null` si el alumno aún no ha practicado la habilidad. */
 export function masteryLevel(mastery: number | null): MasteryLevel {
@@ -127,8 +126,8 @@ export function skillsInProgress(student: StudentProgress): SkillCell[] {
     .sort((a, b) => (SKILL_ORDER.get(a.skill) ?? 0) - (SKILL_ORDER.get(b.skill) ?? 0));
 }
 
-/** Texto de una celda: icono, número y nombre del tramo (el color solo refuerza). */
+/** Texto de una celda: número y nombre del tramo (el color y el círculo del CSS solo refuerzan). */
 export function cellLabel(mastery: number | null, locale: Locale): string {
   const level = masteryLevel(mastery);
-  return mastery === null ? `${level.icon} ${level.name[locale]}` : `${level.icon} ${Math.round(mastery)} · ${level.name[locale]}`;
+  return mastery === null ? level.name[locale] : `${Math.round(mastery)} · ${level.name[locale]}`;
 }
