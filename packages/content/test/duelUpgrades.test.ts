@@ -46,6 +46,7 @@ describe('mejoras de botón de los castillos', () => {
       ['palacio-reparto', 'goldShield'],
       ['molino-trozos', 'halfCells'],
       ['castillo-mercado', 'weightCard'],
+      ['castillo-espejos', 'lighthouse'],
     ]);
     for (const castle of CASTLES) expect(upgradeOfCastle(castle.id), castle.id).toBeDefined();
     expect(validateUpgrades([...DUEL_UPGRADES, { ...DUEL_UPGRADES[0]!, castle: 'no-existe' }])).not.toEqual([]);

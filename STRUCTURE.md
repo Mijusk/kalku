@@ -49,6 +49,7 @@ kalku/
 │   │   │   ├── skills.ts       Currículo: habilidades en orden, nombres es/ca, requisitos
 │   │   │   ├── generators.ts   Un generador por habilidad + formato del ejercicio
 │   │   │   ├── fractions.ts    Fracciones con dibujo (Molino de los Trozos): leer la parte pintada, parte de una cantidad, qué trozo es más grande; nombres es/ca, pistas y pasos de Uni
+│   │   │   ├── geometry.ts     Geometría con dibujo (Castillo de los Espejos): lados y vértices, perímetro en cuadrícula, simetría y recorridos; pistas y pasos de Uni
 │   │   │   ├── check.ts        Corrección de respuestas
 │   │   │   ├── hints.ts        Pistas en 3 niveles y los pasos de «Uni la hace contigo» (comodín del duelo, con recta, bloques o grupos), es/ca
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
@@ -191,6 +192,7 @@ kalku/
 │       │       ├── montesTablas.ts Capítulos y pasos de los Montes de las Tablas
 │       │       ├── lagoReparto.ts Capítulos y pasos del Lago del Reparto (dividir)
 │       │       ├── valleMercado.ts Capítulos y pasos del Valle del Mercado (medida y cambio)
+│       │       ├── costaEspejos.ts Capítulos y pasos de la Costa de los Espejos (geometría)
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego
@@ -294,6 +296,7 @@ kalku/
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»); `ui/icons.ts` pinta los iconos en pixel art como `<img>` (icon, withIcon, richText, iconButton, keypadKeys, heartRow)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
                 ├── fractionFigure.ts El dibujo de una fracción en HTML (barra, panecillos en grupos o dos barras) y el número de arriba sobre el de abajo
+                ├── geoFigure.ts    El dibujo de geometría en SVG (figura, cuadrícula con eje, recorrido del faro a la barca)
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo

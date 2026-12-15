@@ -431,3 +431,45 @@ export const BALANZA_MERCADO: PieceSpec = {
   rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '.*MMM*.', '...#...'],
   link: { x: 3, y: 6 },
 };
+
+/**
+ * Puerto del Faro en la Costa de los Espejos (15 dic): la casa del farero Albert y
+ * el puesto de la pescadora Nerea, con el embarcadero abajo. El camino llega por arriba.
+ */
+export const PUERTO_FARO: PieceSpec = {
+  id: 'puerto-faro',
+  rows: [
+    '*...#...*',
+    '.CCC#.SS.',
+    '.CCC#.SS.',
+    '....#....',
+    'AA..#..AA',
+    'AAA...AAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** La poza del Cangrejo Ermitaño: una plataforma de roca entre charcas. El camino llega por arriba. */
+export const ARENA_COSTA: PieceSpec = {
+  id: 'arena-costa',
+  rows: [
+    'AAAA#AAAA',
+    'AA.....AA',
+    'A.......A',
+    'A...J...A',
+    'A.......A',
+    'AA.....AA',
+    'AAAAAAAAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** Zona cerrada de la costa: Las Charcas, detrás de las rocas que se apartan con el Sello de las Formas. */
+export const ZONA_CHARCAS: PieceSpec = zonePiece('zona-charcas');
+
+/** Gran hito de la costa: el faro del farero Albert, en una punta de tierra junto al mar. */
+export const FARO_COSTA: PieceSpec = {
+  id: 'faro-costa',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};

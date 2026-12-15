@@ -118,7 +118,7 @@ const OPENED: Readonly<Record<InsideOpener, StringKey>> = {
   bridge: 'castleOpenedBridge',
   ladder: 'castleOpenedLadder',
   sluice: 'castleOpenedSluice',
-  hatch: 'castleOpenedHatch', lift: 'castleOpenedLift',
+  hatch: 'castleOpenedHatch', lift: 'castleOpenedLift', mirror: 'castleOpenedMirror',
 };
 
 /**

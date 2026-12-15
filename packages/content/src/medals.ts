@@ -219,6 +219,40 @@ export const MEDALS: readonly MedalDefinition[] = [
     reward: { kind: 'chest', at: { place: 'plaza-mercado', dx: -1, dy: -3 } },
     name: t('Medalla del cántaro', 'Medalla del càntir'),
   },
+  // Costa de los Espejos: dos mitades que juntas dan la vuelta entera al borde de 18 palitos.
+  {
+    id: 'medalla-albert',
+    region: 'costa-espejos',
+    npc: 'albert',
+    op: '+',
+    theirs: 7,
+    mine: 11,
+    half: { place: 'puerto-faro', dx: 12, dy: 4 },
+    reward: { kind: 'chest', at: { entrance: true, dx: 3, dy: -4 } },
+    name: t('Medalla del faro', 'Medalla del far'),
+  },
+  {
+    id: 'medalla-nerea',
+    region: 'costa-espejos',
+    npc: 'nerea',
+    op: '+',
+    theirs: 6,
+    mine: 12,
+    half: { place: 'castillo-espejos', dx: 1, dy: 5 },
+    reward: { kind: 'chest', at: { place: 'castillo-espejos', dx: 7, dy: 5 } },
+    name: t('Medalla de la red', 'Medalla de la xarxa'),
+  },
+  {
+    id: 'medalla-lia',
+    region: 'costa-espejos',
+    npc: 'lia',
+    op: '+',
+    theirs: 4,
+    mine: 14,
+    half: { zone: 'charcas-espejo', dx: 4, dy: 4 },
+    reward: { kind: 'chest', at: { place: 'puerto-faro', dx: -1, dy: -3 } },
+    name: t('Medalla de la charca', 'Medalla de la bassa'),
+  },
 ];
 
 export function getMedal(id: string): MedalDefinition | undefined {

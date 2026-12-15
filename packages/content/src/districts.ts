@@ -35,6 +35,12 @@ export const DISTRICT_NAMES: Readonly<Record<string, Readonly<Record<string, Loc
     telares: { es: 'Calle de los Telares', ca: 'Carrer dels Telers' },
     fuente: { es: 'La Fuente', ca: 'La Font' },
   },
+  'costa-espejos': {
+    puerto: { es: 'Puerto del Faro', ca: 'Port del Far' },
+    dunas: { es: 'Dunas de Baldosas', ca: 'Dunes de Rajoles' },
+    charcas: { es: 'Las Charcas', ca: 'Les Basses' },
+    acantilado: { es: 'Acantilado de los Prismas', ca: 'Penya-segat dels Prismes' },
+  },
 };
 
 /** Id con el que se guarda una posta de Uni encendida (#235): `región:barrio` (una posta por barrio). */

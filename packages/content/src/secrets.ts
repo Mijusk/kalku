@@ -124,6 +124,15 @@ export const SECRETS: readonly SecretDefinition[] = [
     treasure: { id: 'tesoro-pesas', name: { es: 'Pañuelo de tendera', ca: 'Mocador de botiguera' } },
     tool: 'scale',
   },
+  {
+    id: 'secreto-espejo',
+    region: 'costa-espejos',
+    name: { es: 'El espejo partido', ca: 'El mirall partit' },
+    // Un espejo de roca partido por la mitad junto a la poza del cangrejo: se completa con el Sello de las Formas.
+    anchor: { place: 'arena-costa', dx: -4, dy: 6 },
+    treasure: { id: 'tesoro-espejo', name: { es: 'Gorra de los espejos', ca: 'Gorra dels miralls' } },
+    tool: 'shapes',
+  },
 ];
 
 /** Los secretos de una región. */

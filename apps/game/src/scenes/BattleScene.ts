@@ -1742,7 +1742,7 @@ export class BattleScene extends Phaser.Scene {
       // Para el golpe de este turno si sale, aunque sea escribiendo o con pista (entonces sin rebote ni cura).
       if (correct) {
         // Hebilla: si solo falló eligiendo, devuelve como a la primera.
-        this.parry = gearParry({ kind: this.kit.shield, firstTry }, this.gear, { tries: turn.tries, chose: turn.chose });
+        this.parry = gearParry({ kind: this.kit.shield, firstTry, ...(this.kit.light ? { light: true } : {}) }, this.gear, { tries: turn.tries, chose: turn.chose });
         this.hearts = raiseShield(this.hearts);
         this.refreshHearts();
         const wasFull = meterFull(this.meter, this.progress.band);

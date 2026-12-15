@@ -6,6 +6,7 @@ import * as lago from './lagoReparto.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
 import * as valle from './valleMercado.js';
+import * as costa from './costaEspejos.js';
 import type { CharacterId, SceneId } from './scenes.js';
 import type { ChapterInfo, StepId, StoryStep, ToolId } from './story.js';
 
@@ -279,12 +280,54 @@ export const VALLE_MERCADO_STORY: RegionStory = {
   },
   arrival: 'market-arrive',
   afterEnding: 'market-after-ending',
-  // De vuelta al Lago, junto a la entrada (izquierda).
-  paths: [{ to: 'lago-reparto', entrance: true, dx: 1, dy: -1 }],
+  // De vuelta al Lago, junto a la entrada (izquierda); a la Costa de los Espejos, desde la plaza, por la derecha.
+  paths: [
+    { to: 'lago-reparto', entrance: true, dx: 1, dy: -1 },
+    { to: 'costa-espejos', place: 'plaza-mercado', dx: 9, dy: 2 },
+  ],
+  next: 'costa-espejos',
+};
+
+export const COSTA_ESPEJOS_STORY: RegionStory = {
+  id: 'costa-espejos',
+  name: { es: 'Costa de los Espejos', ca: 'Costa dels Miralls' },
+  chapters: costa.CHAPTERS,
+  steps: costa.STORY,
+  npcs: {
+    albert: { place: 'puerto-faro', dx: 3, dy: 3 },
+    nerea: { place: 'castillo-espejos', dx: 9, dy: 4 },
+    lia: { gate: 'charcas-espejo', dx: -1, dy: 1 },
+    pinza: { place: 'puerto-faro', dx: 7, dy: 3, afterEnd: true },
+  },
+  lights: [
+    { zone: 'charcas-espejo', dx: 1, dy: 1 },
+    { zone: 'charcas-espejo', dx: 3, dy: 1 },
+    { zone: 'charcas-espejo', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'shell-off', on: 'shell-on' },
+  shade: { zone: 'charcas-espejo', dx: 1, dy: 1, width: 5, height: 2 },
+  // Las dos losas rotas: una junto al castillo, de camino, y otra a la entrada de las charcas.
+  stoneSpots: [
+    { place: 'castillo-espejos', dx: 10, dy: -1 },
+    { zone: 'charcas-espejo', dx: 3, dy: 6 },
+  ],
+  tool: 'shapes',
+  boss: {
+    character: 'cangrejo',
+    sprite: 'cangrejo',
+    becomes: 'pinza',
+    appears: 'cangrejo-appears',
+    shrinks: 'cangrejo-shrinks',
+    shield: { parts: 2, intro: 'cangrejo-shield', crack: 'cangrejo-shield-crack' },
+  },
+  arrival: 'coast-arrive',
+  afterEnding: 'coast-after-ending',
+  // De vuelta al Valle, junto a la entrada (izquierda).
+  paths: [{ to: 'valle-mercado', entrance: true, dx: 1, dy: -1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY, COSTA_ESPEJOS_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

@@ -3,8 +3,8 @@ import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 import { TILE_PX } from './tiles.js';
 
 /** Grandes hitos del mapa (#120): uno por región, para orientarse de un vistazo. */
-export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago' | 'balanza-mercado';
-export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago', 'balanza-mercado'];
+export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago' | 'balanza-mercado' | 'faro-costa';
+export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago', 'balanza-mercado', 'faro-costa'];
 
 /** Tamaño de cada hito en casillas: el de sus casillas `M` en la pieza del mapa. */
 export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; height: number }>> = {
@@ -13,6 +13,7 @@ export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; heig
   'piedra-tablas': { width: 3, height: 5 },
   'faro-lago': { width: 3, height: 5 },
   'balanza-mercado': { width: 3, height: 5 },
+  'faro-costa': { width: 3, height: 5 },
 };
 
 export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
@@ -20,7 +21,7 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
 }
 
 /** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
-export const BELL_SLOTS = 7;
+export const BELL_SLOTS = 8;
 
 /** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
 export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
@@ -30,6 +31,8 @@ export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
   else if (kind === 'arbol-gigante') drawGiantTree(g);
   else if (kind === 'faro-lago') drawLighthouse(g);
   else if (kind === 'balanza-mercado') drawMarketScale(g);
+  // El faro del farero Albert (Costa de los Espejos): el mismo faro, con franjas azules.
+  else if (kind === 'faro-costa') drawLighthouse(g, MATERIAL.tejadoAzul);
   else drawTableStone(g);
   return g;
 }
@@ -248,12 +251,12 @@ function drawTableStone(g: Grid): void {
  * arriba, con franjas rojas y blancas, balcón, linterna dorada con su luz y
  * cúpula roja. Abajo, rocas de la orilla. Luz desde arriba a la izquierda.
  */
-function drawLighthouse(g: Grid): void {
+function drawLighthouse(g: Grid, bands = MATERIAL.tejadoRojo): void {
   const W = g.width;
   const H = g.height;
   const cx = W / 2;
   const stone = MATERIAL.piedra;
-  const red = MATERIAL.tejadoRojo;
+  const red = bands;
   groundShadow(g, cx, W / 2 - 2);
 
   // Rocas de la orilla, a los dos lados de la base.

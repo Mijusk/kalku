@@ -176,6 +176,35 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'Pesa, mide y cobra: mira siempre la unidad.', ca: 'Pesa, mesura i cobra: mira sempre la unitat.' },
     steps: ['scale', 'bridge', 'scale'],
   },
+  // Costa de los Espejos (geometría). El puente junta los lados del borde; las piedras, los pasos de un recorrido.
+  {
+    id: 'sala-baldosas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las baldosas', ca: 'Sala de les rajoles' },
+    idea: { es: 'El borde se cuenta lado a lado, por fuera.', ca: 'La vora es compta costat a costat, per fora.' },
+    steps: ['bridge', 'bridge', 'bridge'],
+  },
+  {
+    id: 'sala-velas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las velas', ca: 'Sala de les veles' },
+    idea: { es: 'Cada vela tiene tantos lados como esquinas.', ca: 'Cada vela té tants costats com cantonades.' },
+    steps: ['bridge', 'scale', 'bridge'],
+  },
+  {
+    id: 'sala-caracolas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las caracolas', ca: 'Sala de les cargoles' },
+    idea: { es: 'Cada caracola tiene su gemela al otro lado del espejo.', ca: 'Cada cargola té la seva bessona a l’altre costat del mirall.' },
+    steps: ['scale', 'scale', 'scale'],
+  },
+  {
+    id: 'sala-mareas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las mareas', ca: 'Sala de les marees' },
+    idea: { es: 'Del faro a la barca, cuenta los pasos, no la salida.', ca: 'Del far a la barca, compta els passos, no la sortida.' },
+    steps: ['stones', 'stones', 'stones'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

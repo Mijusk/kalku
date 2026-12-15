@@ -191,6 +191,10 @@ describe('duelo de tres gestos: el Escudo', () => {
     for (const quiet of ['rest', 'charge', 'stun'] as const) expect(creatureAction(quiet, undefined).hearts).toBe(0);
     expect(creatureAction('attack', { kind: 'blue', firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
     expect(creatureAction('smash', { kind: 'blue', firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
+    // Luz de faro (Castillo de los Espejos): parar el golpe fuerte deslumbra, aunque no sea a la primera; el golpe normal, no.
+    expect(creatureAction('smash', { kind: 'blue', firstTry: false, light: true }).bounce).toBe(DUEL.bounce.light);
+    expect(creatureAction('smash', { kind: 'red', firstTry: true, light: true }).bounce).toBe(DUEL.bounce.smash + DUEL.bounce.light);
+    expect(creatureAction('attack', { kind: 'blue', firstTry: true, light: true }).bounce).toBe(0);
     // Si no ataca, no hay nada que parar.
     expect(creatureAction('rest', { kind: 'red', firstTry: true }).blocked).toBe(false);
   });

@@ -145,6 +145,24 @@ export const HOME_LETTERS: readonly HomeLetter[] = [
     },
     ask: t('¿Cuántos paquetes de medio kilo hacen un kilo?', 'Quants paquets de mig quilo fan un quilo?'),
   },
+  {
+    // Debate de cuatro (15 dic): aquí es normal que cueste más; doblar papel y un espejo de mano ayudan más que la pantalla.
+    castle: 'castillo-espejos',
+    place: t('al Castillo de los Espejos', 'al Castell dels Miralls'),
+    learned: [
+      t('Contar los lados y los vértices de una figura, aunque esté girada: un cuadrado de punta sigue siendo un cuadrado.', 'Comptar els costats i els vèrtexs d’una figura, encara que estigui girada: un quadrat de punta continua sent un quadrat.'),
+      t('Que el perímetro es el borde: se cuentan los lados de fuera, no los cuadritos de dentro.', 'Que el perímetre és la vora: es compten els costats de fora, no els quadrets de dins.'),
+      t('Completar una figura simétrica y contar los pasos de un recorrido en una cuadrícula.', 'Completar una figura simètrica i comptar els passos d’un recorregut en una quadrícula.'),
+    ],
+    game: {
+      title: t('El papel doblado', 'El paper doblegat'),
+      text: t(
+        'Doblad una hoja por la mitad, pintad media figura junto al doblez con un rotulador que traspase o recortadla, y abridla: ¿sale igual a los dos lados? Después, con un espejo de mano sobre la raya, mirad cómo se completa. Si cuesta, es normal: ver formas se entrena jugando, no con prisa.',
+        'Doblegueu un full per la meitat, pinteu mitja figura vora el plec amb un retolador que traspassi o retalleu-la, i obriu-lo: surt igual als dos costats? Després, amb un mirall de mà sobre la ratlla, mireu com es completa. Si costa, és normal: veure formes s’entrena jugant, no amb pressa.',
+      ),
+    },
+    ask: t('¿Cuántos lados tiene una señal de stop?', 'Quants costats té un senyal de stop?'),
+  },
 ];
 
 /** Lo que es igual en todas las cartas. */

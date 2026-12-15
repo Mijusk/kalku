@@ -41,6 +41,9 @@ export const HIDDEN_SECRETS: readonly HiddenDefinition[] = [
   { id: 'escondido-valle-arbol', region: 'valle-mercado', name: { es: 'Árbol hueco de los telares', ca: 'Arbre buit dels telers' } },
   { id: 'escondido-valle-cascada', region: 'valle-mercado', name: { es: 'Detrás de la cascada', ca: 'Darrere la cascada' } },
   { id: 'escondido-valle-tunel', region: 'valle-mercado', name: { es: 'Túnel de los bancales', ca: 'Túnel dels bancals' } },
+  { id: 'escondido-costa-arbol', region: 'costa-espejos', name: { es: 'Árbol hueco de las dunas', ca: 'Arbre buit de les dunes' } },
+  { id: 'escondido-costa-cascada', region: 'costa-espejos', name: { es: 'Detrás de la cascada', ca: 'Darrere la cascada' } },
+  { id: 'escondido-costa-tunel', region: 'costa-espejos', name: { es: 'Túnel del acantilado', ca: 'Túnel del penya-segat' } },
 ];
 
 export function hiddenIn(region: string): HiddenDefinition[] {

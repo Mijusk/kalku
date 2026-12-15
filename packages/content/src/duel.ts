@@ -60,7 +60,7 @@ export const DUEL = {
   /** Corazones que quita lo que anuncia, al final del turno, si no se ha parado. */
   hits: { attack: 1, guard: 1, smash: 2, charge: 0, rest: 0, stun: 0, mania: 1 } as Readonly<Record<IntentId, number>>,
   /** Lo que devuelve el Escudo rojo o dorado al parar a la primera: un golpe o un golpe fuerte. El azul no devuelve. */
-  bounce: { attack: 4, smash: 10 },
+  bounce: { attack: 4, smash: 10, light: 6 },
   /** Vida de cada una de las tres fases del jefe. */
   bossPhaseHp: 32,
   /** Probabilidad de que se proteja justo de la operación que le hace más daño. */
@@ -133,6 +133,8 @@ export interface DuelKit {
   reserveBonus?: number;
   /** Medias casillas (Molino de los Trozos): acertar una carta con pista llena media casilla. */
   halfCells?: boolean;
+  /** Luz de faro (Castillo de los Espejos): parar un golpe fuerte deslumbra y devuelve `DUEL.bounce.light`. */
+  light?: boolean;
 }
 
 /** El kit de partida: Escudo azul, dos cartas, Chispómetro, Cadena de 6, 8 y 16 y reto de 14. */
@@ -290,6 +292,8 @@ export interface Parry {
   firstTry: boolean;
   /** Devuelve como a la primera aunque no lo haya sido (la Hebilla de Cima). Solo el rebote, nunca la cura. */
   bounce?: boolean;
+  /** Luz de faro (Castillo de los Espejos): parar un golpe fuerte deslumbra a la criatura y le devuelve `DUEL.bounce.light`. */
+  light?: boolean;
 }
 
 /** Lo que pasa al final del turno, cuando la criatura hace lo que anunció. */
@@ -323,7 +327,9 @@ export function creatureAction(intent: IntentId, parry: Parry | undefined, cut =
   const smash = intent === 'smash';
   const bounce = parry.kind !== 'blue' && (parry.firstTry || parry.bounce === true) ? (smash ? DUEL.bounce.smash : DUEL.bounce.attack) : 0;
   const heal = parry.kind === 'gold' && parry.firstTry && smash ? 1 : 0;
-  return { hearts: 0, blocked: true, bounce, heal };
+  // La luz de faro no pide tiempo ni acertar a la primera: basta con haber elegido el Escudo ante el golpe fuerte.
+  const light = smash && parry.light === true ? DUEL.bounce.light : 0;
+  return { hearts: 0, blocked: true, bounce: bounce + light, heal };
 }
 
 /*

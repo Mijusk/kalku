@@ -101,7 +101,7 @@ describe('«Mis poderes» (#224)', () => {
     const [hearts, shield, cards, chain, knowledge] = powers(fresh);
     expect(hearts).toMatchObject({ have: 6, cells: 6 + HEART_PIECES.maxExtra });
     expect(hearts?.next?.es).toContain('4 salas');
-    expect(shield).toMatchObject({ have: 1, cells: 3 });
+    expect(shield).toMatchObject({ have: 1, cells: 4 });
     expect(shield?.next?.es).toBe('Siguiente: Escudo rojo, en Torre de las Restas.');
     expect(cards).toMatchObject({ have: 1, cells: 3 });
     expect(chain).toMatchObject({ have: 1, cells: 4 });
@@ -121,7 +121,7 @@ describe('«Mis poderes» (#224)', () => {
       expect(row.have, row.id).toBe(row.cells);
       expect(row.next, row.id).toBeUndefined();
     }
-    expect(all.find((r) => r.id === 'shield')?.now.es).toMatch(/^Escudo dorado: /);
+    expect(all.find((r) => r.id === 'shield')?.now.es).toMatch(/^Luz de faro: /);
   });
 
   it('cada poder respeta su tope y nunca baja con más salas, más castillos o más habilidades', () => {

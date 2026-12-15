@@ -44,7 +44,13 @@ export type CharacterId =
   | 'ona'
   | 'tortuga'
   | 'platillo'
-  | 'romana';
+  | 'romana'
+  | 'albert'
+  | 'nerea'
+  | 'lia'
+  | 'cangrejo'
+  | 'pinza'
+  | 'prisma';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -88,6 +94,12 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'tortuga', name: { es: 'Tortuga Báscula', ca: 'Tortuga Bàscula' } },
   { id: 'platillo', name: { es: 'Platillo', ca: 'Platet' } },
   { id: 'romana', name: { es: 'Romana', ca: 'Romana' } },
+  { id: 'albert', name: { es: 'Albert', ca: 'Albert' } },
+  { id: 'nerea', name: { es: 'Nerea', ca: 'Nerea' } },
+  { id: 'lia', name: { es: 'Lía', ca: 'Lia' } },
+  { id: 'cangrejo', name: { es: 'Cangrejo Ermitaño', ca: 'Cranc Ermità' } },
+  { id: 'pinza', name: { es: 'Pinza', ca: 'Pinça' } },
+  { id: 'prisma', name: { es: 'Prisma', ca: 'Prisma' } },
 ];
 
 export interface DialogLine {
@@ -236,6 +248,29 @@ export type SceneId =
   | 'idle-teo'
   | 'idle-ona'
   | 'idle-platillo'
+  | 'coast-arrive'
+  | 'albert-hello'
+  | 'map-one'
+  | 'map-two'
+  | 'albert-castle'
+  | 'prisma-throne'
+  | 'prisma-phase'
+  | 'prisma-bell'
+  | 'nerea-nets'
+  | 'tiles-done'
+  | 'pools-one'
+  | 'pools-two'
+  | 'pools-lit'
+  | 'cangrejo-appears'
+  | 'cangrejo-shield'
+  | 'cangrejo-shield-crack'
+  | 'cangrejo-shrinks'
+  | 'coast-finale'
+  | 'coast-after-ending'
+  | 'idle-albert'
+  | 'idle-nerea'
+  | 'idle-lia'
+  | 'idle-pinza'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -502,9 +537,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El lago vuelve a brillar, {apodo}!', 'El llac torna a brillar, {apodo}!'),
   ],
   'season-close': [
-    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las cinco tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les cinc terres tornen a tenir color.'),
-    l('bruno', 'Has sumado, restado, multiplicado, repartido y medido. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit i mesurat. Ningú a Kalku no havia fet tant!'),
-    l('tecla', 'Por eso te doy el Sello de las cinco tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les cinc terres, {apodo}. És teu.'),
+    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las seis tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les sis terres tornen a tenir color.'),
+    l('bruno', 'Has sumado, restado, multiplicado, repartido, medido y dibujado formas. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit, mesurat i dibuixat formes. Ningú a Kalku no havia fet tant!'),
+    l('tecla', 'Por eso te doy el Sello de las seis tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les sis terres, {apodo}. És teu.'),
     l('uni', 'Mira, hay una nota en la puerta de la torre: «La Torre aún no da la hora… ¿Quién la ayudará?»', 'Mira, hi ha una nota a la porta de la torre: «La Torre encara no dona l’hora… Qui l’ajudarà?»'),
     l('uni', '¡Lo has conseguido, {apodo}! Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}! Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
@@ -725,6 +760,90 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-platillo': [
     l('platillo', '¡Ya no me quedo las pesas! Bueno… solo una, de 100 gramos.', 'Ja no em quedo les peses! Bé… només una, de 100 grams.'),
   ],
+  // Costa de los Espejos (15 dic): Albert el farero, Nerea la pescadora, Lía, Prisma y el Cangrejo Ermitaño.
+  'coast-arrive': [
+    l('uni', '¡Huele a mar! Es la Costa de los Espejos: aquí el agua lo refleja todo.', 'Fa olor de mar! És la Costa dels Miralls: aquí l’aigua ho reflecteix tot.'),
+    l('uni', 'Pero a muchas cosas les falta la mitad… Vamos al puerto.', 'Però a moltes coses els falta la meitat… Anem al port.'),
+  ],
+  'albert-hello': [
+    l('albert', '¡Hola! Soy Albert, el farero. El Borrón ha roto mi mapa de la costa.', 'Hola! Soc l’Albert, el farer. El Borrón m’ha trencat el mapa de la costa.'),
+    l('albert', 'Las criaturas tienen los trozos. ¿Me traes tres?', 'Les criatures tenen els trossos. Me’n portes tres?'),
+  ],
+  'map-one': [
+    l('uni', '¡Un trozo del mapa! Tiene cuadritos, como una cuadrícula.', 'Un tros del mapa! Té quadrets, com una quadrícula.'),
+  ],
+  'map-two': [
+    l('uni', '¡Otro! Ya se ve el faro y el mar. ¡Solo falta uno!', 'Un altre! Ja es veu el far i el mar. Només en falta un!'),
+  ],
+  'albert-castle': [
+    l('albert', '¡Mi mapa entero! Mira el agua: ¡se refleja un castillo! Es el Castillo de los Espejos.', 'El meu mapa sencer! Mira l’aigua: s’hi reflecteix un castell! És el Castell dels Miralls.'),
+    l('albert', 'Dentro, Prisma guarda la octava campana. Cuando cargue, ¡escudo!', 'A dins, en Prisma guarda la vuitena campana. Quan carregui, escut!'),
+  ],
+  'prisma-throne': [
+    l('prisma', '¡Soy Prisma! Mi salón mide 6: tiene 6 baldosas. El borde, ¿qué más da?', 'Soc en Prisma! El meu saló fa 6: té 6 rajoles. La vora, què més dona?'),
+    l('prisma', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'prisma-phase': [
+    l('prisma', '¡Me has dado la vuelta entera! ¡Sigo!', 'M’has fet la volta sencera! Continuo!'),
+  ],
+  'prisma-bell': [
+    l('prisma', '¡El borde se cuenta por fuera! El Sello de las Formas, la octava campana y mi capa.', 'La vora es compta per fora! El Segell de les Formes, la vuitena campana i la meva capa.'),
+    l('uni', 'Recorre el borde con el dedo. ¡Nerea nos busca junto al faro!', 'Recorre la vora amb el dit. La Nerea ens busca vora el far!'),
+  ],
+  'nerea-nets': [
+    l('nerea', '¡Hola! Soy Nerea, la pescadora. Mis redes son cuadrículas, ¡y el Borrón les ha hecho agujeros!', 'Hola! Soc la Nerea, la pescadora. Les meves xarxes són quadrícules, i el Borrón els ha fet forats!'),
+    l('nerea', 'Y ha roto las losas del camino a las charcas. Con el Sello, complétalas.', 'I ha trencat les lloses del camí a les basses. Amb el Segell, completa-les.'),
+  ],
+  'tiles-done': [
+    l('nerea', '¡Camino arreglado! Lía, mi sobrina, juega en las charcas.', 'Camí arreglat! La Lia, la meva neboda, juga a les basses.'),
+    l('uni', 'Pero las caracolas de las charcas están apagadas. ¡Vamos!', 'Però les cargoles de les basses estan apagades. Som-hi!'),
+  ],
+  'pools-one': [
+    l('uni', '¡Una caracola! Y en el agua, su gemela al revés.', 'Una cargola! I a l’aigua, la seva bessona al revés.'),
+  ],
+  'pools-two': [
+    l('uni', '¡Otra! Las charcas vuelven a hacer de espejo. ¡Solo falta una!', 'Una altra! Les basses tornen a fer de mirall. Només en falta una!'),
+  ],
+  'pools-lit': [
+    l('lia', '¡Me veo en el agua! Soy Lía. Gracias, {apodo}.', 'M’hi veig a l’aigua! Soc la Lia. Gràcies, {apodo}.'),
+    l('lia', 'Pero el Cangrejo Ermitaño está en la poza del acantilado y se lleva lo que brilla.', 'Però el Cranc Ermità és a la bassa del penya-segat i s’emporta el que brilla.'),
+  ],
+  'cangrejo-appears': [
+    l('cangrejo', '¡Todo lo que brilla es mío! ¡Caracolas, cristales y espejos, a mi concha!', 'Tot el que brilla és meu! Cargoles, vidres i miralls, a la meva closca!'),
+    l('uni', '¡Le falta media concha! Cada cuenta justa se la completa.', 'Li falta mitja closca! Cada compte just la hi completa.'),
+  ],
+  'cangrejo-shield': [
+    l('cangrejo', '¡Mira mi escudo: medio escudo de espejo! ¡No me ganarás!', 'Mira el meu escut: mig escut de mirall! No em guanyaràs!'),
+    l('uni', 'Con el Sello de las Formas, sí. Completa la figura y el escudo caerá.', 'Amb el Segell de les Formes, sí. Completa la figura i l’escut caurà.'),
+  ],
+  'cangrejo-shield-crack': [
+    l('cangrejo', '¿Eh? ¡Se me ha caído un trozo de espejo!', 'Eh? Se m’ha caigut un tros de mirall!'),
+    l('uni', '¡Una figura más y llegamos hasta él!', 'Una figura més i hi arribem!'),
+  ],
+  'cangrejo-shrinks': [
+    l('cangrejo', '¡Uy! Ahora tengo la concha entera… ¡y ya no necesito nada más!', 'Ui! Ara tinc la closca sencera… i ja no necessito res més!'),
+  ],
+  'coast-finale': [
+    l('pinza', '¡Qué a gusto! Era un cangrejito sin casa: cogí media concha, luego un espejo… y no supe parar.', 'Que bé! Era un cranquet sense casa: vaig agafar mitja closca, després un mirall… i no vaig saber parar.'),
+    l('albert', 'Quédate en el puerto, Pinza: tu concha brillará como el faro.', 'Queda’t al port, Pinça: la teva closca brillarà com el far.'),
+    l('uni', '¡La costa vuelve a brillar, {apodo}!', 'La costa torna a brillar, {apodo}!'),
+  ],
+  'coast-after-ending': [
+    l('uni', '¡Hemos salvado la Costa de los Espejos! Pronto se abrirán más caminos.', 'Hem salvat la Costa dels Miralls! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Albert, Nerea, Lía y Pinza tienen encargos para ti.', 'Mentrestant, l’Albert, la Nerea, la Lia i en Pinça tenen encàrrecs per a tu.'),
+  ],
+  'idle-albert': [
+    l('albert', 'Del faro a la barca: cuento los pasos, no la casilla de salida.', 'Del far a la barca: compto els passos, no la casella de sortida.'),
+  ],
+  'idle-nerea': [
+    l('nerea', 'El borde de mi red se cuenta palito a palito, por fuera.', 'La vora de la meva xarxa es compta bastonet a bastonet, per fora.'),
+  ],
+  'idle-lia': [
+    l('lia', 'Si doblo el papel por la raya, las dos mitades coinciden. ¡Es simétrica!', 'Si doblego el paper per la ratlla, les dues meitats coincideixen. És simètrica!'),
+  ],
+  'idle-pinza': [
+    l('pinza', '¡Ya no me llevo lo que brilla! Bueno… solo me miro en las charcas.', 'Ja no m’enduc el que brilla! Bé… només em miro a les basses.'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', '¡Mira! Una cría ve su madriguera y se mete dentro. ¡Ya está en casa!', 'Mira! Una cria veu el seu cau i s’hi fica. Ja és a casa!'),
@@ -819,6 +938,12 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   tortuga: 'tortuga',
   platillo: 'platillo',
   romana: 'romana',
+  albert: 'albert',
+  nerea: 'nerea',
+  lia: 'lia',
+  cangrejo: 'cangrejo',
+  pinza: 'pinza',
+  prisma: 'prisma',
 };
 
 /**

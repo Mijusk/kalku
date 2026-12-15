@@ -100,6 +100,8 @@ export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: Ma
   split: { todo: 'blocks', done: 'blocks-done' },
   // La balanza de bolsillo pesa las cajas de tela del Valle y las aparta.
   scale: { todo: 'crate', done: 'crate-done' },
+  // Las baldosas del espejo completan las losas rotas de la Costa.
+  shapes: { todo: 'tile-broken', done: 'tile-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;

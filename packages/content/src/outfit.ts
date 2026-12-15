@@ -267,6 +267,8 @@ const PIECES: readonly OutfitPiece[] = [
   hat('sombrero-explorador', 'Sombrero de explorador', "Barret d'explorador", { b: '#b08a5a', d: '#7a5a34' }, ['................', '.....kbbbbk.....', '....kddddddk....', '.kkbbbbbbbbbbkk.'], { kind: 'treasure', treasure: 'tesoro-cuerdas' }),
   hat('gorra-farero', 'Gorra de farero', 'Gorra de farer', { r: '#d9534f', w: '#f4f1ea' }, ['................', '....krrwwrrk....', '...krrwwwwrrk...', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-faro' }),
   hat('panuelo-tendera', 'Pañuelo de tendera', 'Mocador de botiguera', { r: '#c0392b', w: '#fff3e0' }, ['................', '....krrrrrrk....', '...krwrrrwrrk...', '..kkrrrrrrrrkk..'], { kind: 'treasure', treasure: 'tesoro-pesas' }),
+  hat('gorra-espejos', 'Gorra de los espejos', 'Gorra dels miralls', { b: '#53a8e4', y: '#ffffff' }, ['................', '....kbbbbbbk....', '...kbbybbbbbk...', '..kkkkkkkkkkkk..'], { kind: 'treasure', treasure: 'tesoro-espejo' }),
+  accessory('caracola', 'Caracola de la suerte', 'Cargola de la sort', { p: '#ffb0cb', w: '#fff2f6' }, [...Array<string>(8).fill(BLANK), '.kk.............', 'kppk............', 'kpwk............', '.kk.............'], { kind: 'treasure', treasure: 'tesoro-charcas' }),
   accessory('cantarito', 'Cantarito', 'Cantiret', { j: '#c87a4a', w: '#f4e1c8' }, [...Array<string>(8).fill(BLANK), '.kk.............', 'kjjk............', 'kjwk............', '.kk.............'], { kind: 'treasure', treasure: 'tesoro-fuente' }),
   hat('gorro-molinero', 'Gorro de molinero', 'Barret de moliner', { w: '#fbf6ea', c: '#e2d6bd' }, ['.....kwwwk......', '....kwwwwwk.....', '....kwwwwwwk....', '...kccccccccck..'], { kind: 'treasure', treasure: 'tesoro-roca' }),
 

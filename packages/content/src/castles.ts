@@ -405,6 +405,46 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 7,
     style: 'mercado',
   },
+  {
+    // Castillo de los Espejos (15 dic, debate de cuatro): dos alas iguales, espejos que giran y baldosas de mosaico.
+    id: 'castillo-espejos',
+    region: 'costa-espejos',
+    name: { es: 'Castillo de los Espejos', ca: 'Castell dels Miralls' },
+    step: 'castle-espejos',
+    doorman: 'albert',
+    guardian: 'prisma',
+    weakness: { es: 'Cuando Prisma cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Prisma carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'prisma-throne', phase: 'prisma-phase' },
+    skills: ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+    rooms: [
+      room('espejo-atrapado', 'rescue', ['Sala del espejo', 'Sala del mirall'], 'key-creature', [
+        'Un Problemus se ha quedado dentro de un espejo con la llave: solo se ve su mitad. Devuélvele la chispa.',
+        "Un Problemus s'ha quedat dins d'un mirall amb la clau: només se'n veu la meitat. Torna-li l'espurna.",
+      ]),
+      room('mosaico', 'painting', ['Galería del mosaico', 'Galeria del mosaic'], 'painting', [
+        'Soy el mosaico del salón. Mi problema va del borde: cuenta los palitos de fuera, no las baldosas.',
+        'Soc el mosaic del saló. El meu problema va de la vora: compta els bastonets de fora, no les rajoles.',
+      ]),
+      room('linterna', 'lookout', ['Linterna del faro', 'Llanterna del far'], 'key-creature', [
+        'El vigía de la linterna no deja pasar sin un duelo corto. Del faro a la barca, cuenta los pasos.',
+        'El vigia de la llanterna no deixa passar sense un duel curt. Del far a la barca, compta els passos.',
+      ]),
+      room('puerta-vertices', 'choice', ['Puerta de los vértices', 'Porta dels vèrtexs'], 'talking-door', [
+        '¿Tres cuentas de lados y vértices, o un duelo con mi guardia de cristal? Tú eliges.',
+        'Tres comptes de costats i vèrtexs, o un duel amb la meva guàrdia de vidre? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de las Formas', ca: 'Segell de les Formes' },
+      power: 'shapes',
+      powerName: { es: 'Las baldosas del espejo', ca: 'Les rajoles del mirall' },
+      powerLine: { es: 'Completa las figuras rotas: losas, puentes y escudos de espejo.', ca: 'Completa les figures trencades: lloses, ponts i escuts de mirall.' },
+      block: 'spatial',
+    },
+    bell: 8,
+    style: 'espejos',
+  },
 ];
 
 /** Un castillo por su id. */

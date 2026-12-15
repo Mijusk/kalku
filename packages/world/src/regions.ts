@@ -11,6 +11,10 @@ import {
   MUELLE_LAGO,
   PIEDRA_TABLAS,
   PLAZA_MERCADO,
+  PUERTO_FARO,
+  ARENA_COSTA,
+  ZONA_CHARCAS,
+  FARO_COSTA,
   PUEBLO_PRADERA,
   REFUGIO_MONTES,
   roomPiece,
@@ -451,19 +455,101 @@ export const VALLE_MERCADO: RegionSpec = {
     { place: 'plaza-mercado', dx: -1, dy: -3 },
   ],
   // Borde: montañas al norte, el mar al sur, bosque al este; al oeste, el bosque por donde se llega del Lago.
+  // Por el este sale el camino a la Costa de los Espejos.
   border: {
     north: 'mountain',
     south: 'sea',
     west: 'forest',
     east: 'forest',
     entranceTo: 'lago-reparto',
+    exits: [{ side: 'east', at: 16, to: 'costa-espejos' }],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
+/**
+ * Costa de los Espejos: la sexta región (3.º: geometría, 15 dic). Se llega
+ * desde el Valle del Mercado por el oeste. El Puerto del Faro junto a la
+ * entrada, el faro grande abajo junto al mar, Las Charcas arriba (cerradas
+ * por las rocas), el Castillo de los Espejos en medio y la poza del Cangrejo
+ * Ermitaño a la derecha, en el acantilado.
+ */
+export const COSTA_ESPEJOS: RegionSpec = {
+  id: 'costa-espejos',
+  seed: 6019,
+  width: 96,
+  height: 64,
+  proportions: {
+    water: 0.1,
+    tree: 0.08,
+    tallGrass: 0.2,
+    flowers: 0.04,
+  },
+  entrance: { x: 0, y: 30 },
+  places: [
+    { piece: PUERTO_FARO, x: 12, y: 24 },
+    // Del puerto salen el faro, Las Charcas y dos salas.
+    { piece: FARO_COSTA, x: 28, y: 46, landmark: 'faro-costa' },
+    { piece: ZONA_CHARCAS, x: 60, y: 8, zone: 'charcas-espejo' },
+    { piece: roomPiece('sala-baldosas'), x: 4, y: 6, room: 'sala-baldosas' },
+    { piece: roomPiece('sala-velas'), x: 4, y: 56, room: 'sala-velas' },
+    { piece: ARENA_COSTA, x: 78, y: 32 },
+    // Cerca de la poza del cangrejo, otras dos salas.
+    { piece: roomPiece('sala-caracolas'), x: 86, y: 6, room: 'sala-caracolas' },
+    { piece: roomPiece('sala-mareas'), x: 86, y: 56, room: 'sala-mareas' },
+    // Castillo de los Espejos (15 dic): dos alas iguales, en medio de la costa.
+    { piece: castlePiece('castillo-espejos', '.'), x: 48, y: 36, castle: 'castillo-espejos' },
+  ],
+  // Barrios (debate del 15 dic): el Puerto del Faro, las Dunas de Baldosas arriba, Las Charcas
+  // arriba a la derecha y el Acantilado de los Prismas abajo a la derecha.
+  districts: [
+    { id: 'puerto', landscape: 'orilla', center: { x: 22, y: 34 }, size: 1.15, tallGrass: 0.24, flowers: 0.06, blocked: 0.44, dense: 'tree' },
+    { id: 'dunas', landscape: 'prado', center: { x: 34, y: 12 }, tallGrass: 0.24, flowers: 0.04, blocked: 0.44, dense: 'tree' },
+    { id: 'charcas', landscape: 'islas', center: { x: 66, y: 14 }, tallGrass: 0.3, flowers: 0.04, blocked: 0.46, dense: 'tree' },
+    { id: 'acantilado', landscape: 'roquedal', center: { x: 72, y: 48 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+  ],
+  // Río: baja del bosque del norte, pasa entre las dunas y Las Charcas y llega al mar.
+  river: { from: { x: 46, y: 0 }, to: { x: 42, y: 63 }, bridges: 2 },
+  // Atajos con sello: las formas del Castillo de los Espejos (de la región) y la balanza (de antes).
+  shortcuts: [
+    { id: 'atajo-costa-formas', barrier: 'water' },
+    { id: 'atajo-costa-balanza', barrier: 'water' },
+  ],
+  // Secretos escondidos: el árbol hueco de las dunas, la cascada del norte y el túnel del acantilado.
+  hidden: [
+    { id: 'escondido-costa-arbol', kind: 'hollowTree', near: { x: 24, y: 8 } },
+    { id: 'escondido-costa-cascada', kind: 'waterfall', near: { x: 48, y: 4 } },
+    { id: 'escondido-costa-tunel', kind: 'tunnel', near: { x: 66, y: 58 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    { place: 'puerto-faro', dx: 12, dy: 4 },
+    { entrance: true, dx: 3, dy: -4 },
+    { place: 'arena-costa', dx: -4, dy: 6 },
+    { place: 'castillo-espejos', dx: 1, dy: 5 },
+    // Las dos losas rotas (Sello de las Formas) y Nerea, entre el castillo y las charcas.
+    { zone: 'charcas-espejo', dx: 3, dy: 6 },
+    { place: 'castillo-espejos', dx: 10, dy: -1 },
+    { place: 'castillo-espejos', dx: 9, dy: 4 },
+    // Medallas partidas.
+    { place: 'castillo-espejos', dx: 7, dy: 5 },
+    { zone: 'charcas-espejo', dx: 4, dy: 4 },
+    { place: 'puerto-faro', dx: -1, dy: -3 },
+  ],
+  // Borde: bosque al norte y al oeste (por donde se llega del Valle), el mar al sur y al este.
+  border: {
+    north: 'forest',
+    south: 'sea',
+    west: 'forest',
+    east: 'sea',
+    entranceTo: 'valle-mercado',
     exits: [],
   },
   wildlife: PRADERA_UNO.wildlife,
 };
 
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO];
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO, COSTA_ESPEJOS];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

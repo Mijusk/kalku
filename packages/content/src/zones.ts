@@ -106,6 +106,14 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['measure-mass'] },
     treasure: { id: 'tesoro-fuente', name: { es: 'Cantarito', ca: 'Cantiret' } },
   },
+  // Costa de los Espejos.
+  {
+    id: 'charcas-espejo',
+    name: { es: 'Las Charcas del Espejo', ca: 'Les Basses del Mirall' },
+    locked: { es: 'Las losas del camino están rotas: complétalas con el Sello de las Formas.', ca: 'Les lloses del camí estan trencades: completa-les amb el Segell de les Formes.' },
+    requirement: { gems: ['geo-symmetry'] },
+    treasure: { id: 'tesoro-charcas', name: { es: 'Caracola de la suerte', ca: 'Cargola de la sort' } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

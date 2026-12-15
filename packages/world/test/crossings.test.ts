@@ -177,6 +177,7 @@ describe('alturas, barrancos y escaleras (#234)', () => {
       'montes-tablas': { hills: 2, levels: 3 },
       'lago-reparto': { hills: 0, levels: 1 },
       'valle-mercado': { hills: 0, levels: 1 },
+      'costa-espejos': { hills: 0, levels: 1 },
     };
     for (const spec of REGIONS) {
       const want = expected[spec.id];

@@ -341,10 +341,86 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('remo', 'En el muelle hay sitio, Rizo. Aquí se reparte, no se acapara.', 'Al moll hi ha lloc, Ris. Aquí es reparteix, no s’acapara.'),
     l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
   ],
+  // Costa de los Espejos (15 dic): Albert el farero, Nerea la pescadora, Lía, Prisma y el Cangrejo Ermitaño.
+  'coast-arrive': [
+    l('uni', 'La Costa de los Espejos. El agua lo refleja todo… menos lo que el Borrón ha partido por la mitad.', 'La Costa dels Miralls. L’aigua ho reflecteix tot… menys el que el Borrón ha partit per la meitat.'),
+    l('uni', 'Medias barcas, medias redes. Vamos al puerto.', 'Mitges barques, mitges xarxes. Anem al port.'),
+  ],
+  'albert-hello': [
+    l('albert', 'Agente de la Liga, ¿verdad? Soy Albert, el farero. Alguien rompió mi mapa y firmó con un cero.', 'Agent de la Lliga, oi? Soc l’Albert, el farer. Algú em va trencar el mapa i va signar amb un zero.'),
+    l('albert', 'Las criaturas tienen los trozos. Devuélveles la chispa y tráeme tres.', 'Les criatures tenen els trossos. Torna’ls l’espurna i porta-me’n tres.'),
+  ],
+  'map-one': [
+    l('uni', 'Un trozo del mapa: una cuadrícula con el faro en una esquina.', 'Un tros del mapa: una quadrícula amb el far en un racó.'),
+  ],
+  'map-two': [
+    l('uni', 'El faro y el mar ya encajan. Queda uno.', 'El far i el mar ja encaixen. En queda un.'),
+  ],
+  'albert-castle': [
+    l('albert', 'El mapa, entero. Y mira el agua: un castillo reflejado. El de los Espejos.', 'El mapa, sencer. I mira l’aigua: un castell reflectit. El dels Miralls.'),
+    l('albert', 'Prisma guarda la octava campana. Cuando cargue su golpe, escudo.', 'En Prisma guarda la vuitena campana. Quan carregui el cop, escut.'),
+  ],
+  'prisma-throne': [
+    l('prisma', 'Prisma, caballero de cristal. Mi salón mide 6: seis baldosas. El borde es lo de menos.', 'Prisma, cavaller de vidre. El meu saló fa 6: sis rajoles. La vora és el de menys.'),
+    l('prisma', 'Demuéstrame lo contrario. ¡En guardia!', 'Demostra’m el contrari. En guàrdia!'),
+  ],
+  'prisma-phase': [
+    l('prisma', '¿Que el borde se cuenta por fuera? Sigo.', 'Que la vora es compta per fora? Continuo.'),
+  ],
+  'prisma-bell': [
+    l('prisma', 'El borde, palito a palito. El Sello de las Formas, la octava campana y mi capa de espejos.', 'La vora, bastonet a bastonet. El Segell de les Formes, la vuitena campana i la meva capa de miralls.'),
+    l('uni', 'Perímetro por fuera, baldosas por dentro. Nerea está junto al faro.', 'Perímetre per fora, rajoles per dins. La Nerea és vora el far.'),
+  ],
+  'nerea-nets': [
+    l('nerea', 'Soy Nerea, pescadora. Mis redes son cuadrículas y alguien les ha hecho agujeros, con un cero.', 'Soc la Nerea, pescadora. Les meves xarxes són quadrícules i algú els ha fet forats, amb un zero.'),
+    l('nerea', 'También rompió las losas del camino a las charcas. Con el Sello, complétalas.', 'També va trencar les lloses del camí a les basses. Amb el Segell, completa-les.'),
+  ],
+  'tiles-done': [
+    l('nerea', 'Paso libre. Lía, mi sobrina, está en las charcas: sin luz no se ve el reflejo.', 'Pas lliure. La Lia, la meva neboda, és a les basses: sense llum no es veu el reflex.'),
+    l('uni', 'Tres caracolas. Vamos.', 'Tres cargoles. Som-hi.'),
+  ],
+  'pools-one': [
+    l('uni', 'Una caracola. En el agua, su gemela: misma fila, misma distancia.', 'Una cargola. A l’aigua, la seva bessona: mateixa filera, mateixa distància.'),
+  ],
+  'pools-two': [
+    l('uni', 'Dos charcas vuelven a reflejar. Queda una.', 'Dues basses tornen a reflectir. En queda una.'),
+  ],
+  'pools-lit': [
+    l('lia', 'Ya me veo en el agua. Soy Lía. Gracias, {apodo}.', 'Ja m’hi veig a l’aigua. Soc la Lia. Gràcies, {apodo}.'),
+    l('lia', 'El Cangrejo Ermitaño está en la poza del acantilado. Se lleva todo lo que brilla.', 'El Cranc Ermità és a la bassa del penya-segat. S’emporta tot el que brilla.'),
+  ],
+  'cangrejo-appears': [
+    l('cangrejo', 'Lo que brilla es mío. Caracolas, cristales y espejos, a mi concha.', 'El que brilla és meu. Cargoles, vidres i miralls, a la meva closca.'),
+    l('uni', 'Le falta media concha. Cada cuenta justa se la completa.', 'Li falta mitja closca. Cada compte just la hi completa.'),
+  ],
+  'cangrejo-shield': [
+    l('cangrejo', 'Mi escudo: medio espejo. No me ganarás.', 'El meu escut: mig mirall. No em guanyaràs.'),
+    l('uni', 'Con el Sello de las Formas, sí. Completa la figura y caerá.', 'Amb el Segell de les Formes, sí. Completa la figura i caurà.'),
+  ],
+  'cangrejo-shield-crack': [
+    l('cangrejo', '¿Eh? Se me ha caído un trozo de espejo.', 'Eh? Se m’ha caigut un tros de mirall.'),
+    l('uni', 'Una figura más.', 'Una figura més.'),
+  ],
+  'cangrejo-shrinks': [
+    l('cangrejo', 'La concha, entera… Ya no necesito nada más.', 'La closca, sencera… Ja no necessito res més.'),
+  ],
+  'coast-finale': [
+    l('pinza', 'Era un cangrejito sin casa. Una voz me dijo que lo que brilla me haría grande. Firmaba con un cero.', 'Era un cranquet sense casa. Una veu em va dir que el que brilla em faria gran. Signava amb un zero.'),
+    l('albert', 'En el puerto hay sitio, Pinza. Tu concha brillará como el faro.', 'Al port hi ha lloc, Pinça. La teva closca brillarà com el far.'),
+    l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
+  ],
+  'coast-after-ending': [
+    l('uni', 'Costa de los Espejos, a salvo. Pronto se abrirán más caminos.', 'Costa dels Miralls, a resguard. Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Albert, Nerea, Lía y Pinza tienen encargos para ti.', 'Mentrestant, l’Albert, la Nerea, la Lia i en Pinça tenen encàrrecs per a tu.'),
+  ],
+  'idle-albert': [l('albert', 'Del faro a la barca: se cuentan los pasos, no la casilla de salida.', 'Del far a la barca: es compten els passos, no la casella de sortida.')],
+  'idle-nerea': [l('nerea', 'Una red de tres por dos: diez palitos de borde. Por fuera, siempre.', 'Una xarxa de tres per dos: deu bastonets de vora. Per fora, sempre.')],
+  'idle-lia': [l('lia', 'Doblo el papel por la raya y las mitades coinciden. Eso es la simetría.', 'Doblego el paper per la ratlla i les meitats coincideixen. Això és la simetria.')],
+  'idle-pinza': [l('pinza', 'Ya no me llevo lo que brilla. Solo me miro en las charcas.', 'Ja no m’enduc el que brilla. Només em miro a les basses.')],
   'season-close': [
-    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las cinco tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les cinc terres tornen a tenir el seu color.'),
-    l('bruno', 'Sumar, restar, multiplicar, repartir, medir… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir, mesurar… Ho has fet tot, i sense rendir-te.'),
-    l('tecla', 'Toma: el Sello de las cinco tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les cinc terres, {apodo}. El porten els que no es rendeixen.'),
+    l('tecla', 'Escucha. La Torre del Reloj suena con las campanas que has ganado: las seis tierras tienen otra vez su color.', 'Escolta. La Torre del Rellotge sona amb les campanes que has guanyat: les sis terres tornen a tenir el seu color.'),
+    l('bruno', 'Sumar, restar, multiplicar, repartir, medir, dibujar formas… Lo has hecho todo, y sin rendirte.', 'Sumar, restar, multiplicar, repartir, mesurar, dibuixar formes… Ho has fet tot, i sense rendir-te.'),
+    l('tecla', 'Toma: el Sello de las seis tierras, {apodo}. Lo llevan los que no se rinden.', 'Té: el Segell de les sis terres, {apodo}. El porten els que no es rendeixen.'),
     l('uni', 'En la torre hay una nota firmada con un cero: «La Torre aún no da la hora. ¿Quién la ayudará?»', 'A la torre hi ha una nota signada amb un zero: «La Torre encara no dona l’hora. Qui l’ajudarà?»'),
     l('uni', 'Lo has conseguido, {apodo}. Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}. Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],

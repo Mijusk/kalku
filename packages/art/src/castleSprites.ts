@@ -12,6 +12,7 @@ export type CastleSpriteId =
   | 'mitad'
   | 'molan'
   | 'romana'
+  | 'prisma'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -135,6 +136,11 @@ export const CASTLE_SPRITES: Readonly<Record<CastleSpriteId, SpriteSpec>> = {
   romana: {
     rows: guardianRows(['..e..', 'eeeee', 'e...e', 'e...e', '..e..']),
     palette: { ...GUARDIAN, o: '#e0b84a', s: '#c68a5a', b: '#7a4fa3', e: '#ffd84d' },
+  },
+  // Prisma, del Castillo de los Espejos: caballero de cristal azul claro con un triángulo brillante.
+  prisma: {
+    rows: guardianRows(['..e..', '.e.e.', '.e.e.', 'e...e', 'eeeee']),
+    palette: { ...GUARDIAN, o: '#daf4ff', s: '#e8c6a0', b: '#53a8e4', e: '#ffffff' },
   },
   // Trufa: un bicho de hocico rosa que se come las zarzas.
   trufa: {

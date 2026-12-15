@@ -32,7 +32,10 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
   // Hasta el 15 dic era de tablones (el Lago era la última región); ahora, la balanza del Valle baja un puente de contrapeso.
   { id: 'atajo-lago-tablones', region: 'lago-reparto', name: { es: 'Puente de contrapeso', ca: 'Pont de contrapès' }, tool: 'scale' },
   { id: 'atajo-valle-balanza', region: 'valle-mercado', name: { es: 'Puente de la balanza', ca: 'Pont de la balança' }, tool: 'scale' },
-  { id: 'atajo-valle-tablones', region: 'valle-mercado', name: { es: 'Pasarela de tablones', ca: 'Passarel·la de taulons' }, tool: 'plank' },
+  // Hasta el 15 dic era de tablones (el Valle era la última región); ahora, las baldosas del espejo hacen el puente.
+  { id: 'atajo-valle-tablones', region: 'valle-mercado', name: { es: 'Puente de baldosas', ca: 'Pont de rajoles' }, tool: 'shapes' },
+  { id: 'atajo-costa-formas', region: 'costa-espejos', name: { es: 'Puente de baldosas', ca: 'Pont de rajoles' }, tool: 'shapes' },
+  { id: 'atajo-costa-balanza', region: 'costa-espejos', name: { es: 'Puente de contrapeso', ca: 'Pont de contrapès' }, tool: 'scale' },
 ];
 
 /** Los atajos de una región. */
@@ -51,7 +54,7 @@ export function parseShortcuts(raw: unknown): string[] {
 
 /**
  * Si una herramienta puede abrir lo que cruza un atajo: los tablones y la
- * cesta (una compuerta) y la balanza (un puente levadizo con contrapeso), el agua; las botas, piedras sobre el agua o un
+ * cesta (una compuerta) la balanza (un puente levadizo con contrapeso) y las baldosas del espejo (un puente de baldosas), el agua; las botas, piedras sobre el agua o un
  * barranco; la cuerda, un barranco; Trufa, una fila de árboles (zarzas); el
  * poder de quitar bloques, rocas.
  */
@@ -60,6 +63,7 @@ export function toolOpens(tool: ToolId, spot: Pick<PlacedShortcut, 'barrier' | '
     case 'plank':
     case 'basket':
     case 'scale':
+    case 'shapes':
       return spot.barrier === 'water' && spot.opensTo === 'path';
     case 'boots':
       return (spot.barrier === 'water' && spot.opensTo === 'ford') || spot.barrier === 'cliff';

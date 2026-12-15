@@ -11,7 +11,7 @@ import { challengeDamage } from './knowledge.js';
  * castillos que la historia ya dejó atrás). Solo se ganan aprendiendo (regla 1).
  */
 
-export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells' | 'weightCard';
+export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells' | 'weightCard' | 'lighthouse';
 /** El botón que cambia: las cartas, el Escudo o la Cadena. */
 export type DuelButtonKind = 'cards' | 'shield' | 'chain';
 
@@ -75,6 +75,14 @@ export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
     name: { es: 'Carta de peso', ca: 'Carta de pes' },
     line: { es: 'La carta de reto pega 4 más.', ca: 'La carta de repte pica 4 més.' },
   },
+  {
+    // Debate de cuatro (15 dic): sin ventana de tiempo; es una decisión del turno, no un reflejo.
+    id: 'lighthouse',
+    castle: 'castillo-espejos',
+    button: 'shield',
+    name: { es: 'Luz de faro', ca: 'Llum de far' },
+    line: { es: 'Parar un golpe fuerte deslumbra a la criatura: le devuelve 6.', ca: 'Aturar un cop fort enlluerna la criatura: li torna 6.' },
+  },
 ];
 
 /** Lo que pega de más la carta de reto con la Carta de peso (Castillo del Mercado). */
@@ -104,6 +112,7 @@ export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {
     chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
     challenge: challengeDamage(knowledge) + (won.has('weightCard') ? WEIGHT_CARD_BONUS : 0),
     ...(won.has('halfCells') ? { halfCells: true } : {}),
+    ...(won.has('lighthouse') ? { light: true } : {}),
   };
 }
 

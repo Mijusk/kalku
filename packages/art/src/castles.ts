@@ -9,8 +9,8 @@ import { TILE_PX } from './tiles.js';
  * que se gana el castillo y vuelve su campana. Luz desde arriba a la
  * izquierda, contorno oscuro y hiladas de piedra de 4 px.
  */
-export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado';
-export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado'];
+export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado' | 'espejos';
+export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado', 'espejos'];
 
 interface CastleLook {
   wall: Ramp;
@@ -22,6 +22,8 @@ interface CastleLook {
   mill?: boolean;
   /** Una balanza: dos torres unidas arriba por el brazo, con un plato colgado de cada lado (el Castillo del Mercado). */
   balance?: boolean;
+  /** Dos espejos iguales a cada lado del torreón, uno reflejo del otro (el Castillo de los Espejos). */
+  mirrors?: boolean;
 }
 
 const ramp = (...colors: string[]): Ramp => colors.map(hex);
@@ -34,7 +36,42 @@ const LOOKS: Readonly<Record<CastleStyle, CastleLook>> = {
   reparto: { wall: MATERIAL.pared, roof: MATERIAL.agua, flag: CREATURE_RAMPS.azul, domes: true },
   molino: { wall: MATERIAL.pared, roof: MATERIAL.tejadoRojo, flag: CREATURE_RAMPS.amarillo, mill: true },
   mercado: { wall: MATERIAL.piedra, roof: ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a'), flag: CREATURE_RAMPS.morado, balance: true },
+  espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), roof: ramp('#daf4ff', '#92d4f7', '#53a8e4', '#3274b9'), flag: CREATURE_RAMPS.amarillo, mirrors: true },
 };
+
+/** Cristal de espejo: azul claro arriba, más oscuro abajo, con un reflejo blanco en diagonal. */
+const GLASS = ramp('#ffffff', '#daf4ff', '#92d4f7', '#53a8e4');
+
+/**
+ * Los dos espejos del Castillo de los Espejos: uno a cada lado del torreón, a
+ * la misma distancia del centro, con el reflejo en diagonal dado la vuelta en
+ * el de la derecha (simetría: el castillo entero es su propio reflejo).
+ */
+function drawMirrors(g: Grid, keepHalf: number, towerW: number): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = Math.floor(W / 2);
+  const w = Math.max(6, cx - keepHalf - towerW - 4);
+  const h = Math.max(10, Math.floor(H * 0.24));
+  const y0 = Math.floor(H * 0.52);
+  for (const side of [-1, 1] as const) {
+    const x0 = side < 0 ? towerW + 2 : W - towerW - 2 - w;
+    shape(
+      g,
+      x0,
+      y0,
+      w,
+      h,
+      (x, y) => !((x === 0 || x === w - 1) && (y === 0 || y === h - 1)),
+      (x, y) => {
+        const streak = side < 0 ? x + y : w - 1 - x + y;
+        if (streak % 7 === 2 || streak % 7 === 3) return tone(GLASS, 0);
+        return tone(GLASS, y < h / 3 ? 1 : y < (2 * h) / 3 ? 2 : 3);
+      },
+      OUTLINE,
+    );
+  }
+}
 
 const DARK = hex('#24212a');
 
@@ -248,6 +285,7 @@ export function drawCastle(style: CastleStyle, width: number, height: number, be
   const keepTop = Math.floor(H * 0.12);
   wall(g, look, cx - keepHalf, cx + keepHalf - 1, keepTop);
   belfry(g, cx, keepTop + 6, bell);
+  if (look.mirrors) drawMirrors(g, keepHalf, towerW);
   door(g, look, cx);
   return g;
 }
