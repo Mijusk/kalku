@@ -116,7 +116,8 @@ describe('puzles de números', () => {
         }
       }
     }
-  });
+    // Recorre todas las habilidades: crece con el temario (con la hora, ~3 s aquí y más de 5 s en la CI).
+  }, 30_000);
 
   it('el giro quita la pieza que ya es la respuesta y deja los clavos justos', () => {
     for (const p of puzzles('add-within-10', { family: 'bridge', twist: true })) {
