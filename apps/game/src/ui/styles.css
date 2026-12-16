@@ -193,10 +193,42 @@ body {
 /* Ejercicio con el altavoz al lado. */
 .exercise-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 4px 12px;
   max-width: 100%;
+}
+
+/* En los problemas con enunciado no hay cuenta: la respuesta va en una cajita
+   como la de las cuentas, no en una raya (16 dic). */
+.panel > p.answer {
+  min-width: 2.2em;
+  padding: 0 0.3em;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--info);
+  line-height: 1.2;
+}
+
+/* La cajita de la cuenta, donde aparece lo que escribe el niño («5 + 2 = [7]»).
+   Va dentro de la cuenta, con su letra, para que no parezca otra cuenta. */
+.exercise .answer.eq-blank,
+.frac-figure .answer.eq-blank {
+  display: inline-block;
+  min-width: 1.3em;
+  margin: 0 0.04em;
+  padding: 0 0.12em;
+  border: 0.08em solid var(--ink);
+  border-radius: 0.15em;
+  background: #fff;
+  color: var(--info);
+  font-size: inherit;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: center;
+  vertical-align: baseline;
 }
 
 .btn-speaker {
@@ -2496,6 +2528,22 @@ textarea:focus-visible,
     align-self: center;
   }
 
+  /* La cuenta se encoge para caber en su columna, sin pisar el teclado (16 dic). */
+  .panel:has(> .keypad) > .exercise-line {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .panel:has(> .keypad) .exercise:not(.exercise-story) {
+    font-size: min(2.25rem, 16cqi);
+    letter-spacing: 0;
+  }
+
+  .panel:has(> .keypad) .exercise.exercise-long {
+    font-size: min(1.75rem, 13cqi);
+    white-space: normal;
+  }
+
   .panel .keypad {
     grid-template-columns: repeat(3, 52px);
     gap: 6px;
@@ -2627,6 +2675,22 @@ textarea:focus-visible,
     grid-column: 2;
     grid-row: 1 / span 7;
     align-self: center;
+  }
+
+  /* La cuenta se encoge para caber en su columna, sin pisar el teclado (16 dic). */
+  .panel:has(> .keypad) > .exercise-line {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .panel:has(> .keypad) .exercise:not(.exercise-story) {
+    font-size: min(2.25rem, 16cqi);
+    letter-spacing: 0;
+  }
+
+  .panel:has(> .keypad) .exercise.exercise-long {
+    font-size: min(1.75rem, 13cqi);
+    white-space: normal;
   }
 
   .panel .keypad {

@@ -146,6 +146,19 @@ const VISTAS = [
       });
     },
   },
+  {
+    // Con un número escrito: tiene que salir dentro de la cajita de la cuenta (16 dic).
+    id: 'battle-escrito',
+    go: async (p) => {
+      await VISTAS.find((v) => v.id === 'battle-ejercicio').go(p);
+      await p.waitForTimeout(1500);
+      await p.evaluate(() => {
+        const key = [...document.querySelectorAll('.keypad .key')].find((k) => k.textContent === '5');
+        key?.click();
+        key?.click();
+      });
+    },
+  },
   { id: 'riddle', go: startScene('riddle'), wait: 2500 },
   { id: 'surprise', go: startScene('surprise'), wait: 2500 },
   { id: 'rest', go: startScene('rest'), wait: 2500 },
@@ -219,6 +232,14 @@ for (const name of chosenDevices) {
   if (!opts) throw new Error(`Aparato desconocido: ${name}`);
   mkdirSync(join(out, name), { recursive: true });
   const context = await browser.newContext({ ...opts, locale: 'es-ES' });
+  // Como en un móvil de verdad, hay voz en castellano y catalán: así sale el altavoz de
+  // las cuentas (Chromium sin pantalla no trae voces y el altavoz no se veía; 16 dic).
+  await context.addInitScript(() => {
+    if (!('speechSynthesis' in window)) return;
+    const voices = ['es-ES', 'ca-ES'].map((lang) => ({ lang, localService: true, name: lang, voiceURI: lang, default: false }));
+    window.speechSynthesis.getVoices = () => voices;
+    window.speechSynthesis.speak = () => undefined;
+  });
   for (const view of chosenViews) {
     const page = await context.newPage();
     const errors = [];
