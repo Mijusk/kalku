@@ -203,6 +203,18 @@ function watchGameSize(game: Phaser.Game): void {
     // quedaba con el ancho de antes y salía cortado por los lados (revisión en aparatos).
     requestAnimationFrame(() => fitNow(game));
   }).observe(host);
+  // Al girar el móvil, algunos navegadores cambian el tamaño en varios pasos (la barra de
+  // direcciones aparece y se va después): se recoloca otra vez un poco más tarde. En un móvil
+  // de verdad girado, el dibujo se quedaba más grande que su hueco y salía cortado (16 dic).
+  const later = (): void => {
+    fitNow(game);
+    window.setTimeout(() => fitNow(game), 120);
+    window.setTimeout(() => fitNow(game), 450);
+  };
+  window.addEventListener('orientationchange', later);
+  window.addEventListener('resize', later);
+  window.visualViewport?.addEventListener('resize', later);
+  screen.orientation?.addEventListener?.('change', later);
 }
 
 /** De qué lado sale el panel: a la derecha en horizontal y pantallas anchas, debajo en vertical. */

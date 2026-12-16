@@ -2465,7 +2465,7 @@ textarea:focus-visible,
 
 /* Móvil en vertical (revisión en aparatos, dic 2026): con el teclado en cuatro filas
    el combate quedaba en una tira de 100 px y no se veía a la criatura. El teclado va
-   en dos filas de seis, a lo ancho, con teclas de 48 px o más, y el panel se aprieta:
+   a la derecha de la cuenta, con teclas de 52 px, y el panel se aprieta:
    así queda al menos media pantalla para el dibujo. */
 @media (orientation: portrait) and (max-height: 760px) and (max-width: 600px) {
   .panel {
@@ -2473,11 +2473,32 @@ textarea:focus-visible,
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   }
 
+  /* Teclado de siempre (1 2 3 arriba, como un móvil o una calculadora), a la derecha;
+     la cuenta, la respuesta y la pista, a la izquierda (16 dic: Luis no entendía las
+     dos filas de seis). Así el panel sigue bajito y se ve el combate. */
+  .panel:has(> .keypad) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .panel:has(> .keypad) > * {
+    grid-column: 1;
+    max-width: 100%;
+  }
+
+  .panel:has(> .keypad) > .keypad {
+    grid-column: 2;
+    grid-row: 1 / span 7;
+    align-self: center;
+  }
+
   .panel .keypad {
-    grid-template-columns: repeat(6, minmax(48px, 56px));
+    grid-template-columns: repeat(3, 52px);
     gap: 6px;
-    justify-content: center;
-    width: 100%;
   }
 
   .panel .key {
@@ -2580,14 +2601,36 @@ textarea:focus-visible,
 @media (orientation: landscape) and (max-height: 480px) {
   /* Móvil en horizontal: el ejercicio y el teclado tienen que caber sin desplazar
      (la prueba con jugadores simulados vio la tecla de comprobar por debajo del borde).
-     Teclado en dos filas de seis, con teclas de 48 px (el mínimo para dedos de 6 años). */
+     Teclas de 48 px (el mínimo para dedos de 6 años). */
   .panel {
     gap: 4px;
     padding-block: 6px calc(6px + env(safe-area-inset-bottom));
   }
 
+  /* Teclado de siempre (1 2 3 arriba), a la derecha de la cuenta: en horizontal
+     sobra ancho y falta alto (16 dic: Luis no entendía las dos filas de seis). */
+  .panel:has(> .keypad) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .panel:has(> .keypad) > * {
+    grid-column: 1;
+    max-width: 100%;
+  }
+
+  .panel:has(> .keypad) > .keypad {
+    grid-column: 2;
+    grid-row: 1 / span 7;
+    align-self: center;
+  }
+
   .panel .keypad {
-    grid-template-columns: repeat(6, 48px);
+    grid-template-columns: repeat(3, 48px);
     gap: 6px;
   }
 
