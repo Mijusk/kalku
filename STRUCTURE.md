@@ -51,6 +51,8 @@ kalku/
 │   │   │   ├── fractions.ts    Fracciones con dibujo (Molino de los Trozos): leer la parte pintada, parte de una cantidad, qué trozo es más grande; nombres es/ca, pistas y pasos de Uni
 │   │   │   ├── geometry.ts     Geometría con dibujo (Castillo de los Espejos): lados y vértices, perímetro en cuadrícula, simetría y recorridos; pistas y pasos de Uni
 │   │   │   ├── data.ts         Datos con dibujo (Observatorio de las Nubes): palitos, tablas, pictogramas, gráficos de barras, la moda y el azar (seguro, puede salir, imposible); pistas y pasos de Uni
+│   │   │   ├── time.ts         La hora y el calendario (Torre del Reloj): en punto y y media, cuartos para tocar, minutos de 5 en 5, cuánto falta y días y meses; pistas y pasos de Uni
+│   │   │   ├── choice.ts       Ejercicios de tocar una de tres (el azar y los cuartos): las palabras o frases y la respuesta como texto
 │   │   │   ├── check.ts        Corrección de respuestas
 │   │   │   ├── hints.ts        Pistas en 3 niveles y los pasos de «Uni la hace contigo» (comodín del duelo, con recta, bloques o grupos), es/ca
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
@@ -271,6 +273,7 @@ kalku/
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
+            │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; las demás escenas vuelven a 480 × 270
@@ -300,6 +303,7 @@ kalku/
                 ├── fractionFigure.ts El dibujo de una fracción en HTML (barra, panecillos en grupos o dos barras) y el número de arriba sobre el de abajo
                 ├── geoFigure.ts    El dibujo de geometría en SVG (figura, cuadrícula con eje, recorrido del faro a la barca)
                 ├── dataFigure.ts   El dibujo de datos en SVG (palitos, tabla, pictograma, gráfico de barras, dados y el tarro del azar)
+                ├── timeFigure.ts   La hora en SVG: reloj de agujas (números encima de las agujas), reloj digital, dos relojes con flecha y tiras de semana y meses
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo

@@ -6,12 +6,14 @@ import type { ChapterInfo, StoryStep } from './story.js';
  * puesto ceros en la tabla de Estela, la astrónoma: sin sus cuentas, las
  * criaturas del cielo no bajan, y el Nubarrón tapa las cumbres con niebla.
  * Debate de cuatro: /mnt/project-files/observatorio-nubes/debate/conclusiones.md.
+ * El capítulo 5 es el final del curso: la Torre del Reloj, de vuelta en el pueblo.
  */
 export const CHAPTERS: readonly ChapterInfo[] = [
   { chapter: 1, title: { es: 'La tabla de ceros', ca: 'La taula de zeros' } },
   { chapter: 2, title: { es: 'El Observatorio de las Nubes', ca: 'L’Observatori dels Núvols' } },
   { chapter: 3, title: { es: 'Las cometas de Bolita', ca: 'Els estels de la Boleta' } },
   { chapter: 4, title: { es: 'El Nubarrón', ca: 'El Nuvolot' } },
+  { chapter: 5, title: { es: 'La Torre del Reloj', ca: 'La Torre del Rellotge' } },
 ];
 
 export const STORY: readonly StoryStep[] = [
@@ -95,5 +97,18 @@ export const STORY: readonly StoryStep[] = [
     intro: 'nubarron-appears',
     outro: 'peaks-finale',
     objective: { es: 'Despeja al Nubarrón', ca: 'Esvaeix el Nuvolot' },
+  },
+  {
+    // El final del curso (debate de cuatro del 15 dic, /mnt/project-files/torre-reloj/debate/): con las
+    // nueve campanas el reloj del pueblo anda, pero va mal. La Torre del Reloj está en Pradera Uno (`site`
+    // del castillo): tres pisos con llave, la revancha con el Gran Borrón, el Cero y la décima campana.
+    id: 'torre-reloj',
+    chapter: 5,
+    kind: 'castle',
+    castle: 'torre-reloj',
+    helps: 'tecla',
+    why: 'clock-call',
+    outro: 'tower-shrinks',
+    objective: { es: 'Sube a la Torre del Reloj', ca: 'Puja a la Torre del Rellotge' },
   },
 ];

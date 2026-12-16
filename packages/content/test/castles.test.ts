@@ -46,6 +46,8 @@ import {
   stepIndex,
   throneOpen,
   TOOLS,
+  FINAL_EXAM_QUESTIONS,
+  finalExamSkills,
   validateCastles,
   winCastle,
   winKey,
@@ -77,7 +79,8 @@ describe('datos de los castillos', () => {
   });
 
   it('uno por bloque del currículo, cada uno en el paso de su región', () => {
-    expect(CASTLES).toHaveLength(9);
+    // Nueve castillos y el final, la Torre del Reloj (15 dic).
+    expect(CASTLES).toHaveLength(10);
     for (const castle of CASTLES) {
       const step = regionStory(castle.region).steps.find((s) => s.id === castle.step);
       expect(step?.kind, castle.id).toBe('castle');
@@ -90,14 +93,19 @@ describe('datos de los castillos', () => {
 
   it('el poder del sello es la herramienta que da ese paso', () => {
     for (const castle of CASTLES) {
+      // El final no da poder en el mapa: da la décima campana.
+      if (!castle.seal.power) {
+        expect(castle.final, castle.id).toBe(true);
+        continue;
+      }
       const tool = TOOLS[castle.seal.power];
       expect([tool.region, tool.step], castle.id).toEqual([castle.region, castle.step]);
     }
   });
 
-  it('una campana por castillo, del 1 al 9, sin repetir, y un arco para cada una en la torre del reloj', () => {
-    expect(CASTLES.map((c) => c.bell).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(BELLS_TOTAL).toBe(9);
+  it('una campana por castillo, del 1 al 10 (la décima, la del final), sin repetir, y un arco para cada una en la torre del reloj', () => {
+    expect(CASTLES.map((c) => c.bell).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(BELLS_TOTAL).toBe(10);
     expect(BELL_SLOTS).toBe(BELLS_TOTAL);
   });
 
@@ -233,9 +241,11 @@ describe('prueba y revancha del castillo', () => {
   it('la prueba tiene las preguntas de la del jefe, de las habilidades del castillo y con semilla', () => {
     for (const castle of CASTLES) {
       const queue = castleExamQueue(castle.id, 11);
-      expect(queue).toHaveLength(EXAM_QUESTIONS);
-      expect(queue.every((s) => castle.skills.includes(s))).toBe(true);
-      for (const skill of castle.skills) expect(queue, `${castle.id} ${skill}`).toContain(skill);
+      // El final: la revancha con todo el curso, una de cada castillo y seis de la hora (15 preguntas).
+      const skills = castle.final ? finalExamSkills() : castle.skills;
+      expect(queue).toHaveLength(castle.final ? FINAL_EXAM_QUESTIONS : EXAM_QUESTIONS);
+      expect(queue.every((s) => skills.includes(s))).toBe(true);
+      for (const skill of skills) expect(queue, `${castle.id} ${skill}`).toContain(skill);
       expect(castleExamQueue(castle.id, 11)).toEqual(queue);
     }
     expect(castleExamQueue('no-existe', 1)).toEqual([]);
@@ -369,7 +379,7 @@ describe('golpe fuerte del Guardián y portero (acta del Guardián, 10 dic)', ()
       expect(guardianSmash(castle), castle.id).toBe(GUARDIAN.smashBase + extraHearts(pieces));
     }
     expect(PRADERA.map((c) => guardianSmash(c))).toEqual([3, 3]);
-    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4, 4, 4, 4]);
+    expect(LATER.map((c) => guardianSmash(c))).toEqual([4, 4, 4, 4, 4, 4, 4, 4]);
   });
 
   it('nunca baja de 2 ni pasa de 4, y en la revancha baja 1 por derrota hasta 2', () => {
@@ -518,7 +528,7 @@ describe('duelo con el Guardián (simulado)', () => {
       // de corazones del 13 dic los duelos duran algo más y el reto tiene un turno más para notarse).
       const plain = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES });
       const sabio = guardianWins(band, 0.4, 'weakChaser', { profile: AT_TABLES, kit: strong });
-      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.04);
+      expect(Math.abs(sabio - plain), band).toBeLessThanOrEqual(0.04 + 1e-9);
     }
   });
 

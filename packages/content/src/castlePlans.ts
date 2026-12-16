@@ -383,4 +383,43 @@ export const CASTLE_PLANS: Readonly<Record<string, CastlePlan>> = {
       '########E##########',
     ],
   },
+
+  // Torre del Reloj (el final, debate del 15 dic): se sube. El Piso de los Números abajo, el del Reparto a la
+  // izquierda, el rellano del péndulo a la derecha y la puerta del Piso del Mundo junto al trono. Ruedas de
+  // engranaje que giran para abrir y campanitas que se cuentan.
+  'torre-reloj': {
+    reading: 'up',
+    opener: 'gears',
+    motif: 'bells',
+    counts: [[2, 1], [3, 1], [4, 1], [2, 1], [6, 1]],
+    locks: [1, 2, 3, 4],
+    locksLine: { es: '¡Una, dos, tres y cuatro: tic, tac, el reloj ya casi da la hora!', ca: 'Una, dues, tres i quatre: tic, tac, el rellotge ja gairebé dona l’hora!' },
+    rows: [
+      '###################',
+      '#####*..G.mm*######',
+      '#####...=....######',
+      '#####...=....######',
+      '#######tT#t########',
+      '#*......=..m.######',
+      '#....====....######',
+      '#....=.......######',
+      '#t###4##w##3#t#####',
+      '#*...=.###.......*#',
+      '#....=.###........#',
+      '#.m..=.###.....m..#',
+      '#....=.w#wc.......#',
+      '#....=.###........#',
+      '#....=b###........#',
+      '#....=.###........#',
+      '#....=.###........#',
+      '#t###1##S##2#####t#',
+      '#*...====........*#',
+      '#.......=..n......#',
+      '#.a.....=.........#',
+      '#.......=...P.....#',
+      '#.......=.........#',
+      '#*..m...=........*#',
+      '########E##########',
+    ],
+  },
 };

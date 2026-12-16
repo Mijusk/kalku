@@ -10,7 +10,12 @@
 .time-clock {
   display: block;
   max-width: 100%;
+  /* En pantallas bajas (portátil de 768 px) el reloj encoge para que el teclado y «Pista» quepan sin desplazar. */
+  max-height: min(30vh, 260px);
+  width: auto;
   height: auto;
+  margin: 0 auto;
+  aspect-ratio: 1;
 }
 .time-face {
   fill: #fbf3df;
@@ -122,4 +127,9 @@
 }
 .chance-row.chance-phrases .btn-chance {
   min-height: 52px;
+}
+@media (max-height: 820px) {
+  .time-clock {
+    max-height: 19vh;
+  }
 }

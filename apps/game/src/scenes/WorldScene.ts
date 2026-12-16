@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type RegionStory, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, finalCastle, regionDone, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type RegionStory, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -380,6 +380,17 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
+   * El final de 3.º (debate de la Torre del Reloj): ganada la Torre y terminada su historia, la escena del
+   * Cero, la décima campana y Trotamundos. Si se cerró a medias, vuelve a salir al entrar en el mapa.
+   */
+  private finaleDue(): boolean {
+    const progress = loadProgress();
+    const last = finalCastle();
+    if (!last || progress.trotamundos) return false;
+    return castleProgress(progress.castles, last.id).won && regionDone(progress.story, last.region);
+  }
+
+  /**
    * Aviso «¡El mapa ha crecido!» (#252; debate del pulido del mapa, punto 1): Uni lo cuenta en dos
    * globos cortos a quien jugaba con el mapa de antes, una sola vez, y el botón «Mapa» brilla hasta
    * que lo toca. Se apunta antes de enseñarlo, para que no salga dos veces aunque cierre el juego.
@@ -465,6 +476,11 @@ export class WorldScene extends Phaser.Scene {
     if (medal && result) this.afterMedalBattle(medal, result);
     const pending = this.registry.get(PENDING_OUTCOME_KEY) as StoryOutcome | undefined;
     this.registry.remove(PENDING_OUTCOME_KEY);
+    // El final cerrado a medias: se vuelve a él (sin pasar por el mapa).
+    if (!pending && this.finaleDue()) {
+      this.scene.start('finale');
+      return;
+    }
     if (pending) {
       void this.showOutcome(pending);
       return;
@@ -518,6 +534,10 @@ export class WorldScene extends Phaser.Scene {
   /** Enseña lo que ha pasado en la historia: objeto, diálogos, capítulo, zona y final. */
   private async showOutcome(outcome: StoryOutcome): Promise<void> {
     await this.showOutcomeNow(outcome);
+    if (this.scene.isActive() && this.finaleDue()) {
+      this.scene.start('finale');
+      return;
+    }
     // Si el siguiente objetivo está justo aquí (Pedrolo tras presentarse), empieza sin tener que irse y volver.
     if (this.scene.isActive()) this.handleStory();
   }
@@ -631,7 +651,10 @@ export class WorldScene extends Phaser.Scene {
     confetti(120);
     banner(tr('questDone', locale), 'win', 4000);
     await this.wait(2500);
-    const story = regionStory(this.spec.id);
+    // La historia que acaba (la de las Cumbres termina en la Torre del Reloj, que está en la Pradera).
+    const story = regionStory(loadProgress().story.region);
+    // El final de 3.º: lo que viene lo cuenta la escena del Cero (`finale`), no la fiesta de región.
+    if (finalCastle()?.region === story.id) return;
     await playScenes([story.afterEnding]);
     // La última región programada: cierre de temporada (debate del 15 dic). «Trotamundos» se guarda para el final de verdad.
     if (!story.next) await playScenes(['season-close']);

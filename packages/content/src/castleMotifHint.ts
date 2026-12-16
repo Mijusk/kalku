@@ -100,6 +100,7 @@ export function motifHint(kind: MotifKind, ex: Exercise): MotifHint | undefined 
     case 'weights':
     case 'mosaic':
     case 'pennants':
+    case 'bells':
       // Las fracciones, las medidas, la geometría y los datos ya llevan su dibujo (barra, regla, cuadrícula…) en el propio ejercicio.
       return undefined;
   }

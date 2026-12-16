@@ -92,8 +92,10 @@ export function isMeasureFigure(figure: ExerciseFigure): figure is MeasureFigure
 }
 
 /** «▢ cm»: la casilla con su unidad escrita al lado, siempre (debate). */
-export function unitBlank(unit: string): HTMLElement {
+export function unitBlank(unit: string, lead?: string): HTMLElement {
   const line = el('p', 'msr-blank');
+  // `lead`: lo que va delante de la casilla («1▢25» del Cero, en el final).
+  if (lead) line.append(el('span', 'msr-unit', lead));
   line.append(el('span', 'msr-box', '▢'), el('span', 'msr-unit', unit));
   line.setAttribute('aria-hidden', 'true');
   return line;

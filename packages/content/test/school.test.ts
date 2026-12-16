@@ -51,7 +51,8 @@ describe('Guardián en papel (#266)', () => {
         // Lo que hace el combate: la cola del castillo y cada pregunta desde la semilla de la prueba.
         const queue = castleExamQueue(castle.id, code);
         expect(sheet.queue).toEqual(queue);
-        expect(sheet.exercises).toHaveLength(12);
+        // 12 preguntas; la revancha del final (Torre del Reloj), 15.
+        expect(sheet.exercises).toHaveLength(castle.final ? 15 : 12);
         sheet.exercises.forEach((ex, i) => expect(plain(ex)).toEqual(plain(examExercise(queue[i] as SkillId, code, i))));
       }
     }

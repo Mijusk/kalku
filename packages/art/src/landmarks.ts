@@ -22,7 +22,7 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
 }
 
 /** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
-export const BELL_SLOTS = 9;
+export const BELL_SLOTS = 10;
 
 /** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
 export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
@@ -109,8 +109,9 @@ function drawClockTower(g: Grid, bells: number): void {
   setPx(g, ccx, clockY, GOLD);
 
   // Galería de las campanas (hito 11): un arco por castillo. Las campanas que han vuelto, doradas.
+  // Diez arcos pegados (nueve castillos y la décima, la del final): caben en el ancho de la torre.
   const slotW = 4;
-  const gap = 1;
+  const gap = 0;
   const slotsX = Math.floor(cx) - Math.floor((BELL_SLOTS * slotW + (BELL_SLOTS - 1) * gap) / 2);
   for (let i = 0; i < BELL_SLOTS; i++) {
     const sx = slotsX + i * (slotW + gap);

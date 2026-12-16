@@ -485,6 +485,38 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('estela', 'En el refugio hay sitio, Nubecilla. Serás la primera fila de mi tabla.', 'Al refugi hi ha lloc, Nuvolet. Seràs la primera fila de la meva taula.'),
     l('uni', 'Otra vez ese cero, {apodo}. Cada vez está más cerca.', 'Una altra vegada aquest zero, {apodo}. Cada cop és més a prop.'),
   ],
+  'clock-call': [
+    l('tecla', 'Agente {apodo}: nueve campanas y el reloj anda… pero va mal. La escuela abre antes de hora.', 'Agent {apodo}: nou campanes i el rellotge camina… però va malament. L’escola obre abans d’hora.'),
+    l('bruno', 'El Borroncito ha desaparecido. Solo quedan huellas redondas, y van hacia la torre.', 'El Borronet ha desaparegut. Només queden petjades rodones, i van cap a la torre.'),
+    l('uni', 'Huellas redondas… como un cero. Vamos, {apodo}.', 'Petjades rodones… com un zero. Som-hi, {apodo}.'),
+  ],
+  'borron-revenge': [
+    l('borron', '¿Te acuerdas de mí, agente? Ahora tengo los doce números del reloj.', 'Te’n recordes de mi, agent? Ara tinc els dotze números del rellotge.'),
+    l('borron', 'Revancha. Esta vez, contra todo lo que has aprendido.', 'Revenja. Aquesta vegada, contra tot el que has après.'),
+  ],
+  'borron-revenge-phase': [
+    l('borron', '¡Eh! ¡Esos números eran para mí!', 'Eh! Aquests números eren per a mi!'),
+  ],
+  'tower-shrinks': [
+    l('borroncito', 'Lo siento, agente. Me prometió que nunca más tendría hambre.', 'Ho sento, agent. Em va prometre que mai més no tindria gana.'),
+    l('borroncito', 'El que firma con un cero. Está arriba. Con la décima campana.', 'El que signa amb un zero. És a dalt. Amb la desena campana.'),
+  ],
+  'zero-meets': [
+    l('cero', 'Agente {apodo}. Por fin. Llevo todo el curso dejándote pistas.', 'Agent {apodo}. Per fi. Porto tot el curs deixant-te pistes.'),
+    l('cero', 'Del 1 al 12. Diez campanas. Y ni un sitio para el cero. ¿Sabes lo que es eso?', 'De l’1 al 12. Deu campanes. I ni un lloc per al zero. Saps què és això?'),
+    l('uni', 'Mira la aguja larga, {apodo}. Vamos a enseñarle dónde está su sitio.', 'Mira l’agulla llarga, {apodo}. Anem a ensenyar-li on és el seu lloc.'),
+  ],
+  'zero-place': [
+    l('tecla', 'Sin ti, el 10 sería un 1 y el 1.025 se vendría abajo. Tú guardas el sitio.', 'Sense tu, el 10 seria un 1 i l’1.025 s’ensorraria. Tu guardes el lloc.'),
+    l('cero', 'Lo siento. Paré el reloj y engañé al Borroncito. No estuvo bien.', 'Ho sento. Vaig aturar el rellotge i vaig enganyar el Borronet. No va estar bé.'),
+    l('uni', 'Pues arréglalo, Cero: toca tú la décima campana.', 'Doncs arregla-ho, Zero: toca tu la desena campana.'),
+  ],
+  'trotamundos': [
+    l('tecla', 'Diez campanadas, {apodo}. El reloj anda y Kalku vuelve a tener tiempo.', 'Deu campanades, {apodo}. El rellotge camina i Kalku torna a tenir temps.'),
+    l('tecla', 'Por todo lo que has aprendido, te nombro Trotamundos de Kalku. Toma tu mochila y el mapa.', 'Per tot el que has après, et nomeno Rodamón de Kalku. Pren la motxilla i el mapa.'),
+    l('uni', 'Desde aquí arriba se ve algo nuevo: una tierra en blanco más allá de las Cumbres.', 'Des d’aquí dalt es veu una cosa nova: una terra en blanc més enllà dels Cims.'),
+    l('uni', 'Ahí no ha llegado nadie todavía. Y suena una campana… que no es de este reloj.', 'Allà no hi ha arribat ningú encara. I sona una campana… que no és d’aquest rellotge.'),
+  ],
   'peaks-after-ending': [
     l('uni', 'Cumbres del Viento, a salvo. Pronto se abrirán más caminos.', 'Cims del Vent, a resguard. Aviat s’obriran més camins.'),
     l('uni', 'Mientras, Estela, Bernat, Bolita y Nubecilla tienen encargos para ti.', 'Mentrestant, l’Estela, en Bernat, la Boleta i en Nuvolet tenen encàrrecs per a tu.'),

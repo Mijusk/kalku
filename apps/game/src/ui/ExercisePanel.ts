@@ -272,7 +272,7 @@ export class ExercisePanel {
       // Medida (Castillo del Mercado): el dibujo si lo hay, la pregunta corta y la casilla con su unidad («▢ cm»).
       const box = el('div', 'frac-figure');
       const figure = exercise.figure && isMeasureFigure(exercise.figure) ? [measureFigure(exercise.figure, this.locale)] : [];
-      box.append(...figure, el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), unitBlank(exercise.unit));
+      box.append(...figure, el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), unitBlank(exercise.unit, exercise.lead));
       exerciseLine.append(box);
     } else if (exercise.figure && isDataFigure(exercise.figure)) {
       // Datos (Observatorio de las Nubes): el dibujo, la pregunta corta y la casilla (el azar, sin casilla: se toca la palabra).

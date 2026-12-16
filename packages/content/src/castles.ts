@@ -64,8 +64,8 @@ export interface CastleRoom {
 
 export interface CastleSeal {
   name: Localized;
-  /** Poder en el mapa que da el sello (una herramienta de la historia). */
-  power: ToolId;
+  /** Poder en el mapa que da el sello (una herramienta de la historia). El final no da ninguno: da la décima campana. */
+  power?: ToolId;
   powerName: Localized;
   /** Lo que hace el poder, en una frase corta para el libro de sellos. */
   powerLine: Localized;
@@ -76,8 +76,18 @@ export interface CastleSeal {
 export interface CastleDefinition {
   /** Id único; también es la «región» de su prueba en el servidor (`exam_region`). */
   id: string;
-  /** Región del mapa donde está (`RegionStory.id`). */
+  /** Región de la historia de su paso (`RegionStory.id`); su puerta está en ese mapa salvo que diga `site`. */
   region: string;
+  /**
+   * Mapa donde está la puerta, si no es el de su región: la Torre del Reloj es el último paso de las Cumbres,
+   * pero está en el pueblo de Pradera Uno (debate del 15 dic).
+   */
+  site?: string;
+  /**
+   * El final del curso (la Torre del Reloj): su prueba es la revancha con el Gran Borrón, con todo el curso
+   * mezclado (`FINAL_EXAM`), y al ganarla sale el Cero y suena la décima campana.
+   */
+  final?: boolean;
   name: Localized;
   /** Paso de la historia del castillo (de tipo `castle`). Antes de llegar a él, la puerta está cerrada. */
   step: StepId;
@@ -486,6 +496,48 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 9,
     style: 'nubes',
   },
+  {
+    // El final del curso (debate de cuatro del 15 dic, /mnt/project-files/torre-reloj/debate/conclusiones.md):
+    // la torre del pueblo con tres pisos y el rellano del péndulo. Arriba, la revancha con el Gran Borrón.
+    id: 'torre-reloj',
+    region: 'cumbres-viento',
+    site: 'pradera-uno',
+    final: true,
+    name: { es: 'Torre del Reloj', ca: 'Torre del Rellotge' },
+    step: 'torre-reloj',
+    doorman: 'tecla',
+    guardian: 'borron',
+    weakness: { es: 'Cuando el Borrón se hinche, ponte el escudo y para su golpe fuerte.', ca: 'Quan el Borrón s’infli, posa’t l’escut i atura el seu cop fort.' },
+    scenes: { throne: 'borron-revenge', phase: 'borron-revenge-phase' },
+    skills: ['time-hour', 'time-quarter', 'time-minutes', 'time-duration', 'time-calendar'],
+    rooms: [
+      room('piso-numeros', 'rescue', ['Piso de los Números', 'Pis dels Nombres'], 'key-creature', [
+        'Un Problemus se ha subido a los engranajes con la llave del primer piso. Devuélvele la chispa.',
+        "Un Problemus s'ha enfilat als engranatges amb la clau del primer pis. Torna-li l'espurna.",
+      ]),
+      room('piso-reparto', 'painting', ['Piso del Reparto', 'Pis del Repartiment'], 'painting', [
+        'Soy el cuadro del reparto. Mi problema mezcla la hora con repartir y multiplicar.',
+        'Soc el quadre del repartiment. El meu problema barreja l’hora amb repartir i multiplicar.',
+      ]),
+      room('rellano-pendulo', 'lookout', ['Rellano del péndulo', 'Replà del pèndol'], 'key-creature', [
+        'El vigía del péndulo no deja subir sin un duelo corto. Tic, tac: ¿cuánto falta?',
+        'El vigia del pèndol no deixa pujar sense un duel curt. Tic, tac: quant falta?',
+      ]),
+      room('piso-mundo', 'choice', ['Piso del Mundo', 'Pis del Món'], 'talking-door', [
+        '¿Tres cuentas de la hora y de lo que has medido por el mundo, o un duelo con mi guardia de engranajes? Tú eliges.',
+        'Tres comptes de l’hora i del que has mesurat pel món, o un duel amb la meva guàrdia d’engranatges? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello del Tiempo', ca: 'Segell del Temps' },
+      powerName: { es: 'Las diez campanadas', ca: 'Les deu campanades' },
+      powerLine: { es: 'El reloj del pueblo vuelve a andar.', ca: 'El rellotge del poble torna a caminar.' },
+      block: 'time',
+    },
+    bell: 10,
+    style: 'reloj',
+  },
 ];
 
 /** Un castillo por su id. */
@@ -496,6 +548,34 @@ export function getCastle(id: string | undefined): CastleDefinition | undefined 
 /** Los castillos de una región, en orden. */
 export function castlesIn(region: string): CastleDefinition[] {
   return CASTLES.filter((c) => c.region === region);
+}
+
+/** El mapa donde está la puerta del castillo. */
+export function castleSite(castle: CastleDefinition): string {
+  return castle.site ?? castle.region;
+}
+
+/** El castillo del final (la Torre del Reloj). */
+export function finalCastle(): CastleDefinition | undefined {
+  return CASTLES.find((c) => c.final);
+}
+
+/** Preguntas de la revancha del final (debate del 15 dic): una por castillo y seis de la hora. */
+export const FINAL_EXAM_QUESTIONS = 15;
+
+/**
+ * La revancha con nota del final: lo último de cada castillo (9) y la hora (6, los cuartos dos veces), fijas y
+ * mezcladas con la semilla como en la prueba de cualquier castillo. Nunca decide si se acaba la historia.
+ */
+export function finalExamSkills(): SkillId[] {
+  const before = CASTLES.filter((c) => !c.final).map((c) => c.skills.at(-1) as SkillId);
+  const time = finalCastle()?.skills ?? [];
+  return [...before, ...time, 'time-quarter'];
+}
+
+/** Las habilidades de la prueba de un castillo y cuántas preguntas tiene. */
+function examOf(castle: CastleDefinition): { skills: readonly SkillId[]; length: number } {
+  return castle.final ? { skills: finalExamSkills(), length: FINAL_EXAM_QUESTIONS } : { skills: castle.skills, length: EXAM_QUESTIONS };
 }
 
 /** El castillo de un paso de la historia (de tipo `castle`). */
@@ -757,7 +837,8 @@ export function keyPicks(profile: MasteryProfile, rng: Rng, count: number): Skil
 export function castleExamQueue(castleId: string, seed: number): SkillId[] {
   const castle = getCastle(castleId);
   if (!castle || castle.skills.length === 0) return [];
-  const queue = Array.from({ length: EXAM_QUESTIONS }, (_, i) => castle.skills[i % castle.skills.length] as SkillId);
+  const { skills, length } = examOf(castle);
+  const queue = Array.from({ length }, (_, i) => skills[i % skills.length] as SkillId);
   const rng = createRng(seed);
   for (let i = queue.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
@@ -768,12 +849,18 @@ export function castleExamQueue(castleId: string, seed: number): SkillId[] {
 
 /** La prueba del castillo con los números de su nivel (`liftSkills`): el mismo castillo para todos. */
 export function castleExamQueueForChild(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
-  return queueOf(liftSkills(getCastle(castleId)?.skills ?? [], profile), seed);
+  const castle = getCastle(castleId);
+  if (!castle) return [];
+  const { skills, length } = examOf(castle);
+  return queueOf(liftSkills(skills, profile), seed, length);
 }
 
 /** La prueba del castillo a su nivel («a mi ritmo», #262): de sus habilidades, las que ya practica. */
 export function castleExamQueueAtLevel(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
-  return queueOf(skillsAtLevel(getCastle(castleId)?.skills ?? [], profile), seed);
+  const castle = getCastle(castleId);
+  if (!castle) return [];
+  const { skills, length } = examOf(castle);
+  return queueOf(skillsAtLevel(skills, profile), seed, length);
 }
 
 /**

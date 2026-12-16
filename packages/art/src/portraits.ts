@@ -9,7 +9,7 @@ import { hex, newGrid, setPx, type Grid } from './grid.js';
  */
 export const PORTRAIT_SIZE = 16;
 
-export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo' | 'merce' | 'teo' | 'ona' | 'tortuga' | 'platillo' | 'albert' | 'nerea' | 'lia' | 'cangrejo' | 'pinza' | 'estela' | 'bernat' | 'nubarron' | 'nubecilla' | CastlePortraitId;
+export type PortraitId = 'uni' | 'tecla' | 'bruno' | 'lina' | 'pedrolo' | 'borron' | 'borroncito' | 'olma' | 'cuco' | 'enredo' | 'ovillo' | 'cima' | 'eco' | 'alud' | 'bolita' | 'remo' | 'nacar' | 'remolino' | 'rizo' | 'merce' | 'teo' | 'ona' | 'tortuga' | 'platillo' | 'albert' | 'nerea' | 'lia' | 'cangrejo' | 'pinza' | 'estela' | 'bernat' | 'nubarron' | 'nubecilla' | 'cero' | CastlePortraitId;
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -629,6 +629,29 @@ export const PORTRAITS: Readonly<Record<PortraitId, PortraitSpec>> = {
       '................',
     ],
     palette: { k: OUTLINE, g: '#8a93a8', l: '#b9c2d4', w: '#ffffff', e: '#24212a', d: '#5b6378', y: '#ffe470' },
+  },
+  // El Cero (la Torre del Reloj, debate del 15 dic): un aro pequeño color hueso con borde dorado, ojos grandes,
+  // mofletes y sin lágrimas. Tímido y algo pillo; el hueco del medio es su forma de ser.
+  cero: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '....kyyyyyyk....',
+      '...kyhhhhhhyk...',
+      '..kyhhkhhkhhyk..',
+      '..kyhhkhhkhhyk..',
+      '..kyphhhhhhpyk..',
+      '..kyhhhkkhhhyk..',
+      '..kyhhk..khhyk..',
+      '..kyhhhkkhhhyk..',
+      '..kyhkhhhhkhyk..',
+      '...kyhkkkkhyk...',
+      '....kyyyyyyk....',
+      '.....kkkkkk.....',
+      '......k..k......',
+      '.....kk..kk.....',
+    ],
+    palette: { k: OUTLINE, y: '#e8b93c', h: '#f6ecd4', w: '#ffffff', p: '#ff9fb4' },
   },
   // Valle del Mercado (15 dic).
   merce: {

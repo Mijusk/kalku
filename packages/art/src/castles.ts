@@ -9,8 +9,8 @@ import { TILE_PX } from './tiles.js';
  * que se gana el castillo y vuelve su campana. Luz desde arriba a la
  * izquierda, contorno oscuro y hiladas de piedra de 4 px.
  */
-export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado' | 'espejos' | 'nubes';
-export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado', 'espejos', 'nubes'];
+export type CastleStyle = 'sumas' | 'restas' | 'decenas' | 'tablas' | 'reparto' | 'molino' | 'mercado' | 'espejos' | 'nubes' | 'reloj';
+export const CASTLE_STYLES: readonly CastleStyle[] = ['sumas', 'restas', 'decenas', 'tablas', 'reparto', 'molino', 'mercado', 'espejos', 'nubes', 'reloj'];
 
 interface CastleLook {
   wall: Ramp;
@@ -40,6 +40,8 @@ const LOOKS: Readonly<Record<CastleStyle, CastleLook>> = {
   mercado: { wall: MATERIAL.piedra, roof: ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a'), flag: CREATURE_RAMPS.morado, balance: true },
   espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), roof: ramp('#daf4ff', '#92d4f7', '#53a8e4', '#3274b9'), flag: CREATURE_RAMPS.amarillo, mirrors: true },
   nubes: { wall: ramp('#eef2f8', '#c9d3e6', '#9aa6c0', '#6b7896'), roof: ramp('#c8b8f0', '#9a86d8', '#7462b4', '#4e3f86'), flag: CREATURE_RAMPS.amarillo, bars: true },
+  // La Torre del Reloj del pueblo (el final): piedra cálida, tejado teja y banderín dorado. En el mapa es el hito de Pradera.
+  reloj: { wall: ramp('#efe2c8', '#d6c19c', '#b09a74', '#7c6a4e'), roof: ramp('#e8907a', '#c0563b', '#94402c', '#62281c'), flag: CREATURE_RAMPS.amarillo },
 };
 
 /** Cristal de espejo: azul claro arriba, más oscuro abajo, con un reflejo blanco en diagonal. */

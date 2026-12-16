@@ -239,8 +239,8 @@ describe('jugador simulado: todos los Guardianes (#217, #218)', () => {
               exercises += r.exercises;
               if (r.won) {
                 won += 1;
-                // Ganar es haber contestado las 12 preguntas, vaya rápido o lento.
-                expect(r.answers.length, `${band} ${castle.id} ${seed}`).toBe(EXAM_QUESTIONS);
+                // Ganar es haber contestado las 12 preguntas (15 en la revancha del final), vaya rápido o lento.
+                expect(r.answers.length, `${band} ${castle.id} ${seed}`).toBe(castle.final ? 15 : EXAM_QUESTIONS);
               }
             }
             const label = `${band} ${castle.id} ${policy} ${accuracy}`;

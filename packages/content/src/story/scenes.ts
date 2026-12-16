@@ -55,7 +55,8 @@ export type CharacterId =
   | 'bernat'
   | 'nubarron'
   | 'nubecilla'
-  | 'moda';
+  | 'moda'
+  | 'cero';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -110,6 +111,7 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'nubarron', name: { es: 'Nubarrón', ca: 'Nuvolot' } },
   { id: 'nubecilla', name: { es: 'Nubecilla', ca: 'Nuvolet' } },
   { id: 'moda', name: { es: 'Moda', ca: 'Moda' } },
+  { id: 'cero', name: { es: 'Cero', ca: 'Zero' } },
 ];
 
 export interface DialogLine {
@@ -303,6 +305,14 @@ export type SceneId =
   | 'idle-estela'
   | 'idle-bernat'
   | 'idle-nubecilla'
+  // 15 dic 2026: el final, la Torre del Reloj (debate de cuatro)
+  | 'clock-call'
+  | 'borron-revenge'
+  | 'borron-revenge-phase'
+  | 'tower-shrinks'
+  | 'zero-meets'
+  | 'zero-place'
+  | 'trotamundos'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -944,6 +954,39 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('estela', 'Quédate en el refugio, Nubecilla: serás la primera de mi tabla.', 'Queda’t al refugi, Nuvolet: seràs el primer de la meva taula.'),
     l('uni', '¡Las cumbres vuelven a brillar, {apodo}!', 'Els cims tornen a brillar, {apodo}!'),
   ],
+  // El final: la Torre del Reloj (debate de cuatro del 15 dic; escenas de docs/MISIONES-3.md).
+  'clock-call': [
+    l('tecla', '¡{apodo}! Con nueve campanas el reloj anda, pero va mal. El panadero abre tarde.', '{apodo}! Amb nou campanes el rellotge camina, però va malament. El forner obre tard.'),
+    l('bruno', 'Y el Borroncito no está. Hay huellas redondas hacia la torre.', 'I el Borronet no hi és. Hi ha petjades rodones cap a la torre.'),
+    l('uni', '¡Vamos al pueblo! La Torre del Reloj nos espera.', 'Anem al poble! La Torre del Rellotge ens espera.'),
+  ],
+  'borron-revenge': [
+    l('borron', '¡Vuelvo a ser grande! Me dieron los números del reloj, y nunca se acaban.', 'Torno a ser gran! Em van donar els números del rellotge, i no s’acaben mai.'),
+    l('borron', 'Si me ganas, el reloj vuelve a ser del pueblo. ¡En guardia!', 'Si em guanyes, el rellotge torna a ser del poble. En guàrdia!'),
+  ],
+  'borron-revenge-phase': [
+    l('borron', '¡Me estás quitando los números uno a uno!', 'M’estàs prenent els números un a un!'),
+  ],
+  'tower-shrinks': [
+    l('borroncito', 'Snif… Me dijo que los números del reloj nunca se acaban.', 'Snif… Em va dir que els números del rellotge no s’acaben mai.'),
+    l('borroncito', 'Era el Cero. Está ahí arriba, con la campana grande.', 'Era el Zero. És allà dalt, amb la campana gran.'),
+  ],
+  'zero-meets': [
+    l('cero', 'Hola… Soy el Cero. Mira el reloj: del 1 al 12. Y yo no estoy.', 'Hola… Soc el Zero. Mira el rellotge: de l’1 al 12. I jo no hi soc.'),
+    l('cero', 'Por eso lo paré. Para que alguien me viera.', 'Per això el vaig aturar. Perquè algú em veiés.'),
+    l('uni', '¡Pero si estás en muchos sitios! Vamos a enseñarle dónde, {apodo}.', 'Però si ets a molts llocs! Anem a ensenyar-li on, {apodo}.'),
+  ],
+  'zero-place': [
+    l('tecla', 'Y sin ti, el 10 sería un 1. Tú guardas el sitio, pequeño.', 'I sense tu, el 10 seria un 1. Tu guardes el lloc, petit.'),
+    l('cero', 'Perdón por pararlo todo. ¿Puedo tocar yo la campana?', 'Perdó per aturar-ho tot. Puc tocar jo la campana?'),
+    l('uni', '¡Claro! Es la décima campana. Tócala fuerte.', 'És clar! És la desena campana. Toca-la fort.'),
+  ],
+  'trotamundos': [
+    l('tecla', '¡Diez campanas! El tiempo vuelve a andar y el pueblo tiene todos sus colores.', 'Deu campanes! El temps torna a caminar i el poble té tots els colors.'),
+    l('tecla', 'Has sumado, repartido, medido, contado y leído la hora. Eres Trotamundos de Kalku, {apodo}.', 'Has sumat, repartit, mesurat, comptat i llegit l’hora. Ets Rodamón de Kalku, {apodo}.'),
+    l('uni', 'Mira desde la torre: más allá de las Cumbres hay una tierra en blanco.', 'Mira des de la torre: més enllà dels Cims hi ha una terra en blanc.'),
+    l('uni', 'Ahí no ha llegado nadie todavía… ¿Oyes? Una campana que no es de este reloj.', 'Allà no hi ha arribat ningú encara… Sents? Una campana que no és d’aquest rellotge.'),
+  ],
   'peaks-after-ending': [
     l('uni', '¡Hemos salvado las Cumbres del Viento! Pronto se abrirán más caminos.', 'Hem salvat els Cims del Vent! Aviat s’obriran més camins.'),
     l('uni', 'Mientras, Estela, Bernat, Bolita y Nubecilla tienen encargos para ti.', 'Mentrestant, l’Estela, en Bernat, la Boleta i en Nuvolet tenen encàrrecs per a tu.'),
@@ -1062,6 +1105,7 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   nubarron: 'nubarron',
   nubecilla: 'nubecilla',
   moda: 'moda',
+  cero: 'cero',
 };
 
 /**

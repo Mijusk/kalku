@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import {
   advanceQuest,
+  castleSite,
+  getCastle,
   advanceStory,
   currentStep,
   isStoryDone,
@@ -42,8 +44,10 @@ export function nickname(): string | undefined {
  * abre una zona, se apunta también en `zonesOpened`. Devuelve qué ha pasado.
  */
 export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = loadProgress()): StoryOutcome {
-  // En una región ya terminada (de vuelta a la pradera) la historia no avanza.
-  if (regionStory(progress.at).id !== regionStory(progress.story.region).id) return { state: progress.story, changed: false, scenes: [] };
+  // En una región ya terminada (de vuelta a la pradera) la historia no avanza, salvo el castillo de la historia
+  // de ahora que tiene la puerta en ella (la Torre del Reloj del final, en la torre de la Pradera).
+  const awayCastle = event.type === 'castleWon' && castleSiteOf(event.castle) === regionStory(progress.at).id;
+  if (!awayCastle && regionStory(progress.at).id !== regionStory(progress.story.region).id) return { state: progress.story, changed: false, scenes: [] };
   const outcome = advanceStory(progress.story, event);
   if (!outcome.changed) return outcome;
   progress.story = outcome.state;
@@ -52,6 +56,12 @@ export function applyStoryEvent(event: StoryEvent, progress: PlayerProgress = lo
   }
   saveProgress(progress);
   return outcome;
+}
+
+/** Dónde está la puerta de un castillo (su región, o la del final en la Pradera). */
+function castleSiteOf(id: string): string | undefined {
+  const castle = getCastle(id);
+  return castle ? castleSite(castle) : undefined;
 }
 
 const SEEN_KEY = 'kalku:escenas-vistas';

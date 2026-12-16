@@ -25,7 +25,7 @@ export type LockSymbol = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
  * una compuerta que deja bajar el agua, una trampilla en el suelo (el
  * molino) o un montacargas de contrapeso (el mercado). Todas llevan el mismo candado con el símbolo de su llave.
  */
-export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch' | 'lift' | 'mirror' | 'cloud';
+export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch' | 'lift' | 'mirror' | 'cloud' | 'gears';
 
 /**
  * La cosa contable de cada castillo (acta, punto 6): ramos de flores
@@ -34,7 +34,7 @@ export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice
  * (fracciones) y pesas de latón (medida). La pista del ejercicio dibuja la misma cosa con sus números
  * (en las fracciones, el dibujo ya va en el propio ejercicio).
  */
-export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves' | 'weights' | 'mosaic' | 'pennants';
+export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves' | 'weights' | 'mosaic' | 'pennants' | 'bells';
 
 interface InsideLook {
   wall: Ramp;
@@ -56,6 +56,7 @@ const LOOKS: Readonly<Record<CastleStyle, InsideLook>> = {
   mercado: { wall: MATERIAL.piedra, floor: ramp('#f4e6c8', '#e0c99a', '#c4a874', '#8f7652'), pattern: 'tiles', carpet: CREATURE_RAMPS.morado },
   espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), floor: ramp('#f2fbff', '#daf4ff', '#b4e2f5', '#7cbcd8'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
   nubes: { wall: ramp('#eef2f8', '#c9d3e6', '#9aa6c0', '#6b7896'), floor: ramp('#e8e2fb', '#d2c8f2', '#b4a6e0', '#8a7cbc'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
+  reloj: { wall: ramp('#efe2c8', '#d6c19c', '#b09a74', '#7c6a4e'), floor: ramp('#e9d6b0', '#d2b98a', '#b09468', '#7e6544'), pattern: 'planks', carpet: CREATURE_RAMPS.rosa },
 };
 
 const DARK = hex('#24212a');
@@ -304,6 +305,7 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
   if (opener === 'lift') return drawLift(style, symbol, open);
   if (opener === 'mirror') return drawMirror(style, symbol, open);
   if (opener === 'cloud') return drawCloudCurtain(style, symbol, open);
+  if (opener === 'gears') return drawGearGate(style, symbol, open);
   const look = LOOKS[style];
   const g = newGrid(TILE_PX, TILE_PX);
   if (side) {
@@ -516,6 +518,36 @@ function drawMirror(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid
 }
 
 /**
+ * Rueda de engranajes (Torre del Reloj): cerrada, una rueda dentada de latón
+ * que tapa el paso, con el candado en el centro; abierta, la rueda ha girado y
+ * solo asoma un trozo con sus dientes en la esquina de arriba.
+ */
+function drawGearGate(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  const brass = ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a');
+  // Una rueda: círculo con ocho dientes cuadrados alrededor.
+  const gear = (cx: number, cy: number, r: number) => (x: number, y: number): boolean => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    const a = Math.atan2(dy, dx);
+    const tooth = Math.cos(a * 8) > 0.35;
+    return d <= r - 1.5 || (tooth && d <= r + 0.5);
+  };
+  if (open) {
+    const inside = gear(0, 0, 6);
+    shape(g, 0, 0, 7, 7, inside, (x, y) => tone(brass, x + y < 4 ? 0 : 1), OUTLINE);
+    return g;
+  }
+  const inside = gear(7.5, 7.5, 7.5);
+  shape(g, 0, 0, 16, 16, inside, (x, y) => tone(brass, x + y < 12 ? 0 : x + y < 20 ? 1 : 2), OUTLINE);
+  lockSymbol(g, symbol, 4, 4);
+  return g;
+}
+
+/**
  * Cortina de nubes (Observatorio de las Nubes): cerrada, un banco de nube
  * blanca que tapa el paso, con el candado; abierta, el viento se la ha llevado
  * y solo quedan dos jirones en las esquinas de arriba.
@@ -579,6 +611,8 @@ const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number]
   channels: [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
   // Un cuarto de pan (un trozo con su corteza).
   loaves: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+  // Una campanita.
+  bells: [[2, 0], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [2, 4]],
   // Un banderín triangular colgado de su cordel.
   pennants: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
   // Una pesa con su asa.
@@ -645,6 +679,7 @@ export function motifTiles(kind: MotifKind, n: number, per = 1): number {
     case 'weights':
     case 'mosaic':
     case 'pennants':
+    case 'bells':
       return Math.max(1, Math.ceil(n / 4));
   }
 }
@@ -668,6 +703,7 @@ export function motifFits(kind: MotifKind, n: number, per = 1): boolean {
     case 'weights':
     case 'mosaic':
     case 'pennants':
+    case 'bells':
       return n <= 12;
   }
 }
@@ -767,6 +803,18 @@ export function drawInsideMotif(kind: MotifKind, n: number, per = 1, asleep = fa
       const y = k < 2 ? 9 : 2;
       const color = (k + Math.floor(k / 2)) % 2 === 0 ? blue : gold;
       shape(g, x, y, 6, 6, () => true, (px, py) => tone(color, asleep ? 3 : px === 0 || py === 0 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'bells') {
+    // Campanitas doradas de la torre: cuatro por casilla, colgadas de una viga, de dos en dos.
+    const gold = ramp('#fff3b0', '#f2c94c', '#c99b20', '#8a6a10');
+    for (let x = 0; x < W; x++) setPx(g, x, 2, asleep ? tone(MATERIAL.piedra, 2) : tone(MATERIAL.corteza, 2));
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * 4;
+      const c = gold;
+      setPx(g, x + 1, 3, OUTLINE);
+      shape(g, x, 4, 4, 7, (px, py) => py === 6 ? px >= 0 && px <= 3 : Math.abs(px - 1.5) <= 0.6 + py * 0.3, (px) => tone(c, asleep ? 3 : px < 2 ? 0 : 1), OUTLINE);
     }
     return g;
   }

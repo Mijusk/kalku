@@ -54,7 +54,8 @@ describe('mejoras de botón de los castillos', () => {
       ['castillo-espejos', 'lighthouse'],
       ['observatorio-nubes', 'forecast'],
     ]);
-    for (const castle of CASTLES) expect(upgradeOfCastle(castle.id), castle.id).toBeDefined();
+    // El final (Torre del Reloj) no mejora ningún botón: la Campanada de la Cadena se aplazó (debate del 15 dic).
+    for (const castle of CASTLES.filter((c) => !c.final)) expect(upgradeOfCastle(castle.id), castle.id).toBeDefined();
     expect(validateUpgrades([...DUEL_UPGRADES, { ...DUEL_UPGRADES[0]!, castle: 'no-existe' }])).not.toEqual([]);
   });
 

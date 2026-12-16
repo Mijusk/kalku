@@ -842,7 +842,7 @@ while (Date.now() < deadline) {
       if (!raw) return null;
       try {
         const p = JSON.parse(raw);
-        return { region: p.story?.region ?? '', step: p.story?.stepId ?? String(p.story?.step ?? ''), count: p.story?.count ?? 0, coins: p.coins, xp: p.xp };
+        return { region: p.story?.region ?? '', step: p.story?.stepId ?? String(p.story?.step ?? ''), count: p.story?.count ?? 0, coins: p.coins, xp: p.xp, trotamundos: p.trotamundos === true };
       } catch {
         return null;
       }
@@ -854,8 +854,10 @@ while (Date.now() < deadline) {
       await shot(`historia-${now.region}-${now.step}`);
       writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
     }
-    if (now && now.region === 'lago-reparto' && now.step === 'end' && !report.endedAt) {
-      note('Ha terminado la historia de todas las regiones.');
+    // El final de 3.º: la Torre del Reloj ganada y vista la escena del Cero y Trotamundos.
+    if (now && now.trotamundos && !report.endedAt) {
+      await shot('final-trotamundos');
+      note('Ha terminado la historia de todas las regiones y ha visto el final (Trotamundos).');
       report.endedAt = secs();
       // Con --despues N, sigue jugando N minutos más (encargos, torre, colección: el juego «sin fin»).
       const after = Number(args.despues ?? 0) * 60_000;

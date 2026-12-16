@@ -181,6 +181,23 @@ export const HOME_LETTERS: readonly HomeLetter[] = [
     },
     ask: t('Si tiras un dado diez veces, ¿qué cara ha salido más?', 'Si tires un dau deu vegades, quina cara ha sortit més?'),
   },
+  {
+    castle: 'torre-reloj',
+    place: t('a la Torre del Reloj', 'a la Torre del Rellotge'),
+    learned: [
+      t('Leer la hora en un reloj de agujas: en punto, y media, y cuarto, menos cuarto y los minutos de 5 en 5.', 'Llegir l’hora en un rellotge d’agulles: en punt, els quarts i els minuts de 5 en 5.'),
+      t('Cuánto falta o cuánto dura algo, en minutos.', 'Quant falta o quant dura una cosa, en minuts.'),
+      t('Los días de la semana y los meses del año, y cuántos faltan hasta uno.', 'Els dies de la setmana i els mesos de l’any, i quants en falten fins a un.'),
+    ],
+    game: {
+      title: t('El reloj de la cena', 'El rellotge del sopar'),
+      text: t(
+        'Durante una semana, a la hora de cenar, preguntad: ¿qué hora marca el reloj de agujas? ¿Y cuántos minutos faltan para ir a dormir? Si no tenéis reloj de agujas, haced uno con un plato de cartón y dos agujas de cartulina, una corta y una larga.',
+        'Durant una setmana, a l’hora de sopar, pregunteu: quina hora marca el rellotge d’agulles? I quants minuts falten per anar a dormir? Si no teniu rellotge d’agulles, feu-ne un amb un plat de cartró i dues agulles de cartolina, una de curta i una de llarga.',
+      ),
+    },
+    ask: t('¿Cuántos minutos hay en un cuarto de hora?', 'Quants minuts hi ha en un quart d’hora?'),
+  },
 ];
 
 /** Lo que es igual en todas las cartas. */

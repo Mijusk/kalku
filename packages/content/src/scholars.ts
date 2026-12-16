@@ -75,7 +75,6 @@ export interface ScholarDefinition {
 /** Sitios del curso de 3.º que aún no están en el juego: sus sabios salen solos cuando se construyan. */
 export const PLANNED_PLACES: Readonly<Record<string, Localized>> = {
   'sala-automatas': { es: 'Sala de los Autómatas', ca: 'Sala dels Autòmats' },
-  'torre-reloj': { es: 'Torre del Reloj', ca: 'Torre del Rellotge' },
 };
 
 const L = (es: string, ca: string): Localized => ({ es, ca });

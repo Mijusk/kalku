@@ -52,6 +52,7 @@ export type MapSpriteId =
   | 'bernat'
   | 'nubarron'
   | 'nubecilla'
+  | 'cero'
   | 'sky-off'
   | 'sky-on'
   | 'fog'
@@ -1710,6 +1711,28 @@ export const MAP_SPRITES: Readonly<Record<MapSpriteId, SpriteSpec>> = {
       '....kkk..kkk....',
     ],
     palette: { k: K, h: '#7a5a3a', s: '#e8b48c', g: '#d4d9e1', v: '#5f8f4a', w: '#e9e2c8', b: '#4a3a2a', d: '#2a2018' },
+  },
+  // El Cero: el mismo aro que su retrato (la Torre del Reloj).
+  cero: {
+    rows: [
+      '................',
+      '.....kkkkkk.....',
+      '....kyyyyyyk....',
+      '...kyhhhhhhyk...',
+      '..kyhhkhhkhhyk..',
+      '..kyhhkhhkhhyk..',
+      '..kyphhhhhhpyk..',
+      '..kyhhhkkhhhyk..',
+      '..kyhhk..khhyk..',
+      '..kyhhhkkhhhyk..',
+      '..kyhkhhhhkhyk..',
+      '...kyhkkkkhyk...',
+      '....kyyyyyyk....',
+      '.....kkkkkk.....',
+      '......k..k......',
+      '.....kk..kk.....',
+    ],
+    palette: { k: K, y: '#e8b93c', h: '#f6ecd4', w: '#ffffff', p: '#ff9fb4' },
   },
   nubecilla: {
     rows: [

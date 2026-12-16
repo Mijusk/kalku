@@ -39,6 +39,9 @@ export const ROUTE_MINUTES = {
   throne: 12,
   /** La campana vuelve a la torre (escena final). */
   bell: 1,
+  /** El final (Torre del Reloj): la revancha de 15 preguntas, y el Cero, la décima campana y Trotamundos. */
+  finalThrone: 15,
+  finale: 10,
 } as const;
 
 /** Lo que tiene que durar un camino de castillo, en minutos. */
@@ -113,24 +116,42 @@ function castleStops(castle: CastleDefinition, step: StoryStep, doorman: SceneId
       label: { es: `Entrar ${place.es} y conocer a su sabia o sabio`, ca: `Entrar ${place.ca} i conèixer-ne la sàvia o el savi` },
     },
   ];
-  for (const room of castle.rooms.slice(0, castle.keysForThrone)) {
-    stops.push({ kind: 'key', step: step.id, minutes: ROUTE_MINUTES.key[room.key], label: { es: `Llave: ${room.name.es}`, ca: `Clau: ${room.name.ca}` } });
-  }
+  castle.rooms.slice(0, castle.keysForThrone).forEach((room, i) => {
+    // Si la sesión empieza en la primera llave, se proyecta quién necesita el castillo (la Torre del Reloj).
+    const scene = i === 0 ? step.why : undefined;
+    stops.push({ kind: 'key', step: step.id, minutes: ROUTE_MINUTES.key[room.key], ...(scene ? { scene } : {}), label: { es: `Llave: ${room.name.es}`, ca: `Clau: ${room.name.ca}` } });
+  });
   stops.push(
-    {
-      kind: 'throne',
-      step: step.id,
-      minutes: ROUTE_MINUTES.throne,
-      scene: castle.scenes.throne,
-      label: { es: `El trono: ${guardian.es} y su prueba de 12 preguntas`, ca: `El tron: ${guardian.ca} i la seva prova de 12 preguntes` },
-    },
-    {
-      kind: 'bell',
-      step: step.id,
-      minutes: ROUTE_MINUTES.bell,
-      ...(step.outro ? { scene: step.outro } : {}),
-      label: { es: `La campana ${castle.bell} vuelve a la torre del reloj`, ca: `La campana ${castle.bell} torna a la torre del rellotge` },
-    },
+    castle.final
+      ? {
+          kind: 'throne',
+          step: step.id,
+          minutes: ROUTE_MINUTES.finalThrone,
+          scene: castle.scenes.throne,
+          label: { es: `Arriba: la revancha con el ${guardian.es}, de 15 preguntas`, ca: `A dalt: la revenja amb el ${guardian.ca}, de 15 preguntes` },
+        }
+      : {
+          kind: 'throne',
+          step: step.id,
+          minutes: ROUTE_MINUTES.throne,
+          scene: castle.scenes.throne,
+          label: { es: `El trono: ${guardian.es} y su prueba de 12 preguntas`, ca: `El tron: ${guardian.ca} i la seva prova de 12 preguntes` },
+        },
+    castle.final
+      ? {
+          kind: 'bell',
+          step: step.id,
+          minutes: ROUTE_MINUTES.finale,
+          scene: 'zero-meets',
+          label: { es: 'El Cero, la décima campana y Trotamundos', ca: 'El Zero, la desena campana i Rodamón' },
+        }
+      : {
+          kind: 'bell',
+          step: step.id,
+          minutes: ROUTE_MINUTES.bell,
+          ...(step.outro ? { scene: step.outro } : {}),
+          label: { es: `La campana ${castle.bell} vuelve a la torre del reloj`, ca: `La campana ${castle.bell} torna a la torre del rellotge` },
+        },
   );
   return stops;
 }
