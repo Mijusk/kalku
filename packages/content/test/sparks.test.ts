@@ -5,6 +5,8 @@ import {
   emptyHalfScreens,
   exchangeSparks,
   getPiece,
+  halfScreenCells,
+  inCell,
   mapThings,
   orderNext,
   parseOwned,
@@ -65,7 +67,10 @@ describe('chispitas perdidas en el mapa (#119)', () => {
     it(`en ${spec.id}: en hierba o flores, fuera de los lugares, lejos de la entrada y alcanzables andando`, () => {
       for (const s of spots) {
         const tile = map.tiles[s.tile.y * map.width + s.tile.x];
-        expect(['grass', 'flowers']).toContain(tile);
+        // En hierba alta o en el camino solo si en su media pantalla no hay hierba ni flores (#236, regla de `sparkSpots`).
+        const cell = halfScreenCells(map).find((c) => inCell(c, s.tile));
+        const greenHere = cell !== undefined && map.tiles.some((t, i) => (t === 'grass' || t === 'flowers') && inCell(cell, { x: i % map.width, y: Math.floor(i / map.width) }));
+        expect(greenHere ? ['grass', 'flowers'] : ['grass', 'flowers', 'tallGrass', 'path']).toContain(tile);
         expect(Math.abs(s.tile.x - map.entrance.x) + Math.abs(s.tile.y - map.entrance.y)).toBeGreaterThanOrEqual(SPARKS.minFromEntrance);
         const inside = map.places.some((p) => s.tile.x >= p.x - 1 && s.tile.x <= p.x + p.width && s.tile.y >= p.y - 1 && s.tile.y <= p.y + p.height);
         expect(inside).toBe(false);

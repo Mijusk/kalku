@@ -11,7 +11,7 @@ import { challengeDamage } from './knowledge.js';
  * castillos que la historia ya dejó atrás). Solo se ganan aprendiendo (regla 1).
  */
 
-export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield';
+export type DuelUpgradeId = 'starCard' | 'redShield' | 'reserve' | 'tableChain' | 'goldShield' | 'halfCells' | 'weightCard' | 'lighthouse' | 'forecast';
 /** El botón que cambia: las cartas, el Escudo o la Cadena. */
 export type DuelButtonKind = 'cards' | 'shield' | 'chain';
 
@@ -61,7 +61,40 @@ export const DUEL_UPGRADES: readonly DuelUpgrade[] = [
     name: { es: 'Escudo dorado', ca: 'Escut daurat' },
     line: { es: 'Parar a la primera un golpe fuerte cura 1 corazón.', ca: 'Aturar a la primera un cop fort cura 1 cor.' },
   },
+  {
+    id: 'halfCells',
+    castle: 'molino-trozos',
+    button: 'chain',
+    name: { es: 'Medias casillas', ca: 'Mitges caselles' },
+    line: { es: 'Acertar con pista llena media casilla del Chispómetro.', ca: 'Encertar amb pista omple mitja casella de l’Espurnòmetre.' },
+  },
+  {
+    id: 'weightCard',
+    castle: 'castillo-mercado',
+    button: 'cards',
+    name: { es: 'Carta de peso', ca: 'Carta de pes' },
+    line: { es: 'La carta de reto pega 4 más.', ca: 'La carta de repte pica 4 més.' },
+  },
+  {
+    // Debate de cuatro (15 dic): sin ventana de tiempo; es una decisión del turno, no un reflejo.
+    id: 'lighthouse',
+    castle: 'castillo-espejos',
+    button: 'shield',
+    name: { es: 'Luz de faro', ca: 'Llum de far' },
+    line: { es: 'Parar un golpe fuerte deslumbra a la criatura: le devuelve 6.', ca: 'Aturar un cop fort enlluerna la criatura: li torna 6.' },
+  },
+  {
+    // Debate de cuatro (15 dic): como el parte del tiempo, se ve lo que hará la criatura en su próximo turno.
+    id: 'forecast',
+    castle: 'observatorio-nubes',
+    button: 'cards',
+    name: { es: 'Previsión de las cartas', ca: 'Previsió de les cartes' },
+    line: { es: 'Ves lo que hará la criatura en su próximo turno, como el parte del tiempo.', ca: 'Veus què farà la criatura al seu proper torn, com el temps de la tele.' },
+  },
 ];
+
+/** Lo que pega de más la carta de reto con la Carta de peso (Castillo del Mercado). */
+export const WEIGHT_CARD_BONUS = 4;
 
 /** Las mejoras que ya tiene: las de los castillos cuyo Guardián ha ganado. */
 export function upgradesWon(castles: CastlesState): DuelUpgrade[] {
@@ -85,7 +118,10 @@ export function duelKit(castles: CastlesState, knowledge = 0): DuelKit {
     starCard: won.has('starCard'),
     reserve: won.has('reserve'),
     chain: won.has('tableChain') ? DUEL.chain.table : BASE_KIT.chain,
-    challenge: challengeDamage(knowledge),
+    challenge: challengeDamage(knowledge) + (won.has('weightCard') ? WEIGHT_CARD_BONUS : 0),
+    ...(won.has('halfCells') ? { halfCells: true } : {}),
+    ...(won.has('lighthouse') ? { light: true } : {}),
+    ...(won.has('forecast') ? { forecast: true } : {}),
   };
 }
 

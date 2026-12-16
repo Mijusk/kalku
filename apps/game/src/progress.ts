@@ -147,6 +147,8 @@ export interface PlayerProgress {
   gadgetsShiny: string[];
   /** Pizarra Llena: la tiza del último combate sigue escrita para el siguiente. */
   chalk: boolean;
+  /** Ya ha visto el final de 3.º (el Cero, la décima campana y Trotamundos). Si se cierra a medias, vuelve a salir. */
+  trotamundos: boolean;
   /**
    * Lo que le quedaba al jefe de una región la última vez que se escapó (debate del 15 dic): la siguiente
    * vez sigue desde ahí en vez de empezar de cero. Se borra al ganarle.
@@ -222,6 +224,7 @@ export function defaultProgress(): PlayerProgress {
     gadgetsSeen: [],
     gadgetsShiny: [],
     chalk: false,
+    trotamundos: false,
     shieldParries: 0,
     bossLeft: null,
   };
@@ -268,7 +271,7 @@ export function parseProgress(raw: unknown): PlayerProgress {
   const backpack = parseBackpack(parsed.backpack, gadgets, backpackSlots(band, castles));
   // Con la Bola de ábaco puesta cabe una bola más en la reserva.
   const meter = parseMeter(parsed.meter, band, backpack.small.includes('bola-abaco') ? 1 : 0);
-  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), brincoDay: parseSurpriseDay(parsed.brincoDay), coldOpen: parseColdOpenMemory(parsed.coldOpen), placementRest: parsePlacementRest(parsed.placementRest), tower: parseTower(parsed.tower), towerSummits: parseSummits(parsed.towerSummits), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, shieldParries: parseShieldParries(parsed.shieldParries), bossLeft: parseBossLeft(parsed.bossLeft), scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
+  return { ...defaultProgress(), ...parsed, locale, coins, xp, profile, gems, settings: parseSettings(parsed.settings), placementDone, encounters: parseEncounters(parsed.encounters), collection, zonesOpened: [...new Set([...parseZonesOpened(parsed.zonesOpened), ...zonesOpenedSoFar(story)])], treasures, story, at: parseAt(parsed.at, story), outfit, grade: parseGrade(parsed.grade), band, quest: parseQuest(parsed.quest), missions: parseMissions(parsed.missions), owned, surpriseDay: parseSurpriseDay(parsed.surpriseDay), brincoDay: parseSurpriseDay(parsed.brincoDay), coldOpen: parseColdOpenMemory(parsed.coldOpen), placementRest: parsePlacementRest(parsed.placementRest), tower: parseTower(parsed.tower), towerSummits: parseSummits(parsed.towerSummits), coinDay: parseCoinDay(parsed.coinDay), companion: parseCompanion(parsed.companion, collection), home: parseHome(parsed.home, { owned, treasures, gems, xp }), roomsSeen: parseRoomIds(parsed.roomsSeen), roomsDone: parseRoomIds(parsed.roomsDone), sparks: parseSparkIds(parsed.sparks), exams: parseExamBests(parsed.exams), study, medals, favors, castles, gear, riding: parsed.riding === true, hearts: parseSavedHearts(parsed.hearts) ?? null, examHalf: parseExamHalf(parsed.examHalf), meter, knowledge: knowledgeLevel(parseKnowledge(parsed.knowledge), profile), backpack, tricks: parseTrickBook(parsed.tricks), gadgetsSeen: parseIds(parsed.gadgetsSeen), gadgetsShiny: parseIds(parsed.gadgetsShiny).filter((id) => gadgets.includes(id as never)), chalk: parsed.chalk === true, trotamundos: parsed.trotamundos === true, shieldParries: parseShieldParries(parsed.shieldParries), bossLeft: parseBossLeft(parsed.bossLeft), scholars: parseScholarsMet(parsed.scholars), posts: parseIds(parsed.posts), shortcuts: parseShortcuts(parsed.shortcuts), hidden: parseHidden(parsed.hidden), mapVersion: parseMapVersion(parsed.mapVersion) };
 }
 
 function parseGrade(raw: unknown): number | null {
@@ -351,6 +354,7 @@ export interface ExtraData {
   gadgetsSeen: string[];
   gadgetsShiny: string[];
   chalk: boolean;
+  trotamundos: boolean;
   shieldParries: number;
   bossLeft: BossLeft | null;
   posts: string[];

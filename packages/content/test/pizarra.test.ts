@@ -32,11 +32,12 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
         expect(easy.difficulty).toBeLessThanOrEqual(mid.difficulty);
         expect(mid.difficulty).toBeLessThanOrEqual(hard.difficulty);
         expect(new Set(cards.map((c) => formatExercise(c.exercise))).size).toBe(3);
-        // Respuestas que se pueden escribir en papel: enteros de 0 a 199 (contar y comparar llegan a 199).
+        // Respuestas que se pueden escribir en papel: enteros de 0 a 199 (contar y comparar llegan a 199);
+        // en la medida, hasta 5.000 (5 kilos son 5.000 gramos), con 4 cifras en el teclado.
         for (const c of cards) {
           expect(Number.isInteger(c.exercise.answer)).toBe(true);
           expect(c.exercise.answer).toBeGreaterThanOrEqual(0);
-          expect(c.exercise.answer).toBeLessThanOrEqual(199);
+          expect(c.exercise.answer).toBeLessThanOrEqual(c.exercise.unit ? 5000 : 199);
         }
       }
     }
@@ -45,7 +46,8 @@ describe('modo pizarra (#125): las tres cuentas de cada turno', () => {
   it('la de reto completa el hueco, salvo en los problemas', () => {
     for (const skill of SKILL_IDS) {
       const hard = pizarraTurn({ skill, seed: 42, turn: 0 })[2]?.exercise;
-      if (getSkill(skill).operator === 'mixed') expect(hard?.format).toBe('result');
+      // Los problemas y las fracciones (con enunciado) siempre preguntan el resultado.
+      if (getSkill(skill).operator === 'mixed' || skill.startsWith('frac-')) expect(hard?.format).toBe('result');
       else expect(hard?.format).toBe('missing');
     }
   });
@@ -136,7 +138,7 @@ describe('modo pizarra: la vida del jefe', () => {
 
 describe('modo pizarra: jefes y partida guardada', () => {
   it('los jefes son los de la historia y el de cada habilidad sale de su región', () => {
-    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas', 'montes-tablas', 'lago-reparto']);
+    expect(PIZARRA_BOSSES).toEqual(['pradera-uno', 'bosque-decenas', 'montes-tablas', 'lago-reparto', 'valle-mercado', 'costa-espejos', 'cumbres-viento']);
     expect(pizarraBoss('pradera-uno').character).toBe('borron');
     expect(pizarraBoss('bosque-decenas').becomes).toBe('ovillo');
     expect(defaultPizarraBoss('add-within-20-carry')).toBe('pradera-uno');

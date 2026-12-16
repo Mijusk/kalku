@@ -1,0 +1,40 @@
+/* Geometría (Castillo de los Espejos): cuadrícula gris clara, contorno grueso, eje amarillo faro. Sin números dentro. */
+.geo-figure {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.geo-figure svg {
+  display: block;
+  max-width: min(260px, 80vw);
+  max-height: 34vh;
+  width: auto;
+  height: auto;
+}
+
+.geo-paper { fill: #fbf6e8; }
+.geo-sea { fill: #d9f1f7; }
+.geo-line { stroke: #c9cfd6; stroke-width: 1.2; }
+
+/* La figura: relleno plano con trama ligera (el color nunca es la única pista). */
+.geo-fill {
+  fill: #9fd6ee;
+  stroke: var(--ink, #2a2a35);
+  stroke-width: 4;
+}
+
+.geo-cell { fill: #9fd6ee; stroke: #7fb8d4; stroke-width: 1.2; }
+.geo-cell-mirror { fill: #c6a4f3; stroke: var(--ink, #2a2a35); stroke-width: 2; }
+/* Cada palito del borde por separado (el hueco cae en las esquinas de las casillas): se cuentan uno a uno. */
+.geo-edge { stroke: var(--ink, #2a2a35); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 24 10; stroke-dashoffset: -5; }
+.geo-axis { stroke: #e6a91a; stroke-width: 4; stroke-dasharray: 7 5; }
+
+.geo-route { stroke: #c4517e; stroke-width: 3.5; stroke-linecap: round; }
+.geo-head { fill: #c4517e; }
+.geo-step { fill: #6b2442; }
+.geo-tower { fill: #fbf6e8; stroke: var(--ink, #2a2a35); stroke-width: 1.5; }
+.geo-tower-band { fill: #e0574a; }
+.geo-lamp { fill: #ffe470; stroke: var(--ink, #2a2a35); stroke-width: 1.5; }
+.geo-hull { fill: #9a6a3c; stroke: var(--ink, #2a2a35); stroke-width: 1.5; }
+.geo-sail { fill: #ffffff; stroke: var(--ink, #2a2a35); stroke-width: 1.5; }

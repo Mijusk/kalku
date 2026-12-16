@@ -49,7 +49,8 @@ describe('prueba de nivel', () => {
   });
 
   it('recorre todo el currículo: quien lo acierta todo llega a la última habilidad', () => {
-    expect(PLACEMENT_SKILLS.at(-1)?.id).toBe(SKILLS.at(-1)?.id);
+    // Las fracciones no van en la escalera: se aprenden en el Molino de los Trozos.
+    expect(PLACEMENT_SKILLS.at(-1)?.id).toBe('word-problems-div');
     let up = startPlacement(placementStartFor(6));
     for (let i = 0; i < 20; i++) up = recordPlacement(up, true);
     expect(up.level).toBe(PLACEMENT_SKILLS.length - 1);

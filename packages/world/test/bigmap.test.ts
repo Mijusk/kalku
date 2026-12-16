@@ -191,7 +191,7 @@ describe('caminos y lo que se pisa (#231)', () => {
         }
       }
     }
-  });
+  }, 120_000); // genera cada región dos veces (con y sin espesar) con todas las semillas: con seis regiones pasa de los 20 s
 });
 
 describe('rapidez (#228)', () => {

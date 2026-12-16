@@ -86,6 +86,31 @@ export const STUDY: readonly StudyEntry[] = [
   { creature: 'repartus-nenufar', tasks: [meet, rescue, wet, weak, strong], fact: t('Si 24 ranas se reparten en 6 hojas, en cada hoja caben 4.', 'Si 24 granotes es reparteixen en 6 fulles, a cada fulla n’hi caben 4.') },
   { creature: 'repartus-ola', tasks: [meet, rescue, evening, weak, companion(3)], fact: t('Las olas llegan de 5 en 5: con 23 conchas, deja 4 grupos y sobran 3 en la arena.', "Les onades arriben de 5 en 5: amb 23 petxines, deixa 4 grups i en sobren 3 a la sorra.") },
   { creature: 'problemus-barca', tasks: [meet, rescue, strong, wins(3)], fact: t('En cada viaje lleva 8 cajas: para 40 cajas hace 5 viajes.', 'A cada viatge porta 8 caixes: per a 40 caixes fa 5 viatges.') },
+  // Molino de los Trozos (15 dic).
+  { creature: 'repartus-harina', tasks: [meet, rescue, strong, wins(3)], fact: t('Un pan partido en 4 trozos iguales: cada trozo es un cuarto.', 'Un pa partit en 4 trossos iguals: cada tros és un quart.') },
+  { creature: 'repartus-espiga', tasks: [meet, rescue, wet, wins(3)], fact: t('Su espiga tiene 20 granos: la mitad son 10 y un cuarto son 5.', 'La seva espiga té 20 grans: la meitat són 10 i un quart són 5.') },
+  { creature: 'repartus-aspa', tasks: [meet, rescue, evening, companion(3)], fact: t('Un tercio de pan es más grande que un cuarto: entre menos gente, más trozo.', 'Un terç de pa és més gran que un quart: entre menys gent, més tros.') },
+  // Castillo del Mercado (15 dic).
+  { creature: 'problemus-moneda', tasks: [meet, rescue, strong, wins(3)], fact: t('Si algo cuesta 37 € y pagan con 50 €, el cambio son 13 €: de 37 a 40, 3; de 40 a 50, 10.', 'Si una cosa costa 37 € i paguen amb 50 €, el canvi són 13 €: de 37 a 40, 3; de 40 a 50, 10.') },
+  { creature: 'problemus-cinta', tasks: [meet, rescue, wet, wins(3)], fact: t('1 metro son 100 centímetros: 3 metros son 300.', '1 metre són 100 centímetres: 3 metres són 300.') },
+  { creature: 'problemus-pesa', tasks: [meet, rescue, strong, wins(3)], fact: t('1 kilo son 1.000 gramos, no 100: medio kilo son 500 gramos.', '1 quilo són 1.000 grams, no 100: mig quilo són 500 grams.') },
+  { creature: 'problemus-cantaro', tasks: [meet, rescue, evening, companion(3)], fact: t('1 litro son 1.000 mililitros: si hay 700, faltan 300.', '1 litre són 1.000 mil·lilitres: si n’hi ha 700, en falten 300.') },
+  // Castillo de los Espejos (15 dic).
+  { creature: 'problemus-vertice', tasks: [meet, rescue, strong, wins(3)], fact: t('Un triángulo tiene 3 lados y 3 vértices: tantos como lados.', 'Un triangle té 3 costats i 3 vèrtexs: tants com costats.') },
+  { creature: 'problemus-baldosa', tasks: [meet, rescue, wet, wins(3)], fact: t('El perímetro es el borde: se cuentan los palitos de fuera, no los cuadritos de dentro.', 'El perímetre és la vora: es compten els bastonets de fora, no els quadrets de dins.') },
+  { creature: 'problemus-gemelo', tasks: [meet, rescue, strong, wins(3)], fact: t('Si doblas un papel por el eje, las dos mitades de una figura simétrica coinciden.', 'Si dobles un paper per l’eix, les dues meitats d’una figura simètrica coincideixen.') },
+  { creature: 'problemus-brujula', tasks: [meet, rescue, evening, companion(3)], fact: t('En un recorrido, la casilla de salida no se cuenta: se cuentan los pasos.', 'En un recorregut, la casella de sortida no es compta: es compten els passos.') },
+  // Observatorio de las Nubes (15 dic).
+  { creature: 'problemus-palito', tasks: [meet, rescue, strong, wins(3)], fact: t('Con palitos se cuenta de cinco en cinco: cuatro de pie y el quinto los cruza.', 'Amb bastonets es compta de cinc en cinc: quatre drets i el cinquè els travessa.') },
+  { creature: 'problemus-tabla', tasks: [meet, rescue, wet, wins(3)], fact: t('Una barra empieza en el 0: su número es el de la raya donde acaba.', 'Una barra comença al 0: el seu número és el de la ratlla on s’acaba.') },
+  { creature: 'problemus-barra', tasks: [meet, rescue, strong, wins(3)], fact: t('«Cuántas más» es lo que le sobra a la barra grande, no las dos juntas.', '«Quantes més» és el que li sobra a la barra gran, no les dues juntes.') },
+  { creature: 'problemus-tarro', tasks: [meet, rescue, evening, companion(3)], fact: t('Si todas son iguales, es seguro; si hay algunas, puede salir; si no hay ninguna, es imposible.', 'Si totes són iguals, és segur; si n’hi ha algunes, pot sortir; si no n’hi ha cap, és impossible.') },
+  { creature: 'problemus-campanita', tasks: [meet, rescue, evening, companion(3)], fact: t('Cuando la aguja larga está arriba del todo, en el 12, es la hora en punto.', 'Quan l’agulla llarga és a dalt de tot, al 12, és l’hora en punt.') },
+  { creature: 'problemus-cuarto', tasks: [meet, rescue, evening, companion(3)], fact: t('Una hora tiene cuatro cuartos, y cada cuarto son 15 minutos.', 'Una hora té quatre quarts, i cada quart són 15 minuts.') },
+  { creature: 'problemus-minutero', tasks: [meet, rescue, evening, companion(3)], fact: t('Entre dos números del reloj hay 5 minutos: una vuelta entera son 60.', 'Entre dos números del rellotge hi ha 5 minuts: una volta sencera són 60.') },
+  { creature: 'problemus-reloj-arena', tasks: [meet, rescue, evening, companion(3)], fact: t('Los relojes de arena se usaban en los barcos para medir el tiempo sin sol.', 'Els rellotges de sorra es feien servir als vaixells per mesurar el temps sense sol.') },
+  { creature: 'problemus-almanaque', tasks: [meet, rescue, evening, companion(3)], fact: t('Un año tiene 12 meses y una semana, 7 días.', 'Un any té 12 mesos i una setmana, 7 dies.') },
+  { creature: 'problemus-veleta', tasks: [meet, rescue, evening, companion(3)], fact: t('La moda es lo que más se repite: se dice qué es, no cuántas veces sale.', 'La moda és el que més es repeteix: es diu què és, no quantes vegades surt.') },
   // Invitadas de los eventos: solo tareas que no dependen del tiempo ni de la hora.
   { creature: 'problemus-castana', tasks: [meet, rescue, strong, wins(2)], fact: t('Las castañas viven en erizos: en cada erizo caben hasta 3.', "Les castanyes viuen en eriçons: a cada eriçó n'hi caben fins a 3.") },
   { creature: 'problemus-copito', tasks: [meet, rescue, strong, wins(2)], fact: t('Ningún copo de nieve es igual a otro, pero todos tienen 6 puntas.', 'Cap floc de neu no és igual a un altre, però tots tenen 6 puntes.') },

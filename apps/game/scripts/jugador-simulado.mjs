@@ -21,6 +21,7 @@
  *   --salida DIR           carpeta de capturas e informe (por defecto prueba-jugadores/<id>, en la raíz)
  *   --url URL              por defecto http://localhost:5173/
  *   --video 1              graba un vídeo de la partida en <salida>/video (para ver transiciones)
+ *   --empezar-en R --pasos N  salta con el panel DEV a la región R (nombre en castellano) y pasa N pasos de su historia
  *   --velocidad N          el juego va N veces más deprisa (?velocidad=N, solo en dev) y el niño espera N veces menos
  *   --despues N            con --hasta-el-final, sigue jugando N minutos más tras salvar la última región
  *   --hasta-el-final 1     juega hasta terminar la historia de todas las regiones (o hasta --minutos) y apunta
@@ -51,6 +52,9 @@ const out = args.salida ?? join(dirname(fileURLToPath(import.meta.url)), '..', '
 const speed = Math.max(1, Number(args.velocidad ?? 1) || 1);
 const untilEnd = Boolean(args['hasta-el-final']);
 const baseUrl = args.url ?? 'http://localhost:5173/';
+const startAt = args['empezar-en'] ?? '';
+const startSteps = Number(args.pasos ?? 0) || 0;
+let startedAt = false;
 const url = speed > 1 ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}velocidad=${speed}` : baseUrl;
 mkdirSync(out, { recursive: true });
 
@@ -463,8 +467,8 @@ async function chooseSpell(st) {
 }
 
 /** El Escudo: elige entre 3 (acierta según su nivel, como al escribir). */
-async function answerChoice(st, options) {
-  const right = options.find((b) => valueOf(b.text) === st.answer);
+async function answerChoice(st, options, known) {
+  const right = known ?? options.find((b) => valueOf(b.text) === st.answer);
   const good = rand() < (level === 'fuerte' ? 0.88 : 0.62);
   // Cuenta como pregunta (si no, el «% a la primera» pasaba del 100 %).
   report.answers.asked += 1;
@@ -499,7 +503,7 @@ async function pressForward(st) {
 
 /** Sale de una pantalla de menú (álbum, armario, tienda, casa…). */
 async function pressBack(st) {
-  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando|Tornar|Sortir|Tancar|Al mapa|Seguir jugant)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
+  const b = findButton(st, /^(Volver|Salir|Cerrar|✕|×|Al mapa|Volver al mapa|Ir al mapa|Seguir jugando|Tornar|Sortir|Tancar|Al mapa|Seguir jugant|Ahora no|Ara no)/i) ?? st.buttons.find((x) => /back|close|exit/.test(x.cls));
   if (b) {
     await tapBox(b);
     return true;
@@ -838,7 +842,7 @@ while (Date.now() < deadline) {
       if (!raw) return null;
       try {
         const p = JSON.parse(raw);
-        return { region: p.story?.region ?? '', step: p.story?.stepId ?? String(p.story?.step ?? ''), count: p.story?.count ?? 0, coins: p.coins, xp: p.xp };
+        return { region: p.story?.region ?? '', step: p.story?.stepId ?? String(p.story?.step ?? ''), count: p.story?.count ?? 0, coins: p.coins, xp: p.xp, trotamundos: p.trotamundos === true };
       } catch {
         return null;
       }
@@ -850,8 +854,10 @@ while (Date.now() < deadline) {
       await shot(`historia-${now.region}-${now.step}`);
       writeFileSync(join(out, 'informe.json'), JSON.stringify(report, null, 2));
     }
-    if (now && now.region === 'lago-reparto' && now.step === 'end' && !report.endedAt) {
-      note('Ha terminado la historia de todas las regiones.');
+    // El final de 3.º: la Torre del Reloj ganada y vista la escena del Cero y Trotamundos.
+    if (now && now.trotamundos && !report.endedAt) {
+      await shot('final-trotamundos');
+      note('Ha terminado la historia de todas las regiones y ha visto el final (Trotamundos).');
       report.endedAt = secs();
       // Con --despues N, sigue jugando N minutos más (encargos, torre, colección: el juego «sin fin»).
       const after = Number(args.despues ?? 0) * 60_000;
@@ -934,6 +940,10 @@ while (Date.now() < deadline) {
       const b = st.buttons.find((x) => x.y > st.vh * 0.4 && /Seguir|▸|Saltar/.test(x.text)) ?? st.buttons.find((x) => /Seguir|▸/.test(x.text));
       if (b) await tapBox(b);
       else await page.keyboard.press('Space');
+    } else if (st.buttons.some((b) => b.cls.includes('btn-chance'))) {
+      // El azar (Observatorio de las Nubes): tres palabras en vez del teclado; la buena es la de la posición de la respuesta.
+      const chance = st.buttons.filter((b) => b.cls.includes('btn-chance'));
+      await answerChoice({ ...st, answer: undefined }, chance, chance[(st.answer ?? 0) - 1]);
     } else if (st.keypad) {
       await answerExercise(st);
     } else if (st.panelState === 'stuck' || st.panelState === 'how') {
@@ -1016,6 +1026,26 @@ while (Date.now() < deadline) {
       const arrows = st.buttons.filter((b) => b.cls.includes('create-arrow'));
       if (arrows.length && rand() < (profile === 'explorador' ? 0.85 : profile === 'metodico' ? 0.5 : 0.3)) await tapBox(pick(arrows));
       else await pressForward(st);
+    } else if (scene === 'world' && st.world && startAt && !startedAt && !st.layer.length && !st.overlay) {
+      // --empezar-en «Región» --pasos N: con el panel DEV, salta a un punto de la historia (para probar un castillo nuevo sin jugar todo lo de antes).
+      startedAt = true;
+      const clickDev = (text) => page.evaluate((t) => {
+        const b = [...document.querySelectorAll('.dev-panel button')].find((x) => x.textContent.trim() === t);
+        if (b) b.click();
+        return Boolean(b);
+      }, text);
+      await page.evaluate(() => document.querySelector('.dev-toggle')?.click());
+      await wait(300);
+      const went = await clickDev(`Ir a ${startAt}`);
+      for (let i = 0; i < startSteps; i++) {
+        await wait(1200);
+        await clickDev('Pasar este paso');
+      }
+      await wait(600);
+      await page.evaluate(() => document.querySelector('.dev-toggle')?.click());
+      note(went ? `Empieza en ${startAt}, paso ${startSteps} (panel DEV).` : `No se ha podido ir a ${startAt}.`);
+      await wait(1500);
+      continue;
     } else if (scene === 'world' && st.world) {
       // Un panel abierto encima del mapa (armario, tienda, misiones, mapa, colección…).
       const panelOpen = st.layer.length > 0 || Boolean(st.overlay);

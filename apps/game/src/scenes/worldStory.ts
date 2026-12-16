@@ -37,6 +37,8 @@ import {
   type SceneId,
   type StoryState,
   castleProgress,
+  castleSite,
+  CASTLES,
   getCastle,
   npcAnchor,
   npcVisible,
@@ -96,6 +98,14 @@ export const SPOT_SPRITES: Readonly<Record<ToolId, { todo: MapSpriteId; done: Ma
   trufa: { todo: 'bush-small', done: 'bush-done' },
   block: { todo: 'blocks', done: 'blocks-done' },
   rope: { todo: 'rope-post', done: 'rope-done' },
+  // La muela partidora parte rocas: por ahora, con el dibujo de los bloques.
+  split: { todo: 'blocks', done: 'blocks-done' },
+  // La balanza de bolsillo pesa las cajas de tela del Valle y las aparta.
+  scale: { todo: 'crate', done: 'crate-done' },
+  // Las baldosas del espejo completan las losas rotas de la Costa.
+  shapes: { todo: 'tile-broken', done: 'tile-done' },
+  // El viento del Sello de los Datos aparta los bancos de niebla de las Cumbres.
+  wind: { todo: 'fog', done: 'fog-done' },
 };
 
 const key = (p: Point): string => `${p.x},${p.y}`;
@@ -182,6 +192,13 @@ export class WorldStory {
     }
     for (const place of region.places) {
       if (place.castle && place.door) this.castleDoors.push({ castle: place.castle, tile: place.door });
+    }
+    // Un castillo de otra historia con la puerta aquí (la Torre del Reloj del final, en la torre de la Pradera):
+    // la puerta es la casilla del camino justo debajo del gran hito que se llama como él.
+    for (const castle of CASTLES) {
+      if (!castle.site || castle.site !== this.at || castle.region === this.at) continue;
+      const place = region.places.find((p) => p.landmark === castle.id);
+      if (place) this.castleDoors.push({ castle: castle.id, tile: place.link });
     }
     for (const light of data.lights) {
       const tile = this.anchorTile(light);
@@ -425,6 +442,8 @@ export class WorldStory {
   /** Dónde está el objetivo de ahora (para la flecha y la marca «!»). `wild` = la criatura más cercana. */
   target(wanderers: readonly { tile: Point }[], from: Point): Point | undefined {
     if (this.healTarget) return this.healTarget;
+    const away = this.awayCastle();
+    if (away) return away.tile;
     const step = currentStep(this.story);
     if (!step) {
       // Región terminada y la siguiente sin empezar: la flecha lleva al cartel del camino (partida entera del 15 dic).
@@ -439,8 +458,13 @@ export class WorldStory {
       case 'talk':
       case 'pick':
         return step.npc ? this.npcTiles.get(step.npc as MapNpc) : undefined;
-      case 'castle':
-        return this.castleDoors.find((d) => d.castle === step.castle)?.tile;
+      case 'castle': {
+        const door = this.castleDoors.find((d) => d.castle === step.castle)?.tile;
+        if (door) return door;
+        // La puerta está en otra región (la Torre del Reloj, en la Pradera): la flecha va al camino hacia allí.
+        const castle = getCastle(step.castle);
+        return castle ? this.wayToward(castleSite(castle)) : undefined;
+      }
       case 'riddles':
         return this.riddler ? this.npcTiles.get(this.riddler) : undefined;
       case 'crystals':
@@ -474,6 +498,31 @@ export class WorldStory {
   }
 
   /**
+   * El castillo de la historia de ahora cuando su puerta no está en la región de esa historia (la Torre del
+   * Reloj, capítulo 5 de las Cumbres, en la torre de la Pradera) y se anda por otra región que no es la de
+   * la historia: aquí manda él. `tile`: su puerta si está en este mapa, o el camino hacia allí.
+   */
+  awayCastle(): { castle: string; tile: Point | undefined } | undefined {
+    const saved = loadProgress().story;
+    if (regionStory(saved.region).id === this.at) return undefined;
+    const step = currentStep(saved);
+    const castle = step?.kind === 'castle' && step.castle ? getCastle(step.castle) : undefined;
+    if (!castle || castleSite(castle) === castle.region) return undefined;
+    const door = this.castleDoors.find((d) => d.castle === castle.id);
+    return { castle: castle.id, tile: door?.tile ?? this.wayToward(castleSite(castle)) };
+  }
+
+  /** El cartel del camino que lleva hacia una región (directo, o el primero en su dirección). */
+  private wayToward(id: string): Point | undefined {
+    const direct = this.paths.find((p) => p.to === id);
+    if (direct) return direct.tile;
+    const want = regionIndex(id);
+    const mine = regionIndex(this.data.id);
+    const toward = this.paths.filter((p) => (want > mine ? regionIndex(p.to) > mine : regionIndex(p.to) < mine));
+    return toward[0]?.tile;
+  }
+
+  /**
    * Un personaje del encargo: si vive en esta región, él; si vive en otra, el cartel del camino que lleva
    * hacia allí (partida entera del 15 dic: con un encargo de otra región no había flecha).
    */
@@ -481,13 +530,7 @@ export class WorldStory {
     const here = this.npcTiles.get(npc as MapNpc);
     if (here) return here;
     const there = regionOf(npc);
-    if (!there) return undefined;
-    const direct = this.paths.find((p) => p.to === there.id);
-    if (direct) return direct.tile;
-    const want = regionIndex(there.id);
-    const mine = regionIndex(this.data.id);
-    const toward = this.paths.filter((p) => (want > mine ? regionIndex(p.to) > mine : regionIndex(p.to) < mine));
-    return toward[0]?.tile;
+    return there ? this.wayToward(there.id) : undefined;
   }
 
   /** Objetivo del encargo: quien lo da, Pedrolo para los acertijos o la criatura más cercana. */
@@ -690,7 +733,11 @@ export class WorldStory {
       if (column) column.prepend(this.card);
       else ui.append(this.card);
     }
-    const obj = objectiveText(this.story, locale);
+    // El castillo de otra historia con la puerta aquí manda (la Torre del Reloj en la Pradera).
+    const awayStory = this.awayCastle() ? loadProgress().story : undefined;
+    const story = awayStory ?? this.story;
+    const data = awayStory ? regionStory(awayStory.region) : this.data;
+    const obj = objectiveText(story, locale);
     const chapter = document.createElement('p');
     chapter.className = 'quest-chapter';
     const title = document.createElement('p');
@@ -734,7 +781,7 @@ export class WorldStory {
       }
       return;
     }
-    const chapterTitle = this.data.chapters.find((c) => c.chapter === obj.chapter)?.title[locale] ?? '';
+    const chapterTitle = data.chapters.find((c) => c.chapter === obj.chapter)?.title[locale] ?? '';
     chapter.textContent = `${tr('chapter', locale)} ${obj.chapter} · ${chapterTitle}`;
     title.textContent = obj.title;
     this.card.replaceChildren(chapter, title);
@@ -797,9 +844,12 @@ export class WorldStory {
   castleOpen(id: string): boolean {
     const castle = getCastle(id);
     if (!castle) return false;
-    if (castleProgress(loadProgress().castles, id).won) return true;
-    const index = this.data.steps.findIndex((st) => st.id === castle.step);
-    return index >= 0 && this.story.step >= index;
+    const progress = loadProgress();
+    if (castleProgress(progress.castles, id).won) return true;
+    // El paso del castillo es de la historia de su región, aunque la puerta esté en otra (la Torre del Reloj).
+    const story = storyIn(progress.story, castle.region);
+    const index = regionStory(castle.region).steps.findIndex((st) => st.id === castle.step);
+    return index >= 0 && regionStory(story.region).id === castle.region && story.step >= index;
   }
 
   /** Quien pone los acertijos en esta región. */

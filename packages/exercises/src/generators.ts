@@ -1,6 +1,11 @@
+import { fractionCompare, fractionOf, fractionRead } from './fractions.js';
+import { dataChance, dataCompare, dataMode, dataRead, dataTally } from './data.js';
+import { geoPath, geoPerimeter, geoSides, geoSymmetry } from './geometry.js';
+import { measureCapacity, measureLength, measureMass, moneyChange } from './measures.js';
+import { timeCalendar, timeDuration, timeHour, timeMinutes, timeQuarter } from './time.js';
 import type { Rng } from './rng.js';
 import { getSkill, MULT_TABLES } from './skills.js';
-import type { Exercise, ExerciseFormat, Locale, Localized, Operator, SkillId } from './types.js';
+import type { Exercise, ExerciseFigure, ExerciseFormat, Locale, Localized, Operator, SkillId } from './types.js';
 
 /** Operandos de una operación a (op) b = c, antes de elegir el formato. */
 interface Operation {
@@ -12,6 +17,13 @@ interface Operation {
   story?: Localized;
   /** Resto (solo al dividir con resto): a = b × c + r. */
   r?: number;
+  /** Fracciones: el dibujo y la pregunta corta que va con él. */
+  figure?: ExerciseFigure;
+  ask?: Localized;
+  /** Medida: la unidad junto a la casilla. */
+  unit?: string;
+  /** La hora: lo que va delante de la casilla («8:▢»). */
+  lead?: string;
 }
 
 const NAMES = ['Ana', 'Leo', 'Marta', 'Pau'] as const;
@@ -378,6 +390,37 @@ const GENERATORS: Record<SkillId, OperationGenerator> = {
     const b = rng.int(10, a - 5);
     return { a, b, c: a - b, operator: '-', story: rng.pick(SUB_STORIES)(name, a, b, thing) };
   },
+
+  // Molino de los Trozos: fracciones (fractions.ts).
+  'frac-read': (rng) => fractionRead(rng),
+  'frac-of': (rng) => fractionOf(rng),
+  'frac-compare': (rng) => fractionCompare(rng),
+
+  // Castillo del Mercado: el cambio y la medida (measures.ts).
+  'money-change-100': (rng) => moneyChange(rng),
+  'measure-length': (rng) => measureLength(rng),
+  'measure-mass': (rng) => measureMass(rng),
+  'measure-capacity': (rng) => measureCapacity(rng),
+
+  // Castillo de los Espejos: geometría con dibujo (geometry.ts).
+  'geo-sides': (rng) => geoSides(rng),
+  'geo-perimeter': (rng) => geoPerimeter(rng),
+  'geo-symmetry': (rng) => geoSymmetry(rng),
+  'geo-path': (rng) => geoPath(rng),
+
+  // Observatorio de las Nubes: datos con dibujo (data.ts).
+  'data-tally': (rng) => dataTally(rng),
+  'data-read': (rng) => dataRead(rng),
+  'data-compare': (rng) => dataCompare(rng),
+  'data-mode': (rng) => dataMode(rng),
+  'data-chance': (rng) => dataChance(rng),
+
+  // Torre del Reloj: la hora y el calendario con dibujo (time.ts).
+  'time-hour': (rng) => timeHour(rng),
+  'time-quarter': (rng) => timeQuarter(rng),
+  'time-minutes': (rng) => timeMinutes(rng),
+  'time-duration': (rng) => timeDuration(rng),
+  'time-calendar': (rng) => timeCalendar(rng),
 };
 
 function countStory(kind: 'after' | 'before' | 'tens', n: number): Localized {
@@ -481,7 +524,7 @@ export function rewardDifficulty(skill: SkillId, format: ExerciseFormat): number
 export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOptions = {}): Exercise {
   const skillOperator = getSkill(skill).operator;
   const op = GENERATORS[skill](rng);
-  const { a, b, c, story, r } = op;
+  const { a, b, c, story, r, figure, ask, unit, lead } = op;
   const operator: Operator = skillOperator === 'mixed' ? (op.operator ?? '+') : skillOperator;
   // Los problemas siempre preguntan por el resultado: el niño decide la operación. Al dividir con resto,
   // la mitad de las veces se pregunta cuánto sobra (el hueco es el resto).
@@ -507,6 +550,10 @@ export function generateExercise(skill: SkillId, rng: Rng, options: GenerateOpti
     hidden,
     answer,
     ...(story ? { story } : {}),
+    ...(figure ? { figure } : {}),
+    ...(ask ? { ask } : {}),
+    ...(unit ? { unit } : {}),
+    ...(lead ? { lead } : {}),
     difficulty,
   };
 }

@@ -38,6 +38,15 @@ export const HIDDEN_SECRETS: readonly HiddenDefinition[] = [
   { id: 'escondido-lago-cascada', region: 'lago-reparto', name: { es: 'Detrás de la cascada', ca: 'Darrere la cascada' } },
   { id: 'escondido-lago-arbol', region: 'lago-reparto', name: { es: 'Árbol hueco', ca: 'Arbre buit' } },
   { id: 'escondido-lago-tunel', region: 'lago-reparto', name: { es: 'Túnel de la gruta', ca: 'Túnel de la gruta' } },
+  { id: 'escondido-valle-arbol', region: 'valle-mercado', name: { es: 'Árbol hueco de los telares', ca: 'Arbre buit dels telers' } },
+  { id: 'escondido-valle-cascada', region: 'valle-mercado', name: { es: 'Detrás de la cascada', ca: 'Darrere la cascada' } },
+  { id: 'escondido-valle-tunel', region: 'valle-mercado', name: { es: 'Túnel de los bancales', ca: 'Túnel dels bancals' } },
+  { id: 'escondido-costa-arbol', region: 'costa-espejos', name: { es: 'Árbol hueco de las dunas', ca: 'Arbre buit de les dunes' } },
+  { id: 'escondido-costa-cascada', region: 'costa-espejos', name: { es: 'Detrás de la cascada', ca: 'Darrere la cascada' } },
+  { id: 'escondido-costa-tunel', region: 'costa-espejos', name: { es: 'Túnel del acantilado', ca: 'Túnel del penya-segat' } },
+  { id: 'escondido-cumbres-mirador', region: 'cumbres-viento', name: { es: 'Mirador de la cima', ca: 'Mirador del cim' } },
+  { id: 'escondido-cumbres-pino', region: 'cumbres-viento', name: { es: 'Pino hueco de los pastos', ca: 'Pi buit de les pastures' } },
+  { id: 'escondido-cumbres-tunel', region: 'cumbres-viento', name: { es: 'Túnel del collado', ca: 'Túnel del coll' } },
 ];
 
 export function hiddenIn(region: string): HiddenDefinition[] {

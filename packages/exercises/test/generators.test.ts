@@ -170,9 +170,9 @@ describe('problemas con enunciado', () => {
     expect(adds).toBeLessThan(0.55);
   });
 
-  it('solo los problemas llevan enunciado', () => {
+  it('solo los problemas (y las fracciones, que se preguntan con palabras) llevan enunciado', () => {
     for (const skill of SKILLS) {
-      if (skill.operator === 'mixed') continue;
+      if (skill.operator === 'mixed' || skill.id.startsWith('frac-')) continue;
       expect(sample(skill.id).every((e) => e.story === undefined)).toBe(true);
     }
   });

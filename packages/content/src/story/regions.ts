@@ -5,6 +5,9 @@ import * as bosque from './bosqueDecenas.js';
 import * as lago from './lagoReparto.js';
 import * as montes from './montesTablas.js';
 import * as pradera from './praderaUno.js';
+import * as valle from './valleMercado.js';
+import * as costa from './costaEspejos.js';
+import * as cumbres from './cumbresViento.js';
 import type { CharacterId, SceneId } from './scenes.js';
 import type { ChapterInfo, StepId, StoryStep, ToolId } from './story.js';
 
@@ -236,12 +239,138 @@ export const LAGO_REPARTO_STORY: RegionStory = {
   },
   arrival: 'lake-arrive',
   afterEnding: 'lake-after-ending',
-  // De vuelta a los Montes, junto a la entrada (arriba).
-  paths: [{ to: 'montes-tablas', entrance: true, dx: 1, dy: 1 }],
+  // De vuelta a los Montes, junto a la entrada (arriba); al Valle del Mercado, desde el muelle, por la derecha.
+  paths: [
+    { to: 'montes-tablas', entrance: true, dx: 1, dy: 1 },
+    { to: 'valle-mercado', place: 'muelle-lago', dx: 8, dy: 3 },
+  ],
+  next: 'valle-mercado',
+};
+
+export const VALLE_MERCADO_STORY: RegionStory = {
+  id: 'valle-mercado',
+  name: { es: 'Valle del Mercado', ca: 'Vall del Mercat' },
+  chapters: valle.CHAPTERS,
+  steps: valle.STORY,
+  npcs: {
+    merce: { place: 'plaza-mercado', dx: 3, dy: 3 },
+    teo: { place: 'balanza-mercado', dx: 6, dy: 6 },
+    ona: { gate: 'fuente-cantaros', dx: 1, dy: 1 },
+    platillo: { place: 'plaza-mercado', dx: 7, dy: 4, afterEnd: true },
+  },
+  lights: [
+    { zone: 'fuente-cantaros', dx: 1, dy: 1 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 1 },
+    { zone: 'fuente-cantaros', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'lantern-off', on: 'lantern-on' },
+  shade: { zone: 'fuente-cantaros', dx: 1, dy: 1, width: 5, height: 2 },
+  // Las dos cajas de tela: una junto a la balanza grande (al lado de Teo) y otra en el camino de la fuente.
+  stoneSpots: [
+    { place: 'balanza-mercado', dx: 9, dy: 6 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 6 },
+  ],
+  tool: 'scale',
+  boss: {
+    character: 'tortuga',
+    sprite: 'tortuga',
+    becomes: 'platillo',
+    appears: 'tortuga-appears',
+    shrinks: 'tortuga-shrinks',
+    shield: { parts: 2, intro: 'tortuga-shield', crack: 'tortuga-shield-crack' },
+  },
+  arrival: 'market-arrive',
+  afterEnding: 'market-after-ending',
+  // De vuelta al Lago, junto a la entrada (izquierda); a la Costa de los Espejos, desde la plaza, por la derecha.
+  paths: [
+    { to: 'lago-reparto', entrance: true, dx: 1, dy: -1 },
+    { to: 'costa-espejos', place: 'plaza-mercado', dx: 9, dy: 2 },
+  ],
+  next: 'costa-espejos',
+};
+
+export const COSTA_ESPEJOS_STORY: RegionStory = {
+  id: 'costa-espejos',
+  name: { es: 'Costa de los Espejos', ca: 'Costa dels Miralls' },
+  chapters: costa.CHAPTERS,
+  steps: costa.STORY,
+  npcs: {
+    albert: { place: 'puerto-faro', dx: 3, dy: 3 },
+    nerea: { place: 'castillo-espejos', dx: 9, dy: 4 },
+    lia: { gate: 'charcas-espejo', dx: -1, dy: 1 },
+    pinza: { place: 'puerto-faro', dx: 7, dy: 3, afterEnd: true },
+  },
+  lights: [
+    { zone: 'charcas-espejo', dx: 1, dy: 1 },
+    { zone: 'charcas-espejo', dx: 3, dy: 1 },
+    { zone: 'charcas-espejo', dx: 5, dy: 1 },
+  ],
+  lightSprites: { off: 'shell-off', on: 'shell-on' },
+  shade: { zone: 'charcas-espejo', dx: 1, dy: 1, width: 5, height: 2 },
+  // Las dos losas rotas: una junto al castillo, de camino, y otra a la entrada de las charcas.
+  stoneSpots: [
+    { place: 'castillo-espejos', dx: 10, dy: -1 },
+    { zone: 'charcas-espejo', dx: 3, dy: 6 },
+  ],
+  tool: 'shapes',
+  boss: {
+    character: 'cangrejo',
+    sprite: 'cangrejo',
+    becomes: 'pinza',
+    appears: 'cangrejo-appears',
+    shrinks: 'cangrejo-shrinks',
+    shield: { parts: 2, intro: 'cangrejo-shield', crack: 'cangrejo-shield-crack' },
+  },
+  arrival: 'coast-arrive',
+  afterEnding: 'coast-after-ending',
+  // De vuelta al Valle, junto a la entrada (izquierda).
+  paths: [
+    { to: 'valle-mercado', entrance: true, dx: 1, dy: -1 },
+    { to: 'cumbres-viento', zone: 'charcas-espejo', dx: 13, dy: -4 },
+  ],
+  next: 'cumbres-viento',
+};
+
+export const CUMBRES_VIENTO_STORY: RegionStory = {
+  id: 'cumbres-viento',
+  name: { es: 'Cumbres del Viento', ca: 'Cims del Vent' },
+  chapters: cumbres.CHAPTERS,
+  steps: cumbres.STORY,
+  npcs: {
+    estela: { place: 'refugio-cumbres', dx: 3, dy: 3 },
+    bernat: { place: 'observatorio-nubes', dx: 9, dy: 4 },
+    bolita: { gate: 'collado-cometas', dx: -1, dy: 1 },
+    nubecilla: { place: 'refugio-cumbres', dx: 7, dy: 3, afterEnd: true },
+  },
+  // Las tres nubes donde se posan las criaturas del cielo, en el prado bajo el refugio (cerca: Brote).
+  lights: [
+    { place: 'refugio-cumbres', dx: -10, dy: 7 },
+    { place: 'refugio-cumbres', dx: -7, dy: 7 },
+    { place: 'refugio-cumbres', dx: -5, dy: 6 },
+  ],
+  lightSprites: { off: 'sky-off', on: 'sky-on' },
+  // Los dos bancos de niebla: uno junto al observatorio y otro a la entrada del collado.
+  stoneSpots: [
+    { place: 'observatorio-nubes', dx: 13, dy: 6 },
+    { zone: 'collado-cometas', dx: 3, dy: 6 },
+  ],
+  tool: 'wind',
+  boss: {
+    character: 'nubarron',
+    sprite: 'nubarron',
+    becomes: 'nubecilla',
+    appears: 'nubarron-appears',
+    shrinks: 'nubarron-shrinks',
+    shield: { parts: 2, intro: 'nubarron-shield', crack: 'nubarron-shield-crack' },
+  },
+  arrival: 'peaks-arrive',
+  afterEnding: 'peaks-after-ending',
+  // De vuelta a la Costa, junto a la entrada.
+  paths: [{ to: 'costa-espejos', entrance: true, dx: 1, dy: -1 }],
 };
 
 /** Todas las regiones, en el orden en que se juegan. */
-export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY];
+export const REGION_STORIES: readonly RegionStory[] = [PRADERA_UNO_STORY, BOSQUE_DECENAS_STORY, MONTES_TABLAS_STORY, LAGO_REPARTO_STORY, VALLE_MERCADO_STORY, COSTA_ESPEJOS_STORY, CUMBRES_VIENTO_STORY];
 
 export const FIRST_REGION = PRADERA_UNO_STORY.id;
 

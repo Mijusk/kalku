@@ -1,10 +1,10 @@
-import { EMPTY, getPx, light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
+import { EMPTY, getPx, hex, light, newGrid, setPx, shape, tone, type Grid } from './grid.js';
 import { FOAM, GOLD, MATERIAL, OUTLINE, WHITE } from './palette.js';
 import { TILE_PX } from './tiles.js';
 
 /** Grandes hitos del mapa (#120): uno por región, para orientarse de un vistazo. */
-export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago';
-export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago'];
+export type LandmarkKind = 'torre-reloj' | 'arbol-gigante' | 'piedra-tablas' | 'faro-lago' | 'balanza-mercado' | 'faro-costa' | 'veleta-cumbres';
+export const LANDMARK_KINDS: readonly LandmarkKind[] = ['torre-reloj', 'arbol-gigante', 'piedra-tablas', 'faro-lago', 'balanza-mercado', 'faro-costa', 'veleta-cumbres'];
 
 /** Tamaño de cada hito en casillas: el de sus casillas `M` en la pieza del mapa. */
 export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; height: number }>> = {
@@ -12,6 +12,9 @@ export const LANDMARK_TILES: Readonly<Record<LandmarkKind, { width: number; heig
   'arbol-gigante': { width: 5, height: 5 },
   'piedra-tablas': { width: 3, height: 5 },
   'faro-lago': { width: 3, height: 5 },
+  'balanza-mercado': { width: 3, height: 5 },
+  'faro-costa': { width: 3, height: 5 },
+  'veleta-cumbres': { width: 3, height: 5 },
 };
 
 export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
@@ -19,7 +22,7 @@ export function isLandmarkKind(id: string | undefined): id is LandmarkKind {
 }
 
 /** Arcos de campana de la torre del reloj: uno por castillo (`BELLS_TOTAL` de `@kalku/content`). */
-export const BELL_SLOTS = 5;
+export const BELL_SLOTS = 10;
 
 /** Dibuja un gran hito, del tamaño exacto de sus casillas. `bells`: campanas que ya han vuelto a la torre del reloj. */
 export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
@@ -28,6 +31,11 @@ export function drawLandmark(kind: LandmarkKind, bells = 0): Grid {
   if (kind === 'torre-reloj') drawClockTower(g, Math.max(0, Math.min(BELL_SLOTS, bells)));
   else if (kind === 'arbol-gigante') drawGiantTree(g);
   else if (kind === 'faro-lago') drawLighthouse(g);
+  else if (kind === 'balanza-mercado') drawMarketScale(g);
+  // El faro del farero Albert (Costa de los Espejos): el mismo faro, con franjas azules.
+  else if (kind === 'faro-costa') drawLighthouse(g, MATERIAL.tejadoAzul);
+  // La veleta de Estela (Cumbres del Viento): un mástil alto con la flecha y las cazoletas del viento.
+  else if (kind === 'veleta-cumbres') drawWeathervane(g);
   else drawTableStone(g);
   return g;
 }
@@ -100,13 +108,14 @@ function drawClockTower(g: Grid, bells: number): void {
   for (let i = 0; i <= 6; i++) setPx(g, ccx + Math.round(i * 0.5), clockY - Math.round(i * 0.87), OUTLINE);
   setPx(g, ccx, clockY, GOLD);
 
-  // Galería de las campanas (hito 11): cinco arcos, uno por castillo. Las campanas que han vuelto, doradas.
-  const slotW = 5;
-  const gap = 1;
+  // Galería de las campanas (hito 11): un arco por castillo. Las campanas que han vuelto, doradas.
+  // Diez arcos pegados (nueve castillos y la décima, la del final): caben en el ancho de la torre.
+  const slotW = 4;
+  const gap = 0;
   const slotsX = Math.floor(cx) - Math.floor((BELL_SLOTS * slotW + (BELL_SLOTS - 1) * gap) / 2);
   for (let i = 0; i < BELL_SLOTS; i++) {
     const sx = slotsX + i * (slotW + gap);
-    shape(g, sx, 50, slotW, 9, (x, y) => y >= 2.5 || (x - 2.5) ** 2 + (y - 2.5) ** 2 <= 6.5, () => tone(MATERIAL.runa, 3), OUTLINE);
+    shape(g, sx, 50, slotW, 9, (x, y) => y >= 2 || (x - 2) ** 2 + (y - 2) ** 2 <= 4.5, () => tone(MATERIAL.runa, 3), OUTLINE);
     if (i >= bells) continue;
     const bell = [[2, 52], [1, 53], [2, 53], [3, 53], [1, 54], [2, 54], [3, 54], [1, 55], [2, 55], [3, 55], [2, 56]] as const;
     for (const [bx, by] of bell) setPx(g, sx + bx, by, bx === 1 && by < 55 ? WHITE : GOLD);
@@ -242,16 +251,57 @@ function drawTableStone(g: Grid): void {
 }
 
 /**
+ * Veleta de las Cumbres del Viento (48 × 80): una base de piedra, un mástil de
+ * madera alto, la flecha dorada que señala de dónde viene el viento y, encima,
+ * cuatro cazoletas que giran (el anemómetro de Estela). Luz desde arriba a la izquierda.
+ */
+function drawWeathervane(g: Grid): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = Math.floor(W / 2);
+  const stone = MATERIAL.piedra;
+  groundShadow(g, cx, W / 2 - 4);
+  // Montículo de piedras de la cima (un mojón), con hierba en los bordes.
+  shape(g, cx - 22, H - 34, 44, 32, (x, y) => ((x - 22) / 22) ** 2 + ((y - 32) / 32) ** 2 <= 1, (x, y) => ((x * 7 + y * 3) % 11 === 0 ? tone(stone, 0) : y > 26 && (x < 8 || x > 36) ? tone(MATERIAL.hierba, 1) : tone(stone, x < 18 ? 1 : 2)), OUTLINE);
+  // Base de piedra de dos escalones.
+  shape(g, cx - 12, H - 10, 24, 8, () => true, (x, y) => tone(stone, y < 2 ? 0 : x < 8 ? 1 : 2), OUTLINE);
+  shape(g, cx - 8, H - 15, 16, 6, () => true, (x, y) => tone(stone, y < 2 ? 0 : x < 5 ? 1 : 2), OUTLINE);
+  // Mástil.
+  shape(g, cx - 3, 18, 6, H - 33, () => true, (x) => tone(MATERIAL.corteza, x < 3 ? 0 : 1), OUTLINE);
+  // Banderines de colores en un cordel, del mástil al montículo (los del Observatorio).
+  const flags = [MATERIAL.tejadoRojo, MATERIAL.arena, MATERIAL.agua] as const;
+  for (let k = 0; k < 6; k++) {
+    const side = k < 3 ? -1 : 1;
+    const step = (k % 3) + 1;
+    const fx = cx + side * (4 + step * 5) - 2;
+    const fy = 30 + step * 9;
+    const color = flags[k % flags.length] ?? MATERIAL.arena;
+    shape(g, fx, fy, 5, 6, (x, y) => y <= 4 - Math.abs(x - 2) * 1.5 + 2 && y >= 0, () => tone(color, 1), OUTLINE);
+  }
+  // La flecha: punta a la izquierda y cola en forma de pluma a la derecha.
+  shape(g, cx - 18, 22, 36, 7, (x, y) => {
+    if (x < 6) return Math.abs(y - 3) <= x / 2;
+    if (x > 28) return Math.abs(y - 3) <= 3 - (x - 29) / 3 || (x - 29 + y) % 3 === 0;
+    return y >= 2 && y <= 4;
+  }, (x, y) => (y <= 2 ? GOLD : tone(MATERIAL.arena, x < 18 ? 0 : 1)), OUTLINE);
+  // Las cuatro cazoletas del anemómetro, en cruz sobre el mástil.
+  for (const [dx, dy] of [[-10, 0], [10, 0], [-5, -5], [5, -5]] as const) {
+    shape(g, cx + dx - 3, 8 + dy + 3, 6, 5, (x, y) => (x - 2.5) ** 2 + (y * 1.3) ** 2 <= 9, (x) => (x < 3 ? WHITE : tone(MATERIAL.pared, 1)), OUTLINE);
+  }
+  for (let x = cx - 8; x <= cx + 8; x++) setPx(g, x, 13, OUTLINE);
+}
+
+/**
  * Faro del Lago del Reparto (48 × 80): torre redonda que se estrecha hacia
  * arriba, con franjas rojas y blancas, balcón, linterna dorada con su luz y
  * cúpula roja. Abajo, rocas de la orilla. Luz desde arriba a la izquierda.
  */
-function drawLighthouse(g: Grid): void {
+function drawLighthouse(g: Grid, bands = MATERIAL.tejadoRojo): void {
   const W = g.width;
   const H = g.height;
   const cx = W / 2;
   const stone = MATERIAL.piedra;
-  const red = MATERIAL.tejadoRojo;
+  const red = bands;
   groundShadow(g, cx, W / 2 - 2);
 
   // Rocas de la orilla, a los dos lados de la base.
@@ -295,4 +345,40 @@ function drawLighthouse(g: Grid): void {
     setPx(g, Math.floor(cx) - 8 - i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
     setPx(g, Math.floor(cx) + 8 + i, top - 9 - Math.floor(i / 2), tone(MATERIAL.arena, 0));
   }
+}
+
+/**
+ * Gran hito del Valle del Mercado (48 × 80): la balanza grande de la plaza.
+ * Un poste de madera sobre una base de piedra, el brazo de latón arriba y un
+ * plato colgando de cada punta, con fruta en uno y una pesa en el otro: en
+ * equilibrio.
+ */
+function drawMarketScale(g: Grid): void {
+  const W = g.width;
+  const H = g.height;
+  const cx = W / 2;
+  const wood = MATERIAL.corteza;
+  const stone = MATERIAL.piedra;
+  const brass = ['#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a'].map(hex);
+  groundShadow(g, cx, W / 2 - 4);
+  // El toldo de rayas de la plaza, arriba, que da sombra a la balanza.
+  shape(g, 0, 0, W, 12, (x, y) => y >= 2 && Math.abs(x + 0.5 - cx) <= 8 + y * 1.4, (x, y) => (Math.floor(x / 4) % 2 === 0 ? tone(MATERIAL.tejadoRojo, y < 5 ? 0 : 1) : y < 5 ? WHITE : tone(MATERIAL.pared, 0)), OUTLINE);
+  // Sacos de grano a los lados de la base.
+  for (const sx of [1, W - 14]) shape(g, sx, H - 22, 13, 18, (x, y) => Math.hypot((x - 6) / 6.5, (y - 10) / 9) <= 1, (x) => tone(MATERIAL.arena, x < 6 ? 0 : 1), OUTLINE);
+  // Base de piedra.
+  shape(g, Math.floor(cx) - 12, H - 14, 24, 11, () => true, (x, y) => tone(stone, y < 2 ? 0 : x < 6 ? 0 : x > 14 ? 2 : 1), OUTLINE);
+  // El poste.
+  shape(g, Math.floor(cx) - 4, 18, 8, H - 30, () => true, (x) => tone(wood, x < 2 ? 0 : x > 3 ? 2 : 1), OUTLINE);
+  // El brazo y el fiel.
+  const beam = 16;
+  shape(g, 2, beam, W - 4, 4, () => true, (_x, y) => tone(brass, y < 1 ? 0 : 2), OUTLINE);
+  shape(g, Math.floor(cx) - 2, beam - 8, 5, 8, (x, y) => Math.abs(x - 2) <= y / 3 + 0.5, () => GOLD, OUTLINE);
+  // Cadenas y platos.
+  for (const px of [6, W - 7]) {
+    for (let y = beam + 4; y < beam + 20; y++) if (y % 2 === 0) setPx(g, px, y, OUTLINE);
+    shape(g, px - 6, beam + 20, 13, 5, (x, y) => y <= 1 || Math.abs(x - 6) <= 6 - (y - 1) * 1.6, (x) => tone(brass, x < 5 ? 0 : 1), OUTLINE);
+  }
+  // En el plato de la izquierda, tres manzanas; en el de la derecha, la pesa.
+  for (const ax of [1, 5, 9]) shape(g, ax - 1, beam + 16, 4, 4, (x, y) => Math.hypot(x - 1.5, y - 1.5) <= 1.9, (x) => tone(MATERIAL.tejadoRojo, x < 2 ? 0 : 1), OUTLINE);
+  shape(g, W - 11, beam + 14, 8, 6, (x, y) => y >= 2 || Math.abs(x - 3.5) <= 1, (x) => tone(MATERIAL.piedra, x < 3 ? 0 : 2), OUTLINE);
 }

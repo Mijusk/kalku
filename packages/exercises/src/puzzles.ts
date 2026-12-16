@@ -151,6 +151,27 @@ const PUZZLE_SKILL: Partial<Record<SkillId, readonly SkillId[]>> = {
   'div-tables': ['mult-6-7', 'mult-8-9'],
   'div-remainder': ['mult-6-7', 'mult-8-9'],
   'word-problems-div': ['mult-3-4', 'mult-6-7'],
+  // El cambio y la medida son preguntas con texto (y dibujo): en una sala de puzles sale una cuenta de su edad.
+  'money-change-100': ['sub-within-100-borrow', 'add-within-100-carry'],
+  'measure-length': ['mult-2-5-10', 'add-within-100-carry'],
+  'measure-mass': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'measure-capacity': ['add-within-100-carry', 'sub-within-100-borrow'],
+  // La geometría se cuenta en su dibujo: en una sala de puzles sale una cuenta corta.
+  'geo-sides': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'geo-perimeter': ['add-within-20-carry', 'mult-2-5-10'],
+  'geo-symmetry': ['sub-within-20-borrow', 'add-within-20-carry'],
+  'geo-path': ['add-within-20-carry', 'sub-within-20-borrow'],
+  // Los datos se leen en su dibujo: en una sala de puzles, una cuenta corta.
+  'data-tally': ['mult-2-5-10', 'add-within-20-carry'],
+  'data-read': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'data-compare': ['sub-within-20-borrow', 'add-within-20-carry'],
+  'data-mode': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'data-chance': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-hour': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-quarter': ['add-within-20-carry', 'sub-within-20-borrow'],
+  'time-minutes': ['mult-2-5-10', 'add-within-100-carry'],
+  'time-duration': ['add-within-100-carry', 'sub-within-100-borrow'],
+  'time-calendar': ['add-within-20-carry', 'sub-within-20-borrow'],
 };
 
 /** La habilidad con la que se hace el puzle (igual, salvo los problemas con enunciado). */
@@ -184,7 +205,8 @@ const DIV_SKILLS: readonly SkillId[] = ['div-share', 'div-tables', 'div-remainde
 
 /** ¿Es una habilidad de dividir (o sus problemas)? Su puzle es la cesta del reparto. */
 export function isShareSkill(skill: SkillId): boolean {
-  return DIV_SKILLS.includes(skill) || skill === 'word-problems-div';
+  // Las fracciones necesitan su dibujo: en una sala de puzles salen como repartir (la mitad de 12 es 12 ÷ 2).
+  return DIV_SKILLS.includes(skill) || skill === 'word-problems-div' || skill.startsWith('frac-');
 }
 
 /**

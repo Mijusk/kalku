@@ -106,6 +106,42 @@ export const SECRETS: readonly SecretDefinition[] = [
     anchor: { place: 'faro-lago', dx: -3, dy: 6 },
     treasure: { id: 'tesoro-faro', name: { es: 'Gorra de farero', ca: 'Gorra de farer' } },
   },
+  {
+    id: 'secreto-roca',
+    region: 'montes-tablas',
+    name: { es: 'Roca del camino viejo', ca: 'Roca del camí vell' },
+    // Una roca grande junto al refugio: se parte en trozos iguales con la muela partidora del Sello de los Trozos.
+    anchor: { place: 'refugio-montes', dx: 4, dy: 5 },
+    treasure: { id: 'tesoro-roca', name: { es: 'Gorro de molinero', ca: 'Barret de moliner' } },
+    tool: 'split',
+  },
+  {
+    id: 'secreto-pesas',
+    region: 'valle-mercado',
+    name: { es: 'Puesto de las pesas', ca: 'Parada de les peses' },
+    // Un puesto con la balanza descompensada junto al patio de la tortuga: se equilibra con la balanza de bolsillo.
+    anchor: { place: 'arena-mercado', dx: -6, dy: 8 },
+    treasure: { id: 'tesoro-pesas', name: { es: 'Pañuelo de tendera', ca: 'Mocador de botiguera' } },
+    tool: 'scale',
+  },
+  {
+    id: 'secreto-espejo',
+    region: 'costa-espejos',
+    name: { es: 'El espejo partido', ca: 'El mirall partit' },
+    // Un espejo de roca partido por la mitad junto a la poza del cangrejo: se completa con el Sello de las Formas.
+    anchor: { place: 'arena-costa', dx: -4, dy: 6 },
+    treasure: { id: 'tesoro-espejo', name: { es: 'Gorra de los espejos', ca: 'Gorra dels miralls' } },
+    tool: 'shapes',
+  },
+  {
+    id: 'secreto-veleta',
+    region: 'cumbres-viento',
+    name: { es: 'La veleta atascada', ca: 'El penell encallat' },
+    // Una veleta pequeña atascada en la niebla junto al observatorio: el viento del Sello la hace girar.
+    anchor: { place: 'observatorio-nubes', dx: -3, dy: 3 },
+    treasure: { id: 'tesoro-veleta', name: { es: 'Gorro de las nubes', ca: 'Barret dels núvols' } },
+    tool: 'wind',
+  },
 ];
 
 /** Los secretos de una región. */

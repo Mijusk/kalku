@@ -3,7 +3,7 @@
  * los cinco guardianes, Trufa, Nora y los Tachones. Contorno oscuro y luz
  * desde arriba a la izquierda.
  */
-export type CastlePortraitId = 'aina' | 'quito' | 'decimon' | 'multina' | 'mitad' | 'trufa' | 'nora' | 'tachon' | 'capitan-tachon';
+export type CastlePortraitId = 'aina' | 'quito' | 'decimon' | 'multina' | 'mitad' | 'molan' | 'romana' | 'prisma' | 'moda' | 'trufa' | 'nora' | 'tachon' | 'capitan-tachon';
 
 interface PortraitSpec {
   rows: readonly string[];
@@ -39,6 +39,10 @@ export const CASTLE_PORTRAITS: Readonly<Record<CastlePortraitId, PortraitSpec>> 
   decimon: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#8a5a2b', s: '#c68a5a', b: '#4f9a5c', e: '#ffd84d' } },
   multina: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#ffffff', s: '#8d5a3b', b: '#7a4fa3', e: '#ffd84d' } },
   mitad: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#9fd8f7', s: '#f2c79b', b: '#2f9fb0', e: '#ffffff' } },
+  prisma: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#daf4ff', s: '#e8c6a0', b: '#53a8e4', e: '#ffffff' } },
+  moda: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#d8c8f6', s: '#e8b48c', b: '#7462b4', e: '#ffe470' } },
+  romana: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#e0b84a', s: '#c68a5a', b: '#7a4fa3', e: '#ffd84d' } },
+  molan: { rows: GUARDIAN_ROWS, palette: { ...GUARDIAN, o: '#fbf3dc', s: '#e0a878', b: '#c98436', e: '#fbf3dc' } },
   // Quito: el casco de olla le tapa la cara; solo se le ven los ojos por la rendija.
   quito: {
     rows: [

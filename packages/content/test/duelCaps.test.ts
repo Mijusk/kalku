@@ -239,8 +239,8 @@ describe('jugador simulado: todos los Guardianes (#217, #218)', () => {
               exercises += r.exercises;
               if (r.won) {
                 won += 1;
-                // Ganar es haber contestado las 12 preguntas, vaya rápido o lento.
-                expect(r.answers.length, `${band} ${castle.id} ${seed}`).toBe(EXAM_QUESTIONS);
+                // Ganar es haber contestado las 12 preguntas (15 en la revancha del final), vaya rápido o lento.
+                expect(r.answers.length, `${band} ${castle.id} ${seed}`).toBe(castle.final ? 15 : EXAM_QUESTIONS);
               }
             }
             const label = `${band} ${castle.id} ${policy} ${accuracy}`;
@@ -260,8 +260,9 @@ describe('el compañero que ha crecido (#177): ayuda poco y no quita práctica',
         const plain: number[] = [];
         const buddy: number[] = [];
         for (const policy of POLICIES) {
-          const a = sessions({ band, profile, policy, accuracy }, 4);
-          const b = sessions({ band, profile, policy, accuracy, companion: 3 }, 4);
+          // 10 tandas (antes 4): con más criaturas en el juego, 4 daban ruido alrededor del 90 % (15 dic).
+          const a = sessions({ band, profile, policy, accuracy }, 10);
+          const b = sessions({ band, profile, policy, accuracy, companion: 3 }, 10);
           const meanB = b.exercises / b.battles;
           expect(meanB, `${band} ${policy} ${accuracy}`).toBeGreaterThanOrEqual(3);
           plain.push(a.exercises / a.battles);

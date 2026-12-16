@@ -10,6 +10,10 @@ export type CastleSpriteId =
   | 'decimon'
   | 'multina'
   | 'mitad'
+  | 'molan'
+  | 'romana'
+  | 'prisma'
+  | 'moda'
   | 'trufa'
   | 'nora'
   | 'tachon'
@@ -123,6 +127,26 @@ export const CASTLE_SPRITES: Readonly<Record<CastleSpriteId, SpriteSpec>> = {
   mitad: {
     rows: guardianRows(['..e..', '.....', 'eeeee', '.....', '..e..']),
     palette: { ...GUARDIAN, o: '#9fd8f7', s: '#f2c79b', b: '#2f9fb0', e: '#ffffff' },
+  },
+  // Molán, del Molino de los Trozos: armadura color pan con una muela partida en cuatro.
+  molan: {
+    rows: guardianRows(['.eee.', 'e.e.e', 'eeeee', 'e.e.e', '.eee.']),
+    palette: { ...GUARDIAN, o: '#fbf3dc', s: '#e0a878', b: '#c98436', e: '#fbf3dc' },
+  },
+  // La Romana, del Castillo del Mercado: armadura morada de comerciante con una balanza dorada.
+  romana: {
+    rows: guardianRows(['..e..', 'eeeee', 'e...e', 'e...e', '..e..']),
+    palette: { ...GUARDIAN, o: '#e0b84a', s: '#c68a5a', b: '#7a4fa3', e: '#ffd84d' },
+  },
+  // Prisma, del Castillo de los Espejos: caballero de cristal azul claro con un triángulo brillante.
+  prisma: {
+    rows: guardianRows(['..e..', '.e.e.', '.e.e.', 'e...e', 'eeeee']),
+    palette: { ...GUARDIAN, o: '#daf4ff', s: '#e8c6a0', b: '#53a8e4', e: '#ffffff' },
+  },
+  // Moda, del Observatorio de las Nubes: armadura lavanda con un gráfico de barras dorado (la más alta, la que más se lleva).
+  moda: {
+    rows: guardianRows(['....e', '..e.e', '..e.e', 'e.e.e', 'eeeee']),
+    palette: { ...GUARDIAN, o: '#d8c8f6', s: '#e8b48c', b: '#7462b4', e: '#ffe470' },
   },
   // Trufa: un bicho de hocico rosa que se come las zarzas.
   trufa: {

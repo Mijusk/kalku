@@ -330,7 +330,7 @@ export class PuzzleScene extends Phaser.Scene {
     const locale = this.progress.locale;
     this.panel.lock(false);
     this.panel.show({
-      title: this.room ? this.room.name[locale] : tr(this.climb?.kind === 'shield' ? (p.family === 'share' ? 'shieldTitleSluices' : 'shieldTitle') : TITLE[p.family], locale),
+      title: this.room ? this.room.name[locale] : tr(this.climb?.kind === 'shield' ? (p.family === 'share' ? 'shieldTitleSluices' : p.family === 'scale' ? 'shieldTitleWeights' : 'shieldTitle') : TITLE[p.family], locale),
       ...(this.room ? { step: { label: trf('roomStep', locale, { n: this.step + 1, total: ROOM_STEPS }), progress: this.step / ROOM_STEPS } } : {}),
       how: this.introText(),
       equation: formatExercise(p.exercise, '▢', this.progress.locale),
@@ -907,7 +907,7 @@ export class PuzzleScene extends Phaser.Scene {
       const outcome = applyStoryEvent(climb.kind === 'story' ? { type: 'stonesClimbed', spot: climb.spot } : { type: 'shieldBroken', part: climb.part });
       if (outcome.changed) this.registry.set(PENDING_OUTCOME_KEY, outcome);
       this.progress = loadProgress();
-      return climb.kind === 'shield' ? tr(this.puzzle.family === 'share' ? 'shieldSluiceOpened' : 'shieldCracked', locale) : '';
+      return climb.kind === 'shield' ? tr(this.puzzle.family === 'share' ? 'shieldSluiceOpened' : this.puzzle.family === 'scale' ? 'shieldWeightsFell' : 'shieldCracked', locale) : '';
     }
     if (climb.kind === 'shortcut') {
       // El atajo con sello queda abierto para siempre (#237): al volver al mapa ya se pisa.
@@ -1133,6 +1133,10 @@ export class PuzzleScene extends Phaser.Scene {
     g.fillStyle(K).fillRect(PIVOT_X - 44, 222, 88, 14).fillRect(PIVOT_X - 6, PIVOT_Y, 12, 140);
     g.fillStyle(0x8a5a2b).fillRect(PIVOT_X - 43, 223, 86, 12).fillRect(PIVOT_X - 5, PIVOT_Y + 1, 10, 138);
     g.fillStyle(0xc98a4b).fillRect(PIVOT_X - 43, 223, 86, 3).fillRect(PIVOT_X - 5, PIVOT_Y + 1, 3, 138);
+    if (this.climb?.kind === 'shield') {
+      // Al fondo, la Tortuga Báscula con sus torres de pesas (Valle del Mercado).
+      this.add.image(W - 70, 150, mapSpriteKey('tortuga')).setScale(1.5).setDepth(-4);
+    }
     this.placeHero(60, 230);
   }
 

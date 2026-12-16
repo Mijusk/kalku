@@ -200,6 +200,165 @@ export const SKILLS: readonly SkillDefinition[] = [
     grade: '3.º–4.º',
     prerequisites: ['div-tables', 'word-problems-mult'],
   },
+  // Molino de los Trozos (3.º, nivel de inicio): fracciones con dibujo. Leer la parte pintada, parte de una
+  // colección y qué trozo es más grande (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'frac-read',
+    operator: '/',
+    name: { es: 'Leer fracciones', ca: 'Llegir fraccions' },
+    grade: '3.º',
+    prerequisites: ['div-share'],
+  },
+  {
+    id: 'frac-of',
+    operator: '/',
+    name: { es: 'Fracción de una cantidad', ca: 'Fracció d’una quantitat' },
+    grade: '3.º',
+    prerequisites: ['frac-read', 'div-tables'],
+  },
+  {
+    id: 'frac-compare',
+    operator: '/',
+    name: { es: 'Comparar fracciones', ca: 'Comparar fraccions' },
+    grade: '3.º',
+    prerequisites: ['frac-read'],
+  },
+  // Castillo del Mercado (3.º, nivel de inicio): el cambio hasta 100 € y la medida (metros y centímetros,
+  // kilos y gramos, litros y mililitros), solo equivalencias redondas (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'money-change-100',
+    operator: 'mixed',
+    name: { es: 'El cambio hasta 100 €', ca: 'El canvi fins a 100 €' },
+    grade: '3.º',
+    prerequisites: ['money-within-50', 'sub-within-100-borrow'],
+  },
+  {
+    id: 'measure-length',
+    operator: 'mixed',
+    name: { es: 'Metros y centímetros', ca: 'Metres i centímetres' },
+    grade: '3.º',
+    prerequisites: ['mult-2-5-10'],
+  },
+  {
+    id: 'measure-mass',
+    operator: 'mixed',
+    name: { es: 'Kilos y gramos', ca: 'Quilos i grams' },
+    grade: '3.º',
+    prerequisites: ['measure-length'],
+  },
+  {
+    id: 'measure-capacity',
+    operator: 'mixed',
+    name: { es: 'Litros y mililitros', ca: 'Litres i mil·lilitres' },
+    grade: '3.º',
+    prerequisites: ['measure-mass'],
+  },
+  // Castillo de los Espejos (3.º, nivel de inicio): figuras, perímetro en cuadrícula, simetría y
+  // recorridos, todo contado en un dibujo (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'geo-sides',
+    operator: 'mixed',
+    name: { es: 'Lados y vértices', ca: 'Costats i vèrtexs' },
+    grade: '3.º',
+    prerequisites: ['measure-length'],
+  },
+  {
+    id: 'geo-perimeter',
+    operator: 'mixed',
+    name: { es: 'El perímetro en cuadrícula', ca: 'El perímetre en quadrícula' },
+    grade: '3.º',
+    prerequisites: ['geo-sides', 'add-within-20-carry'],
+  },
+  {
+    id: 'geo-symmetry',
+    operator: 'mixed',
+    name: { es: 'Completar la simetría', ca: 'Completar la simetria' },
+    grade: '3.º',
+    prerequisites: ['geo-sides'],
+  },
+  {
+    id: 'geo-path',
+    operator: 'mixed',
+    name: { es: 'Recorridos en cuadrícula', ca: 'Recorreguts en quadrícula' },
+    grade: '3.º',
+    prerequisites: ['geo-symmetry'],
+  },
+  // Observatorio de las Nubes (3.º, nivel de inicio): palitos, tablas, pictogramas y barras de 1 en 1,
+  // y la moda como valor (debate del 15 dic, docs/DECISIONS.md).
+  {
+    id: 'data-tally',
+    operator: 'mixed',
+    name: { es: 'Contar con palitos', ca: 'Comptar amb bastonets' },
+    grade: '3.º',
+    prerequisites: ['geo-sides'],
+  },
+  {
+    id: 'data-read',
+    operator: 'mixed',
+    name: { es: 'Leer tablas y gráficos', ca: 'Llegir taules i gràfics' },
+    grade: '3.º',
+    prerequisites: ['data-tally'],
+  },
+  {
+    id: 'data-compare',
+    operator: 'mixed',
+    name: { es: 'Comparar en un gráfico', ca: 'Comparar en un gràfic' },
+    grade: '3.º',
+    prerequisites: ['data-read', 'sub-within-20-borrow'],
+  },
+  {
+    id: 'data-mode',
+    operator: 'mixed',
+    name: { es: 'La moda', ca: 'La moda' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
+  {
+    // El azar con tres palabras (debate del Observatorio, 15 dic): se contesta tocando, no con números.
+    id: 'data-chance',
+    operator: 'mixed',
+    name: { es: 'Seguro, puede salir o imposible', ca: 'Segur, pot sortir o impossible' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
+  // Torre del Reloj (el final de 3.º, debate del 15 dic): reloj de 12 horas sin mover agujas,
+  // de en punto y media a los cuartos, de 5 en 5, cuánto falta y el calendario.
+  {
+    id: 'time-hour',
+    operator: 'mixed',
+    name: { es: 'En punto y y media', ca: 'En punt i dos quarts' },
+    grade: '3.º',
+    prerequisites: ['data-read'],
+  },
+  {
+    // Se contesta tocando una de tres frases (`clockPhrase`): en catalán, con quarts.
+    id: 'time-quarter',
+    operator: 'mixed',
+    name: { es: 'Y cuarto y menos cuarto', ca: 'Els quarts' },
+    grade: '3.º',
+    prerequisites: ['time-hour'],
+  },
+  {
+    id: 'time-minutes',
+    operator: 'mixed',
+    name: { es: 'Minutos de 5 en 5', ca: 'Minuts de 5 en 5' },
+    grade: '3.º',
+    prerequisites: ['time-hour', 'mult-2-5-10'],
+  },
+  {
+    id: 'time-duration',
+    operator: 'mixed',
+    name: { es: 'Cuánto falta y cuánto dura', ca: 'Quant falta i quant dura' },
+    grade: '3.º',
+    prerequisites: ['time-minutes'],
+  },
+  {
+    id: 'time-calendar',
+    operator: 'mixed',
+    name: { es: 'Días, semanas y meses', ca: 'Dies, setmanes i mesos' },
+    grade: '3.º',
+    prerequisites: ['time-hour'],
+  },
 ];
 
 /**

@@ -43,8 +43,8 @@ export interface Saber {
   id: string;
   curriculum: CurriculumId;
   cycle: Cycle;
-  /** Sentido del currículo. De momento solo el numérico. */
-  sense: 'numeric';
+  /** Sentido del currículo: el numérico, el de la medida (Castillo del Mercado), el espacial (Castillo de los Espejos) y el estocástico (Observatorio de las Nubes). */
+  sense: 'numeric' | 'measure' | 'spatial' | 'stochastic';
   text: Localized;
 }
 
@@ -254,6 +254,16 @@ const STATE_SABERS: readonly Saber[] = [
   es2('cuatro-operaciones', 'Suma, resta, multiplicación y división de naturales con flexibilidad y sentido: estrategias, herramientas y propiedades.', 'Suma, resta, multiplicació i divisió de naturals amb flexibilitat i sentit: estratègies, eines i propietats.'),
   es2('comparacion', 'Números naturales y fracciones en la vida cotidiana: comparación y ordenación.', 'Nombres naturals i fraccions en la vida quotidiana: comparació i ordenació.'),
   es2('relaciones', 'Relaciones entre la suma y la resta, y entre la multiplicación y la división, en contextos cotidianos.', 'Relacions entre la suma i la resta, i entre la multiplicació i la divisió, en contextos quotidians.'),
+  // B. Sentido de la medida (Castillo del Mercado, 15 dic).
+  { id: 'es.c2.med.magnitudes', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Magnitudes de longitud, masa y capacidad: unidades del sistema métrico decimal y relaciones entre ellas.', ca: 'Magnituds de longitud, massa i capacitat: unitats del sistema mètric decimal i relacions entre elles.' } },
+  { id: 'es.c2.med.tiempo', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medida del tiempo: lectura de la hora en relojes analógicos y digitales, duraciones y calendario (días, semanas, meses).', ca: 'Mesura del temps: lectura de l’hora en rellotges analògics i digitals, durades i calendari (dies, setmanes, mesos).' } },
+  { id: 'es.c2.med.medicion', curriculum: 'es', cycle: 'mitja', sense: 'measure', text: { es: 'Medición con instrumentos y elección de la unidad adecuada según la situación.', ca: 'Mesurament amb instruments i tria de la unitat adequada segons la situació.' } },
+  // C. Sentido espacial (Castillo de los Espejos, 15 dic).
+  { id: 'es.c2.esp.figuras', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Figuras geométricas de dos dimensiones en objetos de la vida cotidiana: identificación, clasificación y descripción de sus elementos (lados, vértices) y del perímetro.', ca: 'Figures geomètriques de dues dimensions en objectes de la vida quotidiana: identificació, classificació i descripció dels seus elements (costats, vèrtexs) i del perímetre.' } },
+  { id: 'es.c2.esp.localizacion', curriculum: 'es', cycle: 'mitja', sense: 'spatial', text: { es: 'Localización y desplazamientos en el plano (cuadrículas, itinerarios) y simetría respecto a un eje.', ca: 'Localització i desplaçaments en el pla (quadrícules, itineraris) i simetria respecte d’un eix.' } },
+  // D. Sentido estocástico (Observatorio de las Nubes, 15 dic).
+  { id: 'es.c2.est.datos', curriculum: 'es', cycle: 'mitja', sense: 'stochastic', text: { es: 'Organización y análisis de datos: recuento, tablas de frecuencias, pictogramas y gráficos de barras sencillos; la moda.', ca: 'Organització i anàlisi de dades: recompte, taules de freqüències, pictogrames i gràfics de barres senzills; la moda.' } },
+  { id: 'es.c2.est.azar', curriculum: 'es', cycle: 'mitja', sense: 'stochastic', text: { es: 'Incertidumbre: sucesos seguros, posibles e imposibles en situaciones de la vida cotidiana.', ca: 'Incertesa: esdeveniments segurs, possibles i impossibles en situacions de la vida quotidiana.' } },
   es2('monetario', 'Cálculo y estimación de cantidades y cambios (euros y céntimos de euro) en problemas de la vida cotidiana.', "Càlcul i estimació de quantitats i canvis (euros i cèntims d'euro) en problemes de la vida quotidiana."),
   es1('conteo', 'Estrategias variadas de conteo y recuento sistemático en situaciones de la vida cotidiana en cantidades hasta el 999.', 'Estratègies variades de comptatge i recompte sistemàtic en situacions de la vida quotidiana en quantitats fins al 999.'),
   es1('estimacion', 'Estimaciones razonadas de cantidades en contextos de resolución de problemas.', 'Estimacions raonades de quantitats en contextos de resolució de problemes.'),
@@ -288,6 +298,16 @@ const CAT_SABERS: readonly Saber[] = [
   sn('mitja', 'cm', 'quatre-operacions', 'Suma, resta, multiplicació i divisió de nombres naturals amb flexibilitat, mentalment, per escrit o amb calculadora, i càlcul aproximat.', 'Suma, resta, multiplicación y división de naturales con flexibilidad, de cabeza, por escrito o con calculadora, y cálculo aproximado.'),
   sn('mitja', 'cm', 'comparacio', 'Comparació i ordenació de nombres naturals en la vida quotidiana, observant el patró del sistema decimal.', 'Comparación y ordenación de naturales en la vida cotidiana, observando el patrón del sistema decimal.'),
   sn('mitja', 'cm', 'relacions', 'Ús de les relacions entre les operacions per entendre-les i agilitzar el càlcul.', 'Uso de las relaciones entre las operaciones para entenderlas y agilizar el cálculo.'),
+  // Sentit de la mesura (Castillo del Mercado, 15 dic): magnituds, unitats convencionals i estimació.
+  { id: 'cat.cm.mes.magnituds', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Magnituds de longitud, massa i capacitat: unitats convencionals (m, cm; kg, g; l, ml) i relacions entre elles.', es: 'Magnitudes de longitud, masa y capacidad: unidades convencionales (m, cm; kg, g; l, ml) y relaciones entre ellas.' } },
+  { id: 'cat.cm.mes.temps', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'El temps: lectura de l’hora en rellotges analògics i digitals (en punt, quarts, minuts de 5 en 5), durades i calendari.', es: 'El tiempo: lectura de la hora en relojes analógicos y digitales (en punto, cuartos, minutos de 5 en 5), duraciones y calendario.' } },
+  { id: 'cat.cm.mes.mesurament', curriculum: 'cat', cycle: 'mitja', sense: 'measure', text: { ca: 'Mesurament amb instruments (regle, balança, recipients graduats) i tria de la unitat adequada.', es: 'Medición con instrumentos (regla, balanza, recipientes graduados) y elección de la unidad adecuada.' } },
+  // Sentit espacial (Castillo de los Espejos, 15 dic).
+  { id: 'cat.cm.esp.figures', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Figures planes: elements (costats, vèrtexs), classificació i perímetre en quadrícula, amb materials manipulatius i eines digitals.', es: 'Figuras planas: elementos (lados, vértices), clasificación y perímetro en cuadrícula, con materiales manipulativos y herramientas digitales.' } },
+  { id: 'cat.cm.esp.posicio', curriculum: 'cat', cycle: 'mitja', sense: 'spatial', text: { ca: 'Posició i moviment en el pla: itineraris en quadrícules i simetria respecte d’un eix.', es: 'Posición y movimiento en el plano: itinerarios en cuadrículas y simetría respecto a un eje.' } },
+  // Sentit estocàstic (Observatorio de las Nubes, 15 dic).
+  { id: 'cat.cm.est.dades', curriculum: 'cat', cycle: 'mitja', sense: 'stochastic', text: { ca: 'Recollida i organització de dades: recompte, taules, pictogrames i gràfics de barres; lectura, comparació i la moda.', es: 'Recogida y organización de datos: recuento, tablas, pictogramas y gráficos de barras; lectura, comparación y la moda.' } },
+  { id: 'cat.cm.est.atzar', curriculum: 'cat', cycle: 'mitja', sense: 'stochastic', text: { ca: 'Incertesa: segur, possible i impossible en situacions properes.', es: 'Incertidumbre: seguro, posible e imposible en situaciones cercanas.' } },
   sn('mitja', 'cm', 'monetari', 'Càlcul i estimació de quantitats i canvis (euros i cèntims) en la vida quotidiana.', 'Cálculo y estimación de cantidades y cambios (euros y céntimos) en la vida cotidiana.'),
 ];
 
@@ -368,6 +388,66 @@ export const CURRICULUM_BLOCKS: readonly CurriculumBlock[] = [
     scope: {
       es: 'Dividir hasta 100 entre números de una cifra (y entre 10), exacta y con resto (ciclo medio); de cabeza, sin la división por escrito.',
       ca: 'Dividir fins a 100 entre nombres d’una xifra (i entre 10), exacta i amb residu (cicle mitjà); de cap, sense la divisió per escrit.',
+    },
+  },
+  {
+    // Molino de los Trozos (15 dic): fracciones a nivel de inicio, con dibujo (3.º; 4.º profundiza).
+    id: 'frac',
+    name: { es: 'Fracciones', ca: 'Fraccions' },
+    skills: ['frac-read', 'frac-of', 'frac-compare'],
+    sabers: ['cat.cm.num.fraccions', 'cat.cm.num.calcul-mental', 'es.c2.num.fracciones', 'es.c2.num.comparacion'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'Fracciones de uso habitual (mitad, tercio, cuarto… décimo) con dibujo: leer la parte pintada, parte de una colección y comparar trozos del mismo entero (nivel de inicio).',
+      ca: 'Fraccions d’ús habitual (meitat, terç, quart… desè) amb dibuix: llegir la part pintada, part d’una col·lecció i comparar trossos del mateix sencer (nivell d’inici).',
+    },
+  },
+  {
+    // Castillo del Mercado (15 dic): el cambio hasta 100 € y medir con equivalencias redondas (nivel de inicio).
+    id: 'measure',
+    name: { es: 'Medida y cambio', ca: 'Mesura i canvi' },
+    skills: ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
+    sabers: ['cat.cm.num.monetari', 'cat.cm.mes.magnituds', 'cat.cm.mes.mesurament', 'es.c2.num.monetario', 'es.c2.med.magnitudes', 'es.c2.med.medicion'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'El cambio con euros enteros hasta 100; metros y centímetros, kilos y gramos, litros y mililitros con equivalencias redondas y medios; medir con regla desde el 0 (nivel de inicio, sin decimales).',
+      ca: 'El canvi amb euros sencers fins a 100; metres i centímetres, quilos i grams, litres i mil·lilitres amb equivalències rodones i meitats; mesurar amb regle des del 0 (nivell d’inici, sense decimals).',
+    },
+  },
+  {
+    // Castillo de los Espejos (15 dic): figuras planas, perímetro en cuadrícula, simetría y recorridos (nivel de inicio).
+    id: 'spatial',
+    name: { es: 'Formas y espacio', ca: 'Formes i espai' },
+    skills: ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+    sabers: ['cat.cm.esp.figures', 'cat.cm.esp.posicio', 'es.c2.esp.figuras', 'es.c2.esp.localizacion'],
+    criteria: ['cat.cm.1.2', 'cat.cm.3.3', 'es.c2.1.2', 'es.c2.3.1'],
+    scope: {
+      es: 'Lados y vértices de figuras de 3 a 6 lados (también giradas), perímetro contando lados de cuadrito (hasta 18), completar una figura simétrica con eje vertical y contar las casillas de un recorrido (nivel de inicio; caras de los cuerpos y ángulo recto, en 4.º).',
+      ca: 'Costats i vèrtexs de figures de 3 a 6 costats (també girades), perímetre comptant costats de quadret (fins a 18), completar una figura simètrica amb eix vertical i comptar les caselles d’un recorregut (nivell d’inici; cares dels cossos i angle recte, a 4t).',
+    },
+  },
+  {
+    // Observatorio de las Nubes (15 dic): recuento con palitos, tablas, pictogramas, barras, la moda y el azar (nivel de inicio).
+    id: 'data',
+    name: { es: 'Datos', ca: 'Dades' },
+    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode', 'data-chance'],
+    sabers: ['cat.cm.est.dades', 'cat.cm.est.atzar', 'es.c2.est.datos', 'es.c2.est.azar'],
+    criteria: ['cat.cm.1.1', 'cat.cm.5.2', 'es.c2.1.1', 'es.c2.5.2'],
+    scope: {
+      es: 'Leer un recuento con palitos (hasta 20), cuántas de una cosa en una tabla, un pictograma o un gráfico de barras de 1 en 1 (hasta 10), cuántas más o cuántas en total (hasta 20), la moda como valor y si algo es seguro, puede salir o imposible mirando un tarro (nivel de inicio; escala de 2 en 2 y probabilidad con números, en 4.º y después).',
+      ca: 'Llegir un recompte amb bastonets (fins a 20), quantes d’una cosa en una taula, un pictograma o un gràfic de barres d’1 en 1 (fins a 10), quantes més o quantes en total (fins a 20), la moda com a valor i si una cosa és segura, pot sortir o és impossible mirant un pot (nivell d’inici; escala de 2 en 2 i probabilitat amb nombres, a 4t i després).',
+    },
+  },
+  {
+    // Torre del Reloj (el final de 3.º, 15 dic): la hora en reloj de 12 horas y el calendario (nivel de inicio).
+    id: 'time',
+    name: { es: 'La hora y el calendario', ca: 'L’hora i el calendari' },
+    skills: ['time-hour', 'time-quarter', 'time-minutes', 'time-duration', 'time-calendar'],
+    sabers: ['cat.cm.mes.temps', 'es.c2.med.tiempo'],
+    criteria: ['cat.cm.2.1', 'cat.cm.6.1', 'es.c2.2.1', 'es.c2.6.1'],
+    scope: {
+      es: 'Leer la hora en un reloj de agujas de 12 horas (en punto, y media, los cuartos y los minutos de 5 en 5) y en uno digital, cuánto falta o cuánto dura algo (hasta 60 minutos) y los días que faltan en una semana o los meses en un año (nivel de inicio; reloj de 24 horas, a 4.º).',
+      ca: 'Llegir l’hora en un rellotge d’agulles de 12 hores (en punt, els quarts i els minuts de 5 en 5) i en un de digital, quant falta o quant dura una cosa (fins a 60 minuts) i els dies que falten en una setmana o els mesos en un any (nivell d’inici; rellotge de 24 hores, a 4t).',
     },
   },
 ];

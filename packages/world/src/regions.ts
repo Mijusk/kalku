@@ -3,11 +3,22 @@ import {
   ARENA_BOSQUE,
   ARENA_MONTES,
   ARENA_LAGO,
+  ARENA_MERCADO,
+  BALANZA_MERCADO,
   ARENA_PRADERA,
   CAMPAMENTO_BOSQUE,
   FARO_LAGO,
   MUELLE_LAGO,
   PIEDRA_TABLAS,
+  PLAZA_MERCADO,
+  PUERTO_FARO,
+  REFUGIO_CUMBRES,
+  ARENA_CUMBRES,
+  ZONA_COLLADO,
+  VELETA_CUMBRES,
+  ARENA_COSTA,
+  ZONA_CHARCAS,
+  FARO_COSTA,
   PUEBLO_PRADERA,
   REFUGIO_MONTES,
   roomPiece,
@@ -22,6 +33,7 @@ import {
   ZONA_PASO,
   ZONA_PUENTE,
   ZONA_ZARZAS,
+  ZONA_FUENTE,
 } from './pieces.js';
 import type { RegionSpec } from './types.js';
 
@@ -274,6 +286,7 @@ export const MONTES_TABLAS: RegionSpec = {
     { place: 'refugio-montes', dx: -3, dy: 4 },
     { place: 'refugio-montes', dx: 3, dy: -2 },
     { place: 'refugio-montes', dx: -9, dy: -8 },
+    { place: 'refugio-montes', dx: 4, dy: 5 },
   ],
   // Borde (#229): montaña alrededor y bosque abajo, por donde se sube desde el Bosque. Al Lago
   // se baja por el este, a la altura del refugio.
@@ -320,6 +333,8 @@ export const LAGO_REPARTO: RegionSpec = {
     { piece: roomPiece('sala-tres-orillas'), x: 84, y: 56, room: 'sala-tres-orillas' },
     // Palacio del Reparto (hito 11), en el agua junto al muelle de Remo, su portero.
     { piece: castlePiece('palacio-reparto', 'A'), x: 60, y: 22, castle: 'palacio-reparto' },
+    // Molino de los Trozos (15 dic), en el juncal: un molino de agua junto a la cala de Nácar, su portera.
+    { piece: castlePiece('molino-trozos', 'A'), x: 30, y: 16, castle: 'molino-trozos' },
   ],
   // Barrios (#232): la orilla de arriba (muelle y faro), las islas del medio (palacio y
   // remolino), el juncal de la izquierda y la gruta de abajo a la izquierda.
@@ -362,7 +377,7 @@ export const LAGO_REPARTO: RegionSpec = {
     { place: 'muelle-lago', dx: 18, dy: 4 },
   ],
   // Borde (#229): las montañas por donde se baja de los Montes (norte), el mar al sur y al este
-  // y bosque al oeste. Por el este sale el camino al Valle del Mercado, que aún no existe.
+  // y bosque al oeste. Por el este sale el camino al Valle del Mercado.
   border: {
     north: 'mountain',
     south: 'sea',
@@ -374,8 +389,253 @@ export const LAGO_REPARTO: RegionSpec = {
   wildlife: PRADERA_UNO.wildlife,
 };
 
+/**
+ * Valle del Mercado: la quinta región (3.º: medida y dinero, 15 dic). Se
+ * llega desde el Lago por el oeste. La Plaza de los Toldos con la tienda de
+ * Mercè junto a la entrada, la balanza grande en el centro, la Fuente de los
+ * Cántaros arriba (cerrada por las cajas de tela), el Castillo del Mercado
+ * abajo y el patio de la Tortuga Báscula a la derecha.
+ */
+export const VALLE_MERCADO: RegionSpec = {
+  id: 'valle-mercado',
+  seed: 5062,
+  width: 96,
+  height: 64,
+  proportions: {
+    water: 0.05,
+    tree: 0.12,
+    tallGrass: 0.2,
+    flowers: 0.06,
+  },
+  entrance: { x: 0, y: 40 },
+  places: [
+    { piece: PLAZA_MERCADO, x: 14, y: 30 },
+    // De la plaza salen la fuente, la balanza grande y dos salas.
+    { piece: ZONA_FUENTE, x: 30, y: 8, zone: 'fuente-cantaros' },
+    { piece: BALANZA_MERCADO, x: 34, y: 30, landmark: 'balanza-mercado' },
+    { piece: roomPiece('sala-cintas'), x: 4, y: 6, room: 'sala-cintas' },
+    { piece: roomPiece('sala-cambio'), x: 4, y: 56, room: 'sala-cambio' },
+    { piece: ARENA_MERCADO, x: 78, y: 26 },
+    // Cerca del patio de la tortuga, otras dos salas.
+    { piece: roomPiece('sala-cantaros'), x: 86, y: 6, room: 'sala-cantaros' },
+    { piece: roomPiece('sala-tres-puestos'), x: 86, y: 56, room: 'sala-tres-puestos' },
+    // Castillo del Mercado (15 dic): una balanza de dos torres, abajo, entre los bancales y los telares.
+    { piece: castlePiece('castillo-mercado', '.'), x: 56, y: 44, castle: 'castillo-mercado' },
+  ],
+  // Barrios (debate del 15 dic): la Plaza de los Toldos, los bancales de las huertas abajo, la
+  // Calle de los Telares a la derecha y la Fuente de los Cántaros arriba.
+  districts: [
+    { id: 'toldos', landscape: 'prado', center: { x: 24, y: 34 }, size: 1.15, tallGrass: 0.22, flowers: 0.1, blocked: 0.44, dense: 'tree' },
+    { id: 'bancales', landscape: 'huerto', center: { x: 26, y: 56 }, tallGrass: 0.24, flowers: 0.04, blocked: 0.46, dense: 'tree', pattern: 'rows' },
+    { id: 'telares', landscape: 'bosqueClaro', center: { x: 74, y: 40 }, tallGrass: 0.3, flowers: 0.05, blocked: 0.46, dense: 'tree' },
+    { id: 'fuente', landscape: 'arroyo', center: { x: 40, y: 10 }, tallGrass: 0.3, flowers: 0.08, blocked: 0.44, dense: 'tree' },
+  ],
+  // Río: baja de las montañas del norte, pasa entre la plaza y los telares y sale al mar.
+  river: { from: { x: 54, y: 0 }, to: { x: 48, y: 63 }, bridges: 2 },
+  // Atajos con sello: la balanza del Castillo del Mercado (de la región) y los tablones (de antes).
+  shortcuts: [
+    { id: 'atajo-valle-balanza', barrier: 'water' },
+    { id: 'atajo-valle-tablones', barrier: 'water' },
+  ],
+  // Secretos escondidos: el árbol hueco de los telares, la cascada del norte y el túnel de los bancales.
+  hidden: [
+    { id: 'escondido-valle-arbol', kind: 'hollowTree', near: { x: 70, y: 12 } },
+    { id: 'escondido-valle-cascada', kind: 'waterfall', near: { x: 56, y: 4 } },
+    { id: 'escondido-valle-tunel', kind: 'tunnel', near: { x: 20, y: 60 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    { place: 'plaza-mercado', dx: 12, dy: 4 },
+    { entrance: true, dx: 3, dy: -4 },
+    { place: 'arena-mercado', dx: -6, dy: 8 },
+    { place: 'castillo-mercado', dx: 1, dy: 5 },
+    // Las dos cajas de tela (balanzas del Valle) y Teo, junto a la balanza grande.
+    { zone: 'fuente-cantaros', dx: 3, dy: 6 },
+    { place: 'balanza-mercado', dx: 9, dy: 6 },
+    { place: 'balanza-mercado', dx: 6, dy: 6 },
+    // Medallas partidas.
+    { place: 'castillo-mercado', dx: 7, dy: 5 },
+    { zone: 'fuente-cantaros', dx: 3, dy: 4 },
+    { place: 'plaza-mercado', dx: -1, dy: -3 },
+  ],
+  // Borde: montañas al norte, el mar al sur, bosque al este; al oeste, el bosque por donde se llega del Lago.
+  // Por el este sale el camino a la Costa de los Espejos.
+  border: {
+    north: 'mountain',
+    south: 'sea',
+    west: 'forest',
+    east: 'forest',
+    entranceTo: 'lago-reparto',
+    exits: [{ side: 'east', at: 16, to: 'costa-espejos' }],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
+/**
+ * Costa de los Espejos: la sexta región (3.º: geometría, 15 dic). Se llega
+ * desde el Valle del Mercado por el oeste. El Puerto del Faro junto a la
+ * entrada, el faro grande abajo junto al mar, Las Charcas arriba (cerradas
+ * por las rocas), el Castillo de los Espejos en medio y la poza del Cangrejo
+ * Ermitaño a la derecha, en el acantilado.
+ */
+export const COSTA_ESPEJOS: RegionSpec = {
+  id: 'costa-espejos',
+  seed: 6019,
+  width: 96,
+  height: 64,
+  proportions: {
+    water: 0.1,
+    tree: 0.08,
+    tallGrass: 0.2,
+    flowers: 0.04,
+  },
+  entrance: { x: 0, y: 30 },
+  places: [
+    { piece: PUERTO_FARO, x: 12, y: 24 },
+    // Del puerto salen el faro, Las Charcas y dos salas.
+    { piece: FARO_COSTA, x: 28, y: 46, landmark: 'faro-costa' },
+    { piece: ZONA_CHARCAS, x: 60, y: 8, zone: 'charcas-espejo' },
+    { piece: roomPiece('sala-baldosas'), x: 4, y: 6, room: 'sala-baldosas' },
+    { piece: roomPiece('sala-velas'), x: 4, y: 56, room: 'sala-velas' },
+    { piece: ARENA_COSTA, x: 78, y: 32 },
+    // Cerca de la poza del cangrejo, otras dos salas.
+    { piece: roomPiece('sala-caracolas'), x: 86, y: 6, room: 'sala-caracolas' },
+    { piece: roomPiece('sala-mareas'), x: 86, y: 56, room: 'sala-mareas' },
+    // Castillo de los Espejos (15 dic): dos alas iguales, en medio de la costa.
+    { piece: castlePiece('castillo-espejos', '.'), x: 48, y: 36, castle: 'castillo-espejos' },
+  ],
+  // Barrios (debate del 15 dic): el Puerto del Faro, las Dunas de Baldosas arriba, Las Charcas
+  // arriba a la derecha y el Acantilado de los Prismas abajo a la derecha.
+  districts: [
+    { id: 'puerto', landscape: 'orilla', center: { x: 22, y: 34 }, size: 1.15, tallGrass: 0.24, flowers: 0.06, blocked: 0.44, dense: 'tree' },
+    { id: 'dunas', landscape: 'prado', center: { x: 34, y: 12 }, tallGrass: 0.24, flowers: 0.04, blocked: 0.44, dense: 'tree' },
+    { id: 'charcas', landscape: 'islas', center: { x: 66, y: 14 }, tallGrass: 0.3, flowers: 0.04, blocked: 0.46, dense: 'tree' },
+    { id: 'acantilado', landscape: 'roquedal', center: { x: 72, y: 48 }, tallGrass: 0.28, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+  ],
+  // Río: baja del bosque del norte, pasa entre las dunas y Las Charcas y llega al mar.
+  river: { from: { x: 46, y: 0 }, to: { x: 42, y: 63 }, bridges: 2 },
+  // Atajos con sello: las formas del Castillo de los Espejos (de la región) y la balanza (de antes).
+  shortcuts: [
+    { id: 'atajo-costa-formas', barrier: 'water' },
+    { id: 'atajo-costa-balanza', barrier: 'water' },
+  ],
+  // Secretos escondidos: el árbol hueco de las dunas, la cascada del norte y el túnel del acantilado.
+  hidden: [
+    { id: 'escondido-costa-arbol', kind: 'hollowTree', near: { x: 24, y: 8 } },
+    { id: 'escondido-costa-cascada', kind: 'waterfall', near: { x: 48, y: 4 } },
+    { id: 'escondido-costa-tunel', kind: 'tunnel', near: { x: 66, y: 58 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    { place: 'puerto-faro', dx: 12, dy: 4 },
+    { entrance: true, dx: 3, dy: -4 },
+    { place: 'arena-costa', dx: -4, dy: 6 },
+    { place: 'castillo-espejos', dx: 1, dy: 5 },
+    // Las dos losas rotas (Sello de las Formas) y Nerea, entre el castillo y las charcas.
+    { zone: 'charcas-espejo', dx: 3, dy: 6 },
+    { place: 'castillo-espejos', dx: 10, dy: -1 },
+    { place: 'castillo-espejos', dx: 9, dy: 4 },
+    // Medallas partidas.
+    { place: 'castillo-espejos', dx: 7, dy: 5 },
+    { zone: 'charcas-espejo', dx: 4, dy: 4 },
+    { place: 'puerto-faro', dx: -1, dy: -3 },
+  ],
+  // Borde: bosque al norte y al oeste (por donde se llega del Valle), el mar al sur y al este.
+  border: {
+    north: 'forest',
+    south: 'sea',
+    west: 'forest',
+    east: 'sea',
+    entranceTo: 'valle-mercado',
+    exits: [{ side: 'north', at: 72, to: 'cumbres-viento' }],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
 /** Todas las regiones, en orden de currículo. */
-export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO];
+/**
+ * Cumbres del Viento (Observatorio de las Nubes, 15 dic): la séptima región, los datos. Se sube
+ * desde la Costa de los Espejos, por el norte del Acantilado de los Prismas. Mediana y barata:
+ * reutiliza la cima de los Montes con una sola altura. Debate de cuatro:
+ * /mnt/project-files/observatorio-nubes/debate/conclusiones.md.
+ */
+export const CUMBRES_VIENTO: RegionSpec = {
+  id: 'cumbres-viento',
+  seed: 7009,
+  width: 64,
+  height: 64,
+  proportions: {
+    water: 0.04,
+    tree: 0.08,
+    rock: 0.12,
+    tallGrass: 0.2,
+    flowers: 0.03,
+  },
+  entrance: { x: 32, y: 63 },
+  places: [
+    { piece: REFUGIO_CUMBRES, x: 26, y: 46 },
+    // Del refugio salen la veleta, el Collado de las Cometas y dos salas.
+    { piece: VELETA_CUMBRES, x: 8, y: 36, landmark: 'veleta-cumbres' },
+    { piece: ZONA_COLLADO, x: 46, y: 30, zone: 'collado-cometas' },
+    { piece: roomPiece('sala-recuento'), x: 6, y: 55, room: 'sala-recuento' },
+    { piece: roomPiece('sala-encuesta'), x: 56, y: 54, room: 'sala-encuesta' },
+    { piece: ARENA_CUMBRES, x: 27, y: 2 },
+    // Arriba, junto a la cima, otras dos salas.
+    { piece: roomPiece('sala-veleta'), x: 4, y: 6, room: 'sala-veleta' },
+    { piece: roomPiece('sala-suerte'), x: 54, y: 7, room: 'sala-suerte' },
+    // Observatorio de las Nubes (15 dic): torres como las barras de un gráfico, en medio de las cumbres.
+    { piece: castlePiece('observatorio-nubes', '.'), x: 24, y: 22, castle: 'observatorio-nubes' },
+  ],
+  // Barrios (debate del 15 dic): los Pastos Altos abajo, el Refugio de Bolita, el Collado de las
+  // Cometas a la derecha y la Cima del Observatorio arriba.
+  districts: [
+    { id: 'pastos', landscape: 'prado', center: { x: 14, y: 52 }, tallGrass: 0.3, flowers: 0.05, blocked: 0.42, dense: 'tree' },
+    { id: 'refugio', landscape: 'falda', center: { x: 34, y: 44 }, tallGrass: 0.26, flowers: 0.04, blocked: 0.42, dense: 'tree' },
+    { id: 'collado', landscape: 'roquedal', center: { x: 52, y: 30 }, tallGrass: 0.26, flowers: 0.02, blocked: 0.46, dense: 'rock' },
+    { id: 'cima', landscape: 'cima', center: { x: 30, y: 12 }, tallGrass: 0.24, flowers: 0.0, blocked: 0.46, dense: 'rock' },
+  ],
+  // Arroyo: baja de la montaña del oeste y cruza los pastos hacia el este.
+  river: { from: { x: 0, y: 40 }, to: { x: 63, y: 42 }, bridges: 2, width: 1 },
+  // Una sola altura: la cima, con el observatorio y la poza del Nubarrón.
+  hills: [{ id: 'cima', center: { x: 32, y: 16 }, radius: { x: 22, y: 14 } }],
+  // Atajos con sello: el viento del Observatorio (de la región) y las baldosas del espejo (de antes).
+  shortcuts: [
+    { id: 'atajo-cumbres-viento', barrier: 'water' },
+    { id: 'atajo-cumbres-baldosas', barrier: 'water' },
+  ],
+  // Secretos escondidos: el mirador de la cima, el pino hueco de los pastos y el túnel del collado.
+  hidden: [
+    { id: 'escondido-cumbres-mirador', kind: 'lookout', near: { x: 46, y: 6 } },
+    { id: 'escondido-cumbres-pino', kind: 'hollowTree', near: { x: 6, y: 46 } },
+    { id: 'escondido-cumbres-tunel', kind: 'tunnel', near: { x: 58, y: 20 } },
+  ],
+  // Sitios de la historia lejos de los lugares que el espesado de los barrios no tapa (las anclas de @kalku/content).
+  keep: [
+    // Medallas partidas.
+    { place: 'refugio-cumbres', dx: -2, dy: -3 },
+    { entrance: true, dx: -6, dy: -2 },
+    { place: 'observatorio-nubes', dx: 1, dy: 5 },
+    { place: 'observatorio-nubes', dx: 7, dy: 5 },
+    { place: 'veleta-cumbres', dx: -2, dy: 2 },
+    { place: 'arena-cumbres', dx: 12, dy: 4 },
+    // El secreto de la veleta y los dos bancos de niebla (Sello de los Datos).
+    { place: 'observatorio-nubes', dx: -3, dy: 3 },
+    { place: 'observatorio-nubes', dx: 13, dy: 6 },
+    { zone: 'collado-cometas', dx: 3, dy: 6 },
+  ],
+  // Borde: montaña alrededor y bosque abajo, por donde se sube desde la Costa.
+  border: {
+    north: 'mountain',
+    south: 'forest',
+    west: 'mountain',
+    east: 'mountain',
+    entranceTo: 'costa-espejos',
+    exits: [],
+  },
+  wildlife: PRADERA_UNO.wildlife,
+};
+
+export const REGIONS: readonly RegionSpec[] = [PRADERA_UNO, BOSQUE_DECENAS, MONTES_TABLAS, LAGO_REPARTO, VALLE_MERCADO, COSTA_ESPEJOS, CUMBRES_VIENTO];
 
 /** El mapa de una región por su id; si no existe, Pradera Uno. */
 export function regionSpec(id: string | undefined): RegionSpec {

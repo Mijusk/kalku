@@ -55,7 +55,7 @@ describe('atajos con sello (#237)', () => {
   it('el guardado: solo ids que existen, sin repetir', () => {
     expect(parseShortcuts(['atajo-lago-compuerta', 'atajo-lago-compuerta', 'atajo-luna', 3])).toEqual(['atajo-lago-compuerta']);
     expect(parseShortcuts('nada')).toEqual([]);
-    expect(SHORTCUTS.length).toBe(8);
+    expect(SHORTCUTS.length).toBe(14);
   });
 });
 
@@ -73,7 +73,7 @@ describe('secretos escondidos (#238)', () => {
 
   it('el guardado: solo ids que existen, sin repetir', () => {
     expect(parseHidden(['escondido-pradera-arbol', 'escondido-pradera-arbol', 'otro', null])).toEqual(['escondido-pradera-arbol']);
-    expect(HIDDEN_SECRETS.length).toBe(12);
+    expect(HIDDEN_SECRETS.length).toBe(21);
   });
 });
 

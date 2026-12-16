@@ -98,6 +98,30 @@ export const ZONES: readonly ZoneDefinition[] = [
     requirement: { gems: ['div-tables'], minLevel: 12 },
     treasure: { id: 'tesoro-gruta', name: { es: 'Collar de nácar', ca: 'Collaret de nacre' } },
   },
+  // Valle del Mercado.
+  {
+    id: 'fuente-cantaros',
+    name: { es: 'Fuente de los Cántaros', ca: 'Font dels Càntirs' },
+    locked: { es: 'Las cajas de tela de Teo tapan el camino: pésalas con la balanza.', ca: 'Les caixes de tela d’en Teo tapen el camí: pesa-les amb la balança.' },
+    requirement: { gems: ['measure-mass'] },
+    treasure: { id: 'tesoro-fuente', name: { es: 'Cantarito', ca: 'Cantiret' } },
+  },
+  // Costa de los Espejos.
+  {
+    id: 'charcas-espejo',
+    name: { es: 'Las Charcas del Espejo', ca: 'Les Basses del Mirall' },
+    locked: { es: 'Las losas del camino están rotas: complétalas con el Sello de las Formas.', ca: 'Les lloses del camí estan trencades: completa-les amb el Segell de les Formes.' },
+    requirement: { gems: ['geo-symmetry'] },
+    treasure: { id: 'tesoro-charcas', name: { es: 'Caracola de la suerte', ca: 'Cargola de la sort' } },
+  },
+  // Cumbres del Viento.
+  {
+    id: 'collado-cometas',
+    name: { es: 'El Collado de las Cometas', ca: 'El Coll dels Estels' },
+    locked: { es: 'Dos bancos de niebla tapan el camino: sóplalos con el Sello de los Datos.', ca: 'Dos bancs de boira tapen el camí: bufa’ls amb el Segell de les Dades.' },
+    requirement: { gems: ['data-read'] },
+    treasure: { id: 'tesoro-collado', name: { es: 'Cometa de bolsillo', ca: 'Estel de butxaca' } },
+  },
 ];
 
 export function getZone(id: string): ZoneDefinition | undefined {

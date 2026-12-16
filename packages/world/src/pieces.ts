@@ -390,3 +390,128 @@ export const FARO_LAGO: PieceSpec = {
   rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
   link: { x: 3, y: 6 },
 };
+
+/**
+ * Plaza de los Toldos en el Valle del Mercado (15 dic): la casa de Mercè, la
+ * tienda y los puestos alrededor. El camino entra por abajo.
+ */
+export const PLAZA_MERCADO: PieceSpec = {
+  id: 'plaza-mercado',
+  rows: [
+    '*.......*',
+    '.CCC..SS.',
+    '.CCC..SS.',
+    '....#....',
+    '*...#...*',
+  ],
+  link: { x: 4, y: 4 },
+};
+
+/** El patio de la Tortuga Báscula: un claro entre árboles con el plato en medio. El camino sube por abajo. */
+export const ARENA_MERCADO: PieceSpec = {
+  id: 'arena-mercado',
+  rows: [
+    'TTTTTTTTT',
+    'TTT...TTT',
+    'T.......T',
+    'T...J...T',
+    'T.......T',
+    'TTT...TTT',
+    'TTTT#TTTT',
+  ],
+  link: { x: 4, y: 6 },
+};
+
+/** Zona cerrada del Valle: la Fuente de los Cántaros, detrás de las cajas de tela. */
+export const ZONA_FUENTE: PieceSpec = zonePiece('zona-fuente');
+
+/** Gran hito del Valle: la balanza grande de la plaza, con sus dos platos. */
+export const BALANZA_MERCADO: PieceSpec = {
+  id: 'balanza-mercado',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '.*MMM*.', '...#...'],
+  link: { x: 3, y: 6 },
+};
+
+/**
+ * Puerto del Faro en la Costa de los Espejos (15 dic): la casa del farero Albert y
+ * el puesto de la pescadora Nerea, con el embarcadero abajo. El camino llega por arriba.
+ */
+export const PUERTO_FARO: PieceSpec = {
+  id: 'puerto-faro',
+  rows: [
+    '*...#...*',
+    '.CCC#.SS.',
+    '.CCC#.SS.',
+    '....#....',
+    'AA..#..AA',
+    'AAA...AAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** La poza del Cangrejo Ermitaño: una plataforma de roca entre charcas. El camino llega por arriba. */
+export const ARENA_COSTA: PieceSpec = {
+  id: 'arena-costa',
+  rows: [
+    'AAAA#AAAA',
+    'AA.....AA',
+    'A.......A',
+    'A...J...A',
+    'A.......A',
+    'AA.....AA',
+    'AAAAAAAAA',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** Zona cerrada de la costa: Las Charcas, detrás de las rocas que se apartan con el Sello de las Formas. */
+export const ZONA_CHARCAS: PieceSpec = zonePiece('zona-charcas');
+
+/** Gran hito de la costa: el faro del farero Albert, en una punta de tierra junto al mar. */
+export const FARO_COSTA: PieceSpec = {
+  id: 'faro-costa',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};
+
+/**
+ * Refugio de Bolita en las Cumbres del Viento (Observatorio de las Nubes, 15 dic): la cabaña
+ * de Bolita y el corral del pastor Bernat, con el prado abajo. El camino llega por arriba.
+ */
+export const REFUGIO_CUMBRES: PieceSpec = {
+  id: 'refugio-cumbres',
+  rows: [
+    '*...#...*',
+    '.CCC#.SS.',
+    '.CCC#.SS.',
+    '....#....',
+    'TT..#..TT',
+    'TTT...TTT',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** La cima del Nubarrón: una plataforma de roca entre nubes. El camino llega por arriba. */
+export const ARENA_CUMBRES: PieceSpec = {
+  id: 'arena-cumbres',
+  rows: [
+    'OOOO#OOOO',
+    'OO.....OO',
+    'O.......O',
+    'O...J...O',
+    'O.......O',
+    'OO.....OO',
+    'OOOOOOOOO',
+  ],
+  link: { x: 4, y: 0 },
+};
+
+/** Zona cerrada de las cumbres: el Collado de las Cometas, detrás de las rocas que aparta el viento. */
+export const ZONA_COLLADO: PieceSpec = zonePiece('zona-collado');
+
+/** Gran hito de las cumbres: la veleta de Estela, en lo alto de un mástil, junto al camino. */
+export const VELETA_CUMBRES: PieceSpec = {
+  id: 'veleta-cumbres',
+  rows: ['*.....*', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '..MMM..', '...#...'],
+  link: { x: 3, y: 6 },
+};

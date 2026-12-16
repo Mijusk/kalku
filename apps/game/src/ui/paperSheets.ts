@@ -13,7 +13,7 @@ import {
   type CastleDefinition,
   type PaperExam,
 } from '@kalku/content';
-import { formatExercise, getSkill, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
+import { choiceWords, formatExercise, getSkill, isChoiceExercise, type Exercise, type Locale, type SkillId } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
 import { letterLocales, sceneLink, sceneSummary, type LetterCopies } from '../paper';
 import { portraitCanvas } from './spriteCanvas';
@@ -42,6 +42,16 @@ function guardianPicture(castle: CastleDefinition): HTMLElement {
 
 /** La cuenta con el hueco como una caja para escribir (o la respuesta en negrita en la plantilla). */
 function exerciseNode(ex: Exercise, locale: Locale, answer: boolean): HTMLElement {
+  // El azar y los cuartos en papel (debate del 15 dic): «Rodea: seguro · puede salir · imposible», con la buena en negrita en la plantilla.
+  if (isChoiceExercise(ex)) {
+    const node = el('span', 'q-text q-story');
+    node.append(`${ex.story?.[locale] ?? ''} ${tr('chanceCircle', locale)} `);
+    (choiceWords(ex) ?? []).forEach((w, i) => {
+      if (i > 0) node.append(' · ');
+      node.append(answer && i === ex.answer - 1 ? el('strong', 'q-answer', w[locale]) : w[locale]);
+    });
+    return node;
+  }
   const mark = '\u0000';
   const [before = '', after = ''] = formatExercise(ex, mark, locale).split(mark);
   const node = el('span', ex.story ? 'q-text q-story' : 'q-text');

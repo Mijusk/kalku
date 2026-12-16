@@ -191,6 +191,10 @@ describe('duelo de tres gestos: el Escudo', () => {
     for (const quiet of ['rest', 'charge', 'stun'] as const) expect(creatureAction(quiet, undefined).hearts).toBe(0);
     expect(creatureAction('attack', { kind: 'blue', firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
     expect(creatureAction('smash', { kind: 'blue', firstTry: true })).toEqual({ hearts: 0, blocked: true, bounce: 0, heal: 0 });
+    // Luz de faro (Castillo de los Espejos): parar el golpe fuerte deslumbra, aunque no sea a la primera; el golpe normal, no.
+    expect(creatureAction('smash', { kind: 'blue', firstTry: false, light: true }).bounce).toBe(DUEL.bounce.light);
+    expect(creatureAction('smash', { kind: 'red', firstTry: true, light: true }).bounce).toBe(DUEL.bounce.smash + DUEL.bounce.light);
+    expect(creatureAction('attack', { kind: 'blue', firstTry: true, light: true }).bounce).toBe(0);
     // Si no ataca, no hay nada que parar.
     expect(creatureAction('rest', { kind: 'red', firstTry: true }).blocked).toBe(false);
   });
@@ -239,6 +243,12 @@ describe('duelo de tres gestos: Chispómetro y Cadena', () => {
     expect(gestureGain({ gesture: 'card', slot: 'current', firstTry: false }, BASE_KIT)).toBe(0);
     expect(gestureGain({ gesture: 'chain', slot: 'current', firstTry: true }, BASE_KIT)).toBe(0);
     expect(gestureGain({ gesture: 'rescue', slot: 'current', firstTry: true }, BASE_KIT)).toBe(0);
+    // Medias casillas (Molino de los Trozos): una carta acertada con pista llena media; el Escudo con pista, nada.
+    const half = { ...BASE_KIT, halfCells: true };
+    expect(gestureGain({ gesture: 'card', slot: 'current', firstTry: false }, half)).toBe(0.5);
+    expect(gestureGain({ gesture: 'shield', slot: 'current', firstTry: false }, half)).toBe(0);
+    expect(chargeMeter(chargeMeter(EMPTY_METER, 'young', 0.5, half), 'young', 0.5, half)).toEqual({ sparks: 1, reserve: 0 });
+    expect(chargeMeter({ sparks: 2.5, reserve: 0 }, 'young', 1, half)).toEqual({ sparks: 3, reserve: 0 });
     let meter = EMPTY_METER;
     const seen: number[] = [];
     for (const gain of [1, 0, 1, 0, 1, 1, 0]) {
@@ -255,7 +265,10 @@ describe('duelo de tres gestos: Chispómetro y Cadena', () => {
   it('se guarda entre combates y se lee sin fiarse', () => {
     expect(parseMeter({ sparks: 2, reserve: 1 }, 'older')).toEqual({ sparks: 2, reserve: 1 });
     expect(parseMeter({ sparks: 9, reserve: 9 }, 'young')).toEqual({ sparks: 3, reserve: 1 });
-    for (const raw of [null, undefined, 'x', { sparks: -1 }, { sparks: 1.5 }]) expect(parseMeter(raw, 'young')).toEqual(EMPTY_METER);
+    for (const raw of [null, undefined, 'x', { sparks: -1 }, { sparks: Number.NaN }]) expect(parseMeter(raw, 'young')).toEqual(EMPTY_METER);
+    // Medias casillas (Molino de los Trozos): se guardan de media en media.
+    expect(parseMeter({ sparks: 1.5 }, 'young')).toEqual({ sparks: 1.5, reserve: 0 });
+    expect(parseMeter({ sparks: 1.3 }, 'young')).toEqual({ sparks: 1, reserve: 0 });
   });
 
   it('tres eslabones: lo que aprende, otra que usa su resultado cuando se puede y un reto; pegan 6, 8 y 16', () => {
@@ -502,7 +515,8 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let trips = 0;
       let healed = 0;
-      const runs = 20;
+      // 80 tandas (antes 20 y 40): con más criaturas en el juego, menos tandas daban ruido de ±0,2 (15 dic).
+      const runs = 80;
       // Al principio se sube de nivel cada unas 20 respuestas (acta del 10 dic).
       for (let seed = 1; seed <= runs; seed += 1) {
         const s = session('careless', band, profile, seed, 0.75, { levelUpEvery: 20 });
@@ -528,13 +542,14 @@ describe('duelo de tres gestos: combates simulados', () => {
     for (const { band, profile } of cases) {
       let careful = 0;
       let careless = { trips: 0, battles: 0 };
-      const runs = 20;
+      // 80 tandas (antes 20 y 40): con más criaturas en el juego, menos tandas daban ruido de ±0,2 (15 dic).
+      const runs = 80;
       for (let seed = 1; seed <= runs; seed += 1) {
         careful += session('careful', band, profile, seed, 0.75).trips;
         const c = session('careless', band, profile, seed, 0.75);
         careless = { trips: careless.trips + c.trips, battles: careless.battles + c.battles };
       }
-      // Hoy (con comodines), el cuidadoso no va nunca y el descuidado, de 2,5 a 3,2 veces cada 10 minutos.
+      // Hoy (con comodines), el cuidadoso no va nunca y el descuidado, de 3,5 a 4 veces cada 10 minutos (con las criaturas de la hora, 15 dic).
       expect(careful / runs, `${band} cuidadoso`).toBeLessThanOrEqual(0.5);
       expect(careless.trips / runs, `${band} descuidado`).toBeGreaterThanOrEqual(2);
       expect(careless.trips / runs, `${band} descuidado`).toBeLessThanOrEqual(4);
@@ -545,10 +560,11 @@ describe('duelo de tres gestos: combates simulados', () => {
 
   it('los comodines sirven de verdad: al 75 % se gasta como mucho 1 por combate; al 40 %, al menos 1,5', () => {
     for (const { band, profile } of cases) {
+      // 30 tandas (antes 12): con más criaturas, 12 daban ruido alrededor del límite (15 dic).
       const used = (accuracy: number): number => {
         let wild = 0;
         let battles = 0;
-        for (let seed = 1; seed <= 12; seed += 1) {
+        for (let seed = 1; seed <= 30; seed += 1) {
           const s = session('careful', band, profile, seed, accuracy);
           wild += s.wildcards;
           battles += s.battles;

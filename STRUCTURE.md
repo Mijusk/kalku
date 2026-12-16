@@ -48,6 +48,11 @@ kalku/
 │   │   │   ├── clock.ts        clockPhrase: la hora en palabras, en castellano y en catalán con quarts («dos quarts de deu»)
 │   │   │   ├── skills.ts       Currículo: habilidades en orden, nombres es/ca, requisitos
 │   │   │   ├── generators.ts   Un generador por habilidad + formato del ejercicio
+│   │   │   ├── fractions.ts    Fracciones con dibujo (Molino de los Trozos): leer la parte pintada, parte de una cantidad, qué trozo es más grande; nombres es/ca, pistas y pasos de Uni
+│   │   │   ├── geometry.ts     Geometría con dibujo (Castillo de los Espejos): lados y vértices, perímetro en cuadrícula, simetría y recorridos; pistas y pasos de Uni
+│   │   │   ├── data.ts         Datos con dibujo (Observatorio de las Nubes): palitos, tablas, pictogramas, gráficos de barras, la moda y el azar (seguro, puede salir, imposible); pistas y pasos de Uni
+│   │   │   ├── time.ts         La hora y el calendario (Torre del Reloj): en punto y y media, cuartos para tocar, minutos de 5 en 5, cuánto falta y días y meses; pistas y pasos de Uni
+│   │   │   ├── choice.ts       Ejercicios de tocar una de tres (el azar y los cuartos): las palabras o frases y la respuesta como texto
 │   │   │   ├── check.ts        Corrección de respuestas
 │   │   │   ├── hints.ts        Pistas en 3 niveles y los pasos de «Uni la hace contigo» (comodín del duelo, con recta, bloques o grupos), es/ca
 │   │   │   ├── mastery.ts      Dominio 0–100 por habilidad (+8/+5/−6/−3)
@@ -167,7 +172,7 @@ kalku/
 │       │   ├── castles.ts      Castillos (hito 11): salas con llave, Guardián, prueba con nota, revancha (con un comodín más y un golpe fuerte más flojo por derrota), golpe fuerte según los corazones de más esperados (`guardianSmash`), corazones tras el portero (`throneHearts`), sello con poder y campana; lo guardado y los castillos que la historia ya dejó atrás
 │       │   ├── castlePlans.ts  Planos de los castillos por dentro como texto (una letra por casilla), con su lectura, su verbo de abrir, su cosa contable, cuántas hay por sección y lo que cuentan las cerraduras (ver docs/CASTILLOS.md)
 │       │   ├── castleInside.ts El castillo por dentro a partir de su plano: secciones (lo que abre cada llave), caminos, quién está dónde, lo siguiente que toca, dónde se aparece al volver, el público del trono y validateCastleInside (las reglas del debate)
-│       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales) y desde qué pista sale según la edad
+│       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales; los panes del Molino no, porque las fracciones ya llevan dibujo) y desde qué pista sale según la edad
 │       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
 │       │   ├── shortcuts.ts    Atajos con sello (#237): la herramienta que abre cada uno (una de la región y otra de más adelante) y validateShortcuts
@@ -189,6 +194,9 @@ kalku/
 │       │       ├── bosqueDecenas.ts Capítulos y pasos del Bosque de las Decenas
 │       │       ├── montesTablas.ts Capítulos y pasos de los Montes de las Tablas
 │       │       ├── lagoReparto.ts Capítulos y pasos del Lago del Reparto (dividir)
+│       │       ├── valleMercado.ts Capítulos y pasos del Valle del Mercado (medida y cambio)
+│       │       ├── costaEspejos.ts Capítulos y pasos de la Costa de los Espejos (geometría)
+│       │       ├── cumbresViento.ts Capítulos y pasos de las Cumbres del Viento (datos)
 │       │       ├── scenesOlder.ts Diálogos de «Aventura» (8–12 años); sceneLines elige según el tramo
 │       │       └── scenes.ts   Personajes y diálogos es/ca de cada escena, con {apodo}
 │       ├── temarios/         Un JSON por centro (docs/TEMARIO.md); entran solos en el juego
@@ -265,6 +273,7 @@ kalku/
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
+            │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; las demás escenas vuelven a 480 × 270
@@ -291,6 +300,10 @@ kalku/
             │   └── CollectionScene.ts Colección: criaturas rescatadas y las que faltan en silueta (HTML), libro de sellos, sabias y sabios, gemas, tesoros y medallas; se abre desde el mapa; desde ella se abre «Mis poderes»
             └── ui/             Interfaz HTML encima del canvas (incluye el aviso «sin conexión»); `ui/icons.ts` pinta los iconos en pixel art como `<img>` (icon, withIcon, richText, iconButton, keypadKeys, heartRow)
                 ├── ExercisePanel.ts  Ejercicio, altavoz, teclado numérico, pistas
+                ├── fractionFigure.ts El dibujo de una fracción en HTML (barra, panecillos en grupos o dos barras) y el número de arriba sobre el de abajo
+                ├── geoFigure.ts    El dibujo de geometría en SVG (figura, cuadrícula con eje, recorrido del faro a la barca)
+                ├── dataFigure.ts   El dibujo de datos en SVG (palitos, tabla, pictograma, gráfico de barras, dados y el tarro del azar)
+                ├── timeFigure.ts   La hora en SVG: reloj de agujas (números encima de las agujas), reloj digital, dos relojes con flecha y tiras de semana y meses
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo

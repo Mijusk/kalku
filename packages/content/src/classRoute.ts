@@ -39,6 +39,9 @@ export const ROUTE_MINUTES = {
   throne: 12,
   /** La campana vuelve a la torre (escena final). */
   bell: 1,
+  /** El final (Torre del Reloj): la revancha de 15 preguntas, y el Cero, la décima campana y Trotamundos. */
+  finalThrone: 15,
+  finale: 10,
 } as const;
 
 /** Lo que tiene que durar un camino de castillo, en minutos. */
@@ -113,24 +116,42 @@ function castleStops(castle: CastleDefinition, step: StoryStep, doorman: SceneId
       label: { es: `Entrar ${place.es} y conocer a su sabia o sabio`, ca: `Entrar ${place.ca} i conèixer-ne la sàvia o el savi` },
     },
   ];
-  for (const room of castle.rooms.slice(0, castle.keysForThrone)) {
-    stops.push({ kind: 'key', step: step.id, minutes: ROUTE_MINUTES.key[room.key], label: { es: `Llave: ${room.name.es}`, ca: `Clau: ${room.name.ca}` } });
-  }
+  castle.rooms.slice(0, castle.keysForThrone).forEach((room, i) => {
+    // Si la sesión empieza en la primera llave, se proyecta quién necesita el castillo (la Torre del Reloj).
+    const scene = i === 0 ? step.why : undefined;
+    stops.push({ kind: 'key', step: step.id, minutes: ROUTE_MINUTES.key[room.key], ...(scene ? { scene } : {}), label: { es: `Llave: ${room.name.es}`, ca: `Clau: ${room.name.ca}` } });
+  });
   stops.push(
-    {
-      kind: 'throne',
-      step: step.id,
-      minutes: ROUTE_MINUTES.throne,
-      scene: castle.scenes.throne,
-      label: { es: `El trono: ${guardian.es} y su prueba de 12 preguntas`, ca: `El tron: ${guardian.ca} i la seva prova de 12 preguntes` },
-    },
-    {
-      kind: 'bell',
-      step: step.id,
-      minutes: ROUTE_MINUTES.bell,
-      ...(step.outro ? { scene: step.outro } : {}),
-      label: { es: `La campana ${castle.bell} vuelve a la torre del reloj`, ca: `La campana ${castle.bell} torna a la torre del rellotge` },
-    },
+    castle.final
+      ? {
+          kind: 'throne',
+          step: step.id,
+          minutes: ROUTE_MINUTES.finalThrone,
+          scene: castle.scenes.throne,
+          label: { es: `Arriba: la revancha con el ${guardian.es}, de 15 preguntas`, ca: `A dalt: la revenja amb el ${guardian.ca}, de 15 preguntes` },
+        }
+      : {
+          kind: 'throne',
+          step: step.id,
+          minutes: ROUTE_MINUTES.throne,
+          scene: castle.scenes.throne,
+          label: { es: `El trono: ${guardian.es} y su prueba de 12 preguntas`, ca: `El tron: ${guardian.ca} i la seva prova de 12 preguntes` },
+        },
+    castle.final
+      ? {
+          kind: 'bell',
+          step: step.id,
+          minutes: ROUTE_MINUTES.finale,
+          scene: 'zero-meets',
+          label: { es: 'El Cero, la décima campana y Trotamundos', ca: 'El Zero, la desena campana i Rodamón' },
+        }
+      : {
+          kind: 'bell',
+          step: step.id,
+          minutes: ROUTE_MINUTES.bell,
+          ...(step.outro ? { scene: step.outro } : {}),
+          label: { es: `La campana ${castle.bell} vuelve a la torre del reloj`, ca: `La campana ${castle.bell} torna a la torre del rellotge` },
+        },
   );
   return stops;
 }
@@ -156,22 +177,13 @@ function toSessions(stops: readonly RouteStop[]): RouteSession[] {
   return sessions;
 }
 
-/** El camino de clase de un castillo, o `undefined` si no existe o no está en la historia. */
-export function classRoute(castleId: string): ClassRoute | undefined {
-  const castle = getCastle(castleId);
-  const region = REGION_STORIES.find((r) => r.id === castle?.region);
-  if (!castle || !region) return undefined;
-  const castleIndex = (c: CastleDefinition): number => region.steps.findIndex((s) => s.id === c.step);
-  const inRegion = CASTLES.filter((c) => c.region === region.id && castleIndex(c) >= 0).sort((a, b) => castleIndex(a) - castleIndex(b));
-  const position = inRegion.findIndex((c) => c.id === castle.id);
-  if (position < 0) return undefined;
-  const previous = inRegion[position - 1];
-  const from = previous ? castleIndex(previous) + 1 : 0;
-  const last = position === inRegion.length - 1;
-  const to = last ? region.steps.length - 1 : castleIndex(castle);
+type RegionStory = (typeof REGION_STORIES)[number];
+
+/** Las paradas de unos pasos de la historia, en orden. */
+function routeStops(region: RegionStory, steps: readonly StoryStep[]): RouteStop[] {
   const stops: RouteStop[] = [];
   let doorman: SceneId | undefined;
-  for (const step of region.steps.slice(from, to + 1)) {
+  for (const step of steps) {
     if (step.kind === 'castle') {
       const c = getCastle(step.castle);
       if (c) stops.push(...castleStops(c, step, doorman));
@@ -181,7 +193,43 @@ export function classRoute(castleId: string): ClassRoute | undefined {
     const scene = step.kind === 'boss' ? step.intro : stepScene(step);
     stops.push({ kind: step.kind === 'boss' ? 'boss' : 'story', step: step.id, minutes: stepMinutes(step, region.boss.shield?.parts ?? 0), ...(scene ? { scene } : {}), label: step.objective });
   }
-  const sessions = toSessions(stops);
+  return stops;
+}
+
+/**
+ * Qué pasos de la región lleva el camino de cada castillo (índices de
+ * principio y fin): desde lo que dejó el castillo de antes hasta el suyo, y
+ * el último de la región, hasta el jefe. Lo que queda entre dos castillos va
+ * con el de antes mientras no llegue a la hora (`ROUTE_LIMITS.min`): después
+ * de un castillo la clase sigue la historia hasta llenar su hora (con dos
+ * castillos en el Lago, el Palacio se quedaba en 47 minutos).
+ */
+function regionRanges(region: RegionStory): Map<string, readonly [number, number]> {
+  const castleIndex = (c: CastleDefinition): number => region.steps.findIndex((s) => s.id === c.step);
+  const inRegion = CASTLES.filter((c) => c.region === region.id && castleIndex(c) >= 0).sort((a, b) => castleIndex(a) - castleIndex(b));
+  const minutesOf = (steps: readonly StoryStep[]): number => routeStops(region, steps).reduce((n, s) => n + s.minutes, 0);
+  const ranges = new Map<string, readonly [number, number]>();
+  let from = 0;
+  inRegion.forEach((c, i) => {
+    const next = inRegion[i + 1];
+    let to = next ? castleIndex(c) : region.steps.length - 1;
+    if (next) {
+      while (to + 1 < castleIndex(next) && minutesOf(region.steps.slice(from, to + 1)) < ROUTE_LIMITS.min) to += 1;
+    }
+    ranges.set(c.id, [from, to]);
+    from = to + 1;
+  });
+  return ranges;
+}
+
+/** El camino de clase de un castillo, o `undefined` si no existe o no está en la historia. */
+export function classRoute(castleId: string): ClassRoute | undefined {
+  const castle = getCastle(castleId);
+  const region = REGION_STORIES.find((r) => r.id === castle?.region);
+  if (!castle || !region) return undefined;
+  const range = regionRanges(region).get(castle.id);
+  if (!range) return undefined;
+  const sessions = toSessions(routeStops(region, region.steps.slice(range[0], range[1] + 1)));
   return { castle, region: region.id, minutes: sessions.reduce((n, s) => n + s.minutes, 0), sessions };
 }
 

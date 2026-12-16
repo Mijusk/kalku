@@ -4,6 +4,8 @@ import { showGemCelebration } from '../ui/gemCelebration';
 import { dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
+  answerText,
+  digitalTime,
   applyAnswer,
   checkAnswer,
   createRng,
@@ -20,6 +22,7 @@ import {
   xpForAnswer,
   type Exercise,
   type Hint,
+  type Locale,
   type Operator,
   type Rng,
   type SkillId,
@@ -85,6 +88,7 @@ import {
   meterFull,
   meterSize,
   nextIntent,
+  forecastIntent,
   nextPhaseWildcards,
   raiseShield,
   rescuableDamage,
@@ -101,6 +105,7 @@ import {
   type DuelButton,
   type DuelKit,
   type Intent,
+  type IntentContext,
   type IntentId,
   type MeterState,
   type Parry,
@@ -280,6 +285,18 @@ const MANIA_TEXT: Record<ManiaId, StringKey> = {
 };
 /** El nombre de cada operación en los botones de la manía de Problemus. */
 const OPERATOR_NAME: Record<Operator, StringKey> = { '+': 'spellAdd', '-': 'spellSub', '*': 'spellMult', '/': 'spellDiv' };
+/** Lo que sale volando al acertar: el número, la palabra en el azar (seguro, puede salir, imposible) o la hora («8:45») en los cuartos. */
+function shownAnswer(exercise: Exercise, given: string | number | undefined, locale: Locale): string {
+  const value = given === undefined ? exercise.answer : Number(given);
+  if (!Number.isFinite(value)) return String(given);
+  const figure = exercise.figure;
+  const chosen = figure?.kind === 'clock' ? figure.choices?.[value - 1] : undefined;
+  if (chosen) return digitalTime(chosen[0], chosen[1]);
+  return answerText({ skill: exercise.skill, answer: value, figure }, locale);
+}
+
+/** Previsión de las cartas: lo que hará en el turno siguiente, en corto. */
+const FORECAST_TEXT: Partial<Record<IntentId, StringKey>> = { attack: 'forecastAttack', charge: 'forecastCharge', smash: 'forecastSmash', rest: 'forecastRest', guard: 'forecastGuard' };
 const GUARD_TEXT: Record<Operator, StringKey> = { '+': 'intentGuardAdd', '-': 'intentGuardSub', '*': 'intentGuardMult', '/': 'intentGuardDiv' };
 const INTENT_NOTE: Record<IntentId, StringKey> = {
   attack: 'intentAttackNote',
@@ -424,6 +441,8 @@ export class BattleScene extends Phaser.Scene {
   private shieldBubble: Phaser.GameObjects.Ellipse | undefined;
   /** Lo que anuncia la criatura en este turno. */
   private intent: Intent = { id: 'attack' };
+  /** Previsión de las cartas (Observatorio de las Nubes): lo que hará en el turno siguiente, si se sabe seguro. */
+  private forecast: IntentId | undefined;
   /** Las cartas de este turno (las reparte el motor). */
   private cards: Card[] = [];
   /** Mejoras de los botones según los castillos ganados (#214). */
@@ -699,7 +718,7 @@ export class BattleScene extends Phaser.Scene {
     const band = this.progress.band;
     const size = meterSize(band);
     const m = this.meter;
-    const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i < m.sparks ? ' meter-on' : ''}"></span>`).join('');
+    const cells = Array.from({ length: size }, (_, i) => `<span class="meter-cell${i + 1 <= m.sparks ? ' meter-on' : i < m.sparks ? ' meter-half' : ''}"></span>`).join('');
     const beads = this.kit.reserve ? `<span class="meter-abacus">${Array.from({ length: reserveSize(band, this.kit) }, (_, i) => `<span class="meter-bead${i < m.reserve ? ' meter-on' : ''}"></span>`).join('')}</span>` : '';
     // Lo que llevan los artilugios: el Trazo de la tiza y las gotas del cubo.
     const g = this.gadgets;
@@ -713,7 +732,7 @@ export class BattleScene extends Phaser.Scene {
     el.setAttribute('role', 'img');
     const locale = this.progress.locale;
     const parts = [
-      trf('meterLabel', locale, { n: m.sparks, max: size }),
+      trf('meterLabel', locale, { n: String(m.sparks).replace('.', ','), max: size }),
       ...(this.kit.reserve ? [trf('meterReserve', locale, { n: m.reserve })] : []),
       ...(g.trazo > 0 ? [trf('chalkLabel', locale, { n: Math.min(g.trazo, GADGET_FX.trazo.max) })] : []),
       ...(g.drops > 0 ? [trf('dropsLabel', locale, { n: g.drops })] : []),
@@ -1197,24 +1216,24 @@ export class BattleScene extends Phaser.Scene {
   /** Decide lo que anuncia la criatura en el turno que empieza. */
   private chooseIntent(previous: IntentId | undefined, stunned: boolean): void {
     const forced = this.forcedSkill();
-    this.intent = nextIntent(
-      {
-        band: this.progress.band,
-        who: this.guardian ? 'guardian' : this.boss ? 'boss' : (this.creature?.family ?? 'sumus'),
-        previous,
-        turn: this.intentTurn,
-        phase: this.bossPhase,
-        tutorial: this.tutorial !== undefined,
-        guardable: guardableOperators(this.progress.profile, forced),
-        weakTo: this.weakTo,
-        idle: this.idle,
-        stunned,
-        // Las manías (#216): solo las criaturas, nunca en una prueba ni en el rato de clase.
-        mania: this.creature !== undefined && !this.boss && forced === undefined,
-      },
-      this.rng,
-    );
+    const ctx: IntentContext = {
+      band: this.progress.band,
+      who: this.guardian ? 'guardian' : this.boss ? 'boss' : (this.creature?.family ?? 'sumus'),
+      previous,
+      turn: this.intentTurn,
+      phase: this.bossPhase,
+      tutorial: this.tutorial !== undefined,
+      guardable: guardableOperators(this.progress.profile, forced),
+      weakTo: this.weakTo,
+      idle: this.idle,
+      stunned,
+      // Las manías (#216): solo las criaturas, nunca en una prueba ni en el rato de clase.
+      mania: this.creature !== undefined && !this.boss && forced === undefined,
+    };
+    this.intent = nextIntent(ctx, this.rng);
     if (this.tower) this.applyTowerIntent(previous, stunned, forced);
+    // En la Torre del día la regla del piso cambia los turnos: ahí no hay previsión segura.
+    this.forecast = this.kit.forecast && !this.tower ? forecastIntent(ctx, this.intent.id) : undefined;
     this.intentTurn += 1;
     this.refreshIntent();
   }
@@ -1284,6 +1303,14 @@ export class BattleScene extends Phaser.Scene {
         label.append(small);
         label.setAttribute('aria-label', plainText(`${this.intentTitle()}. ${trf(INTENT_NOTE[this.intent.id], this.progress.locale, { n: this.smashPower })}`, this.progress.locale));
       }
+    }
+    // Previsión de las cartas: lo de después, en pequeño, como el parte del tiempo.
+    const next = this.forecast ? FORECAST_TEXT[this.forecast] : undefined;
+    if (next) {
+      const small = document.createElement('span');
+      small.className = 'battle-intent-forecast';
+      richText(small, tr(next, this.progress.locale), this.progress.locale);
+      label.append(small);
     }
     // Se vuelve a pintar para que salte un poco al cambiar.
     label.style.animation = 'none';
@@ -1742,7 +1769,7 @@ export class BattleScene extends Phaser.Scene {
       // Para el golpe de este turno si sale, aunque sea escribiendo o con pista (entonces sin rebote ni cura).
       if (correct) {
         // Hebilla: si solo falló eligiendo, devuelve como a la primera.
-        this.parry = gearParry({ kind: this.kit.shield, firstTry }, this.gear, { tries: turn.tries, chose: turn.chose });
+        this.parry = gearParry({ kind: this.kit.shield, firstTry, ...(this.kit.light ? { light: true } : {}) }, this.gear, { tries: turn.tries, chose: turn.chose });
         this.hearts = raiseShield(this.hearts);
         this.refreshHearts();
         const wasFull = meterFull(this.meter, this.progress.band);
@@ -1782,7 +1809,7 @@ export class BattleScene extends Phaser.Scene {
       // El número de la respuesta vuela hasta la criatura y se convierte en el golpe (#213).
       sfx(strong ? 'bolt' : 'spark');
       const weak = effect.weak && effect.damage > 0 ? this.weakTo : undefined;
-      this.landHit(dealt, { firstTry, strong, weak, label: String(turn.given ?? turn.exercise.answer) }, () => {
+      this.landHit(dealt, { firstTry, strong, weak, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) }, () => {
         if (!effect.guarded) return false;
         floatText(this.enemy.home.x, this.enemy.home.y - 50, tr('duelGuarded', locale), 'info', this.gameWidth);
         burst(this, this.enemy.home.x, this.enemy.home.y, 'puff', 10);
@@ -1811,7 +1838,7 @@ export class BattleScene extends Phaser.Scene {
     if (turn.strong && correct && this.creature) this.studyHits.strong = true;
     const big = chain.index === chain.links.length - 1;
     sfx(big ? 'bolt' : 'spark');
-    if (correct) this.landHit(dealt, { firstTry: correct && !helped, strong: big, label: String(turn.given ?? turn.exercise.answer) });
+    if (correct) this.landHit(dealt, { firstTry: correct && !helped, strong: big, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) });
     this.turn = undefined;
     chain.index += 1;
     const done = chain.index >= chain.links.length;
@@ -2335,14 +2362,14 @@ export class BattleScene extends Phaser.Scene {
         const dealt = this.damageEnemy(out.bounce);
         sfx('bells');
         floatText(this.player.home.x, this.player.home.y - 60, tr('guardianPerfect', locale), 'info', this.gameWidth);
-        this.landHit(dealt, { firstTry: true, strong: true, label: String(turn.given ?? turn.exercise.answer) });
+        this.landHit(dealt, { firstTry: true, strong: true, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) });
       } else if (out.blocked) {
         floatText(this.player.home.x, this.player.home.y - 60, tr('shieldBlock', locale), 'info', this.gameWidth);
         burst(this, this.player.home.x, this.player.home.y, 'star', 8);
       }
     } else if (correct) {
       // De remate: el número vuela y el Guardián, aturdido, suelta estrellas.
-      this.landHit(0, { firstTry, strong: true, label: String(turn.given ?? turn.exercise.answer) }, () => {
+      this.landHit(0, { firstTry, strong: true, label: shownAnswer(turn.exercise, turn.given, this.progress.locale) }, () => {
         burst(this, this.enemy.home.x, this.enemy.home.y - 30, 'star', 14);
         floatGlyph(this.enemy.home.x + 30, this.enemy.home.y - 60, ['dizzy'], 'info', this.gameWidth);
         return true;

@@ -46,7 +46,8 @@ export interface PlacementState {
  * un niño de 5.º acababa sumando hasta 20 (revisión con niños simulados del
  * 13 dic 2026): ahora empieza cerca de su curso y sube hasta donde llegue.
  */
-export const PLACEMENT_SKILLS = SKILLS;
+export const PLACEMENT_SKILLS = SKILLS.filter((s) => !s.id.startsWith('frac-') && !s.id.startsWith('measure-') && s.id !== 'money-change-100' && !s.id.startsWith('geo-') && !s.id.startsWith('data-') && !s.id.startsWith('time-'));
+// Las fracciones (Molino de los Trozos), la medida (Castillo del Mercado), la geometría (Castillo de los Espejos), los datos (Observatorio de las Nubes) y la hora (Torre del Reloj) no van en la escalera: se aprenden en su castillo, con dibujo.
 
 const LAST_LEVEL = PLACEMENT_SKILLS.length - 1;
 

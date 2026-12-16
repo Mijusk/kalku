@@ -22,18 +22,19 @@ export type LockSymbol = 'rescue' | 'painting' | 'room' | 'choice' | 'lookout';
 /**
  * Cómo se abre el paso en cada castillo (acta del debate, punto 2): una
  * puerta, un rastrillo que sube, un puente de tablones, una escala que baja o
- * una compuerta que deja bajar el agua. Todas llevan el mismo candado con el
- * símbolo de su llave.
+ * una compuerta que deja bajar el agua, una trampilla en el suelo (el
+ * molino) o un montacargas de contrapeso (el mercado). Todas llevan el mismo candado con el símbolo de su llave.
  */
-export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice';
+export type InsideOpener = 'door' | 'portcullis' | 'bridge' | 'ladder' | 'sluice' | 'hatch' | 'lift' | 'mirror' | 'cloud' | 'gears';
 
 /**
  * La cosa contable de cada castillo (acta, punto 6): ramos de flores
  * (sumas), peldaños (restas), cajas de diez (decenas), macizos en filas
- * (tablas) y canales con gotas (reparto). La pista del ejercicio dibuja la
- * misma cosa con sus números.
+ * (tablas), canales con gotas (reparto), panes partidos en trozos iguales
+ * (fracciones) y pesas de latón (medida). La pista del ejercicio dibuja la misma cosa con sus números
+ * (en las fracciones, el dibujo ya va en el propio ejercicio).
  */
-export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels';
+export type MotifKind = 'bunch' | 'steps' | 'tens' | 'rows' | 'channels' | 'loaves' | 'weights' | 'mosaic' | 'pennants' | 'bells';
 
 interface InsideLook {
   wall: Ramp;
@@ -51,6 +52,11 @@ const LOOKS: Readonly<Record<CastleStyle, InsideLook>> = {
   decenas: { wall: MATERIAL.pared, floor: MATERIAL.tierra, pattern: 'planks', carpet: ramp('#8fd96d', '#52b350', '#2f8340', '#1f5a2f') },
   tablas: { wall: MATERIAL.piedra, floor: ramp('#e9ecf2', '#cdd3de', '#aab3c3', '#7f8a9e'), pattern: 'stone', carpet: CREATURE_RAMPS.morado },
   reparto: { wall: MATERIAL.pared, floor: ramp('#eefaff', '#c6efff', '#9fd4ee', '#6aa8cc'), pattern: 'tiles', carpet: MATERIAL.tejadoAzul },
+  molino: { wall: MATERIAL.pared, floor: MATERIAL.tierra, pattern: 'planks', carpet: CREATURE_RAMPS.amarillo },
+  mercado: { wall: MATERIAL.piedra, floor: ramp('#f4e6c8', '#e0c99a', '#c4a874', '#8f7652'), pattern: 'tiles', carpet: CREATURE_RAMPS.morado },
+  espejos: { wall: ramp('#f6f8fb', '#d4d9e1', '#a6afbc', '#788291'), floor: ramp('#f2fbff', '#daf4ff', '#b4e2f5', '#7cbcd8'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
+  nubes: { wall: ramp('#eef2f8', '#c9d3e6', '#9aa6c0', '#6b7896'), floor: ramp('#e8e2fb', '#d2c8f2', '#b4a6e0', '#8a7cbc'), pattern: 'tiles', carpet: CREATURE_RAMPS.amarillo },
+  reloj: { wall: ramp('#efe2c8', '#d6c19c', '#b09a74', '#7c6a4e'), floor: ramp('#e9d6b0', '#d2b98a', '#b09468', '#7e6544'), pattern: 'planks', carpet: CREATURE_RAMPS.rosa },
 };
 
 const DARK = hex('#24212a');
@@ -295,6 +301,11 @@ export function drawInsideDoor(style: CastleStyle, symbol: LockSymbol, side: boo
   if (opener === 'bridge') return drawBridge(style, symbol, side, open);
   if (opener === 'ladder') return drawLadder(style, symbol, open);
   if (opener === 'sluice') return drawSluice(style, symbol, side, open);
+  if (opener === 'hatch') return drawHatch(style, symbol, open);
+  if (opener === 'lift') return drawLift(style, symbol, open);
+  if (opener === 'mirror') return drawMirror(style, symbol, open);
+  if (opener === 'cloud') return drawCloudCurtain(style, symbol, open);
+  if (opener === 'gears') return drawGearGate(style, symbol, open);
   const look = LOOKS[style];
   const g = newGrid(TILE_PX, TILE_PX);
   if (side) {
@@ -456,6 +467,136 @@ function drawSluice(style: CastleStyle, symbol: LockSymbol, side: boolean, open:
   return g;
 }
 
+/**
+ * Trampilla (Molino de los Trozos): cerrada, una tapa de tablones en el suelo
+ * con su argolla y el candado; abierta, el hueco con la escalera de mano por
+ * donde suben los sacos de harina.
+ */
+function drawHatch(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, y % 4 === 3 ? 2 : 1));
+  if (open) {
+    shape(g, 2, 1, 12, 14, () => true, () => DARK, OUTLINE);
+    for (let y = 2; y < 15; y++) {
+      setPx(g, 5, y, tone(WOOD, 1));
+      setPx(g, 10, y, tone(WOOD, 1));
+      if (y % 3 === 0) for (let x = 6; x < 10; x++) setPx(g, x, y, tone(WOOD, 0));
+    }
+    return g;
+  }
+  // La tapa: tablones de arriba abajo, con dos barras y la argolla.
+  shape(g, 1, 1, 14, 14, () => true, (x) => tone(WOOD, x % 4 === 3 ? 2 : x < 6 ? 0 : 1), OUTLINE);
+  for (const y of [3, 12]) for (let x = 2; x < 14; x++) setPx(g, x, y, tone(IRON, 2));
+  setPx(g, 12, 7, tone(IRON, 0));
+  setPx(g, 13, 8, tone(IRON, 1));
+  setPx(g, 12, 9, tone(IRON, 0));
+  lockSymbol(g, symbol, 4, 5);
+  return g;
+}
+
+/**
+ * Espejo giratorio (Castillo de los Espejos): cerrado, el espejo de frente con
+ * su marco y el candado; abierto, ha girado un cuarto de vuelta sobre su eje y
+ * queda de canto (una raya fina en medio), dejando el paso libre a los lados.
+ */
+function drawMirror(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  const glass = ramp('#ffffff', '#daf4ff', '#92d4f7', '#53a8e4');
+  const frame = ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a');
+  if (open) {
+    // De canto: el marco dorado visto de lado y su sombra en el suelo.
+    shape(g, 7, 0, 2, 15, () => true, (x) => tone(frame, x === 0 ? 1 : 2), OUTLINE);
+    for (let x = 4; x < 12; x++) setPx(g, x, 15, tone(look.floor, 3));
+    return g;
+  }
+  shape(g, 1, 0, 14, 15, () => true, (x, y) => (x === 0 || y === 0 || x === 13 || y === 14 ? tone(frame, x < 2 ? 0 : 2) : (x + y) % 6 === 1 ? tone(glass, 0) : tone(glass, y < 7 ? 1 : 2)), OUTLINE);
+  lockSymbol(g, symbol, 4, 6);
+  return g;
+}
+
+/**
+ * Rueda de engranajes (Torre del Reloj): cerrada, una rueda dentada de latón
+ * que tapa el paso, con el candado en el centro; abierta, la rueda ha girado y
+ * solo asoma un trozo con sus dientes en la esquina de arriba.
+ */
+function drawGearGate(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  const brass = ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a');
+  // Una rueda: círculo con ocho dientes cuadrados alrededor.
+  const gear = (cx: number, cy: number, r: number) => (x: number, y: number): boolean => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    const a = Math.atan2(dy, dx);
+    const tooth = Math.cos(a * 8) > 0.35;
+    return d <= r - 1.5 || (tooth && d <= r + 0.5);
+  };
+  if (open) {
+    const inside = gear(0, 0, 6);
+    shape(g, 0, 0, 7, 7, inside, (x, y) => tone(brass, x + y < 4 ? 0 : 1), OUTLINE);
+    return g;
+  }
+  const inside = gear(7.5, 7.5, 7.5);
+  shape(g, 0, 0, 16, 16, inside, (x, y) => tone(brass, x + y < 12 ? 0 : x + y < 20 ? 1 : 2), OUTLINE);
+  lockSymbol(g, symbol, 4, 4);
+  return g;
+}
+
+/**
+ * Cortina de nubes (Observatorio de las Nubes): cerrada, un banco de nube
+ * blanca que tapa el paso, con el candado; abierta, el viento se la ha llevado
+ * y solo quedan dos jirones en las esquinas de arriba.
+ */
+function drawCloudCurtain(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  const cloud = ramp('#ffffff', '#eef2f8', '#c9d3e6', '#9aa6c0');
+  if (open) {
+    shape(g, 0, 0, 5, 3, (x, y) => (x - 2) ** 2 + (y * 1.6) ** 2 <= 6, (x) => tone(cloud, x < 2 ? 0 : 1), OUTLINE);
+    shape(g, 11, 0, 5, 3, (x, y) => (x - 2) ** 2 + (y * 1.6) ** 2 <= 6, (x) => tone(cloud, x < 2 ? 0 : 1), OUTLINE);
+    return g;
+  }
+  // Tres bolas de nube que se juntan, más oscuras abajo.
+  shape(g, 0, 1, 16, 15, (x, y) => (x - 4) ** 2 + (y - 5) ** 2 <= 20 || (x - 11) ** 2 + (y - 4) ** 2 <= 22 || (y >= 6 && y <= 14), (x, y) => tone(cloud, y < 4 ? 0 : y < 10 ? 1 : 2), OUTLINE);
+  lockSymbol(g, symbol, 4, 6);
+  return g;
+}
+
+/**
+ * Montacargas de contrapeso (Castillo del Mercado): cerrado, la plataforma
+ * abajo con el candado y, al lado, la cuerda con la pesa colgando; abierto, la
+ * plataforma ha subido (se ve el suelo con las guías) y la pesa ha bajado.
+ */
+function drawLift(style: CastleStyle, symbol: LockSymbol, open: boolean): Grid {
+  const look = LOOKS[style];
+  const g = newGrid(TILE_PX, TILE_PX);
+  for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) setPx(g, x, y, tone(look.floor, (x + y) % 8 === 0 ? 2 : 1));
+  // Las dos guías de madera a los lados.
+  for (let y = 0; y < TILE_PX; y++) {
+    setPx(g, 1, y, tone(WOOD, 1));
+    setPx(g, 14, y, tone(WOOD, 2));
+  }
+  const brass = ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a');
+  if (open) {
+    // La pesa abajo del todo, junto a la guía derecha.
+    shape(g, 10, 11, 4, 4, (x, y) => y >= 1 || Math.abs(x - 1.5) <= 1, (x) => tone(brass, x < 2 ? 0 : 2), OUTLINE);
+    for (let y = 0; y < 11; y++) setPx(g, 12, y, OUTLINE);
+    return g;
+  }
+  // La plataforma de tablones, con el candado, y la pesa colgada arriba.
+  shape(g, 2, 4, 12, 11, () => true, (x, y) => tone(WOOD, y % 4 === 3 ? 2 : x < 5 ? 0 : 1), OUTLINE);
+  for (let y = 0; y < 4; y++) setPx(g, 12, y, OUTLINE);
+  shape(g, 10, 0, 4, 4, (x, y) => y >= 1 || Math.abs(x - 1.5) <= 1, (x) => tone(brass, x < 2 ? 0 : 2), OUTLINE);
+  lockSymbol(g, symbol, 4, 6);
+  return g;
+}
+
 /** El pictograma de 5 × 5 de cada cosa contable (en las cerraduras del trono). */
 const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number])[]>> = {
   // Una flor.
@@ -468,6 +609,16 @@ const MOTIF_ICON: Readonly<Record<MotifKind, readonly (readonly [number, number]
   rows: [[0, 2], [2, 2], [4, 2]],
   // Una gota.
   channels: [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
+  // Un cuarto de pan (un trozo con su corteza).
+  loaves: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+  // Una campanita.
+  bells: [[2, 0], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [2, 4]],
+  // Un banderín triangular colgado de su cordel.
+  pennants: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [1, 3], [2, 3], [3, 3], [2, 4]],
+  // Una pesa con su asa.
+  weights: [[1, 0], [2, 0], [3, 0], [1, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+  // Una baldosa de mosaico: un cuadrado con su cruz.
+  mosaic: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [2, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [0, 3], [2, 3], [4, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
 };
 
 /**
@@ -523,6 +674,13 @@ export function motifTiles(kind: MotifKind, n: number, per = 1): number {
       return Math.max(1, Math.ceil(per / 3));
     case 'channels':
       return Math.max(1, Math.ceil(groups / 2));
+    case 'loaves':
+      return Math.max(1, Math.ceil(groups / 2));
+    case 'weights':
+    case 'mosaic':
+    case 'pennants':
+    case 'bells':
+      return Math.max(1, Math.ceil(n / 4));
   }
 }
 
@@ -540,10 +698,18 @@ export function motifFits(kind: MotifKind, n: number, per = 1): boolean {
       return n % per === 0 && n / per <= 3;
     case 'channels':
       return n % per === 0 && per <= 5 && n / per <= 6;
+    case 'loaves':
+      return n % per === 0 && per >= 2 && per <= 8 && n / per <= 4;
+    case 'weights':
+    case 'mosaic':
+    case 'pennants':
+    case 'bells':
+      return n <= 12;
   }
 }
 
 const PETALS = [hex('#ff6f8a'), hex('#ffd447'), hex('#ffffff'), hex('#c39bff'), hex('#ff9f43')];
+const CRUST = ramp('#f2c27a', '#d99a48', '#b0702c', '#7a4a1c');
 const ACORN = ramp('#c98a4a', '#9a6331', '#6e4220', '#4a2a12');
 
 /**
@@ -608,6 +774,70 @@ export function drawInsideMotif(kind: MotifKind, n: number, per = 1, asleep = fa
         shape(g, x, y, 3, 3, () => true, () => PETALS[r % PETALS.length] as number, null);
         setPx(g, x + 1, y + 1, asleep ? OUTLINE : GOLD);
       }
+    }
+    return g;
+  }
+  if (kind === 'loaves') {
+    // Panes de pie, dos por casilla, cada uno partido en `per` trozos iguales.
+    const loaves = Math.round(n / per);
+    for (let l = 0; l < loaves; l++) {
+      const x = 1 + l * 7 + Math.floor(l / 2) * 2;
+      shape(g, x, 1, 6, 15, (px, py) => py >= 2 || Math.abs(px - 2.5) <= 2, (px) => tone(CRUST, px < 2 ? 0 : 1), OUTLINE);
+      // Las rayas del corte: `per` trozos de alto igual.
+      for (let c = 1; c < per; c++) {
+        const y = 1 + Math.round((c * 15) / per);
+        for (let px = x + 1; px < x + 5; px++) setPx(g, px, y, asleep ? tone(CRUST, 3) : OUTLINE);
+      }
+      if (!asleep) setPx(g, x + 1, 3, hex('#fff3c4'));
+    }
+    return g;
+  }
+  if (kind === 'mosaic') {
+    // Baldosas de mosaico, cuatro por casilla en dos filas, azul y amarilla alternas (como un espejo).
+    const blue = ramp('#daf4ff', '#92d4f7', '#53a8e4', '#3274b9');
+    const gold = ramp('#fff8c6', '#ffe470', '#f3c435', '#c99b20');
+    for (let i = 0; i < n; i++) {
+      const tile = Math.floor(i / 4);
+      const k = i % 4;
+      const x = tile * TILE_PX + 1 + (k % 2) * 7;
+      const y = k < 2 ? 9 : 2;
+      const color = (k + Math.floor(k / 2)) % 2 === 0 ? blue : gold;
+      shape(g, x, y, 6, 6, () => true, (px, py) => tone(color, asleep ? 3 : px === 0 || py === 0 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'bells') {
+    // Campanitas doradas de la torre: cuatro por casilla, colgadas de una viga, de dos en dos.
+    const gold = ramp('#fff3b0', '#f2c94c', '#c99b20', '#8a6a10');
+    for (let x = 0; x < W; x++) setPx(g, x, 2, asleep ? tone(MATERIAL.piedra, 2) : tone(MATERIAL.corteza, 2));
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * 4;
+      const c = gold;
+      setPx(g, x + 1, 3, OUTLINE);
+      shape(g, x, 4, 4, 7, (px, py) => py === 6 ? px >= 0 && px <= 3 : Math.abs(px - 1.5) <= 0.6 + py * 0.3, (px) => tone(c, asleep ? 3 : px < 2 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'pennants') {
+    // Banderines de una guirnalda: cuatro por casilla colgando de un cordel, de colores alternos.
+    const colors = [ramp('#ffe470', '#f3c435', '#c99b20', '#8a6a10'), ramp('#d8c8f6', '#b9a7e8', '#9482c8', '#6c5ca0'), ramp('#ff9fb4', '#e57a6a', '#b0453f', '#7a2a2a'), ramp('#b9e8c6', '#7fd09a', '#4fa86c', '#2f7044')];
+    for (let x = 0; x < W; x++) setPx(g, x, 3 + (Math.abs((x % 8) - 4) > 2 ? 0 : 1), asleep ? tone(MATERIAL.piedra, 2) : OUTLINE);
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * 4;
+      const c = colors[i % colors.length] as Ramp;
+      shape(g, x, 4, 4, 9, (px, py) => Math.abs(px - 1.5) <= 2 - py / 4.5, (px) => tone(c, asleep ? 3 : px < 2 ? 0 : 1), OUTLINE);
+    }
+    return g;
+  }
+  if (kind === 'weights') {
+    // Pesas de latón, de dos en dos y en dos pisos: cuatro por casilla, la más grande abajo.
+    const brass = ramp('#ffe08a', '#e0b84a', '#b88a2a', '#7a5a1a');
+    for (let i = 0; i < n; i++) {
+      const tile = Math.floor(i / 4);
+      const k = i % 4;
+      const x = tile * TILE_PX + 1 + (k % 2) * 7;
+      const y = k < 2 ? 9 : 2;
+      shape(g, x, y, 6, 6, (px, py) => py >= 2 || Math.abs(px - 2.5) <= 1, (px) => tone(brass, asleep ? 2 : px < 2 ? 0 : 1), OUTLINE);
     }
     return g;
   }

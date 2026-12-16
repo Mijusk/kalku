@@ -34,6 +34,8 @@ function mapsOfEveryRegion(): { spec: RegionSpec; maps: RegionMap[] }[] {
 }
 /** Tiempo para hacer los 800 mapas la primera vez. */
 const MAKE_MAPS_TIMEOUT = 120_000;
+/** Las pruebas que hacen 101 mapas de cada región: con seis regiones grandes pasan de los 20 s por defecto. */
+const REGION_LOOP_TIMEOUT = 120_000;
 
 /**
  * Lo que había en el terreno de la parte de dentro bajo la casilla `i` del mapa
@@ -384,7 +386,7 @@ describe('generateRegion: todas las regiones', () => {
         });
       }
     }
-  });
+  }, REGION_LOOP_TIMEOUT);
 
   it('fuera de las piezas no quedan árboles ni agua sueltos', () => {
     for (const region of REGIONS) {
@@ -397,5 +399,5 @@ describe('generateRegion: todas las regiones', () => {
         });
       }
     }
-  });
+  }, REGION_LOOP_TIMEOUT);
 });

@@ -64,8 +64,8 @@ export interface CastleRoom {
 
 export interface CastleSeal {
   name: Localized;
-  /** Poder en el mapa que da el sello (una herramienta de la historia). */
-  power: ToolId;
+  /** Poder en el mapa que da el sello (una herramienta de la historia). El final no da ninguno: da la décima campana. */
+  power?: ToolId;
   powerName: Localized;
   /** Lo que hace el poder, en una frase corta para el libro de sellos. */
   powerLine: Localized;
@@ -76,8 +76,18 @@ export interface CastleSeal {
 export interface CastleDefinition {
   /** Id único; también es la «región» de su prueba en el servidor (`exam_region`). */
   id: string;
-  /** Región del mapa donde está (`RegionStory.id`). */
+  /** Región de la historia de su paso (`RegionStory.id`); su puerta está en ese mapa salvo que diga `site`. */
   region: string;
+  /**
+   * Mapa donde está la puerta, si no es el de su región: la Torre del Reloj es el último paso de las Cumbres,
+   * pero está en el pueblo de Pradera Uno (debate del 15 dic).
+   */
+  site?: string;
+  /**
+   * El final del curso (la Torre del Reloj): su prueba es la revancha con el Gran Borrón, con todo el curso
+   * mezclado (`FINAL_EXAM`), y al ganarla sale el Cero y suena la décima campana.
+   */
+  final?: boolean;
   name: Localized;
   /** Paso de la historia del castillo (de tipo `castle`). Antes de llegar a él, la puerta está cerrada. */
   step: StepId;
@@ -324,6 +334,210 @@ export const CASTLES: readonly CastleDefinition[] = [
     bell: 5,
     style: 'reparto',
   },
+  {
+    // Molino de los Trozos (15 dic, debate en /mnt/project-files/molino-trozos/debate): fracciones con dibujo.
+    // Nácar es la portera; Molán, el Guardián panadero que cree que un octavo es más que un cuarto.
+    id: 'molino-trozos',
+    region: 'lago-reparto',
+    name: { es: 'Molino de los Trozos', ca: 'Molí dels Trossos' },
+    step: 'castle-trozos',
+    doorman: 'nacar',
+    guardian: 'molan',
+    weakness: { es: 'Cuando Molán cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Molan carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'molan-throne', phase: 'molan-phase' },
+    skills: ['frac-read', 'frac-of', 'frac-compare'],
+    rooms: [
+      room('muela', 'rescue', ['Sala de la muela', 'Sala de la mola'], 'key-creature', [
+        'Un Repartus se ha quedado con la llave bajo la muela agrietada. Devuélvele la chispa.',
+        "Un Repartus s'ha quedat amb la clau sota la mola esquerdada. Torna-li l'espurna.",
+      ]),
+      room('tapiz', 'painting', ['Galería del tapiz', 'Galeria del tapís'], 'painting', [
+        'Soy el tapiz de los panes. Mi problema va de trozos: cuenta todos, no solo los pintados.',
+        'Soc el tapís dels pans. El meu problema va de trossos: compta’ls tots, no només els pintats.',
+      ]),
+      room('aspas', 'lookout', ['Azotea de las aspas', 'Terrat de les aspes'], 'key-creature', [
+        'El vigía de las aspas no deja pasar sin un duelo corto. Mira bien qué trozo es más grande.',
+        'El vigia de les aspes no deixa passar sense un duel curt. Mira bé quin tros és més gran.',
+      ]),
+      room('puerta-harina', 'choice', ['Puerta de la harina', 'Porta de la farina'], 'talking-door', [
+        '¿Tres preguntas de trozos, o un duelo con mi guardia de harina? Tú eliges.',
+        'Tres preguntes de trossos, o un duel amb la meva guàrdia de farina? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de los Trozos', ca: 'Segell dels Trossos' },
+      power: 'split',
+      powerName: { es: 'La muela partidora', ca: 'La mola partidora' },
+      powerLine: { es: 'Parte en trozos iguales las rocas grandes del camino.', ca: 'Parteix en trossos iguals les roques grans del camí.' },
+      block: 'frac',
+    },
+    bell: 6,
+    style: 'molino',
+  },
+  {
+    // Castillo del Mercado (15 dic, debate de 4): una balanza de dos torres. Medida y cambio; la Romana pesa a ojo.
+    id: 'castillo-mercado',
+    region: 'valle-mercado',
+    name: { es: 'Castillo del Mercado', ca: 'Castell del Mercat' },
+    step: 'castle-mercado',
+    doorman: 'merce',
+    guardian: 'romana',
+    weakness: { es: 'Cuando la Romana cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Romana carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'romana-throne', phase: 'romana-phase' },
+    skills: ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
+    rooms: [
+      room('cantaro', 'rescue', ['Sala del cántaro', 'Sala del càntir'], 'key-creature', [
+        'Un Problemus se ha metido en un cántaro con la llave. Devuélvele la chispa y saldrá.',
+        "Un Problemus s'ha ficat dins d'un càntir amb la clau. Torna-li l'espurna i sortirà.",
+      ]),
+      room('bodegon', 'painting', ['Galería del bodegón', 'Galeria del bodegó'], 'painting', [
+        'Soy el bodegón de la balanza. Mi problema va de pesos: mira bien si son kilos o gramos.',
+        'Soc el bodegó de la balança. El meu problema va de pesos: mira bé si són quilos o grams.',
+      ]),
+      room('torre-vigia', 'lookout', ['Torre del vigía', 'Torre del vigia'], 'key-creature', [
+        'El vigía de la torre no deja pasar sin un duelo corto. Un metro son cien centímetros.',
+        'El vigia de la torre no deixa passar sense un duel curt. Un metre són cent centímetres.',
+      ]),
+      room('puerta-cambio', 'choice', ['Puerta del cambio', 'Porta del canvi'], 'talking-door', [
+        '¿Tres cuentas de dar el cambio, o un duelo con mi guardia de las pesas? Tú eliges.',
+        'Tres comptes de tornar el canvi, o un duel amb la meva guàrdia de les peses? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de la Medida', ca: 'Segell de la Mesura' },
+      power: 'scale',
+      powerName: { es: 'La balanza de bolsillo', ca: 'La balança de butxaca' },
+      powerLine: { es: 'Pesa lo que estorba y baja los puentes de contrapeso.', ca: 'Pesa el que fa nosa i abaixa els ponts de contrapès.' },
+      block: 'measure',
+    },
+    bell: 7,
+    style: 'mercado',
+  },
+  {
+    // Castillo de los Espejos (15 dic, debate de cuatro): dos alas iguales, espejos que giran y baldosas de mosaico.
+    id: 'castillo-espejos',
+    region: 'costa-espejos',
+    name: { es: 'Castillo de los Espejos', ca: 'Castell dels Miralls' },
+    step: 'castle-espejos',
+    doorman: 'albert',
+    guardian: 'prisma',
+    weakness: { es: 'Cuando Prisma cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan en Prisma carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'prisma-throne', phase: 'prisma-phase' },
+    skills: ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+    rooms: [
+      room('espejo-atrapado', 'rescue', ['Sala del espejo', 'Sala del mirall'], 'key-creature', [
+        'Un Problemus se ha quedado dentro de un espejo con la llave: solo se ve su mitad. Devuélvele la chispa.',
+        "Un Problemus s'ha quedat dins d'un mirall amb la clau: només se'n veu la meitat. Torna-li l'espurna.",
+      ]),
+      room('mosaico', 'painting', ['Galería del mosaico', 'Galeria del mosaic'], 'painting', [
+        'Soy el mosaico del salón. Mi problema va del borde: cuenta los palitos de fuera, no las baldosas.',
+        'Soc el mosaic del saló. El meu problema va de la vora: compta els bastonets de fora, no les rajoles.',
+      ]),
+      room('linterna', 'lookout', ['Linterna del faro', 'Llanterna del far'], 'key-creature', [
+        'El vigía de la linterna no deja pasar sin un duelo corto. Del faro a la barca, cuenta los pasos.',
+        'El vigia de la llanterna no deixa passar sense un duel curt. Del far a la barca, compta els passos.',
+      ]),
+      room('puerta-vertices', 'choice', ['Puerta de los vértices', 'Porta dels vèrtexs'], 'talking-door', [
+        '¿Tres cuentas de lados y vértices, o un duelo con mi guardia de cristal? Tú eliges.',
+        'Tres comptes de costats i vèrtexs, o un duel amb la meva guàrdia de vidre? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de las Formas', ca: 'Segell de les Formes' },
+      power: 'shapes',
+      powerName: { es: 'Las baldosas del espejo', ca: 'Les rajoles del mirall' },
+      powerLine: { es: 'Completa las figuras rotas: losas, puentes y escudos de espejo.', ca: 'Completa les figures trencades: lloses, ponts i escuts de mirall.' },
+      block: 'spatial',
+    },
+    bell: 8,
+    style: 'espejos',
+  },
+  {
+    // Observatorio de las Nubes (15 dic 2026): los datos. Debate de cuatro en
+    // /mnt/project-files/observatorio-nubes/debate/conclusiones.md.
+    id: 'observatorio-nubes',
+    region: 'cumbres-viento',
+    name: { es: 'Observatorio de las Nubes', ca: 'Observatori dels Núvols' },
+    step: 'castle-nubes',
+    doorman: 'estela',
+    guardian: 'moda',
+    weakness: { es: 'Cuando Moda cargue, ponte el escudo y para el golpe fuerte.', ca: 'Quan la Moda carregui, posa’t l’escut i atura el cop fort.' },
+    scenes: { throne: 'moda-throne', phase: 'moda-phase' },
+    skills: ['data-tally', 'data-read', 'data-compare', 'data-mode'],
+    rooms: [
+      room('recuento', 'rescue', ['Sala del recuento', 'Sala del recompte'], 'key-creature', [
+        'Un Problemus se ha perdido entre las ovejas con la llave. Cuenta los palitos y devuélvele la chispa.',
+        "Un Problemus s'ha perdut entre les ovelles amb la clau. Compta els pals i torna-li l'espurna.",
+      ]),
+      room('grafico', 'painting', ['Galería del gráfico', 'Galeria del gràfic'], 'painting', [
+        'Soy el gráfico del salón. Mi problema va de leer barras: sube por la barra y mira el número.',
+        'Soc el gràfic del saló. El meu problema va de llegir barres: puja per la barra i mira el número.',
+      ]),
+      room('mirador', 'lookout', ['Mirador de las nubes', 'Mirador dels núvols'], 'key-creature', [
+        'La vigía del mirador no deja pasar sin un duelo corto. Tira los dados: ¿qué cara sale más?',
+        'La vigia del mirador no deixa passar sense un duel curt. Tira els daus: quina cara surt més?',
+      ]),
+      room('puerta-tabla', 'choice', ['Puerta de la tabla', 'Porta de la taula'], 'talking-door', [
+        '¿Tres cuentas de cuántos más y cuántos en total, o un duelo con mi guardia de niebla? Tú eliges.',
+        'Tres comptes de quants més i quants en total, o un duel amb la meva guàrdia de boira? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello de los Datos', ca: 'Segell de les Dades' },
+      power: 'wind',
+      powerName: { es: 'Ráfagas de viento', ca: 'Ràfegues de vent' },
+      powerLine: { es: 'Sopla la niebla: bancos, caminos y escudos de nube.', ca: 'Bufa la boira: bancs, camins i escuts de núvol.' },
+      block: 'data',
+    },
+    bell: 9,
+    style: 'nubes',
+  },
+  {
+    // El final del curso (debate de cuatro del 15 dic, /mnt/project-files/torre-reloj/debate/conclusiones.md):
+    // la torre del pueblo con tres pisos y el rellano del péndulo. Arriba, la revancha con el Gran Borrón.
+    id: 'torre-reloj',
+    region: 'cumbres-viento',
+    site: 'pradera-uno',
+    final: true,
+    name: { es: 'Torre del Reloj', ca: 'Torre del Rellotge' },
+    step: 'torre-reloj',
+    doorman: 'tecla',
+    guardian: 'borron',
+    weakness: { es: 'Cuando el Borrón se hinche, ponte el escudo y para su golpe fuerte.', ca: 'Quan el Borrón s’infli, posa’t l’escut i atura el seu cop fort.' },
+    scenes: { throne: 'borron-revenge', phase: 'borron-revenge-phase' },
+    skills: ['time-hour', 'time-quarter', 'time-minutes', 'time-duration', 'time-calendar'],
+    rooms: [
+      room('piso-numeros', 'rescue', ['Piso de los Números', 'Pis dels Nombres'], 'key-creature', [
+        'Un Problemus se ha subido a los engranajes con la llave del primer piso. Devuélvele la chispa.',
+        "Un Problemus s'ha enfilat als engranatges amb la clau del primer pis. Torna-li l'espurna.",
+      ]),
+      room('piso-reparto', 'painting', ['Piso del Reparto', 'Pis del Repartiment'], 'painting', [
+        'Soy el cuadro del reparto. Mi problema mezcla la hora con repartir y multiplicar.',
+        'Soc el quadre del repartiment. El meu problema barreja l’hora amb repartir i multiplicar.',
+      ]),
+      room('rellano-pendulo', 'lookout', ['Rellano del péndulo', 'Replà del pèndol'], 'key-creature', [
+        'El vigía del péndulo no deja subir sin un duelo corto. Tic, tac: ¿cuánto falta?',
+        'El vigia del pèndol no deixa pujar sense un duel curt. Tic, tac: quant falta?',
+      ]),
+      room('piso-mundo', 'choice', ['Piso del Mundo', 'Pis del Món'], 'talking-door', [
+        '¿Tres cuentas de la hora y de lo que has medido por el mundo, o un duelo con mi guardia de engranajes? Tú eliges.',
+        'Tres comptes de l’hora i del que has mesurat pel món, o un duel amb la meva guàrdia d’engranatges? Tu tries.',
+      ]),
+    ],
+    keysForThrone: 4,
+    seal: {
+      name: { es: 'Sello del Tiempo', ca: 'Segell del Temps' },
+      powerName: { es: 'Las diez campanadas', ca: 'Les deu campanades' },
+      powerLine: { es: 'El reloj del pueblo vuelve a andar.', ca: 'El rellotge del poble torna a caminar.' },
+      block: 'time',
+    },
+    bell: 10,
+    style: 'reloj',
+  },
 ];
 
 /** Un castillo por su id. */
@@ -334,6 +548,34 @@ export function getCastle(id: string | undefined): CastleDefinition | undefined 
 /** Los castillos de una región, en orden. */
 export function castlesIn(region: string): CastleDefinition[] {
   return CASTLES.filter((c) => c.region === region);
+}
+
+/** El mapa donde está la puerta del castillo. */
+export function castleSite(castle: CastleDefinition): string {
+  return castle.site ?? castle.region;
+}
+
+/** El castillo del final (la Torre del Reloj). */
+export function finalCastle(): CastleDefinition | undefined {
+  return CASTLES.find((c) => c.final);
+}
+
+/** Preguntas de la revancha del final (debate del 15 dic): una por castillo y seis de la hora. */
+export const FINAL_EXAM_QUESTIONS = 15;
+
+/**
+ * La revancha con nota del final: lo último de cada castillo (9) y la hora (6, los cuartos dos veces), fijas y
+ * mezcladas con la semilla como en la prueba de cualquier castillo. Nunca decide si se acaba la historia.
+ */
+export function finalExamSkills(): SkillId[] {
+  const before = CASTLES.filter((c) => !c.final).map((c) => c.skills.at(-1) as SkillId);
+  const time = finalCastle()?.skills ?? [];
+  return [...before, ...time, 'time-quarter'];
+}
+
+/** Las habilidades de la prueba de un castillo y cuántas preguntas tiene. */
+function examOf(castle: CastleDefinition): { skills: readonly SkillId[]; length: number } {
+  return castle.final ? { skills: finalExamSkills(), length: FINAL_EXAM_QUESTIONS } : { skills: castle.skills, length: EXAM_QUESTIONS };
 }
 
 /** El castillo de un paso de la historia (de tipo `castle`). */
@@ -595,7 +837,8 @@ export function keyPicks(profile: MasteryProfile, rng: Rng, count: number): Skil
 export function castleExamQueue(castleId: string, seed: number): SkillId[] {
   const castle = getCastle(castleId);
   if (!castle || castle.skills.length === 0) return [];
-  const queue = Array.from({ length: EXAM_QUESTIONS }, (_, i) => castle.skills[i % castle.skills.length] as SkillId);
+  const { skills, length } = examOf(castle);
+  const queue = Array.from({ length }, (_, i) => skills[i % skills.length] as SkillId);
   const rng = createRng(seed);
   for (let i = queue.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
@@ -606,12 +849,18 @@ export function castleExamQueue(castleId: string, seed: number): SkillId[] {
 
 /** La prueba del castillo con los números de su nivel (`liftSkills`): el mismo castillo para todos. */
 export function castleExamQueueForChild(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
-  return queueOf(liftSkills(getCastle(castleId)?.skills ?? [], profile), seed);
+  const castle = getCastle(castleId);
+  if (!castle) return [];
+  const { skills, length } = examOf(castle);
+  return queueOf(liftSkills(skills, profile), seed, length);
 }
 
 /** La prueba del castillo a su nivel («a mi ritmo», #262): de sus habilidades, las que ya practica. */
 export function castleExamQueueAtLevel(castleId: string, profile: MasteryProfile, seed: number): SkillId[] {
-  return queueOf(skillsAtLevel(getCastle(castleId)?.skills ?? [], profile), seed);
+  const castle = getCastle(castleId);
+  if (!castle) return [];
+  const { skills, length } = examOf(castle);
+  return queueOf(skillsAtLevel(skills, profile), seed, length);
 }
 
 /**

@@ -42,6 +42,9 @@ export const BOSS_EXAM_SKILLS: Readonly<Record<string, readonly SkillId[]>> = {
   ],
   'montes-tablas': ['mult-2-5-10', 'mult-3-4', 'mult-6-7', 'mult-8-9', 'word-problems-mult'],
   'lago-reparto': ['div-share', 'div-tables', 'div-remainder', 'word-problems-div'],
+  'valle-mercado': ['money-change-100', 'measure-length', 'measure-mass', 'measure-capacity'],
+  'costa-espejos': ['geo-sides', 'geo-perimeter', 'geo-symmetry', 'geo-path'],
+  'cumbres-viento': ['data-tally', 'data-read', 'data-compare', 'data-mode'],
 };
 
 export type ExamLevel = 'excellent' | 'notable' | 'satisfactory' | 'notYet';
@@ -76,10 +79,10 @@ export function examQueueForChild(region: string, profile: MasteryProfile, seed:
   return queueOf(liftSkills(BOSS_EXAM_SKILLS[region] ?? [], profile), seed);
 }
 
-/** Mezcla 12 preguntas de estas habilidades por turnos, con la semilla. */
-export function queueOf(skills: readonly SkillId[], seed: number): SkillId[] {
+/** Mezcla 12 preguntas (o `length`) de estas habilidades por turnos, con la semilla. */
+export function queueOf(skills: readonly SkillId[], seed: number, length: number = EXAM_QUESTIONS): SkillId[] {
   if (skills.length === 0) return [];
-  const queue = Array.from({ length: EXAM_QUESTIONS }, (_, i) => skills[i % skills.length] as SkillId);
+  const queue = Array.from({ length }, (_, i) => skills[i % skills.length] as SkillId);
   const rng = createRng(seed);
   for (let i = queue.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
@@ -127,7 +130,8 @@ export function parseExamHalf(raw: unknown): ExamHalf | null {
   const r = raw as Record<string, unknown>;
   const isSkill = (v: unknown): v is SkillId => typeof v === 'string' && (SKILL_IDS as readonly string[]).includes(v);
   if (typeof r.id !== 'string' || r.id.length === 0 || typeof r.castle !== 'string' || !Array.isArray(r.queue) || !Array.isArray(r.answers)) return null;
-  if (r.queue.length !== EXAM_QUESTIONS || !r.queue.every(isSkill)) return null;
+  // 12 preguntas, o 15 en la revancha del final (Torre del Reloj).
+  if ((r.queue.length !== EXAM_QUESTIONS && r.queue.length !== 15) || !r.queue.every(isSkill)) return null;
   const answers: ExamAnswer[] = [];
   for (const a of r.answers) {
     if (typeof a !== 'object' || a === null) return null;

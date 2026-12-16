@@ -74,6 +74,27 @@ const STORY_GENDER: Partial<Record<Exercise['skill'], 'feminine' | 'beforeNoun' 
   'count-within-199': 'plain',
   'compare-within-199': 'plain',
   'money-within-50': 'beforeNoun',
+  'frac-read': 'plain',
+  'frac-of': 'plain',
+  'frac-compare': 'plain',
+  'money-change-100': 'beforeNoun',
+  'measure-length': 'beforeNoun',
+  'measure-mass': 'beforeNoun',
+  'measure-capacity': 'beforeNoun',
+  'geo-sides': 'beforeNoun',
+  'geo-perimeter': 'beforeNoun',
+  'geo-symmetry': 'beforeNoun',
+  'geo-path': 'feminine',
+  'data-tally': 'feminine',
+  'data-read': 'plain',
+  'data-compare': 'plain',
+  'data-mode': 'plain',
+  'data-chance': 'plain',
+  'time-hour': 'plain',
+  'time-quarter': 'plain',
+  'time-minutes': 'plain',
+  'time-duration': 'plain',
+  'time-calendar': 'plain',
 };
 
 function sayInStory(n: number, locale: Locale, gender: 'feminine' | 'beforeNoun' | 'plain'): string {
@@ -88,8 +109,10 @@ export function speakExercise(exercise: Exercise, locale: Locale): string {
   // Un problema se lee tal cual: decir la operación le quitaría al niño la decisión.
   // Los objetos de los enunciados son femeninos: en catalán, «dues pomes», no «dos pomes».
   if (exercise.story) {
+    // Con dibujo, el juego enseña la pregunta corta, y es la que se lee.
+    const said = exercise.ask ?? exercise.story;
     const gender = STORY_GENDER[exercise.skill] ?? 'feminine';
-    return exercise.story[locale].replace(/\d+/g, (n) => sayInStory(Number(n), locale, gender));
+    return said[locale].replace(/\d+/g, (n) => sayInStory(Number(n), locale, gender));
   }
   const w = WORDS[locale];
   const op = exercise.operator === '-' ? w.minus : exercise.operator === '*' ? w.times : exercise.operator === '/' ? w.divided : w.plus;

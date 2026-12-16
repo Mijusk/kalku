@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, formatExercise, generateExercise, SKILLS, uniGuide, type Exercise, type UniGuide } from '../src/index.js';
+import { answerText, createRng, formatExercise, generateExercise, SKILLS, uniGuide, type Exercise, type UniGuide } from '../src/index.js';
 
 const carry: Exercise = { id: 'x', skill: 'add-within-20-carry', format: 'result', operator: '+', a: 8, b: 5, c: 13, hidden: 'c', answer: 13, difficulty: 5 };
 
@@ -64,12 +64,13 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
       const es = uniGuide(ex, 'es');
       const ca = uniGuide(ex, 'ca');
       const label = `${ex.skill} ${formatExercise(ex)}`;
-      for (const guide of [es, ca]) {
+      for (const [guide, locale] of [[es, 'es'], [ca, 'ca']] as const) {
         expect(guide.steps.length, label).toBeGreaterThan(0);
         expect(guide.steps.length, label).toBeLessThanOrEqual(4);
         for (const step of guide.steps) expect(step.trim().length, label).toBeGreaterThan(0);
         expect(guide.ask.endsWith('?'), label).toBe(true);
-        expect(guide.done, label).toBe(`${guide.ask.slice(0, -1)}${ex.answer}`);
+        // El azar termina con la palabra (seguro, puede salir o imposible); lo demás, con el número.
+        expect(guide.done, label).toBe(`${guide.ask.slice(0, -1)}${answerText(ex, locale)}`);
       }
       // Se dice en cada idioma: algo cambia entre los dos (salvo cuentas sin palabras).
       expect(JSON.stringify(ca.steps) === JSON.stringify(es.steps) && ca.ask === es.ask, label).toBe(false);
@@ -104,7 +105,9 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
 
   it('los dibujos caben en el panel y la recta nunca pinta el número del niño', () => {
     let pictures = 0;
+    let plain = 0;
     for (const ex of samples()) {
+      if (!ex.figure) plain += 1;
       const guide: UniGuide = uniGuide(ex, 'es');
       const p = guide.picture;
       if (!p) continue;
@@ -125,7 +128,7 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
         expect(p.numbers.every((n) => n >= 0 && n <= 199), label).toBe(true);
       }
     }
-    // Casi siempre hay dibujo.
-    expect(pictures).toBeGreaterThan(SKILLS.length * 400 * 0.7);
+    // Casi siempre hay dibujo (los ejercicios que ya traen el suyo, como la geometría, no lo necesitan).
+    expect(pictures).toBeGreaterThan(plain * 0.7);
   });
 });

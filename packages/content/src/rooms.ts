@@ -147,6 +147,93 @@ export const ROOMS: readonly RoomDefinition[] = [
     idea: { es: 'A cada orilla, lo mismo: ¡reparte bien!', ca: 'A cada vora, el mateix: reparteix bé!' },
     steps: ['share', 'scale', 'share'],
   },
+  // Valle del Mercado (medida y cambio). La balanza pesa; el puente y la vagoneta juntan tramos y litros.
+  {
+    id: 'sala-cintas',
+    region: 'valle-mercado',
+    name: { es: 'Sala de las cintas', ca: 'Sala de les cintes' },
+    idea: { es: 'Tramo a tramo, la cinta llega justa.', ca: 'Tram a tram, la cinta arriba justa.' },
+    steps: ['bridge', 'bridge', 'scale'],
+  },
+  {
+    id: 'sala-cambio',
+    region: 'valle-mercado',
+    name: { es: 'Sala del cambio', ca: 'Sala del canvi' },
+    idea: { es: 'Lo que falta hasta el billete es el cambio.', ca: 'El que falta fins al bitllet és el canvi.' },
+    steps: ['scale', 'river', 'scale'],
+  },
+  {
+    id: 'sala-cantaros',
+    region: 'valle-mercado',
+    name: { es: 'Sala de los cántaros', ca: 'Sala dels càntirs' },
+    idea: { es: 'Llena de cien en cien hasta el litro.', ca: 'Omple de cent en cent fins al litre.' },
+    steps: ['cart', 'scale', 'cart'],
+  },
+  {
+    id: 'sala-tres-puestos',
+    region: 'valle-mercado',
+    name: { es: 'Sala de los tres puestos', ca: 'Sala de les tres parades' },
+    idea: { es: 'Pesa, mide y cobra: mira siempre la unidad.', ca: 'Pesa, mesura i cobra: mira sempre la unitat.' },
+    steps: ['scale', 'bridge', 'scale'],
+  },
+  // Costa de los Espejos (geometría). El puente junta los lados del borde; las piedras, los pasos de un recorrido.
+  {
+    id: 'sala-baldosas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las baldosas', ca: 'Sala de les rajoles' },
+    idea: { es: 'El borde se cuenta lado a lado, por fuera.', ca: 'La vora es compta costat a costat, per fora.' },
+    steps: ['bridge', 'bridge', 'bridge'],
+  },
+  {
+    id: 'sala-velas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las velas', ca: 'Sala de les veles' },
+    idea: { es: 'Cada vela tiene tantos lados como esquinas.', ca: 'Cada vela té tants costats com cantonades.' },
+    steps: ['bridge', 'scale', 'bridge'],
+  },
+  {
+    id: 'sala-caracolas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las caracolas', ca: 'Sala de les cargoles' },
+    idea: { es: 'Cada caracola tiene su gemela al otro lado del espejo.', ca: 'Cada cargola té la seva bessona a l’altre costat del mirall.' },
+    steps: ['scale', 'scale', 'scale'],
+  },
+  {
+    id: 'sala-mareas',
+    region: 'costa-espejos',
+    name: { es: 'Sala de las mareas', ca: 'Sala de les marees' },
+    idea: { es: 'Del faro a la barca, cuenta los pasos, no la salida.', ca: 'Del far a la barca, compta els passos, no la sortida.' },
+    steps: ['stones', 'stones', 'stones'],
+  },
+  // Cumbres del Viento (datos). Los palitos se cuentan de cinco en cinco; el gráfico se lee subiendo por la barra.
+  {
+    id: 'sala-recuento',
+    region: 'cumbres-viento',
+    name: { es: 'Sala del recuento', ca: 'Sala del recompte' },
+    idea: { es: 'Cuatro palitos y el quinto cruzado: un grupo de cinco.', ca: 'Quatre pals i el cinquè creuat: un grup de cinc.' },
+    steps: ['bridge', 'bridge', 'bridge'],
+  },
+  {
+    id: 'sala-encuesta',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de la encuesta', ca: 'Sala de l’enquesta' },
+    idea: { es: 'Sube por la barra y mira el número de al lado.', ca: 'Puja per la barra i mira el número del costat.' },
+    steps: ['scale', 'bridge', 'scale'],
+  },
+  {
+    id: 'sala-veleta',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de la veleta', ca: 'Sala del penell' },
+    idea: { es: 'Para saber cuántos más, quita el pequeño al grande.', ca: 'Per saber quants més, treu el petit al gran.' },
+    steps: ['scale', 'scale', 'scale'],
+  },
+  {
+    id: 'sala-suerte',
+    region: 'cumbres-viento',
+    name: { es: 'Sala de los dados', ca: 'Sala dels daus' },
+    idea: { es: 'La moda es el dato que más sale, no cuántas veces sale.', ca: 'La moda és la dada que surt més, no quantes vegades surt.' },
+    steps: ['stones', 'stones', 'stones'],
+  },
 ];
 
 export function getRoom(id: string): RoomDefinition | undefined {

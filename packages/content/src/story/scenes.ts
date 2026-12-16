@@ -34,10 +34,29 @@ export type CharacterId =
   | 'decimon'
   | 'multina'
   | 'mitad'
+  | 'molan'
   | 'trufa'
   | 'nora'
   | 'tachon'
-  | 'capitan-tachon';
+  | 'capitan-tachon'
+  | 'merce'
+  | 'teo'
+  | 'ona'
+  | 'tortuga'
+  | 'platillo'
+  | 'romana'
+  | 'albert'
+  | 'nerea'
+  | 'lia'
+  | 'cangrejo'
+  | 'pinza'
+  | 'prisma'
+  | 'estela'
+  | 'bernat'
+  | 'nubarron'
+  | 'nubecilla'
+  | 'moda'
+  | 'cero';
 
 export interface CharacterDefinition {
   id: CharacterId;
@@ -70,10 +89,29 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
   { id: 'decimon', name: { es: 'Decimón', ca: 'Decimó' } },
   { id: 'multina', name: { es: 'Multina', ca: 'Multina' } },
   { id: 'mitad', name: { es: 'Mitad', ca: 'Meitat' } },
+  { id: 'molan', name: { es: 'Molán', ca: 'Molan' } },
   { id: 'trufa', name: { es: 'Trufa', ca: 'Trufa' } },
   { id: 'nora', name: { es: 'Nora', ca: 'Nora' } },
   { id: 'tachon', name: { es: 'Tachón', ca: 'Ratllot' } },
   { id: 'capitan-tachon', name: { es: 'Capitán Tachón', ca: 'Capità Ratllot' } },
+  { id: 'merce', name: { es: 'Mercè', ca: 'Mercè' } },
+  { id: 'teo', name: { es: 'Teo', ca: 'Teo' } },
+  { id: 'ona', name: { es: 'Ona', ca: 'Ona' } },
+  { id: 'tortuga', name: { es: 'Tortuga Báscula', ca: 'Tortuga Bàscula' } },
+  { id: 'platillo', name: { es: 'Platillo', ca: 'Platet' } },
+  { id: 'romana', name: { es: 'Romana', ca: 'Romana' } },
+  { id: 'albert', name: { es: 'Albert', ca: 'Albert' } },
+  { id: 'nerea', name: { es: 'Nerea', ca: 'Nerea' } },
+  { id: 'lia', name: { es: 'Lía', ca: 'Lia' } },
+  { id: 'cangrejo', name: { es: 'Cangrejo Ermitaño', ca: 'Cranc Ermità' } },
+  { id: 'pinza', name: { es: 'Pinza', ca: 'Pinça' } },
+  { id: 'prisma', name: { es: 'Prisma', ca: 'Prisma' } },
+  { id: 'estela', name: { es: 'Estela', ca: 'Estela' } },
+  { id: 'bernat', name: { es: 'Bernat', ca: 'Bernat' } },
+  { id: 'nubarron', name: { es: 'Nubarrón', ca: 'Nuvolot' } },
+  { id: 'nubecilla', name: { es: 'Nubecilla', ca: 'Nuvolet' } },
+  { id: 'moda', name: { es: 'Moda', ca: 'Moda' } },
+  { id: 'cero', name: { es: 'Cero', ca: 'Zero' } },
 ];
 
 export interface DialogLine {
@@ -194,6 +232,87 @@ export type SceneId =
   | 'mitad-throne'
   | 'mitad-phase'
   | 'mitad-bell'
+  | 'nacar-mill'
+  | 'grain-back'
+  | 'molan-throne'
+  | 'molan-phase'
+  | 'molan-bell'
+  | 'market-arrive'
+  | 'merce-hello'
+  | 'labels-one'
+  | 'labels-two'
+  | 'merce-castle'
+  | 'romana-throne'
+  | 'romana-phase'
+  | 'romana-bell'
+  | 'teo-giants'
+  | 'crates-done'
+  | 'fountain-one'
+  | 'fountain-two'
+  | 'fountain-lit'
+  | 'tortuga-appears'
+  | 'tortuga-shield'
+  | 'tortuga-shield-crack'
+  | 'tortuga-shrinks'
+  | 'market-finale'
+  | 'market-after-ending'
+  | 'idle-merce'
+  | 'idle-teo'
+  | 'idle-ona'
+  | 'idle-platillo'
+  | 'coast-arrive'
+  | 'albert-hello'
+  | 'map-one'
+  | 'map-two'
+  | 'albert-castle'
+  | 'prisma-throne'
+  | 'prisma-phase'
+  | 'prisma-bell'
+  | 'nerea-nets'
+  | 'tiles-done'
+  | 'pools-one'
+  | 'pools-two'
+  | 'pools-lit'
+  | 'cangrejo-appears'
+  | 'cangrejo-shield'
+  | 'cangrejo-shield-crack'
+  | 'cangrejo-shrinks'
+  | 'coast-finale'
+  | 'coast-after-ending'
+  | 'idle-albert'
+  | 'idle-nerea'
+  | 'idle-lia'
+  | 'idle-pinza'
+  | 'peaks-arrive'
+  | 'estela-hello'
+  | 'night-one'
+  | 'night-two'
+  | 'estela-castle'
+  | 'moda-throne'
+  | 'moda-phase'
+  | 'moda-bell'
+  | 'bernat-fog'
+  | 'fog-done'
+  | 'kites-one'
+  | 'kites-two'
+  | 'kites-up'
+  | 'nubarron-appears'
+  | 'nubarron-shield'
+  | 'nubarron-shield-crack'
+  | 'nubarron-shrinks'
+  | 'peaks-finale'
+  | 'peaks-after-ending'
+  | 'idle-estela'
+  | 'idle-bernat'
+  | 'idle-nubecilla'
+  // 15 dic 2026: el final, la Torre del Reloj (debate de cuatro)
+  | 'clock-call'
+  | 'borron-revenge'
+  | 'borron-revenge-phase'
+  | 'tower-shrinks'
+  | 'zero-meets'
+  | 'zero-place'
+  | 'trotamundos'
   // 10 dic 2026: misiones con historia (docs/MISIONES-3.md)
   | 'lantern-one'
   | 'lantern-two'
@@ -460,9 +579,9 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El lago vuelve a brillar, {apodo}!', 'El llac torna a brillar, {apodo}!'),
   ],
   'season-close': [
-    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las cuatro tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les quatre terres tornen a tenir color.'),
-    l('bruno', 'Has sumado, restado, multiplicado y repartido. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat i repartit. Ningú a Kalku no havia fet tant!'),
-    l('tecla', 'Por eso te doy el Sello de las cuatro tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les quatre terres, {apodo}. És teu.'),
+    l('tecla', '¡Escucha! La Torre del Reloj suena con las campanas que has ganado. Las siete tierras vuelven a tener color.', 'Escolta! La Torre del Rellotge sona amb les campanes que has guanyat. Les set terres tornen a tenir color.'),
+    l('bruno', 'Has sumado, restado, multiplicado, repartido, medido, dibujado formas y contado datos. ¡Nadie en Kalku había hecho tanto!', 'Has sumat, restat, multiplicat, repartit, mesurat, dibuixat formes i comptat dades. Ningú a Kalku no havia fet tant!'),
+    l('tecla', 'Por eso te doy el Sello de las siete tierras, {apodo}. Es tuyo.', 'Per això et dono el Segell de les set terres, {apodo}. És teu.'),
     l('uni', 'Mira, hay una nota en la puerta de la torre: «La Torre aún no da la hora… ¿Quién la ayudará?»', 'Mira, hi ha una nota a la porta de la torre: «La Torre encara no dona l’hora… Qui l’ajudarà?»'),
     l('uni', '¡Lo has conseguido, {apodo}! Esta parte de la aventura termina aquí. Continuará…', 'Ho has aconseguit, {apodo}! Aquesta part de l’aventura s’acaba aquí. Continuarà…'),
   ],
@@ -579,6 +698,308 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('mitad', '¡Bien repartido! El Sello del Reparto, la quinta campana, la cesta y el Paraguas de Gotas.', 'Ben repartit! El Segell del Repartiment, la cinquena campana, la cistella i el Paraigua de Gotes.'),
     l('uni', '¡Remo nos espera en el muelle!', 'En Remo ens espera al moll!'),
   ],
+  // Molino de los Trozos (15 dic): Nácar es la portera; Molán, el Guardián panadero que cree que un octavo es más que un cuarto.
+  'nacar-mill': [
+    l('nacar', '¡El Borrón ha esparcido el trigo del molino! Las criaturas se han llevado los sacos.', 'El Borrón ha escampat el blat del molí! Les criatures s’han endut els sacs.'),
+    l('nacar', '¿Me traes tres sacos de trigo?', 'Em portes tres sacs de blat?'),
+  ],
+  'grain-back': [
+    l('nacar', '¡Tres sacos! Pero el molino corta el pan en trozos desiguales.', 'Tres sacs! Però el molí talla el pa en trossos desiguals.'),
+    l('nacar', 'Dentro está Molán. Cuando cargue, ¡escudo!', 'A dins hi ha en Molan. Quan carregui, escut!'),
+  ],
+  'molan-throne': [
+    l('molan', '¡Soy Molán, el panadero! Yo me quedo un octavo, que 8 es más que 4.', 'Soc en Molan, el forner! Jo em quedo un vuitè, que 8 és més que 4.'),
+    l('molan', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'molan-phase': [
+    l('molan', '¡Me has dejado en un cuarto de fuerza! ¡Sigo!', 'M’has deixat amb un quart de força! Continuo!'),
+  ],
+  'molan-bell': [
+    l('molan', '¡Trozos iguales! El Sello de los Trozos, la sexta campana y la muela partidora.', 'Trossos iguals! El Segell dels Trossos, la sisena campana i la mola partidora.'),
+    l('uni', 'Más gente, trozo más pequeño. ¡Ahora el pan se reparte bien!', 'Més gent, tros més petit. Ara el pa es reparteix bé!'),
+  ],
+  // Valle del Mercado (15 dic): Mercè la tendera, Teo el tejedor, Ona la aguadora, la Romana y la Tortuga Báscula.
+  'market-arrive': [
+    l('uni', '¡Qué ruido! Es el Valle del Mercado: aquí se pesa, se mide y se da el cambio.', 'Quin xivarri! És la Vall del Mercat: aquí es pesa, es mesura i es dona el canvi.'),
+    l('uni', 'Pero hay etiquetas en blanco por todas partes… Vamos a la plaza.', 'Però hi ha etiquetes en blanc per tot arreu… Anem a la plaça.'),
+  ],
+  'merce-hello': [
+    l('merce', '¡Hola! Soy Mercè, la tendera. El Borrón ha pasado por el mercado y ha borrado mis etiquetas.', 'Hola! Soc la Mercè, la botiguera. El Borrón ha passat pel mercat i m’ha esborrat les etiquetes.'),
+    l('merce', 'Las criaturas se las han llevado para jugar. ¿Me traes tres?', 'Les criatures se les han endut per jugar. Me’n portes tres?'),
+  ],
+  'labels-one': [
+    l('uni', '¡Una etiqueta! Pone «1 kg». Un kilo son mil gramos.', 'Una etiqueta! Hi diu «1 kg». Un quilo són mil grams.'),
+  ],
+  'labels-two': [
+    l('uni', '¡Otra! Esta pone «1 m»: cien centímetros. ¡Solo falta una!', 'Una altra! Aquesta diu «1 m»: cent centímetres. Només en falta una!'),
+  ],
+  'merce-castle': [
+    l('merce', '¡Mis tres etiquetas! Pero el Castillo del Mercado sigue cerrado. Dentro, la Romana guarda la séptima campana.', 'Les meves tres etiquetes! Però el Castell del Mercat continua tancat. A dins, la Romana guarda la setena campana.'),
+    l('merce', 'Ella pesa a ojo y se equivoca. Cuando cargue, ¡escudo!', 'Ella pesa a ull i s’equivoca. Quan carregui, escut!'),
+  ],
+  'romana-throne': [
+    l('romana', '¡Soy la Romana! Medio kilo pesa más que un kilo, porque 500 es más que 1.', 'Soc la Romana! Mig quilo pesa més que un quilo, perquè 500 és més que 1.'),
+    l('romana', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'romana-phase': [
+    l('romana', '¡Me has quitado medio kilo de fuerza! ¡Sigo!', 'M’has tret mig quilo de força! Continuo!'),
+  ],
+  'romana-bell': [
+    l('romana', '¡Medida justa, trato justo! El Sello de la Medida, la séptima campana y mi balanza de bolsillo.', 'Mesura justa, tracte just! El Segell de la Mesura, la setena campana i la meva balança de butxaca.'),
+    l('uni', 'Mira la unidad antes que el número. ¡Teo nos busca en los telares!', 'Mira la unitat abans que el número. En Teo ens busca als telers!'),
+  ],
+  'teo-giants': [
+    l('teo', '¡Hola! Soy Teo, el tejedor. Hago los gigantes de la fiesta, pero el Borrón les ha borrado la altura.', 'Hola! Soc en Teo, el teixidor. Faig els gegants de la festa, però el Borrón els ha esborrat l’alçada.'),
+    l('teo', 'Y mis cajas de tela tapan el camino a la fuente. Con la balanza, pésalas y las apartamos.', 'I les meves caixes de tela tapen el camí a la font. Amb la balança, pesa-les i les apartem.'),
+  ],
+  'crates-done': [
+    l('teo', '¡Camino libre! Ona, la aguadora, prepara los cántaros de la fiesta en la fuente.', 'Camí lliure! L’Ona, l’aiguadora, prepara els càntirs de la festa a la font.'),
+    l('uni', 'Pero los farolillos de la fuente están apagados. ¡Vamos a encenderlos!', 'Però els fanalets de la font estan apagats. Anem a encendre’ls!'),
+  ],
+  'fountain-one': [
+    l('uni', '¡Un farolillo! Y mira: un gigante ha crecido hasta su altura de siempre.', 'Un fanalet! I mira: un gegant ha crescut fins a la seva alçada de sempre.'),
+  ],
+  'fountain-two': [
+    l('uni', '¡Otro! Ya bailan dos gigantes. ¡Solo falta uno!', 'Un altre! Ja ballen dos gegants. Només en falta un!'),
+  ],
+  'fountain-lit': [
+    l('ona', '¡La fuente brilla! Soy Ona. Gracias, {apodo}: ya puedo llenar los cántaros de la fiesta.', 'La font brilla! Soc l’Ona. Gràcies, {apodo}: ja puc omplir els càntirs de la festa.'),
+    l('ona', 'Pero la Tortuga Báscula se ha sentado en el patio del este y no deja pasar a nadie.', 'Però la Tortuga Bàscula s’ha assegut al pati de l’est i no deixa passar ningú.'),
+  ],
+  'tortuga-appears': [
+    l('tortuga', '¡Todo lo que pesa es mío! ¡Pesas, sacos y cántaros, a mi caparazón!', 'Tot el que pesa és meu! Peses, sacs i càntirs, a la meva closca!'),
+    l('uni', '¡Medir bien es mejor! Cada cuenta justa te quitará una pesa.', 'Mesurar bé és millor! Cada compte just et traurà una pesa.'),
+  ],
+  'tortuga-shield': [
+    l('tortuga', '¡Mira mi escudo: pesas y más pesas apiladas! ¡No me moverás!', 'Mira el meu escut: peses i més peses apilades! No em mouràs!'),
+    l('uni', 'Con la balanza, sí. Equilibra los platos y las pesas caerán.', 'Amb la balança, sí. Equilibra els plats i les peses cauran.'),
+  ],
+  'tortuga-shield-crack': [
+    l('tortuga', '¿Eh? ¡Se me ha caído una torre de pesas!', 'Eh? Se m’ha caigut una torre de peses!'),
+    l('uni', '¡Una balanza más y llegamos hasta ella!', 'Una balança més i hi arribem!'),
+  ],
+  'tortuga-shrinks': [
+    l('tortuga', '¡Uy! Peso menos… ¡y ya no me puedo quedar con todo!', 'Ui! Peso menys… i ja no em puc quedar amb tot!'),
+  ],
+  'market-finale': [
+    l('platillo', '¡Uf, qué ligera me siento! Era una tortuguita: cogí una pesa, luego otra… y no supe parar.', 'Uf, que lleugera em sento! Era una tortugueta: vaig agafar una pesa, després una altra… i no vaig saber parar.'),
+    l('merce', 'Quédate en la plaza, Platillo: serás el plato de mi balanza.', 'Queda’t a la plaça, Platet: seràs el plat de la meva balança.'),
+    l('uni', '¡El mercado vuelve a sonar, {apodo}!', 'El mercat torna a sonar, {apodo}!'),
+  ],
+  'market-after-ending': [
+    l('uni', '¡Hemos salvado el Valle del Mercado! Pronto se abrirán más caminos.', 'Hem salvat la Vall del Mercat! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Mercè, Teo, Ona y Platillo tienen encargos para ti.', 'Mentrestant, la Mercè, en Teo, l’Ona i en Platet tenen encàrrecs per a tu.'),
+  ],
+  'idle-merce': [
+    l('merce', '¿Cuesta 35 € y me pagas con 50? Te devuelvo 15. ¡Así cobro yo!', 'Costa 35 € i em pagues amb 50? Et torno 15. Així cobro jo!'),
+  ],
+  'idle-teo': [
+    l('teo', 'Un metro son cien centímetros: ni uno más, ni uno menos.', 'Un metre són cent centímetres: ni un més, ni un menys.'),
+  ],
+  'idle-ona': [
+    l('ona', 'Dos jarras de medio litro llenan un litro. ¡Cuéntalas!', 'Dues gerres de mig litre omplen un litre. Compta-les!'),
+  ],
+  'idle-platillo': [
+    l('platillo', '¡Ya no me quedo las pesas! Bueno… solo una, de 100 gramos.', 'Ja no em quedo les peses! Bé… només una, de 100 grams.'),
+  ],
+  // Costa de los Espejos (15 dic): Albert el farero, Nerea la pescadora, Lía, Prisma y el Cangrejo Ermitaño.
+  'coast-arrive': [
+    l('uni', '¡Huele a mar! Es la Costa de los Espejos: aquí el agua lo refleja todo.', 'Fa olor de mar! És la Costa dels Miralls: aquí l’aigua ho reflecteix tot.'),
+    l('uni', 'Pero a muchas cosas les falta la mitad… Vamos al puerto.', 'Però a moltes coses els falta la meitat… Anem al port.'),
+  ],
+  'albert-hello': [
+    l('albert', '¡Hola! Soy Albert, el farero. El Borrón ha roto mi mapa de la costa.', 'Hola! Soc l’Albert, el farer. El Borrón m’ha trencat el mapa de la costa.'),
+    l('albert', 'Las criaturas tienen los trozos. ¿Me traes tres?', 'Les criatures tenen els trossos. Me’n portes tres?'),
+  ],
+  'map-one': [
+    l('uni', '¡Un trozo del mapa! Tiene cuadritos, como una cuadrícula.', 'Un tros del mapa! Té quadrets, com una quadrícula.'),
+  ],
+  'map-two': [
+    l('uni', '¡Otro! Ya se ve el faro y el mar. ¡Solo falta uno!', 'Un altre! Ja es veu el far i el mar. Només en falta un!'),
+  ],
+  'albert-castle': [
+    l('albert', '¡Mi mapa entero! Mira el agua: ¡se refleja un castillo! Es el Castillo de los Espejos.', 'El meu mapa sencer! Mira l’aigua: s’hi reflecteix un castell! És el Castell dels Miralls.'),
+    l('albert', 'Dentro, Prisma guarda la octava campana. Cuando cargue, ¡escudo!', 'A dins, en Prisma guarda la vuitena campana. Quan carregui, escut!'),
+  ],
+  'prisma-throne': [
+    l('prisma', '¡Soy Prisma! Mi salón mide 6: tiene 6 baldosas. El borde, ¿qué más da?', 'Soc en Prisma! El meu saló fa 6: té 6 rajoles. La vora, què més dona?'),
+    l('prisma', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'prisma-phase': [
+    l('prisma', '¡Me has dado la vuelta entera! ¡Sigo!', 'M’has fet la volta sencera! Continuo!'),
+  ],
+  'prisma-bell': [
+    l('prisma', '¡El borde se cuenta por fuera! El Sello de las Formas, la octava campana y mi capa.', 'La vora es compta per fora! El Segell de les Formes, la vuitena campana i la meva capa.'),
+    l('uni', 'Recorre el borde con el dedo. ¡Nerea nos busca junto al faro!', 'Recorre la vora amb el dit. La Nerea ens busca vora el far!'),
+  ],
+  'nerea-nets': [
+    l('nerea', '¡Hola! Soy Nerea, la pescadora. Mis redes son cuadrículas, ¡y el Borrón les ha hecho agujeros!', 'Hola! Soc la Nerea, la pescadora. Les meves xarxes són quadrícules, i el Borrón els ha fet forats!'),
+    l('nerea', 'Y ha roto las losas del camino a las charcas. Con el Sello, complétalas.', 'I ha trencat les lloses del camí a les basses. Amb el Segell, completa-les.'),
+  ],
+  'tiles-done': [
+    l('nerea', '¡Camino arreglado! Lía, mi sobrina, juega en las charcas.', 'Camí arreglat! La Lia, la meva neboda, juga a les basses.'),
+    l('uni', 'Pero las caracolas de las charcas están apagadas. ¡Vamos!', 'Però les cargoles de les basses estan apagades. Som-hi!'),
+  ],
+  'pools-one': [
+    l('uni', '¡Una caracola! Y en el agua, su gemela al revés.', 'Una cargola! I a l’aigua, la seva bessona al revés.'),
+  ],
+  'pools-two': [
+    l('uni', '¡Otra! Las charcas vuelven a hacer de espejo. ¡Solo falta una!', 'Una altra! Les basses tornen a fer de mirall. Només en falta una!'),
+  ],
+  'pools-lit': [
+    l('lia', '¡Me veo en el agua! Soy Lía. Gracias, {apodo}.', 'M’hi veig a l’aigua! Soc la Lia. Gràcies, {apodo}.'),
+    l('lia', 'Pero el Cangrejo Ermitaño está en la poza del acantilado y se lleva lo que brilla.', 'Però el Cranc Ermità és a la bassa del penya-segat i s’emporta el que brilla.'),
+  ],
+  'cangrejo-appears': [
+    l('cangrejo', '¡Todo lo que brilla es mío! ¡Caracolas, cristales y espejos, a mi concha!', 'Tot el que brilla és meu! Cargoles, vidres i miralls, a la meva closca!'),
+    l('uni', '¡Le falta media concha! Cada cuenta justa se la completa.', 'Li falta mitja closca! Cada compte just la hi completa.'),
+  ],
+  'cangrejo-shield': [
+    l('cangrejo', '¡Mira mi escudo: medio escudo de espejo! ¡No me ganarás!', 'Mira el meu escut: mig escut de mirall! No em guanyaràs!'),
+    l('uni', 'Con el Sello de las Formas, sí. Completa la figura y el escudo caerá.', 'Amb el Segell de les Formes, sí. Completa la figura i l’escut caurà.'),
+  ],
+  'cangrejo-shield-crack': [
+    l('cangrejo', '¿Eh? ¡Se me ha caído un trozo de espejo!', 'Eh? Se m’ha caigut un tros de mirall!'),
+    l('uni', '¡Una figura más y llegamos hasta él!', 'Una figura més i hi arribem!'),
+  ],
+  'cangrejo-shrinks': [
+    l('cangrejo', '¡Uy! Ahora tengo la concha entera… ¡y ya no necesito nada más!', 'Ui! Ara tinc la closca sencera… i ja no necessito res més!'),
+  ],
+  'coast-finale': [
+    l('pinza', '¡Qué a gusto! Era un cangrejito sin casa: cogí media concha, luego un espejo… y no supe parar.', 'Que bé! Era un cranquet sense casa: vaig agafar mitja closca, després un mirall… i no vaig saber parar.'),
+    l('albert', 'Quédate en el puerto, Pinza: tu concha brillará como el faro.', 'Queda’t al port, Pinça: la teva closca brillarà com el far.'),
+    l('uni', '¡La costa vuelve a brillar, {apodo}!', 'La costa torna a brillar, {apodo}!'),
+  ],
+  'coast-after-ending': [
+    l('uni', '¡Hemos salvado la Costa de los Espejos! Pronto se abrirán más caminos.', 'Hem salvat la Costa dels Miralls! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Albert, Nerea, Lía y Pinza tienen encargos para ti.', 'Mentrestant, l’Albert, la Nerea, la Lia i en Pinça tenen encàrrecs per a tu.'),
+  ],
+  'idle-albert': [
+    l('albert', 'Del faro a la barca: cuento los pasos, no la casilla de salida.', 'Del far a la barca: compto els passos, no la casella de sortida.'),
+  ],
+  'idle-nerea': [
+    l('nerea', 'El borde de mi red se cuenta palito a palito, por fuera.', 'La vora de la meva xarxa es compta bastonet a bastonet, per fora.'),
+  ],
+  'idle-lia': [
+    l('lia', 'Si doblo el papel por la raya, las dos mitades coinciden. ¡Es simétrica!', 'Si doblego el paper per la ratlla, les dues meitats coincideixen. És simètrica!'),
+  ],
+  'idle-pinza': [
+    l('pinza', '¡Ya no me llevo lo que brilla! Bueno… solo me miro en las charcas.', 'Ja no m’enduc el que brilla! Bé… només em miro a les basses.'),
+  ],
+  // Cumbres del Viento (15 dic): Estela la astrónoma, el pastor Bernat, Bolita, Moda y el Nubarrón.
+  'peaks-arrive': [
+    l('uni', '¡Qué viento! Son las Cumbres del Viento: desde aquí se ve todo el cielo.', 'Quin vent! Són els Cims del Vent: des d’aquí es veu tot el cel.'),
+    l('uni', 'Pero hay niebla y no se ve ninguna estrella… Vamos al refugio.', 'Però hi ha boira i no es veu cap estrella… Anem al refugi.'),
+  ],
+  'estela-hello': [
+    l('estela', '¡Hola! Soy Estela, la astrónoma. El Borrón ha llenado mi tabla de ceros.', 'Hola! Soc l’Estela, l’astrònoma. El Borrón m’ha omplert la taula de zeros.'),
+    l('estela', 'Hay criaturas del cielo posadas en tres nubes. ¿Las cuentas por mí?', 'Hi ha criatures del cel posades en tres núvols. Les comptes per mi?'),
+  ],
+  'night-one': [
+    l('uni', '¡Una nube contada! Hacemos un palito por cada una y, al llegar a cinco, ¡la raya cruzada!', 'Un núvol comptat! Fem un pal per cadascuna i, quan arribem a cinc, la ratlla creuada!'),
+  ],
+  'night-two': [
+    l('uni', '¡Otra! La tabla de Estela ya tiene dos números. ¡Solo falta una nube!', 'Un altre! La taula de l’Estela ja té dos números. Només en falta un!'),
+  ],
+  'estela-castle': [
+    l('estela', '¡Mi tabla entera! Y mira: la niebla se abre y aparece el Observatorio de las Nubes.', 'La meva taula sencera! I mira: la boira s’obre i apareix l’Observatori dels Núvols.'),
+    l('estela', 'Dentro, Moda guarda la novena campana. Cuando cargue, ¡escudo!', 'A dins, la Moda guarda la novena campana. Quan carregui, escut!'),
+  ],
+  'moda-throne': [
+    l('moda', '¡Soy Moda! El 3 ha salido 5 veces, así que la moda es 5. ¿A que sí?', 'Soc la Moda! El 3 ha sortit 5 vegades, així que la moda és 5. Oi que sí?'),
+    l('moda', 'Gáname y te llevas la campana. ¡En guardia!', 'Guanya’m i t’emportes la campana. En guàrdia!'),
+  ],
+  'moda-phase': [
+    l('moda', '¡Has contado mejor que yo! ¡Sigo!', 'Has comptat millor que jo! Continuo!'),
+  ],
+  'moda-bell': [
+    l('moda', '¡La moda es lo que más sale! El Sello de los Datos, la novena campana y mi banderín.', 'La moda és el que surt més! El Segell de les Dades, la novena campana i el meu banderí.'),
+    l('uni', 'El Sello hace viento. ¡Bernat, el pastor, nos busca junto al observatorio!', 'El Segell fa vent. En Bernat, el pastor, ens busca vora l’observatori!'),
+  ],
+  'bernat-fog': [
+    l('bernat', '¡Hola! Soy Bernat, el pastor. Cuento mis ovejas con palitos, pero con esta niebla no las veo.', 'Hola! Soc en Bernat, el pastor. Compto les ovelles amb pals, però amb aquesta boira no les veig.'),
+    l('bernat', 'Dos bancos de niebla tapan el camino al collado. Con tu viento, ¡sóplalos!', 'Dos bancs de boira tapen el camí al coll. Amb el teu vent, bufa’ls!'),
+  ],
+  'fog-done': [
+    l('bernat', '¡Ya se ve el collado! Allí está Bolita, muy triste.', 'Ja es veu el coll! Allà hi ha la Boleta, molt trista.'),
+    l('uni', 'Las criaturas del collado se han llevado sus cometas. ¡Vamos!', 'Les criatures del coll s’han endut els seus estels. Som-hi!'),
+  ],
+  'kites-one': [
+    l('uni', '¡Una cometa! Sube y sube con el viento.', 'Un estel! Puja i puja amb el vent.'),
+  ],
+  'kites-two': [
+    l('uni', '¡Otra cometa! Ya hay dos en el cielo. ¡Solo falta una!', 'Un altre estel! Ja n’hi ha dos al cel. Només en falta un!'),
+  ],
+  'kites-up': [
+    l('bolita', '¡Mis tres cometas! Gracias, {apodo}.', 'Els meus tres estels! Gràcies, {apodo}.'),
+    l('bolita', 'Pero el Nubarrón está en la cima y no deja ver el cielo.', 'Però el Nuvolot és al cim i no deixa veure el cel.'),
+  ],
+  'nubarron-appears': [
+    l('nubarron', '¡Fuera números! Si nadie cuenta nada, ¡todo el cielo es mío!', 'Fora números! Si ningú no compta res, tot el cel és meu!'),
+    l('uni', '¡Cada cuenta justa le quita un poco de niebla!', 'Cada compte just li treu una mica de boira!'),
+  ],
+  'nubarron-shield': [
+    l('nubarron', '¡Mira mi escudo de niebla! ¡No me ganarás!', 'Mira el meu escut de boira! No em guanyaràs!'),
+    l('uni', 'Con el Sello de los Datos, sí. Cuenta bien y el viento lo apartará.', 'Amb el Segell de les Dades, sí. Compta bé i el vent l’apartarà.'),
+  ],
+  'nubarron-shield-crack': [
+    l('nubarron', '¿Eh? ¡Se me ha ido un trozo de niebla!', 'Eh? Se me n’ha anat un tros de boira!'),
+    l('uni', '¡Una cuenta más y llegamos hasta él!', 'Un compte més i hi arribem!'),
+  ],
+  'nubarron-shrinks': [
+    l('nubarron', '¡Uy! Ya no tapo nada… ¡y se ven las estrellas!', 'Ui! Ja no tapo res… i es veuen les estrelles!'),
+  ],
+  'peaks-finale': [
+    l('nubecilla', '¡Qué ligera estoy! Era una nubecilla: me tapé para que nadie me contara… y no supe parar.', 'Que lleugera que estic! Era un nuvolet: em vaig tapar perquè ningú no em comptés… i no vaig saber parar.'),
+    l('estela', 'Quédate en el refugio, Nubecilla: serás la primera de mi tabla.', 'Queda’t al refugi, Nuvolet: seràs el primer de la meva taula.'),
+    l('uni', '¡Las cumbres vuelven a brillar, {apodo}!', 'Els cims tornen a brillar, {apodo}!'),
+  ],
+  // El final: la Torre del Reloj (debate de cuatro del 15 dic; escenas de docs/MISIONES-3.md).
+  'clock-call': [
+    l('tecla', '¡{apodo}! Con nueve campanas el reloj anda, pero va mal. El panadero abre tarde.', '{apodo}! Amb nou campanes el rellotge camina, però va malament. El forner obre tard.'),
+    l('bruno', 'Y el Borroncito no está. Hay huellas redondas hacia la torre.', 'I el Borronet no hi és. Hi ha petjades rodones cap a la torre.'),
+    l('uni', '¡Vamos al pueblo! La Torre del Reloj nos espera.', 'Anem al poble! La Torre del Rellotge ens espera.'),
+  ],
+  'borron-revenge': [
+    l('borron', '¡Vuelvo a ser grande! Me dieron los números del reloj, y nunca se acaban.', 'Torno a ser gran! Em van donar els números del rellotge, i no s’acaben mai.'),
+    l('borron', 'Si me ganas, el reloj vuelve a ser del pueblo. ¡En guardia!', 'Si em guanyes, el rellotge torna a ser del poble. En guàrdia!'),
+  ],
+  'borron-revenge-phase': [
+    l('borron', '¡Me estás quitando los números uno a uno!', 'M’estàs prenent els números un a un!'),
+  ],
+  'tower-shrinks': [
+    l('borroncito', 'Snif… Me dijo que los números del reloj nunca se acaban.', 'Snif… Em va dir que els números del rellotge no s’acaben mai.'),
+    l('borroncito', 'Era el Cero. Está ahí arriba, con la campana grande.', 'Era el Zero. És allà dalt, amb la campana gran.'),
+  ],
+  'zero-meets': [
+    l('cero', 'Hola… Soy el Cero. Mira el reloj: del 1 al 12. Y yo no estoy.', 'Hola… Soc el Zero. Mira el rellotge: de l’1 al 12. I jo no hi soc.'),
+    l('cero', 'Por eso lo paré. Para que alguien me viera.', 'Per això el vaig aturar. Perquè algú em veiés.'),
+    l('uni', '¡Pero si estás en muchos sitios! Vamos a enseñarle dónde, {apodo}.', 'Però si ets a molts llocs! Anem a ensenyar-li on, {apodo}.'),
+  ],
+  'zero-place': [
+    l('tecla', 'Y sin ti, el 10 sería un 1. Tú guardas el sitio, pequeño.', 'I sense tu, el 10 seria un 1. Tu guardes el lloc, petit.'),
+    l('cero', 'Perdón por pararlo todo. ¿Puedo tocar yo la campana?', 'Perdó per aturar-ho tot. Puc tocar jo la campana?'),
+    l('uni', '¡Claro! Es la décima campana. Tócala fuerte.', 'És clar! És la desena campana. Toca-la fort.'),
+  ],
+  'trotamundos': [
+    l('tecla', '¡Diez campanas! El tiempo vuelve a andar y el pueblo tiene todos sus colores.', 'Deu campanes! El temps torna a caminar i el poble té tots els colors.'),
+    l('tecla', 'Has sumado, repartido, medido, contado y leído la hora. Eres Trotamundos de Kalku, {apodo}.', 'Has sumat, repartit, mesurat, comptat i llegit l’hora. Ets Rodamón de Kalku, {apodo}.'),
+    l('uni', 'Mira desde la torre: más allá de las Cumbres hay una tierra en blanco.', 'Mira des de la torre: més enllà dels Cims hi ha una terra en blanc.'),
+    l('uni', 'Ahí no ha llegado nadie todavía… ¿Oyes? Una campana que no es de este reloj.', 'Allà no hi ha arribat ningú encara… Sents? Una campana que no és d’aquest rellotge.'),
+  ],
+  'peaks-after-ending': [
+    l('uni', '¡Hemos salvado las Cumbres del Viento! Pronto se abrirán más caminos.', 'Hem salvat els Cims del Vent! Aviat s’obriran més camins.'),
+    l('uni', 'Mientras, Estela, Bernat, Bolita y Nubecilla tienen encargos para ti.', 'Mentrestant, l’Estela, en Bernat, la Boleta i en Nuvolet tenen encàrrecs per a tu.'),
+  ],
+  'idle-estela': [
+    l('estela', 'Hago una tabla: a un lado lo que cuento y al otro cuántas veces sale.', 'Faig una taula: a un costat el que compto i a l’altre quantes vegades surt.'),
+  ],
+  'idle-bernat': [
+    l('bernat', 'Cuatro palitos y uno cruzado: cinco ovejas. ¡Así no se me escapa ninguna!', 'Quatre pals i un de creuat: cinc ovelles. Així no se me n’escapa cap!'),
+  ],
+  'idle-nubecilla': [
+    l('nubecilla', '¡Ya no tapo el cielo! Bueno… solo un poquito, para hacer sombra.', 'Ja no tapo el cel! Bé… només una miqueta, per fer ombra.'),
+  ],
   // 10 dic 2026 (docs/MISIONES-3.md): frases a mitad de las misiones y escenas de para quién es cada una.
   'lantern-one': [
     l('uni', '¡Mira! Una cría ve su madriguera y se mete dentro. ¡Ya está en casa!', 'Mira! Una cria veu el seu cau i s’hi fica. Ja és a casa!'),
@@ -662,10 +1083,29 @@ export const PORTRAITS_BY_CHARACTER: Readonly<Record<CharacterId, PortraitId | u
   decimon: 'decimon',
   multina: 'multina',
   mitad: 'mitad',
+  molan: 'molan',
   trufa: 'trufa',
   nora: 'nora',
   tachon: 'tachon',
   'capitan-tachon': 'capitan-tachon',
+  merce: 'merce',
+  teo: 'teo',
+  ona: 'ona',
+  tortuga: 'tortuga',
+  platillo: 'platillo',
+  romana: 'romana',
+  albert: 'albert',
+  nerea: 'nerea',
+  lia: 'lia',
+  cangrejo: 'cangrejo',
+  pinza: 'pinza',
+  prisma: 'prisma',
+  estela: 'estela',
+  bernat: 'bernat',
+  nubarron: 'nubarron',
+  nubecilla: 'nubecilla',
+  moda: 'moda',
+  cero: 'cero',
 };
 
 /**
