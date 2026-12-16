@@ -296,6 +296,13 @@ export class ExercisePanel {
       const number = fractionNumber(exercise, this.locale);
       box.append(fractionFigure(exercise.figure), el('p', 'exercise exercise-story', (exercise.ask ?? exercise.story)?.[this.locale] ?? shown), ...(number ? [number] : []));
       exerciseLine.append(box);
+    } else if (!exercise.story && !isChoiceExercise(exercise) && shown.split('▢').length === 2) {
+      // Lo que escribe el niño va DENTRO de la cajita de la cuenta («5 + 2 = [7]»), no en otra
+      // raya debajo: así parecía otra cuenta (16 dic, captura de Luis en el móvil).
+      const [before = '', after = ''] = shown.split('▢');
+      const line = el('p', equationClass(shown));
+      line.append(document.createTextNode(before), el('span', 'answer eq-blank', ''), document.createTextNode(after));
+      exerciseLine.append(line);
     } else exerciseLine.append(el('p', exercise.story ? 'exercise exercise-story' : equationClass(shown), shown));
     // El altavoz solo aparece si el navegador tiene voz en este idioma (a veces carga tarde).
     // Si la voz llega tarde y la voz automática está activa, se lee una sola vez, al aparecer el botón.
@@ -319,13 +326,20 @@ export class ExercisePanel {
     this.chance = isChoiceExercise(exercise);
     const keypad = this.chance ? this.chanceRow(exercise) : this.keypad();
     const exerciseLine = this.exerciseLine(exercise);
+    // La casilla de un dibujo («▢ cm», «8:▢») también recibe lo que se escribe.
+    const boxes = exerciseLine.querySelectorAll<HTMLElement>('.msr-box');
+    if (!this.chance && !exerciseLine.querySelector('.answer') && boxes.length === 1 && boxes[0]) {
+      boxes[0].className = 'msr-box answer eq-blank';
+      boxes[0].textContent = '';
+    }
+    const inLine = exerciseLine.querySelector('.answer') !== null;
 
     this.root.replaceChildren(
       ...(chrome ? headerOf(chrome) : []),
       tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
       exerciseLine,
       // En el azar no se escribe: no hay raya de respuesta.
-      ...(this.chance ? [] : [el('p', 'answer', '')]),
+      ...(this.chance || inLine ? [] : [el('p', 'answer', '')]),
       el('p', 'panel-feedback', ''),
       keypad,
       this.helpRow({ hint: true }),
@@ -652,7 +666,7 @@ export class ExercisePanel {
 
   private renderAnswer(): void {
     const answer = this.root.querySelector<HTMLElement>('.answer');
-    if (answer) answer.textContent = this.answer || ' ';
+    if (answer) answer.textContent = this.answer || '\u00a0';
   }
 
   private onKey(e: KeyboardEvent): void {
