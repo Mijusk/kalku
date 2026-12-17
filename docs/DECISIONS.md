@@ -1322,6 +1322,18 @@ Lo que quedaba del cambio 3 del comité («menos lectura»), con el «sigamos» 
 - **Ningún globo pasa de 20 palabras en Brote ni de 22 en Aventura**, en los dos idiomas (lo pide `storyMissions.test.ts`).
 - **Objetivos de la tarjeta de misión de 2 a 6 palabras** («Arregla el puente de Bruno», «Calma al Gran Alud»). El detalle lo cuentan la escena y la pista.
 
+## Crea tu personaje para todo el mundo (2026-12-14)
+
+Luis vio el creador de personaje «muy dirigido hacia los chicos»: 4 filas de flechas, 3 peinados que eran el mismo casquete y 2 ropas. Debate de 4 a dos vueltas (educadora, videojuegos, creativa visual, psicóloga infantil); acta en la carpeta del proyecto `debate-atuendos/debate.md`.
+
+- **No se pregunta chico o chica.** Un solo catálogo para todos, sin etiquetas. El fallo era la silueta, no la falta de rosa.
+- **Desde el principio y gratis, todo lo que sirve para ser uno mismo:** 6 tonos de piel, 8 peinados (corto, melena que cae por detrás, coleta, dos coletas, trenzas, moño, rizos, de punta) más el pañuelo, 6 colores de pelo naturales (con plateado), 6 prendas (camiseta y pantalón, vestido, falda y leotardos, peto, sudadera, túnica) con un **color favorito** de 8 (rosa y morado para todos) y 6 detalles (nada, gafas, pecas, diadema, pinza de flor, audífono). **Lo de fantasía se sigue ganando** (capas, sombreros, coronas, lazo).
+- El color se guarda en el atuendo (`hairColor`, `favColor`); sin color, cada pieza conserva el suyo, así que los guardados de antes se ven igual. Las piezas con `paint` usan `r`/`R` para el color favorito; el pelo, `h`/`H`; `behind` es la parte que va detrás del cuerpo.
+- **Pañuelo / Mocador** como peinado, liso, del color favorito; no sale en los modelos ni en «¡Sorpréndeme!», y con él no se ponen diadema ni pinza.
+- **Pantalla:** pestañas con miniaturas (Modelos · Piel · Pelo · Ropa · Detalle), 6 modelos ya hechos mezclados sin parejas fijas y «¡Sorpréndeme!» (solo piezas del principio). El personaje de partida es un modelo al azar, no siempre «el chico».
+- **La primera vez el personaje sale «borrado»** (Uni: «con tanto gris casi no te veo») y cada pestaña que se elige le devuelve el color con chispitas. Nada es obligatorio: «¡Así soy yo!» pinta lo que falte y nunca se guarda gris. Al terminar, brazos arriba y Uni celebra la elección, no el aspecto. Textos sin género.
+- Para más adelante: apodo de aventura, Tecla con gafas, pelos de colores de cuento que se ganan. Que vean el pañuelo familias que lo llevan.
+
 ## Postal de mi casa (#183, 2026-12-14)
 
 Debate de tres (juegos, educación, privacidad): `/mnt/project-files/debate-postal/debate.md`. El apodo lo eligió Luis en una tarjeta («según de dónde sale»).

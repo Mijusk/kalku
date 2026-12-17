@@ -12,22 +12,36 @@ import {
   piecesForLayer,
   setPiece,
   validateOutfitPieces,
+  outfitArt,
+  randomOutfit,
+  setColor,
+  STARTER_MODELS,
+  starterPieces,
+  HAIR_COLORS,
+  FAV_COLORS,
 } from '../src/index.js';
+import { createRng } from '@kalku/exercises';
 
 describe('piezas', () => {
   it('son válidas: ids únicos, capa válida, nombres es/ca y dibujos que caben', () => {
     expect(validateOutfitPieces()).toEqual([]);
   });
-  it('al empezar: 4 tonos de piel distintos, 3 peinados, 2 ropas y «nada» en accesorio, espalda y sombrero', () => {
-    const start = (layer: Parameters<typeof piecesForLayer>[0]) => piecesForLayer(layer).filter((p) => p.get === undefined);
-    const body = start('body');
-    expect(body).toHaveLength(4);
-    expect(new Set(body.map((p) => p.art.colors.s)).size).toBe(4);
-    expect(start('hair')).toHaveLength(3);
-    expect(start('clothes')).toHaveLength(2);
-    expect(start('accessory').some((p) => p.id === 'nada' && p.art.rows.length === 0)).toBe(true);
-    expect(start('back').map((p) => p.id)).toEqual(['sin-capa']);
-    expect(start('hat').map((p) => p.id)).toEqual(['sin-sombrero']);
+  it('al empezar (debate del 14 dic): 6 pieles, 9 peinados con el pañuelo, 6 ropas, 6 detalles y «nada» en espalda y sombrero', () => {
+    const body = starterPieces('body');
+    expect(body).toHaveLength(6);
+    expect(new Set(body.map((p) => p.art.colors.s)).size).toBe(6);
+    expect(starterPieces('hair')).toHaveLength(9);
+    expect(starterPieces('clothes')).toHaveLength(6);
+    expect(starterPieces('accessory')).toHaveLength(6);
+    expect(starterPieces('accessory').some((p) => p.id === 'nada' && p.art.rows.length === 0)).toBe(true);
+    expect(starterPieces('back').map((p) => p.id)).toEqual(['sin-capa']);
+    expect(starterPieces('hat').map((p) => p.id)).toEqual(['sin-sombrero']);
+  });
+  it('cada peinado y cada prenda del principio tiene su propio dibujo (no solo otro color)', () => {
+    for (const layer of ['hair', 'clothes'] as const) {
+      const shapes = starterPieces(layer).map((p) => JSON.stringify([p.art.rows, p.behind?.rows ?? []]));
+      expect(new Set(shapes).size).toBe(shapes.length);
+    }
   });
   it('el cuerpo, el pelo y la piel nunca se compran: cada niño se ve como quiera desde el principio', () => {
     for (const layer of ['body', 'hair'] as const) expect(piecesForLayer(layer).every((p) => p.get === undefined)).toBe(true);
@@ -122,5 +136,68 @@ describe('liftPose (levantar un objeto)', () => {
     const g = lifted(outfit);
     // La cara y la camiseta (columnas del centro) son iguales.
     for (let y = 0; y < 16; y++) for (let x = 5; x <= 10; x++) expect(getPx(g, x, y)).toBe(getPx(standing, x, y));
+  });
+});
+
+describe('creador de personaje: colores, modelos y «¡Sorpréndeme!» (14 dic)', () => {
+  const draw = (o: Outfit) => drawCharacter(outfitArt(o), 0);
+  const base: Outfit = { ...DEFAULT_OUTFIT, hair: 'pelo-largo', clothes: 'ropa-vestido', accessory: 'pinza-flor' };
+
+  it('el color de pelo pinta el pelo y el color favorito, la ropa', () => {
+    const a = draw(base);
+    const rubio = draw(setColor(base, 'hairColor', 'rubio'));
+    const rosa = draw(setColor(base, 'favColor', 'rosa'));
+    expect(rubio.px).not.toEqual(a.px);
+    expect(rosa.px).not.toEqual(a.px);
+    expect(rubio.px).toContain(Number.parseInt('e0b04a', 16));
+    expect(rosa.px).toContain(Number.parseInt('ff6fa8', 16));
+  });
+  it('sin colores elegidos, cada pieza conserva el suyo (los guardados de antes se ven igual)', () => {
+    expect(outfitArt(DEFAULT_OUTFIT)).toEqual(outfitPieces(DEFAULT_OUTFIT).map((p) => p.art));
+  });
+  it('la melena cae por detrás del cuerpo: asoma por los lados de los hombros', () => {
+    const g = draw(setPiece(DEFAULT_OUTFIT, 'hair', 'pelo-largo'));
+    const plain = draw(DEFAULT_OUTFIT);
+    expect(getPx(g, 1, 8)).not.toBe(getPx(plain, 1, 8));
+  });
+  it('con pañuelo no salen la diadema ni la pinza', () => {
+    const scarf = setPiece(base, 'hair', 'panuelo');
+    expect(draw(scarf).px).toEqual(draw(setPiece(scarf, 'accessory', 'nada')).px);
+  });
+  it('setColor rechaza colores que no existen y no muta', () => {
+    const before = { ...base };
+    expect(() => setColor(base, 'hairColor', 'verde-moco')).toThrow(RangeError);
+    setColor(base, 'favColor', 'rojo');
+    expect(base).toEqual(before);
+  });
+  it('parseOutfit guarda los colores válidos y quita los inventados', () => {
+    expect(parseOutfit({ ...base, hairColor: 'plata', favColor: 'morado' })).toEqual({ ...base, hairColor: 'plata', favColor: 'morado' });
+    expect(parseOutfit({ ...base, hairColor: 'x', favColor: 3 })).toEqual(base);
+  });
+  it('los modelos usan solo piezas del principio, sin el pañuelo, y la mitad lleva pelo largo, coletas o falda', () => {
+    expect(STARTER_MODELS).toHaveLength(6);
+    for (const m of STARTER_MODELS) {
+      for (const layer of OUTFIT_LAYERS) expect(getPiece(m[layer])?.get).toBeUndefined();
+      expect(m.hair).not.toBe('panuelo');
+      expect(() => outfitArt(m)).not.toThrow();
+    }
+    const long = STARTER_MODELS.filter((m) => ['pelo-largo', 'pelo-dos-coletas', 'pelo-trenzas', 'pelo-coleta', 'pelo-mono'].includes(m.hair) || ['ropa-vestido', 'ropa-falda'].includes(m.clothes));
+    expect(long.length).toBeGreaterThanOrEqual(3);
+  });
+  it('«¡Sorpréndeme!» da solo piezas del principio, nunca el pañuelo, y conserva capa y sombrero', () => {
+    const rng = createRng(42);
+    const worn = { ...DEFAULT_OUTFIT, back: 'capa-roja', hat: 'gorra-azul' };
+    const hairs = new Set<string>();
+    for (let i = 0; i < 2000; i++) {
+      const o = randomOutfit(rng, worn);
+      hairs.add(o.hair);
+      expect(o.hair).not.toBe('panuelo');
+      expect(o.back).toBe('capa-roja');
+      expect(o.hat).toBe('gorra-azul');
+      for (const layer of ['body', 'hair', 'clothes', 'accessory'] as const) expect(getPiece(o[layer])?.get).toBeUndefined();
+      expect(HAIR_COLORS.some((c) => c.id === o.hairColor)).toBe(true);
+      expect(FAV_COLORS.some((c) => c.id === o.favColor)).toBe(true);
+    }
+    expect(hairs.size).toBe(8);
   });
 });

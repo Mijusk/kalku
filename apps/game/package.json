@@ -13,6 +13,7 @@
     "pantallas": "node scripts/revision-pantallas.mjs",
     "jugador": "node scripts/jugador-simulado.mjs",
     "entrada": "node scripts/entrada.mjs",
+    "personaje": "node scripts/personaje.mjs",
     "jugadores": "node scripts/prueba-jugadores.mjs",
     "capturas-mapa": "node scripts/capturas-mapa.mjs",
     "rendimiento-mapa": "node scripts/rendimiento-mapa.mjs",
