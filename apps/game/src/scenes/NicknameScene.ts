@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
-import { tr, trf } from '../i18n';
+import { tr } from '../i18n';
 import { NICKNAME_MAX, NICKNAMES, checkNickname } from '../nickname';
 import { applySettings, loadProgress, type PlayerProgress } from '../progress';
 import { createAccount, startSyncWithTimeout } from '../sync';
 import { goToStory } from '../storyFlow';
-import { stepTag } from '../ui/dom';
 
 /**
  * Pantalla de apodo (#45): la única cosa que escribe el niño para tener cuenta.
@@ -95,7 +94,7 @@ export class NicknameScene extends Phaser.Scene {
     }
 
     // Entrar con la clase o como hijo de una familia se hace desde la pantalla de inicio: aquí solo el apodo.
-    root.replaceChildren(stepTag(trf('setupStep', locale, { n: 2, total: 3 })), text('panel-title', tr('nicknameTitle', locale)), text('panel-feedback', tr('nicknameHint', locale)), choices, input, warning, go);
+    root.replaceChildren(text('panel-title', tr('nicknameTitle', locale)), text('panel-feedback', tr('nicknameHint', locale)), choices, input, warning, go);
     refresh();
   }
 }

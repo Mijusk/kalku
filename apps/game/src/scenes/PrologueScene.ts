@@ -27,7 +27,7 @@ import { withIcon } from '../ui/icons';
 import { expectAnswer } from '../testHook';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
-import { fitGameView, stageView } from './battleLayout';
+import { dialogReserve, fitGameView, stageView } from './battleLayout';
 import { ensureEntryTextures, ENTRY_TEXTURES } from './entryArt';
 import { worldGameSize } from './worldViewport';
 
@@ -61,6 +61,10 @@ const MARK_SPOTS = [
   { dx: 34, dy: 1 },
 ] as const;
 const PORTRAIT_ZOOM = 1.35;
+/** Los colores de la ola de goma: el gris del Borrón, su tramado y el contorno. */
+const WAVE = { fill: 0x9a98a6, dither: 0x7e7c8a, outline: 0x4a4858 } as const;
+/** Lo más a la izquierda que no puede quedar fuera al acercar la cámara: los vecinos a salvo con su cubo. */
+const FOCUS_LEFT = 6;
 const FOCUS_Y = 170;
 const STAGE_HEIGHT = GAME_HEIGHT;
 /** En Brote el Borrón es más pequeño, cabe entero y flota en el cielo (Elena). */
@@ -96,6 +100,8 @@ export class PrologueScene extends Phaser.Scene {
   private baseView: View = { zoom: 1, x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT };
   /** Hacia dónde mira la cámara en vertical (`undefined`: todo el escenario). */
   private focusX: number | undefined;
+  /** Lo que tiene que caber entero al acercar la cámara (de `left` a `right`, en x del escenario). */
+  private focusSpan: { left: number; right: number } | undefined;
   /** El fondo de cada viñeta y cómo se pinta (para repintarlo si cambia la pantalla). */
   private readonly backdrops = new Map<Phaser.GameObjects.Container, { g: Phaser.GameObjects.Graphics; paint: (view: View) => Phaser.GameObjects.Graphics }>();
   private borron: Phaser.GameObjects.Image | undefined;
@@ -108,6 +114,8 @@ export class PrologueScene extends Phaser.Scene {
   private helped = false;
   /** Lo que hizo el niño en las dos cuentas («7 + 5» o las estrellas), para recordarlo al ganar al Borrón. */
   private said: string[] = [];
+  /** La última cuenta resuelta («1 + 18 = 19»): se queda en el panel mientras sale quién se ha salvado. */
+  private solved: string | undefined;
   /** Las casas del primer minuto: el dibujo, su ventana encendida y dónde están. */
   private readonly houses = new Map<ColdOpenHouse, { img: Phaser.GameObjects.Image; light: Phaser.GameObjects.Rectangle; x: number; y: number }>();
   private bells: Phaser.GameObjects.Image[] = [];
@@ -198,7 +206,7 @@ export class PrologueScene extends Phaser.Scene {
 
   /** La cámara enseña todo el ancho del escenario y el fondo de la viñeta de ahora se repinta para llenar la pantalla. */
   private fitView(size: { width: number; height: number }): void {
-    this.baseView = stageView(size);
+    this.baseView = stageView(size, dialogReserve(size));
     this.applyView(false);
     const panel = this.panel;
     const entry = panel ? this.backdrops.get(panel) : undefined;
@@ -216,13 +224,18 @@ export class PrologueScene extends Phaser.Scene {
   private applyView(smooth: boolean): void {
     const base = this.baseView;
     const camera = this.cameras.main;
-    const portrait = base.height > STAGE_HEIGHT * 1.3;
+    // Por la forma de la pantalla (no por el alto que se ve: en el móvil girado el hueco del globo lo agranda).
+    const portrait = this.scale.height > this.scale.width && base.height > STAGE_HEIGHT * 1.3;
     let view: View = base;
     if (portrait && this.focusX !== undefined) {
-      const k = PORTRAIT_ZOOM;
+      // Se acerca lo justo para que quepa todo lo que importa: el niño, los vecinos a salvo
+      // y la casa (en la torre, antes el niño se salía por la izquierda).
+      const span = this.focusSpan;
+      const k = span ? Math.max(1, Math.min(PORTRAIT_ZOOM, base.width / (span.right - span.left))) : PORTRAIT_ZOOM;
       const width = base.width / k;
       const height = base.height / k;
-      const cx = Math.min(Math.max(this.focusX, width / 2), GAME_WIDTH - width / 2);
+      const wanted = span ? Math.min(Math.max(this.focusX, span.right - width / 2), span.left + width / 2) : this.focusX;
+      const cx = Math.min(Math.max(wanted, width / 2), GAME_WIDTH - width / 2);
       const cy = Math.min(Math.max(FOCUS_Y, base.y + height / 2), base.y + base.height - height / 2);
       view = { zoom: base.zoom * k, x: cx - width / 2, y: cy - height / 2, width, height };
     }
@@ -233,20 +246,27 @@ export class PrologueScene extends Phaser.Scene {
       camera.pan(cx, cy, 700, 'Sine.easeInOut', true);
       camera.zoomTo(view.zoom, 700, 'Sine.easeInOut', true);
     } else {
+      // Un acercamiento suave que aún iba de camino (focus justo antes del gran borrado) volvía
+      // a dejar el zoom viejo al irse el panel de la derecha: escenario pequeño con bandas oscuras
+      // en el móvil girado (revisión de los 3 primeros minutos, 17 dic 2026).
+      camera.panEffect.reset();
+      camera.zoomEffect.reset();
       camera.setZoom(view.zoom);
       camera.centerOn(cx, cy);
     }
   }
 
   /** La cámara mira hacia `x` (solo cambia algo en vertical). */
-  private focus(x: number | undefined): void {
+  private focus(x: number | undefined, span?: { left: number; right: number }): void {
     this.focusX = x;
+    this.focusSpan = span;
     this.applyView(true);
   }
 
   /** Lo que mira la cámara para cada casa: entre el niño y la casa. */
   private focusOn(id: ColdOpenHouse): void {
-    this.focus((HERO.x + HOUSES[id]) / 2 + (id === 'tower' ? 40 : 20));
+    const right = HOUSES[id] + (id === 'tower' ? 34 : 30);
+    this.focus((HERO.x + HOUSES[id]) / 2 + (id === 'tower' ? 40 : 20), { left: FOCUS_LEFT, right });
   }
 
   /** El niño antes de crear su personaje: en gris (aún no se le ve), con un poco de luz de la noche. */
@@ -535,7 +555,7 @@ export class PrologueScene extends Phaser.Scene {
         sfx('hit');
         burst(this, borron.x, borron.y, 'star', 14);
         this.addMark();
-        this.float(borron.x, borron.y - 46, tr('coldOpenRub', this.progress.locale), 'info');
+        this.float(borron.x, borron.y - 46, tr('coldOpenRub', this.progress.locale), 'say-borron');
         if (!reducedMotion()) this.tweens.add({ targets: borron, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => borron.setAngle(0) });
         this.time.delayedCall(700, resolve);
       });
@@ -582,6 +602,8 @@ export class PrologueScene extends Phaser.Scene {
       if (!panel || !house || this.finished) return resolve();
       const locale = this.progress.locale;
       const safe = SAFE[id];
+      // Cada acierto acaba en lo que se ha salvado (acta de los 3 primeros minutos): la cuenta resuelta y quién está a salvo.
+      this.exercisePanel?.showCasting(tr(id === 'mia' ? 'coldOpenSavedMia' : id === 'bruno' ? 'coldOpenSavedBruno' : 'coldOpenSavedTower', locale), 'saved', this.solved);
       if (id === 'tower') {
         // El búho se despierta tarde, se le cae el gorro de sueño y sale volando hacia los demás.
         this.owlAwake = true;
@@ -589,7 +611,7 @@ export class PrologueScene extends Phaser.Scene {
         const owl = this.owl;
         if (!owl) return resolve();
         sfx('quest');
-        this.float(owl.x, owl.y - 24, tr('coldOpenOwl', locale), 'heal');
+        this.float(owl.x, owl.y - 24, tr('coldOpenOwl', locale), 'say');
         const bucket = this.add.image(owl.x + 10, owl.y + 8, ENTRY_TEXTURES.bucket + 'tower').setScale(1.6);
         panel.add(bucket);
         if (reducedMotion()) {
@@ -606,11 +628,12 @@ export class PrologueScene extends Phaser.Scene {
       const bucket = this.add.image(house.x + 14, house.y + 24, ENTRY_TEXTURES.bucket + id).setScale(1.6);
       panel.add([who, bucket]);
       sfx('door');
-      this.float(house.x, house.y - 20, `${tr(id === 'mia' ? 'coldOpenMia' : 'coldOpenBruno', locale)}: ${tr('coldOpenGotIt', locale)}`, 'heal');
+      this.float(house.x, house.y - 20, `${tr(id === 'mia' ? 'coldOpenMia' : 'coldOpenBruno', locale)}: ${tr('coldOpenGotIt', locale)}`, 'say');
       const land = (): void => {
         sfx('correct');
         if (!reducedMotion()) this.tweens.add({ targets: [who, bucket], y: '-=8', duration: 160, yoyo: true, repeat: 1 });
-        this.time.delayedCall(1000, resolve);
+        // Medio segundo y sigue (antes 1 s más el hueco hasta el «¡ÑAM!»).
+        this.time.delayedCall(450, resolve);
       };
       if (reducedMotion()) {
         who.setPosition(safe.x, safe.y);
@@ -743,10 +766,19 @@ export class PrologueScene extends Phaser.Scene {
     if (!ui || !panel || this.finished) return Promise.resolve();
     const locale = this.progress.locale;
     const { stars, choices } = round;
-    const gap = 46;
-    const startX = 250 - ((stars - 1) * gap) / 2;
+    // Todas las estrellas dentro de lo que se ve, con aire a los lados: en el móvil en vertical
+    // la cámara está más cerca y la última se salía por el borde (y se contaba mal).
+    const view = this.view;
+    const margin = 30;
+    const gap = Math.min(46, (view.width - margin * 2) / Math.max(1, stars - 1));
+    const centerX = Math.min(Math.max(250, view.x + margin + ((stars - 1) * gap) / 2), view.x + view.width - margin - ((stars - 1) * gap) / 2);
+    const startX = centerX - ((stars - 1) * gap) / 2;
+    // En vertical hay cielo de sobra: por encima del Borrón, sin pisarlo ni pisar las casas.
+    const borronTop = (this.borron?.y ?? BORRON_YOUNG.y) - 22 * (this.borron?.scale ?? BORRON_YOUNG.scale) / 3;
+    const starY = view.y < 0 ? Math.max(view.y + 30, Math.min(BORRON_YOUNG.y - 56, borronTop - 38)) : 104;
     const starImgs = Array.from({ length: stars }, (_, i) => {
-      const star = this.add.image(startX + i * gap, 104, FX_TEXTURES.star).setScale(4);
+      // Por encima de todo: ninguna estrella se esconde detrás del Borrón (se contaría mal).
+      const star = this.add.image(startX + i * gap, starY, FX_TEXTURES.star).setScale(4).setDepth(40);
       panel.add(star);
       if (!reducedMotion()) {
         star.setScale(0);
@@ -896,7 +928,8 @@ export class PrologueScene extends Phaser.Scene {
       }
       if (this.finished) return;
       this.threaten(strike.house, level);
-      const exercise = generateExercise(strike.skill, createRng(randomSeed()));
+      // Solo con el resultado por averiguar: el hueco en medio (_ + 3 = 19) es donde más se falla, y aquí lo importante es acertar (acta de los 3 primeros minutos).
+      const exercise = generateExercise(strike.skill, createRng(randomSeed()), { format: 'result' });
       await this.strike(exercise);
       if (this.finished) return;
       this.calm();
@@ -905,7 +938,7 @@ export class PrologueScene extends Phaser.Scene {
       // Bruno necesita dos: la primera le da en un ojo; con la segunda estornuda y Bruno sale (regla de tres, Marc).
       const next = strikes[i + 1];
       if (next?.house === strike.house) {
-        this.float(UNI.x, UNI.y - 30, tr('coldOpenAgain', this.progress.locale), 'info');
+        this.float(UNI.x, UNI.y - 30, tr('coldOpenAgain', this.progress.locale), 'say');
         continue;
       }
       if (strike.house === 'bruno') {
@@ -932,7 +965,8 @@ export class PrologueScene extends Phaser.Scene {
     await this.wait(1000);
     this.grey?.reset();
     if (!(await this.say('cold-open-erase', (i) => i === 1 && this.emptyShield()))) return;
-    this.focus(HERO.x + 110);
+    // Que quepan el niño, los vecinos y el Borrón entero: luego habla («Me llevo las campanas…»).
+    this.focus(HERO.x + 110, { left: FOCUS_LEFT, right: (this.borron?.x ?? HOUSES.tower) + 56 });
     await this.eraseEverything();
     playMusic('story');
     if (!(await this.say('cold-open-flee', (i) => (i === 0 ? this.teclaArrives() : this.borronFlies())))) return;
@@ -995,7 +1029,8 @@ export class PrologueScene extends Phaser.Scene {
       const fire = (): void => {
         busy = true;
         sfx('correct');
-        panel.showCasting(tr('coldOpenGood', locale));
+        this.solved = solvedLine(exercise);
+        panel.showCasting(tr('coldOpenGood', locale), 'good', this.solved);
         this.time.delayedCall(450, resolve);
       };
       const hint = (prefix?: string): void => {
@@ -1086,7 +1121,7 @@ export class PrologueScene extends Phaser.Scene {
       void this.eraseHouse('tower');
       if (reducedMotion()) {
         // Menos movimiento: la ola en tres franjas fijas, la tapa ya en el marco (Lucía).
-        [0, 1, 2].forEach((k) => panel.add(this.add.rectangle(STOP_AT + 14 + k * 110, this.baseView.y, 100, this.baseView.height, 0xe9e5df, 0.85).setOrigin(0).setDepth(25)));
+        [0, 1, 2].forEach((k) => panel.add(this.add.rectangle(STOP_AT + 14 + k * 110, this.baseView.y, 100, this.baseView.height, WAVE.fill, 0.85).setOrigin(0).setDepth(25)));
         lid.setPosition(STOP_AT, HERO.y - 30);
         clong();
         finish();
@@ -1102,7 +1137,7 @@ export class PrologueScene extends Phaser.Scene {
           this.cameras.main.shake(600, 0.012);
           const base = this.baseView;
           const right = base.x + base.width;
-          const wave = this.add.rectangle(right, base.y - 2, base.width + 80, base.height + 4, 0xe9e5df, 1).setOrigin(0).setDepth(25);
+          const wave = this.eraserWave(base.width + 80, base.height + 4).setPosition(right, base.y - 2).setDepth(25);
           panel.add(wave);
           const crumbs = this.time.addEvent({ delay: 70, repeat: 14, callback: () => burst(this, wave.x, 40 + ((this.time.now / 3) % 200), 'puff', 6) });
           // Primero rápido hasta la casa de Bruno; ahí tu chispa la frena (Elena) y avanza despacio.
@@ -1115,7 +1150,7 @@ export class PrologueScene extends Phaser.Scene {
               sfx('spark');
               castSpell(this, { x: HERO.x + 16, y: HERO.y - 24 }, { x: wave.x, y: HERO.y - 40 }, false, () => {
                 burst(this, wave.x, HERO.y - 40, 'star', 16);
-                this.float(HERO.x + 40, HERO.y - 96, tr('coldOpenBrake', locale), 'heal');
+                this.float(HERO.x + 40, HERO.y - 132, tr('coldOpenBrake', locale), 'heal');
               });
               this.tweens.add({ targets: wave, x: STOP_AT + 14, duration: 1500, ease: 'Sine.easeOut' });
               // La tapa llega girando desde la izquierda y la para justo en tu puerta.
@@ -1141,6 +1176,32 @@ export class PrologueScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * La ola de goma: gris del Borrón, con tramado, el borde de delante en
+   * zigzag y contorno oscuro, como el resto de dibujos. Antes era un
+   * rectángulo beige liso que parecía una pantalla en blanco (acta de los 3
+   * primeros minutos, Lucía).
+   */
+  private eraserWave(width: number, height: number): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics();
+    const tooth = 4;
+    g.fillStyle(WAVE.fill, 1).fillRect(0, 0, width, height);
+    g.fillStyle(WAVE.dither, 1);
+    for (let y = 0; y < height; y += 4) g.fillRect((y / 4) % 2 === 0 ? 2 : 0, y, width, 2);
+    // El borde de delante: dientes de goma mordisqueada.
+    g.fillStyle(WAVE.fill, 1);
+    for (let y = 0; y < height; y += tooth * 2) g.fillTriangle(0, y, -tooth, y + tooth, 0, y + tooth * 2);
+    g.lineStyle(2, WAVE.outline, 1);
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let y = 0; y < height; y += tooth * 2) {
+      g.lineTo(-tooth, y + tooth);
+      g.lineTo(0, y + tooth * 2);
+    }
+    g.strokePath();
+    return g;
+  }
+
   /** El salpicón de goma: el pijama se queda gris (y por eso Uni luego pregunta cómo eras). Tono de gag. */
   private splash(): void {
     const hero = this.hero;
@@ -1149,7 +1210,7 @@ export class PrologueScene extends Phaser.Scene {
     if (fx) fx.grayscale(1);
     else hero.setTint(0x9aa0ad);
     burst(this, hero.x, hero.y - 10, 'puff', 10);
-    this.float(hero.x, hero.y - 60, tr('coldOpenPajama', this.progress.locale), 'info');
+    this.float(hero.x, hero.y - 60, tr('coldOpenPajama', this.progress.locale), 'say');
   }
 
   /** La gota de color: el último píxel de la ventana del reloj salta a tu mano y se queda brillando (amarillo con borde del reloj). */
@@ -1181,4 +1242,11 @@ export class PrologueScene extends Phaser.Scene {
       this.tweens.add({ targets: bell, x: borron.x, y: borron.y, scale: 0.6, angle: 360, duration: 900, delay: i * 200, ease: 'Quad.easeIn', onComplete: () => bell.setVisible(false) });
     });
   }
+}
+
+/** La cuenta con su respuesta en el hueco, para dejarla a la vista tras acertar. */
+function solvedLine(exercise: Exercise): string {
+  const value = (part: 'a' | 'b' | 'c'): number => (part === 'a' ? exercise.a : part === 'b' ? exercise.b : exercise.c);
+  const sign = exercise.operator === '-' ? '−' : exercise.operator === '*' ? '×' : exercise.operator === '/' ? '÷' : exercise.operator;
+  return `${value('a')} ${sign} ${value('b')} = ${value('c')}`;
 }

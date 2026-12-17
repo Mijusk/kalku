@@ -354,7 +354,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡El Borrón va a por la casa de Mía! Cuenta las estrellas y se las lanzamos.', 'El Borrón va a buscar la casa de la Mia! Compta les estrelles i les hi llancem.'),
   ],
   'cold-open-hit': [
-    l('uni', '¡Ya brillo! Y Mía ha salvado su naranja.', 'Ja brillo! I la Mia ha salvat el seu taronja.'),
+    l('uni', '¡Ya brillo! Y Mía ha salvado su color.', 'Ja brillo! I la Mia ha salvat el seu color.'),
     l('borron', '¡Ñam! ¿Y esa casa azul tan rica?', 'Nyam! I aquesta casa blava tan bona?'),
   ],
   'cold-open-eaten': [
@@ -363,11 +363,11 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cold-open-erase': [l('borron', '¡Uf, cuánto pesan! Me las llevo rodando.', 'Uf, quant pesen! Me les emporto rodolant.')],
   'cold-open-flee': [l('borron', '¡Burp! ¡Adiós! ¡Volveré a por más números!', 'Burp! Adéu! Tornaré a buscar més números!')],
-  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Mía, Bruno y el campanero están a salvo.', 'Que bé que has comptat! La Mia, en Bruno i el campaner estan a salvo.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y están todos a salvo!', 'Has continuat encara que costava. I estan tots a salvo!')],
+  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Mía, Bruno y el campanero están a salvo gracias a ti.', 'Que bé que has comptat! La Mia, en Bruno i el campaner són fora de perill gràcies a tu.')],
+  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y están todos a salvo gracias a ti!', 'Has seguit tot i que costava. I tots són fora de perill gràcies a tu!')],
   'cold-open-lid': [
     l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
-    l('uni', 'Cuando suenen todas las campanas, el tiempo volverá a andar.', 'Quan sonin totes les campanes, el temps tornarà a caminar.'),
+    l('uni', 'Cuando suenen todas las campanas, el tiempo volverá a andar.', 'Quan sonin totes les campanes, el temps tornarà a córrer.'),
   ],
   'uni-hello': [
     l('uni', '¡Qué susto! Gracias por ayudarme.', 'Quin ensurt! Gràcies per ajudar-me.'),
@@ -982,7 +982,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Claro! Es la décima campana. Tócala fuerte.', 'És clar! És la desena campana. Toca-la fort.'),
   ],
   'trotamundos': [
-    l('tecla', '¡Diez campanas! El tiempo vuelve a andar y el pueblo tiene todos sus colores.', 'Deu campanes! El temps torna a caminar i el poble té tots els colors.'),
+    l('tecla', '¡Diez campanas! El tiempo vuelve a andar y el pueblo tiene todos sus colores.', 'Deu campanes! El temps torna a córrer i el poble té tots els colors.'),
     l('tecla', 'Has sumado, repartido, medido, contado y leído la hora. Eres Trotamundos de Kalku, {apodo}.', 'Has sumat, repartit, mesurat, comptat i llegit l’hora. Ets Rodamón de Kalku, {apodo}.'),
     l('uni', 'Mira desde la torre: más allá de las Cumbres hay una tierra en blanco.', 'Mira des de la torre: més enllà dels Cims hi ha una terra en blanc.'),
     l('uni', 'Ahí no ha llegado nadie todavía… ¿Oyes? Una campana que no es de este reloj.', 'Allà no hi ha arribat ningú encara… Sents? Una campana que no és d’aquest rellotge.'),

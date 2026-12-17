@@ -90,13 +90,28 @@ export function battleLayout(size: { width: number; height: number }): BattleLay
  * aleja la cámara) y lo que sobra alrededor se rellena con el fondo. `x`, `y`,
  * `width` y `height` son el rectángulo visible, en coordenadas del escenario.
  */
-export function stageView(size: { width: number; height: number }): { zoom: number; x: number; y: number; width: number; height: number } {
-  const zoom = Math.min(1, size.width / STAGE.width, size.height / STAGE.height);
+export function stageView(size: { width: number; height: number }, reserve = 0): { zoom: number; x: number; y: number; width: number; height: number } {
+  const zoom = Math.min(1, size.width / STAGE.width, (size.height - reserve) / STAGE.height);
   const width = size.width / zoom;
   const height = size.height / zoom;
-  // De lo que sobra de alto, algo más va arriba: abajo están los diálogos.
-  const extra = height - STAGE.height;
+  // De lo que sobra de alto, algo más va arriba: abajo están los diálogos (y su hueco, si se pide).
+  const extra = height - reserve / zoom - STAGE.height;
   return { zoom, x: (STAGE.width - width) / 2, y: -extra * 0.45, width, height };
+}
+
+/** Lo que mide de alto, en píxeles de la pantalla, el globo de diálogo en el móvil girado (ver styles.css). */
+export const DIALOG_RESERVE_PX = 100;
+
+/**
+ * Cuánto hay que dejar libre abajo (en unidades del juego de `size`) para que
+ * el globo no tape la escena: solo en el móvil girado, donde no sobra alto.
+ * En el resto de pantallas sobra cielo y no hace falta.
+ */
+export function dialogReserve(size: { width: number; height: number }): number {
+  if (typeof window === 'undefined') return 0;
+  const { innerWidth: w, innerHeight: h } = window;
+  if (!(w > h && h <= 480)) return 0;
+  return (DIALOG_RESERVE_PX * size.height) / h;
 }
 
 /**
