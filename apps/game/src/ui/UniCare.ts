@@ -294,7 +294,7 @@ export function easySum(options: CareOptions, exercise: Exercise = generateExerc
           (choicesRow.firstElementChild as HTMLElement | null)?.focus();
         } else {
           sfx('wrong');
-          feedback.textContent = tr('wrong', locale);
+          feedback.textContent = tr('wrongRetry', locale);
           choices.forEach((b) => {
             if (b.textContent === String(n)) b.disabled = true;
           });

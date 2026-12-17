@@ -1,5 +1,5 @@
 import { CHARACTER_LAYERS, hex, OUTLINE, validatePiece, type CharacterLayer, type PieceArt } from '@kalku/art';
-import type { SkillId } from '@kalku/exercises';
+import type { Rng, SkillId } from '@kalku/exercises';
 
 /** Las capas del personaje, de abajo a arriba. */
 export const OUTFIT_LAYERS = CHARACTER_LAYERS;
@@ -17,6 +17,16 @@ export interface OutfitPiece {
   readonly art: PieceArt;
   /** Cómo se consigue (sin campo: se tiene desde el principio). Ver `wardrobe.ts`. */
   readonly get?: PieceSource;
+  /** Parte que va detrás del cuerpo (la melena que cae por la espalda, el pañuelo sobre los hombros). */
+  readonly behind?: PieceArt;
+  /** Las letras `r` (y `R`, más oscura) se pintan del color favorito del atuendo, si lo tiene. */
+  readonly paint?: boolean;
+  /** Tapa todo el pelo (el pañuelo): no se le ponen encima las piezas `onHair`. */
+  readonly covers?: boolean;
+  /** Va sobre el pelo (diadema, pinza): no sale con un peinado que lo tapa todo. */
+  readonly onHair?: boolean;
+  /** No sale en los modelos rápidos ni en «¡Sorpréndeme!» (el pañuelo: lo elige quien lo lleva). */
+  readonly noRandom?: boolean;
 }
 
 /**
@@ -42,8 +52,52 @@ export type PieceSource =
   | { readonly kind: 'brinco' }
   | { readonly kind: 'tower' };
 
-/** Qué pieza lleva el personaje en cada capa (por id). */
-export type Outfit = Readonly<Record<OutfitLayer, string>>;
+/**
+ * Qué pieza lleva el personaje en cada capa (por id) y, si los ha elegido,
+ * el color del pelo y el color favorito (ids de `HAIR_COLORS` y `FAV_COLORS`).
+ * Sin color, cada pieza conserva el suyo (así los guardados de antes se ven igual).
+ */
+export type Outfit = Readonly<Record<OutfitLayer, string>> & {
+  readonly hairColor?: string;
+  readonly favColor?: string;
+};
+
+/** Un color con nombre para el creador de personaje. */
+export interface NamedColor {
+  readonly id: string;
+  readonly name: { readonly es: string; readonly ca: string };
+  readonly hex: string;
+}
+
+/** Colores de pelo naturales, para todo el mundo desde el principio (debate del 14 dic). Los de cuento se ganan. */
+export const HAIR_COLORS: readonly NamedColor[] = [
+  { id: 'negro', name: { es: 'Negro', ca: 'Negre' }, hex: '#2b2220' },
+  { id: 'castano-oscuro', name: { es: 'Castaño oscuro', ca: 'Castany fosc' }, hex: '#4a2c1c' },
+  { id: 'castano', name: { es: 'Castaño', ca: 'Castany' }, hex: '#7a4a2a' },
+  { id: 'pelirrojo', name: { es: 'Pelirrojo', ca: 'Pèl-roig' }, hex: '#c4562a' },
+  { id: 'rubio', name: { es: 'Rubio', ca: 'Ros' }, hex: '#e0b04a' },
+  { id: 'plata', name: { es: 'Plateado', ca: 'Platejat' }, hex: '#c9ced8' },
+];
+
+/** Color favorito: pinta la ropa, el pañuelo y algunos detalles. Rosa y morado, para todos. */
+export const FAV_COLORS: readonly NamedColor[] = [
+  { id: 'rojo', name: { es: 'Rojo', ca: 'Vermell' }, hex: '#d9534f' },
+  { id: 'naranja', name: { es: 'Naranja', ca: 'Taronja' }, hex: '#f0954a' },
+  { id: 'amarillo', name: { es: 'Amarillo', ca: 'Groc' }, hex: '#f2c14e' },
+  { id: 'verde', name: { es: 'Verde', ca: 'Verd' }, hex: '#4f9d3e' },
+  { id: 'turquesa', name: { es: 'Turquesa', ca: 'Turquesa' }, hex: '#2fa39a' },
+  { id: 'azul', name: { es: 'Azul', ca: 'Blau' }, hex: '#3b6fb6' },
+  { id: 'morado', name: { es: 'Morado', ca: 'Lila' }, hex: '#7d4bb3' },
+  { id: 'rosa', name: { es: 'Rosa', ca: 'Rosa' }, hex: '#ff6fa8' },
+];
+
+/** Un tono más oscuro del mismo color (sombra del pelo, pliegues de la ropa). */
+function shade(color: number, f = 0.72): number {
+  const r = Math.round(((color >> 16) & 255) * f);
+  const g = Math.round(((color >> 8) & 255) * f);
+  const b = Math.round((color & 255) * f);
+  return (r << 16) | (g << 8) | b;
+}
 
 
 /** Cuerpo: cabeza, cara, brazos y piernas. Solo cambia el tono de piel. */
@@ -75,12 +129,16 @@ const skin = (id: string, es: string, ca: string, color: string): OutfitPiece =>
 
 const HAIR_TOP = ['....kkkkkkkk....', '...khhhhhhhhk...', '...khhhhhhhhk...', '....hhhhhhhh....'];
 
-const hair = (id: string, es: string, ca: string, color: string, rows: readonly string[]): OutfitPiece => ({
-  id,
-  layer: 'hair',
-  name: { es, ca },
-  art: { rows, colors: { k: OUTLINE, h: hex(color) } },
-});
+const hair = (id: string, es: string, ca: string, color: string, rows: readonly string[], behind?: readonly string[]): OutfitPiece => {
+  const colors = { k: OUTLINE, h: hex(color), H: shade(hex(color)) };
+  return {
+    id,
+    layer: 'hair',
+    name: { es, ca },
+    art: { rows, colors },
+    ...(behind ? { behind: { rows: [...Array<string>(8).fill(BLANK), ...behind], colors } } : {}),
+  };
+};
 
 const BLANK = '................';
 
@@ -96,18 +154,22 @@ function colorsOf(colors: Readonly<Record<string, string>>): Record<string, numb
 
 type Colors = Readonly<Record<string, string>>;
 
-const piece = (layer: OutfitLayer) => (id: string, es: string, ca: string, colors: Colors, rows: readonly string[], get?: PieceSource): OutfitPiece => ({
-  id,
-  layer,
-  name: { es, ca },
-  art: { rows, colors: colorsOf(colors) },
-  ...(get ? { get } : {}),
-});
+const piece = (layer: OutfitLayer) => (id: string, es: string, ca: string, colors: Colors, rows: readonly string[], get?: PieceSource, paint?: boolean): OutfitPiece => {
+  const c = colorsOf(colors);
+  return {
+    id,
+    layer,
+    name: { es, ca },
+    art: { rows, colors: paint && c.r !== undefined ? { ...c, R: shade(c.r) } : c },
+    ...(get ? { get } : {}),
+    ...(paint ? { paint: true } : {}),
+  };
+};
 const hat = piece('hat');
 const accessory = piece('accessory');
 /** Ropa: las 8 primeras filas (la cabeza) van vacías. */
-const clothes = (id: string, es: string, ca: string, colors: Colors, rows: readonly string[], get?: PieceSource): OutfitPiece =>
-  piece('clothes')(id, es, ca, colors, [...Array<string>(8).fill(BLANK), ...rows], get);
+const clothes = (id: string, es: string, ca: string, colors: Colors, rows: readonly string[], get?: PieceSource, paint?: boolean): OutfitPiece =>
+  piece('clothes')(id, es, ca, colors, [...Array<string>(8).fill(BLANK), ...rows], get, paint);
 
 /**
  * Capa: va detrás del cuerpo y asoma por los hombros, los lados y entre las
@@ -132,17 +194,68 @@ function cape(id: string, es: string, ca: string, color: string, get: PieceSourc
 }
 
 const PIECES: readonly OutfitPiece[] = [
+  skin('piel-0', 'Piel muy clara', 'Pell molt clara', '#fde7d6'),
   skin('piel-1', 'Piel clara', 'Pell clara', '#f8d9bd'),
   skin('piel-2', 'Piel media', 'Pell mitjana', '#e8b48a'),
   skin('piel-3', 'Piel morena', 'Pell morena', '#b9825a'),
   skin('piel-4', 'Piel oscura', 'Pell fosca', '#7a4b30'),
+  skin('piel-5', 'Piel muy oscura', 'Pell molt fosca', '#5c3a26'),
 
+  // Peinados (debate del 14 dic): ocho siluetas distintas, para todo el mundo. `h` es el color del pelo y `H`, su sombra.
   hair('pelo-corto', 'Pelo corto', 'Cabell curt', '#6b3e26', HAIR_TOP),
-  hair('pelo-largo', 'Pelo largo', 'Cabell llarg', '#2b2220', [
-    ...HAIR_TOP,
-    '...h........h...',
-    '...h........h...',
-    '...h........h...',
+  hair('pelo-largo', 'Melena', 'Melena', '#2b2220', [
+    '....kkkkkkkk....',
+    '...khhhhhhhhk...',
+    '..khhhhhhhhhhk..',
+    '..khhhhhhhhhhk..',
+    '..kh........hk..',
+    '..kh........hk..',
+    '..kH........Hk..',
+    '..kH........Hk..',
+  ], ['.kHHhhhhhhhhHHk.', '.kHHHHHHHHHHHHk.', '.kkkkkkkkkkkkkk.']),
+  hair('pelo-coleta', 'Coleta', 'Cua', '#7a4a2a', [
+    '....kkkkkkkk.kk.',
+    '...khhhhhhhhkhhk',
+    '...khhhhhhhhkhHk',
+    '....hhhhhhhh.kHk',
+    '.............khk',
+    '.............kHk',
+    '..............k.',
+  ]),
+  hair('pelo-dos-coletas', 'Dos coletas', 'Dues cues', '#c4562a', [
+    '....kkkkkkkk....',
+    '.kkkhhhhhhhhkkk.',
+    'khhkhhhhhhhhkhhk',
+    'khHkhhhhhhhhkHhk',
+    '.kk..........kk.',
+  ]),
+  hair('pelo-trenzas', 'Trenzas', 'Trenes', '#2b2220', [
+    '....kkkkkkkk....',
+    '...khhhhhhhhk...',
+    '..khhhhhhhhhhk..',
+    '..khhhhhhhhhhk..',
+    '..kh........hk..',
+    '..kH........Hk..',
+    '..kh........hk..',
+    '..kH........Hk..',
+    '..kh........hk..',
+    '..kH........Hk..',
+    '..kk........kk..',
+  ]),
+  hair('pelo-mono', 'Moño', 'Monyo', '#4a2c1c', [
+    '......khhk......',
+    '...kkkhHHhkkk...',
+    '...khhhhhhhhk...',
+    '....hhhhhhhh....',
+  ]),
+  hair('pelo-rizos', 'Rizos', 'Rínxols', '#2b2220', [
+    '...kk.kkkk.kk...',
+    '..khhkhhhhkhhk..',
+    '.khhhhhhhhhhhhk.',
+    '.khhHhhhhhhHhhk.',
+    '.khh........hhk.',
+    '.kHh........hHk.',
+    '..kk........kk..',
   ]),
   hair('pelo-pinchos', 'Pelo de punta', 'Cabell de punta', '#d99a2b', [
     '..k..k.kk.k..k..',
@@ -150,11 +263,35 @@ const PIECES: readonly OutfitPiece[] = [
     '...khhhhhhhhk...',
     '....hhhhhhhh....',
   ]),
+  {
+    id: 'panuelo',
+    layer: 'hair',
+    name: { es: 'Pañuelo', ca: 'Mocador' },
+    paint: true,
+    covers: true,
+    noRandom: true,
+    art: {
+      rows: [
+        '....kkkkkkkk....',
+        '...krrrrrrrrk...',
+        '..krrrrrrrrrrk..',
+        '..krrrrrrrrrrk..',
+        '..krr......rrk..',
+        '..krr......rrk..',
+        '..kRrr....rrRk..',
+        '..kRRrrrrrrRRk..',
+      ],
+      colors: { k: OUTLINE, r: hex('#2fa39a'), R: shade(hex('#2fa39a')) },
+    },
+    behind: { rows: [...Array<string>(8).fill(BLANK), '.kRRRRRRRRRRRRk.', '.kkRRRRRRRRRRkk.', '..kk........kk..'], colors: { k: OUTLINE, R: shade(hex('#2fa39a')) } },
+  },
 
+  // Ropa del principio (seis formas); `r` se pinta del color favorito. Pantalón vaquero `j`, cinturón marrón.
   {
     id: 'ropa-roja',
     layer: 'clothes',
-    name: { es: 'Camiseta roja', ca: 'Samarreta vermella' },
+    name: { es: 'Camiseta y pantalón', ca: 'Samarreta i pantalons' },
+    paint: true,
     art: {
       rows: [
         ...Array<string>(8).fill(BLANK),
@@ -162,32 +299,70 @@ const PIECES: readonly OutfitPiece[] = [
         '...rrrrrrrrrr...',
         '....rrrrrrrr....',
         '....yyyyyyyy....',
-        '.....bb...bb....',
-        '.....bb...bb....',
-        '.....bb...bb....',
+        '.....jj...jj....',
+        '.....jj...jj....',
+        '.....jj...jj....',
       ],
-      colors: { r: hex('#d9534f'), y: hex('#f2c14e'), b: hex('#3b6fb6') },
+      colors: { r: hex('#d9534f'), R: shade(hex('#d9534f')), y: hex('#8a5a33'), j: hex('#34507e') },
     },
   },
+  clothes('ropa-vestido', 'Vestido', 'Vestit', { r: '#2fa39a', w: '#f6f1e3' }, [
+    '....rrrrrrrr....',
+    '...rrrrrrrrrr...',
+    '....rrrrrrrr....',
+    '...rrrrrrwrrr...',
+    '..krrrrrrrrrrk..',
+    '..kkkkkkkkkkkk..',
+    BLANK,
+  ], undefined, true),
+  clothes('ropa-falda', 'Falda y leotardos', 'Faldilla i leotards', { r: '#7d4bb3', w: '#f6f1e3' }, [
+    '....wwwwwwww....',
+    '...wwwwwwwwww...',
+    '....wwwwwwww....',
+    '...krrrrrrrrk...',
+    '..krRrrRrrRrrk..',
+    '.....RR...RR....',
+    '.....ww...ww....',
+  ], undefined, true),
+  clothes('ropa-peto', 'Peto', 'Pantalons de pitet', { r: '#4f9d3e', w: '#f6f1e3' }, [
+    '....wrwwwwrw....',
+    '...wwrrrrrrww...',
+    '....wrrrrrrw....',
+    '....rrrrrrrr....',
+    '.....rr...rr....',
+    '.....rr...rr....',
+    '.....RR...RR....',
+  ], undefined, true),
+  clothes('ropa-sudadera', 'Sudadera', 'Dessuadora', { r: '#f0954a', j: '#34507e' }, [
+    '...RrrrrrrrrR...',
+    '...rrrrrrrrrr...',
+    '...rrRRRRRRrr...',
+    '...rrrrrrrrrr...',
+    '.....jj...jj....',
+    '.....jj...jj....',
+    '.....jj...jj....',
+  ], undefined, true),
   {
     id: 'ropa-verde',
     layer: 'clothes',
-    name: { es: 'Túnica verde', ca: 'Túnica verda' },
+    name: { es: 'Túnica', ca: 'Túnica' },
+    paint: true,
     art: {
       rows: [
         ...Array<string>(8).fill(BLANK),
-        '....gggggggg....',
-        '...gggggggggg...',
-        '....gggggggg....',
+        '....rrrrrrrr....',
+        '...rrrrrrrrrr...',
+        '....rrrrrrrr....',
         '....dddddddd....',
-        '....gggg.ggg....',
+        '....rrrR.Rrr....',
         BLANK,
         BLANK,
       ],
-      colors: { g: hex('#4f9d3e'), d: hex('#2f6b2a') },
+      colors: { r: hex('#4f9d3e'), R: shade(hex('#4f9d3e')), d: hex('#6e4527') },
     },
   },
 
+  // Detalles del principio.
   {
     id: 'nada',
     layer: 'accessory',
@@ -199,10 +374,14 @@ const PIECES: readonly OutfitPiece[] = [
     layer: 'accessory',
     name: { es: 'Gafas', ca: 'Ulleres' },
     art: {
-      rows: [...Array<string>(4).fill(BLANK), '....geggggeg....'],
-      colors: { g: hex('#3b4250'), e: OUTLINE },
+      rows: [...Array<string>(3).fill(BLANK), '....kkk..kkk....', '....cekkkcek....', '....kkk..kkk....'],
+      colors: { k: OUTLINE, c: hex('#bfe6ff'), e: OUTLINE },
     },
   },
+  accessory('pecas', 'Pecas', 'Pigues', { p: '#b5653c' }, [...Array<string>(5).fill(BLANK), '....p.p..p.p....']),
+  { ...accessory('diadema', 'Diadema', 'Diadema', { r: '#ff6fa8' }, [BLANK, BLANK, '...kRrrrrrrRk...'], undefined, true), onHair: true },
+  { ...accessory('pinza-flor', 'Pinza de flor', 'Agulla de flor', { r: '#ff6fa8', y: '#ffd84d' }, [BLANK, '...........r....', '..........ryr...', '...........r....'], undefined, true), onHair: true },
+  accessory('audifono', 'Audífono', 'Audiòfon', { r: '#3b6fb6' }, [...Array<string>(3).fill(BLANK), '............kk..', '.............rk.', '............krk.'], undefined, true),
 
   // Nada en la espalda ni en la cabeza: lo que lleva todo el mundo al empezar.
   { id: 'sin-capa', layer: 'back', name: { es: 'Nada', ca: 'Res' }, art: { rows: [], colors: {} } },
@@ -387,13 +566,60 @@ export function piecesForLayer(layer: OutfitLayer): OutfitPiece[] {
   return OUTFIT_PIECES.filter((p) => p.layer === layer);
 }
 
-/** Las piezas que lleva el atuendo, en orden de capas (la de arriba tapa a la de abajo). */
+/** Las piezas que lleva el atuendo, en orden de capas (la de arriba tapa a la de abajo). Para dibujarlo, `outfitArt`. */
 export function outfitPieces(outfit: Outfit): OutfitPiece[] {
   return OUTFIT_LAYERS.map((layer) => {
     const piece = getPiece(outfit[layer]);
     if (piece?.layer !== layer) throw new RangeError(`La pieza «${outfit[layer]}» no es de la capa ${layer}`);
     return piece;
   });
+}
+
+/** Cómo dibujar un atuendo. */
+export interface OutfitArtOptions {
+  /** Capas que se dibujan «borradas» (en gris, como las dejó el Borrón): el creador de personaje las va pintando. */
+  readonly gray?: ReadonlySet<OutfitLayer>;
+}
+
+/** Un color en gris claro, con la misma luz (lo «borrado»). El contorno se queda. */
+function grayOf(color: number): number {
+  if (color === OUTLINE) return color;
+  const l = 0.3 * ((color >> 16) & 255) + 0.59 * ((color >> 8) & 255) + 0.11 * (color & 255);
+  const v = Math.round(150 + l * 0.35);
+  return (v << 16) | (v << 8) | v;
+}
+
+function recolor(art: PieceArt, change: (ch: string, color: number) => number): PieceArt {
+  return { rows: art.rows, colors: Object.fromEntries(Object.entries(art.colors).map(([ch, c]) => [ch, change(ch, c)])) };
+}
+
+/**
+ * Los dibujos del atuendo, listos para `drawCharacter`: con el color de pelo
+ * y el color favorito aplicados, la parte de detrás del pelo antes del cuerpo
+ * y sin las piezas que van sobre el pelo si el peinado lo tapa (el pañuelo).
+ */
+export function outfitArt(outfit: Outfit, options: OutfitArtOptions = {}): PieceArt[] {
+  const pieces = outfitPieces(outfit);
+  const hairColor = HAIR_COLORS.find((c) => c.id === outfit.hairColor);
+  const favColor = FAV_COLORS.find((c) => c.id === outfit.favColor);
+  const covered = pieces.some((p) => p.covers === true);
+  const styled = (p: OutfitPiece, art: PieceArt): PieceArt => {
+    let out = art;
+    if (p.layer === 'hair' && hairColor && !p.paint) {
+      const h = hex(hairColor.hex);
+      out = recolor(out, (ch, c) => (ch === 'h' ? h : ch === 'H' ? shade(h) : c));
+    }
+    if (p.paint && favColor) {
+      const r = hex(favColor.hex);
+      out = recolor(out, (ch, c) => (ch === 'r' ? r : ch === 'R' ? shade(r) : c));
+    }
+    if (options.gray?.has(p.layer)) out = recolor(out, (_, c) => grayOf(c));
+    return out;
+  };
+  const behind = pieces.flatMap((p) => (p.behind ? [styled(p, p.behind)] : []));
+  const front = pieces.filter((p) => !(covered && p.onHair)).map((p) => styled(p, p.art));
+  // La espalda (capa) va lo primero; luego lo de detrás del pelo; luego el resto.
+  return [...front.slice(0, 1), ...behind, ...front.slice(1)];
 }
 
 /** El cuerpo sin los brazos de los lados, para la pose de levantar un objeto. */
@@ -419,14 +645,21 @@ const RAISED_ARMS_ROWS = [
  * los brazos (del tono de piel) dibujados encima de todo, por si el sombrero
  * es ancho.
  */
-export function liftPose(outfit: Outfit): PieceArt[] {
-  const pieces = outfitPieces(outfit);
-  const body = pieces.find((p) => p.layer === 'body');
-  const skinColor = body?.art.colors.s ?? hex('#e8b48a');
+export function liftPose(outfit: Outfit, options: OutfitArtOptions = {}): PieceArt[] {
+  const arts = outfitArt(outfit, options);
+  const body = arts.find((a) => a.rows === BODY_ROWS);
+  const skinColor = body?.colors.s ?? hex('#e8b48a');
   return [
-    ...pieces.map((p) => (p.layer === 'body' ? { rows: ARMLESS_ROWS, colors: p.art.colors } : p.art)),
+    ...arts.map((a) => (a.rows === BODY_ROWS ? { rows: ARMLESS_ROWS, colors: a.colors } : a)),
     { rows: RAISED_ARMS_ROWS, colors: { k: OUTLINE, s: skinColor } },
   ];
+}
+
+/** Un atuendo con otro color de pelo o color favorito. No muta el que recibe; rechaza colores que no existen. */
+export function setColor(outfit: Outfit, kind: 'hairColor' | 'favColor', id: string): Outfit {
+  const list = kind === 'hairColor' ? HAIR_COLORS : FAV_COLORS;
+  if (!list.some((c) => c.id === id)) throw new RangeError(`El color «${id}» no existe`);
+  return { ...outfit, [kind]: id };
 }
 
 /** Un atuendo nuevo con otra pieza en su capa. No muta el que recibe; rechaza piezas de otra capa o que no existen. */
@@ -443,7 +676,43 @@ export function parseOutfit(raw: unknown): Outfit {
     const id = r[layer];
     return typeof id === 'string' && getPiece(id)?.layer === layer ? id : DEFAULT_OUTFIT[layer];
   };
-  return Object.fromEntries(OUTFIT_LAYERS.map((layer) => [layer, pick(layer)])) as Record<OutfitLayer, string>;
+  const out: Outfit = Object.fromEntries(OUTFIT_LAYERS.map((layer) => [layer, pick(layer)])) as Record<OutfitLayer, string>;
+  const hairColor = HAIR_COLORS.find((c) => c.id === r.hairColor)?.id;
+  const favColor = FAV_COLORS.find((c) => c.id === r.favColor)?.id;
+  return { ...out, ...(hairColor ? { hairColor } : {}), ...(favColor ? { favColor } : {}) };
+}
+
+/**
+ * Modelos ya hechos del creador de personaje (debate del 14 dic): mezclados
+ * en piel, pelo y ropa, sin parejas fijas, la mitad con siluetas de pelo largo
+ * o falda. El personaje de partida es uno al azar.
+ */
+export const STARTER_MODELS: readonly Outfit[] = [
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-2', hair: 'pelo-largo', hairColor: 'castano', clothes: 'ropa-peto', favColor: 'verde', accessory: 'gafas' },
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-4', hair: 'pelo-rizos', hairColor: 'negro', clothes: 'ropa-sudadera', favColor: 'naranja', accessory: 'nada' },
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-1', hair: 'pelo-dos-coletas', hairColor: 'pelirrojo', clothes: 'ropa-vestido', favColor: 'turquesa', accessory: 'pecas' },
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-0', hair: 'pelo-corto', hairColor: 'rubio', clothes: 'ropa-roja', favColor: 'rosa', accessory: 'nada' },
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-5', hair: 'pelo-trenzas', hairColor: 'negro', clothes: 'ropa-falda', favColor: 'morado', accessory: 'pinza-flor' },
+  { back: 'sin-capa', hat: 'sin-sombrero', body: 'piel-3', hair: 'pelo-pinchos', hairColor: 'castano-oscuro', clothes: 'ropa-verde', favColor: 'azul', accessory: 'audifono' },
+];
+
+/** Las piezas del principio de una capa (las que se tienen sin ganar nada). */
+export function starterPieces(layer: OutfitLayer): OutfitPiece[] {
+  return piecesForLayer(layer).filter((p) => p.get === undefined);
+}
+
+/** «¡Sorpréndeme!»: un atuendo al azar solo con piezas del principio, sin las `noRandom`. Conserva capa y sombrero. */
+export function randomOutfit(rng: Rng, base: Outfit = DEFAULT_OUTFIT): Outfit {
+  const pick = (layer: OutfitLayer): string => rng.pick(starterPieces(layer).filter((p) => p.noRandom !== true)).id;
+  return {
+    ...base,
+    body: pick('body'),
+    hair: pick('hair'),
+    clothes: pick('clothes'),
+    accessory: pick('accessory'),
+    hairColor: rng.pick(HAIR_COLORS).id,
+    favColor: rng.pick(FAV_COLORS).id,
+  };
 }
 
 /** Comprueba las piezas: ids únicos y dibujos válidos. Devuelve los errores (vacío si todo bien). */

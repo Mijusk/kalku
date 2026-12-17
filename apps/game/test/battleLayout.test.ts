@@ -73,3 +73,20 @@ describe('en vertical, con el teclado abierto (#265)', () => {
     expect(battleGameSize(390, 200, true).width).toBeGreaterThan(270);
   });
 });
+
+describe('el globo no tapa la escena en el móvil girado (3 primeros minutos, 17 dic 2026)', () => {
+  it('con hueco abajo, el escenario entero cabe encima del globo', () => {
+    const size = { width: 647, height: 270 };
+    const reserve = 75;
+    const view = stageView(size, reserve);
+    // Lo que se ve del escenario por encima del globo: de view.y a view.y + alto visible − hueco.
+    const bottom = view.y + view.height - reserve / view.zoom;
+    expect(view.y).toBeLessThanOrEqual(0);
+    expect(bottom).toBeGreaterThanOrEqual(270 - 0.001);
+    expect(view.width).toBeGreaterThanOrEqual(480);
+  });
+
+  it('sin hueco, igual que siempre', () => {
+    expect(stageView({ width: 647, height: 270 }, 0)).toEqual(stageView({ width: 647, height: 270 }));
+  });
+});

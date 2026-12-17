@@ -1,4 +1,4 @@
-import { bestGear, CREATURES, outfitPieces, shinyLook, shinySprite, type FurniturePiece, type Outfit } from '@kalku/content';
+import { bestGear, CREATURES, outfitArt, shinyLook, shinySprite, type FurniturePiece, type Outfit, type OutfitArtOptions } from '@kalku/content';
 import {
   CHARACTER_FRAMES,
   drawBuilding,
@@ -110,9 +110,9 @@ function addImage(scene: Phaser.Scene, key: string, sheet: Sheet): Phaser.Textur
 export const HERO_KEY = 'hero';
 
 /** (Re)crea la textura del personaje con las piezas del atuendo. Llamar al cambiar de pieza. */
-export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: readonly string[] = loadProgress().gear): void {
+export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: readonly string[] = loadProgress().gear, options: OutfitArtOptions = {}): void {
   // Primero se dibuja (puede lanzar si el atuendo no es válido) y solo después se sustituye la textura.
-  const art = heroArt(outfit, gear);
+  const art = heroArt(outfit, gear, options);
   const sheet = toSheet(Array.from({ length: CHARACTER_FRAMES }, (_, f) => drawCharacter(art, f)));
   if (scene.textures.exists(HERO_KEY)) scene.textures.remove(HERO_KEY);
   addSheet(scene, HERO_KEY, sheet);
@@ -126,9 +126,9 @@ export function characterTexture(scene: Phaser.Scene, key: string, art: readonly
 }
 
 /** Las capas del personaje: su atuendo y, encima, sus mejores bambas (se ven en los pies). */
-export function heroArt(outfit: Outfit, gear: readonly string[]): PieceArt[] {
+export function heroArt(outfit: Outfit, gear: readonly string[], options: OutfitArtOptions = {}): PieceArt[] {
   const feet = bestGear(gear, 'shoes')?.feet;
-  return [...outfitPieces(outfit).map((p) => p.art), ...(feet ? [feet] : [])];
+  return [...outfitArt(outfit, options), ...(feet ? [feet] : [])];
 }
 
 /** Clave del personaje montado en su bici (solo existe si tiene bici). */

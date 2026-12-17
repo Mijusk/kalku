@@ -52,6 +52,15 @@ import { brincoForced, currentDayTime, currentWeather, merchantDay, towerForced 
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
+
+/**
+ * Los primeros pasos en el mapa (aún sin ninguna criatura rescatada): un solo
+ * mensaje, el objetivo. Antes llegaban a la vez el objetivo, la fiesta del mes
+ * y el cofre sorpresa (revisión de los 3 primeros minutos, 17 dic 2026).
+ */
+function firstSteps(progress: { collection: readonly unknown[] }): boolean {
+  return progress.collection.length === 0;
+}
 /** Para decir solo una vez por partida «Esta es tu casa» al pasar cerca. */
 const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
@@ -415,6 +424,8 @@ export class WorldScene extends Phaser.Scene {
   private greetEvent(): void {
     const event = currentEvent();
     if (!event || this.registry.get(EVENT_GREETED_KEY) === event.id) return;
+    // La primera vez en el mapa solo cuenta el objetivo (rescatar al Sumus Brote): la fiesta, a la vuelta.
+    if (firstSteps(loadProgress())) return;
     this.registry.set(EVENT_GREETED_KEY, event.id);
     const locale = loadProgress().locale;
     this.time.delayedCall(800, () => banner(`${event.name[locale]} · ${event.greeting[locale]}`, 'win', 3200));
@@ -1516,7 +1527,7 @@ export class WorldScene extends Phaser.Scene {
     const right = treasure?.mounds.find((m) => m.right);
     const sprite = this.add.image(this.centerOf(tile).x, this.centerOf(tile).y, moundTexture(young && right ? right.number : 0)).setDepth(1);
     this.surprise = { tile, sprite };
-    if (this.registry.get(SURPRISE_HINT_KEY) !== today) {
+    if (this.registry.get(SURPRISE_HINT_KEY) !== today && !firstSteps(progress)) {
       this.registry.set(SURPRISE_HINT_KEY, today);
       this.time.delayedCall(1500, () => {
         if (!this.storyBusy) this.showMessage(tr('surpriseHint', progress.locale));
