@@ -124,6 +124,8 @@ const VISTAS = [
   { id: 'world-mochila', go: async (p) => (await openWorld(p), await tap('Mochila')(p)) },
   { id: 'world-bosque', save: { at: 'bosque-decenas' }, go: openWorld },
   { id: 'world-lago', save: { at: 'lago-reparto' }, go: openWorld },
+  // Mapa gris del principio, camino del primer rescate: tarjeta con el dibujo y la flecha dorada (H07, H18, H19).
+  { id: 'world-primer-rescate', save: { story: { region: 'pradera-uno', step: 3, count: 0, crystals: [] } }, go: openWorld },
   { id: 'artilugios', go: fromBackpack('Artilugios') },
   { id: 'misiones', go: fromBackpack('Misiones') },
   { id: 'mapa', go: fromBackpack('Mapa') },

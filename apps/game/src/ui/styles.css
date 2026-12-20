@@ -3355,6 +3355,10 @@ textarea:focus-visible,
 /* El rescate exacto: piedras grandes para tocar; las tocadas, doradas. */
 .spark-title {
   background: #8a5a00;
+  /* Es la instrucción (H27): en letra normal, sin mayúsculas, que se lea a los 6 años. */
+  padding: 4px 14px;
+  font-size: 1.1rem;
+  text-transform: none;
 }
 
 .spark-stones {

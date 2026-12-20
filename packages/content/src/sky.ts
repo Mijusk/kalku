@@ -63,5 +63,6 @@ export const DAY_LIGHT: Readonly<Record<DayTime, { readonly color: number; reado
   dawn: { color: 0xffb37a, alpha: 0.16 },
   day: { color: 0xffffff, alpha: 0 },
   dusk: { color: 0xff7a45, alpha: 0.24 },
-  night: { color: 0x1b2a6b, alpha: 0.4 },
+  // 0,4 tapaba los caminos junto con el gris (H19, 20 dic 2026).
+  night: { color: 0x1b2a6b, alpha: 0.28 },
 };

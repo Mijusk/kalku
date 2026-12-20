@@ -2265,12 +2265,15 @@ export class BattleScene extends Phaser.Scene {
     const values = t.picked.map((i) => sp.stones[i] ?? 0);
     const sign = sp.op === '+' ? ' + ' : ' × ';
     const sum = values.length >= 2 ? `${values.join(sign)} = ${sparkValue(sp, t.picked) ?? 0}` : values.length === 1 ? String(values[0]) : '';
+    // El título ya es la instrucción («Junta 8: toca 2 piedras», H27); la frase larga solo se oye.
     const ask = sp.op === '*' ? trf('rescueAskMult', locale, { target: sp.target }) : trf(sp.max === 3 ? 'rescueAskAdd3' : 'rescueAskAdd2', locale, { target: sp.target });
+    const title = trf(sp.op === '*' ? 'rescueTitleMult' : sp.max === 3 ? 'rescueTitleAdd3' : 'rescueTitleAdd2', locale, { target: sp.target });
     // Tras dos fallos: Uni (si quedan comodines) enseña las piedras, o se mira cómo sale.
     const stuck = t.misses >= DUEL.freeTries && !t.uni;
     this.panel.showStones({
-      title: trf('rescueSparkTitle', locale, { target: sp.target }),
+      title,
       ask,
+      askHidden: true,
       stones: sp.stones.map((n, i) => ({ label: String(n), picked: t.picked.includes(i), glow: glow.includes(i) })),
       sum,
       ...(feedback ? { feedback } : {}),

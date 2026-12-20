@@ -1424,3 +1424,16 @@ Luis: «yo pondría el típico joystick que aparece donde tú toques; lo de ir t
 - **La mano que enseña** (sin palabras, solo en aparatos de dedo): al llegar al mapa toca el suelo camino del objetivo hasta que el niño se mueve; en las 3 primeras llegadas vuelve si pasa 8 s quieto; nunca con un globo, una historia o un combate. La que arrastra sale una sola vez, cuando el niño da 3 toques hacia el mismo lado en menos de 5 s. Lo que ya ha visto se guarda en `kalku:mano`, que se borra con la cuenta (`LOCAL_KEYS`).
 - **La chispita se abre al ir a ella** (tocándola o con el teclado), no al pisarla de paso (H20). Un toque a menos de 12 px de un botón no mueve al héroe (H16). La Bici ya no sale si no se tiene (H17: `.has-icon` pisaba el atributo `hidden`).
 - **Aplazado:** que en Brote se ande algo más rápido sin correr (cambia lo que valen las bambas), el ajuste de adulto «Solo tocar» y el tamaño grande del joystick (irán con los Ajustes de adulto).
+
+## Combate, mapa y rescate más claros para un niño de 6 (2026-12-20)
+
+Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-prodigy/debate/acta.md`, hallazgos H07–H40).
+
+- **Cartas:** fuera «= ?», «? +» y «×1,5». En Brote las cartas no llevan números, solo de 1 a 3 marcas de golpe; la fuerte contra la criatura lleva «Fuerte» con borde dorado y un brillo que la recorre una vez, y al golpear sale «¡Fuerte!». La carta de la cuenta con hueco dice «resultado» o «falta un número».
+- **Primer turno de los primeros combates:** las cartas piden siempre el resultado (H25), nunca el número que falta (`resultCards` en `@kalku/content`).
+- **«Va a atacar»** se encoge a un estallido naranja quieto junto a la criatura mientras el niño resuelve: sin número ni rojo encima mientras piensa (H30).
+- **Barra de arriba:** solo Cifras y gemas; el nivel, la XP y el dominio no los ve el niño (H24).
+- **Ajustes** pasa a un engranaje de 48 px arriba a la derecha del combate, solo mientras se elige carta (H12); en la entrada se quita el botón, que no hacía nada. El candado de adulto (mantener 2 s) queda para Luis.
+- **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
+- **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
+- **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.

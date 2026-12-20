@@ -58,7 +58,10 @@ export const STRINGS = {
   maniaMissed: { es: 'Esta vez se te escapa. Ya la pillarás.', ca: 'Aquesta vegada se t’escapa. Ja l’atraparàs.' },
   maniaTypeIt: { es: 'Escríbelo con los números.', ca: 'Escriu-ho amb els números.' },
   // Rescate exacto (#215): construir su chispa justa tocando piedras.
-  rescueSparkTitle: { es: 'Su chispa justa: {target}', ca: 'La seva espurna justa: {target}' },
+  // El título es la instrucción (H27, 20 dic 2026): «Su chispa justa: 8» no se entendía.
+  rescueTitleAdd2: { es: 'Junta {target}: toca 2 piedras', ca: 'Ajunta {target}: toca 2 pedres' },
+  rescueTitleAdd3: { es: 'Junta {target}: toca 2 o 3 piedras', ca: 'Ajunta {target}: toca 2 o 3 pedres' },
+  rescueTitleMult: { es: 'Haz {target}: multiplica 2 piedras', ca: 'Fes {target}: multiplica 2 pedres' },
   rescueAskAdd2: { es: 'Toca 2 piedras que sumen {target}.', ca: 'Toca 2 pedres que sumin {target}.' },
   rescueAskAdd3: { es: 'Toca 2 o 3 piedras que sumen {target}.', ca: 'Toca 2 o 3 pedres que sumin {target}.' },
   rescueAskMult: { es: 'Toca 2 piedras que, multiplicadas, den {target}.', ca: 'Toca 2 pedres que, multiplicades, donin {target}.' },

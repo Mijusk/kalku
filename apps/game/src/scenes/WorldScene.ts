@@ -81,6 +81,7 @@ const PLACE_LABELS: Readonly<Record<string, StringKey>> = {
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
 import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory';
+import { VividLayer } from './vividLayer';
 import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
@@ -363,6 +364,8 @@ export class WorldScene extends Phaser.Scene {
 
     this.setupKeyboard();
     this.marker = new TapMarker(this, TILE_SIZE);
+    // Con el mundo gris o de noche, la flecha, el objetivo y la marca del dedo siguen a todo color (H18, H19).
+    new VividLayer(this, () => [...this.story.vividObjects(), this.marker.g]);
     this.band = loadProgress().band;
     this.taps = [];
     this.tapGoal = undefined;

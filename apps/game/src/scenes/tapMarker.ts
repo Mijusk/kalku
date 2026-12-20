@@ -11,7 +11,8 @@ const DARK = 0x1c2430;
  * esquinas son naranjas, tiemblan y se ponen donde parará el héroe. Nunca rojo.
  */
 export class TapMarker {
-  private readonly g: Phaser.GameObjects.Graphics;
+  /** Lo que se pinta (a todo color sobre el mapa gris, ver vividLayer.ts). */
+  readonly g: Phaser.GameObjects.Graphics;
   private tile: { x: number; y: number } | undefined;
   private fade: Phaser.Time.TimerEvent | undefined;
 

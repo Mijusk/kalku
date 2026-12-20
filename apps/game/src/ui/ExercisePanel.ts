@@ -85,6 +85,8 @@ export interface ManiaOption {
 export interface StonesView {
   title: string;
   ask: string;
+  /** La frase larga solo se oye: el título ya la dice (H27). */
+  askHidden?: boolean;
   stones: { label: string; picked: boolean; glow: boolean }[];
   /** Lo que llevan las piedras tocadas («8 + 5 = 13»), o vacío. */
   sum: string;
@@ -567,7 +569,7 @@ export class ExercisePanel {
       node.setAttribute('aria-pressed', String(s.picked));
       stones.append(node);
     });
-    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? view.ask);
+    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? (view.askHidden ? ' ' : view.ask));
     feedback.dataset.kind = view.feedback?.kind ?? 'info';
     const sum = el('p', 'spark-sum', view.sum || ' ');
     sum.setAttribute('aria-live', 'polite');
