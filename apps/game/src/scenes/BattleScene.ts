@@ -76,6 +76,7 @@ import {
   chargeMeter,
   creatureAction,
   dealCards,
+  resultCards,
   DUEL,
   duelButtons,
   duelKit,
@@ -635,6 +636,20 @@ export class BattleScene extends Phaser.Scene {
     this.intentLabel = this.createLabel('battle-intent');
     this.meterLabel = this.createLabel('battle-meter');
     this.intentLabel.setAttribute('aria-live', 'polite');
+    // Mientras el niño resuelve, el aviso del golpe se encoge a un estallido quieto junto a la criatura (debate del
+    // 20 dic 2026): sin número ni rojo encima mientras piensa, que funciona como una cuenta atrás aunque no haya reloj.
+    this.solving = false;
+    const panelRoot = ui.querySelector('.panel');
+    if (panelRoot) {
+      const watch = new MutationObserver(() => {
+        const now = panelRoot.getAttribute('data-state') === 'exercise';
+        if (now === this.solving) return;
+        this.solving = now;
+        this.refreshIntent();
+      });
+      watch.observe(panelRoot, { attributes: true, attributeFilter: ['data-state'] });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => watch.disconnect());
+    }
     // El combate llena su hueco, sin bandas (#265): se recoloca al girar el móvil o al cambiar el panel.
     fitGameView(this, document.getElementById('game'), () => this.relayout(), (w, h) => battleGameSize(w, h, window.innerWidth < window.innerHeight));
     const onResize = (): void => this.placeIntent();
@@ -1019,7 +1034,11 @@ export class BattleScene extends Phaser.Scene {
     // La escalera de nivel sigue a escondidas en la primera carta (debate del entrenamiento, 14 dic): nunca en pruebas ni en la torre.
     const ladderSkill = forced || this.tower ? undefined : placementCardSkill(this.progress);
     this.ladderCard = ladderSkill ? makeCard(ladderSkill, 'current', exerciseSeed(this.rng)) : undefined;
-    const cards = this.ladderCard ? [this.ladderCard, ...dealt.slice(1)] : dealt;
+    const dealtCards = this.ladderCard ? [this.ladderCard, ...dealt.slice(1)] : dealt;
+    // H25: el primer turno de los primeros combates libres pide el resultado, nunca el número que falta.
+    const firstTurn = !forced && !this.tower && !this.tutorial && this.intentTurn <= 1 && this.earlyFights();
+    const cards = firstTurn ? resultCards(dealtCards, this.rng) : dealtCards;
+    if (firstTurn && this.ladderCard && cards[0] !== dealtCards[0]) this.ladderCard = cards[0];
     // La carta del artilugio de la Mano sale en el sitio de la segunda (nunca en una pregunta con nota).
     const out = withSpecial(cards, { gear: this.gear, state: this.gadgets, turn: Math.max(0, this.intentTurn - 1), forced: forced !== undefined, profile: this.progress.profile, rng: this.rng });
     this.gadgets = out.state;
@@ -1130,29 +1149,35 @@ export class BattleScene extends Phaser.Scene {
       : card.special
         ? tr(SPECIAL_DETAIL[card.special], locale)
         : twin
-        ? twinGlyph(card)
+        ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
         : card.slot === 'review'
           ? tr('cardReview', locale)
           : card.slot === 'challenge'
             ? tr('cardChallenge', locale)
             : '';
     const star = card.slot === 'challenge' && this.kit.starCard;
-    const badge = effect.weak ? '×1,5' : undefined;
+    // La carta fuerte contra esta criatura (debate del 20 dic 2026, H22): borde dorado y «Fuerte», nunca «×1,5»,
+    // que en un juego de mates se lee como una cuenta.
+    const badge = effect.weak ? tr('cardStrong', locale) : undefined;
     const badgeIcon: Glyph | undefined = effect.weak ? undefined : star ? 'star' : trazo > 0 ? 'pencil' : undefined;
     const sign = CARD_SIGN[card.icon];
     const cardIcon = CARD_ICON[card.icon];
-    // El tambor son tres golpes: «3×5».
-    const big = card.special === 'drum' ? `3×${drumPower(this.gear)}` : String(effect.damage + trazo);
+    // El tambor son tres golpes: «3×5». En Brote, ningún número de daño: de 1 a 3 marcas de golpe.
+    const brote = this.progress.band === 'young';
+    const big = brote ? undefined : card.special === 'drum' ? `3×${drumPower(this.gear)}` : String(effect.damage + trazo);
+    const marks = card.special === 'drum' ? 3 : effect.weak ? 2 : 1;
+    const shown = brote && !effect.guarded ? `${'{icon:boom}'.repeat(marks)}${detail ? ` ${detail}` : ''}` : detail;
+    const faces = [card.icon, star ? 'btn-face-star' : card.special ? 'btn-face-gadget' : '', effect.weak ? 'btn-face-strong' : ''].filter(Boolean).join(' ');
     return {
       id: button,
       ...(cardIcon ? { icon: cardIcon } : {}),
       label: sign ? `${sign} ${label}` : label,
-      big,
-      detail,
-      face: star ? `${card.icon} btn-face-star` : card.special ? `${card.icon} btn-face-gadget` : card.icon,
+      ...(big !== undefined ? { big } : {}),
+      detail: shown,
+      face: faces,
       ...(badge ? { badge } : {}),
       ...(badgeIcon ? { badgeIcon } : {}),
-      aria: `${label}: ${big}${twin && !effect.guarded && !card.special ? ` (${tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)})` : detail ? ` (${detail})` : ''}`,
+      aria: `${label}${big !== undefined ? `: ${big}` : ''}${twin && !effect.guarded && !card.special ? ` (${tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)})` : detail ? ` (${detail})` : ''}`,
     };
   }
 
@@ -1285,12 +1310,23 @@ export class BattleScene extends Phaser.Scene {
     return undefined;
   }
 
+  /** El niño está resolviendo una cuenta (el panel enseña un ejercicio). */
+  private solving = false;
+
   /** El bocadillo encima de la criatura (HTML, letra clara). */
   private refreshIntent(): void {
     const label = this.intentLabel;
     if (!label) return;
-    richText(label, this.intentTitle(), this.progress.locale);
     label.dataset.intent = this.intent.id;
+    const mini = this.solving && this.intentCost() !== undefined;
+    label.classList.toggle('intent-mini', mini);
+    if (mini) {
+      label.replaceChildren(icon('boom', 24));
+      label.setAttribute('aria-label', plainText(this.intentTitle(), this.progress.locale));
+      this.placeIntent();
+      return;
+    }
+    richText(label, this.intentTitle(), this.progress.locale);
     // Brote (#260): el bocadillo dice también lo que pasa si no se para («−1» y un corazón), porque el panel ya no lo repite.
     label.removeAttribute('aria-label');
     if (this.young) {
@@ -2777,7 +2813,7 @@ export class BattleScene extends Phaser.Scene {
     const home = this.enemy.home;
     sfx('super');
     // A la izquierda de la criatura, donde no pisa el número ni lo que anuncia.
-    floatText(home.x - 96, home.y - 20, `${OP_ICON[op]} ×1,5`, 'weak', this.gameWidth);
+    floatText(home.x - 96, home.y - 20, `${OP_ICON[op]} ${tr('strongHit', this.progress.locale)}`, 'weak', this.gameWidth);
     if (reducedMotion()) return;
     this.starRing(home.x, home.y - 10, 10, 70);
   }
@@ -3507,14 +3543,3 @@ export class BattleScene extends Phaser.Scene {
 /** El aviso del tope de Cifras ya ha salido en esta sesión. */
 let capNoticeSeen = false;
 
-const OP_GLYPH: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-
-/**
- * Cómo se distinguen dos cartas de lo mismo sin leer (revisión del 13 dic):
- * «= ?» pide el resultado y «? +» el número que falta. El lector de pantalla
- * dice las palabras.
- */
-function twinGlyph(card: Card): string {
-  const op = card.operator ? OP_GLYPH[card.operator] : '+';
-  return card.format === 'missing' ? `? ${op}` : '= ?';
-}

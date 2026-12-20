@@ -16,6 +16,10 @@ export const STRINGS = {
   chainSpell: { es: 'Cadena', ca: 'Cadena' },
   cardReview: { es: 'repaso', ca: 'repàs' },
   cardChallenge: { es: 'reto', ca: 'repte' },
+  /** La carta fuerte contra esta criatura (antes «×1,5»). */
+  cardStrong: { es: 'Fuerte', ca: 'Forta' },
+  /** Al golpear con la carta fuerte. */
+  strongHit: { es: '¡Fuerte!', ca: 'Fort!' },
   cardResult: { es: 'resultado', ca: 'resultat' },
   cardMissing: { es: 'el que falta', ca: 'el que falta' },
   cardGuarded: { es: 'se protege', ca: 'es protegeix' },

@@ -669,3 +669,19 @@ function session(policy: Policy, band: 'young' | 'older', profile: MasteryProfil
   }
   return out;
 }
+
+describe('primer turno de los primeros combates (H25, 20 dic 2026)', () => {
+  it('resultCards cambia el número que falta por el resultado, de la misma habilidad', async () => {
+    const { resultCards, makeCard } = await import('../src/index.js');
+    const rng = createRng(7);
+    let missing = 0;
+    for (let i = 0; i < 200; i++) {
+      const card = makeCard('add-within-20-carry', 'current', i * 31 + 1);
+      if (card.format === 'missing') missing++;
+      const [out] = resultCards([card], rng);
+      expect(out?.skill).toBe('add-within-20-carry');
+      expect(out?.format).toBe('result');
+    }
+    expect(missing).toBeGreaterThan(0);
+  });
+});

@@ -2197,6 +2197,15 @@ textarea:focus-visible,
   opacity: 0;
 }
 
+/* Mientras resuelve: solo un estallido naranja, quieto y sin número (debate del 20 dic 2026). */
+.battle-intent.intent-mini {
+  padding: 4px;
+  border-color: #c26722;
+  background: #fff3d1;
+  line-height: 0;
+  animation: none !important;
+}
+
 /* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1» y el corazón). */
 .battle-intent-cost {
   display: block;
@@ -2318,6 +2327,33 @@ textarea:focus-visible,
 /* Carta estrella (Castillo de las Sumas): el reto brilla. */
 .btn-face-star {
   box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 var(--ink);
+}
+
+/* La carta fuerte contra la criatura (debate del 20 dic 2026): borde dorado y un
+   brillo que la recorre una vez; nada de «×1,5». */
+.btn-face-strong {
+  position: relative;
+  overflow: visible;
+  box-shadow: 0 0 0 4px #ffd84d, 0 0 0 6px var(--ink), 0 4px 0 6px var(--ink);
+}
+.btn-face-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 246, 200, 0.75) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  animation: strong-shine 900ms ease-out 200ms 1 both;
+}
+@keyframes strong-shine {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+:root[data-motion='less'] .btn-face-strong::after {
+  animation: none;
+  background: none;
 }
 
 .btn-face-shield-blue {
