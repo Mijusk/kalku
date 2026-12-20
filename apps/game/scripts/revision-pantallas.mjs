@@ -67,10 +67,10 @@ const startScene = (key, data) =>
     },
     [key, data ?? null],
   );
-/** Pulsa el primer botón visible cuyo texto contiene `text`. */
+/** Pulsa el primer botón visible cuyo texto (o etiqueta, si es solo un icono) contiene `text`. */
 const tap = (text) =>
   run((t) => {
-    const b = [...document.querySelectorAll('button')].find((e) => e.getClientRects().length && (e.textContent ?? '').includes(t));
+    const b = [...document.querySelectorAll('button')].find((e) => e.getClientRects().length && `${e.textContent ?? ''} ${e.getAttribute('aria-label') ?? ''}`.includes(t));
     b?.click();
     return Boolean(b);
   }, text);

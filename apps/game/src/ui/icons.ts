@@ -13,7 +13,7 @@ const cache = new Map<string, { url: string; w: number; h: number }>();
 export type IconSize = 24 | 36 | 48 | 64;
 
 /**
- * Algo que se pinta como icono: uno de los 39 de `@kalku/art`, con variante si
+ * Algo que se pinta como icono: uno de los iconos de `@kalku/art`, con variante si
  * hace falta, el dibujo de un artilugio, un retrato (Uni), una cara de Uni,
  * un animal secreto del login o cualquier dibujo con nombre (`art` es la clave
  * de la caché: el mismo nombre, el mismo dibujo). Nunca un emoji.

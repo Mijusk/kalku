@@ -202,7 +202,7 @@ import { ExercisePanel, type DuelChoice, type ManiaOption, type ManiaView, type 
 import { hasVoice, speak } from '../speech';
 import { noteSessionAnswer, noteSessionRescue } from '../session';
 import { banner, clearFx, confetti, floatGlyph, floatText, reducedMotion } from '../ui/fx';
-import { glyph, glyphHtml, heartRow, icon, iconHtml, richText, type Glyph } from '../ui/icons';
+import { glyph, glyphHtml, heartRow, icon, iconButton, iconHtml, richText, type Glyph } from '../ui/icons';
 import { flushGrowthNews, growCompanion, queueGrowthNews } from '../growthNews';
 import { burst, castSpell, drawBattleBackground, drawPlatform, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { battleGameSize, battleLayout, fitGameView, SHORT_BATTLE } from './battleLayout';
@@ -602,6 +602,7 @@ export class BattleScene extends Phaser.Scene {
       this.heartsLabel?.remove();
       this.intentLabel?.remove();
       this.meterLabel?.remove();
+      this.gearButton?.remove();
     });
 
     const ui = document.getElementById('ui');
@@ -639,9 +640,16 @@ export class BattleScene extends Phaser.Scene {
     // Mientras el niño resuelve, el aviso del golpe se encoge a un estallido quieto junto a la criatura (debate del
     // 20 dic 2026): sin número ni rojo encima mientras piensa, que funciona como una cuenta atrás aunque no haya reloj.
     this.solving = false;
+    // Ajustes, en un engranaje arriba a la derecha del combate (H12, 20 dic 2026): debajo de las cartas se tocaba sin
+    // querer. Solo sale mientras se elige carta; abrir Ajustes a media cuenta la perdería.
+    document.querySelectorAll('#game .battle-gear').forEach((e) => e.remove());
+    this.gearButton = iconButton('gear', 'btn battle-gear', () => this.openSettings(), tr('settings', this.progress.locale));
+    this.gearButton.hidden = true;
+    document.getElementById('game')?.append(this.gearButton);
     const panelRoot = ui.querySelector('.panel');
     if (panelRoot) {
       const watch = new MutationObserver(() => {
+        if (this.gearButton) this.gearButton.hidden = this.settingsOpen || panelRoot.getAttribute('data-state') !== 'actions';
         const now = panelRoot.getAttribute('data-state') === 'exercise';
         if (now === this.solving) return;
         this.solving = now;
@@ -991,9 +999,15 @@ export class BattleScene extends Phaser.Scene {
     }
     // Brote (#260): el aviso sale una vez, en el bocadillo de la criatura; el panel solo tiene los botones.
     this.panel.showActions({
+      menu: false,
       choices: this.buttons.map((b) => this.shieldGlow(this.taught(this.choiceOf(b), focus), focus)),
       ...(this.young ? { plain: true } : { intent: { title: this.intentTitle(), note: trf(INTENT_NOTE[this.intent.id], locale, { n: this.smashPower }) } }),
     });
+    if (this.gearButton) {
+      this.gearButton.hidden = this.settingsOpen;
+      this.gearButton.setAttribute('aria-label', tr('settings', locale));
+      this.gearButton.title = tr('settings', locale);
+    }
     this.speakIntent();
     // El panel cambia el tamaño del combate: el bocadillo se recoloca cuando el canvas ya se ha ajustado.
     requestAnimationFrame(() => this.placeIntent());
@@ -1312,6 +1326,8 @@ export class BattleScene extends Phaser.Scene {
 
   /** El niño está resolviendo una cuenta (el panel enseña un ejercicio). */
   private solving = false;
+  /** El engranaje de Ajustes, arriba a la derecha del combate (H12). */
+  private gearButton: HTMLButtonElement | undefined;
 
   /** El bocadillo encima de la criatura (HTML, letra clara). */
   private refreshIntent(): void {
@@ -1371,9 +1387,13 @@ export class BattleScene extends Phaser.Scene {
     // Ni por encima del borde de arriba (móvil girado: se cortaba «Va a atacar») ni por los lados.
     const minTop = hud && hud.height > 0 ? hud.bottom - g.top + 4 + label.offsetHeight : label.offsetHeight + 4;
     const half = label.offsetWidth / 2 + 4;
-    const left = Math.min(Math.max(x, half), Math.max(half, g.width - half));
+    const top = Math.max(y, minTop);
+    // Ni debajo del engranaje de Ajustes (móvil girado, H12): si le llega a la altura, se aparta a la izquierda.
+    const gear = this.gearButton && !this.gearButton.hidden ? this.gearButton.getBoundingClientRect() : undefined;
+    const right = gear && top - label.offsetHeight < gear.bottom - g.top + 4 ? gear.left - g.left - 4 : g.width;
+    const left = Math.min(Math.max(x, half), Math.max(half, right - half));
     label.style.left = `${Math.round(left)}px`;
-    label.style.top = `${Math.round(Math.max(y, minTop))}px`;
+    label.style.top = `${Math.round(top)}px`;
   }
 
   /** Cuenta el encuentro una sola vez por combate, al empezar, y decide si sale el cartel. */
@@ -3505,6 +3525,7 @@ export class BattleScene extends Phaser.Scene {
     const ui = document.getElementById('ui');
     if (!ui || this.settingsOpen) return;
     this.settingsOpen = true;
+    if (this.gearButton) this.gearButton.hidden = true;
     new SettingsPanel(ui, this.progress, {
       onChange: () => {
         // Cada cambio se aplica y se guarda al instante.

@@ -3702,10 +3702,10 @@ html[data-motion='less'] .btn-face-pulse {
 
 /* La tapa de Tecla en el botón Escudo (remates de la entrada, 14 dic): pixel art agrandado sin suavizar. */
 .spell-lid {
-  width: 32px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   image-rendering: pixelated;
-  vertical-align: -5px;
+  vertical-align: -7px;
   margin-right: 6px;
 }
 
@@ -3765,4 +3765,38 @@ html[data-motion='less'] .btn-face-pulse {
 
 .settings-footer .btn {
   min-width: 160px;
+}
+
+/* Ajustes en el combate (H12, 20 dic 2026): un engranaje de 48 px arriba a la derecha, lejos de las cartas. */
+.battle-gear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgb(255 250 240 / 0.85);
+}
+
+.battle-gear[hidden] {
+  display: none;
+}
+
+/* Móvil girado (H40): la tapa del Escudo va encima de la palabra, que si no se sale de la carta. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .spell-grid .spell-label:has(> .spell-lid) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .spell-grid .spell-label > .spell-lid {
+    margin-right: 0;
+  }
 }

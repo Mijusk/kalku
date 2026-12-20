@@ -145,6 +145,11 @@ export interface ActionsView {
   plain?: boolean;
   /** Texto del botón pequeño de abajo (por defecto «Ajustes»; en pareja, «Parar»). */
   menuLabel?: string;
+  /**
+   * `false`: sin botón pequeño debajo de las cartas. El combate lleva Ajustes en un engranaje
+   * arriba a la derecha (H12, 20 dic 2026): los niños que iban tocando cartas acababan en Ajustes.
+   */
+  menu?: boolean;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -219,7 +224,7 @@ export class ExercisePanel {
       ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
-      button(options.menuLabel ?? tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
+      ...(options.menu === false ? [] : [button(options.menuLabel ?? tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings())]),
     );
   }
 
