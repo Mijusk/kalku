@@ -1336,15 +1336,17 @@ export class BattleScene extends Phaser.Scene {
     label.dataset.intent = this.intent.id;
     const mini = this.solving && this.intentCost() !== undefined;
     label.classList.toggle('intent-mini', mini);
+    label.removeAttribute('aria-label');
     if (mini) {
-      label.replaceChildren(icon('boom', 24));
-      label.setAttribute('aria-label', plainText(this.intentTitle(), this.progress.locale));
+      // El lector de pantalla sigue oyendo el aviso: va en el texto alternativo del estallido (un div no admite aria-label).
+      const boom = icon('boom', 24);
+      boom.alt = plainText(this.intentTitle(), this.progress.locale);
+      label.replaceChildren(boom);
       this.placeIntent();
       return;
     }
     richText(label, this.intentTitle(), this.progress.locale);
     // Brote (#260): el bocadillo dice también lo que pasa si no se para («−1» y un corazón), porque el panel ya no lo repite.
-    label.removeAttribute('aria-label');
     if (this.young) {
       const cost = this.intentCost();
       if (cost) {
