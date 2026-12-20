@@ -66,6 +66,11 @@ function glyphImage(g: Glyph): { url: string; w: number; h: number } {
   return out;
 }
 
+/** Cualquier `Glyph` como `data:` PNG y su tamaño en píxeles de dibujo (para escalarlo a mano, como el joystick). */
+export function glyphSource(g: Glyph): { url: string; w: number; h: number } {
+  return glyphImage(g);
+}
+
 /** La imagen del icono como `data:` PNG (vacía si no hay canvas). */
 export function iconUrl(id: IconId, options: IconOptions = {}): string {
   return glyphImage({ icon: id, ...options }).url;

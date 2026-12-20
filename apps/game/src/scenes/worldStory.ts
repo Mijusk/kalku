@@ -585,6 +585,12 @@ export class WorldStory {
     this.edge.setVisible(true).setRotation(Math.atan2(dy, dx)).setPosition(mx + dx * k, my + dy * k);
   }
 
+  /** ¿Hay alguien con quien hablar en esa casilla (o justo debajo de su cabeza)? */
+  talkerAt(tile: Point): boolean {
+    for (const t of this.npcTiles.values()) if (t.x === tile.x && (t.y === tile.y || t.y - 1 === tile.y)) return true;
+    return false;
+  }
+
   /** Mueve a Uni detrás del personaje, la marca «!» y la flecha. Se llama cada fotograma. */
   update(heroTile: Point, wanderers: readonly { tile: Point }[]): void {
     const tx = this.hero.x - (this.hero.flipX ? -10 : 10);

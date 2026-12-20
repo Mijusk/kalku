@@ -39,8 +39,13 @@ export interface GearItem {
   readonly giftFrom?: string;
 }
 
-/** Correr (Mayúsculas o el botón «Correr») multiplica la velocidad a pie. En bici no se suma. */
-export const RUN_BOOST = 1.35;
+/** Correr (Mayúsculas, o solo al empujar el joystick un rato) multiplica la velocidad a pie. En bici no se suma. */
+export const RUN_BOOST = 1.4;
+/**
+ * Corriendo nunca se pasa de aquí (debate del 20 dic 2026): la bici más lenta
+ * (1,7) tiene que seguir siendo más rápida que cualquier carrera a pie.
+ */
+export const RUN_MAX = 1.6;
 /** Tope de velocidad: más rápido no se ve bien el mapa ni se puede parar a tiempo. */
 export const MAX_SPEED = 2.6;
 
@@ -223,7 +228,8 @@ export function moveSpeed(state: MoveState): number {
   const bike = bestGear(state.owned, 'bike');
   if (state.riding && bike) return Math.min(MAX_SPEED, bike.speed);
   const shoes = bestGear(state.owned, 'shoes')?.speed ?? 1;
-  return Math.max(1, Math.min(MAX_SPEED, shoes * (state.running ? RUN_BOOST : 1)));
+  const run = state.running ? Math.max(shoes, Math.min(RUN_MAX, shoes * RUN_BOOST)) : shoes;
+  return Math.max(1, Math.min(MAX_SPEED, run));
 }
 
 /** Lo que tarda un paso de una casilla con esa velocidad (en ms enteros). */

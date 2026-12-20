@@ -73,6 +73,8 @@ import '../ui/scholars.css';
 import { announceGadgets } from '../gadgetNews';
 import { openBackpackPanel } from '../ui/BackpackPanel';
 import { fitWorldView } from './worldViewport';
+import { TouchMove } from '../input/touchMove';
+import { TapMarker } from './tapMarker';
 
 export interface CastleSceneData {
   castle: string;
@@ -175,6 +177,11 @@ export class CastleScene extends Phaser.Scene {
   private busy = false;
   private keys!: Record<Direction, Phaser.Input.Keyboard.Key[]>;
   private queued: Direction | undefined;
+  /** Moverse con el dedo (tocar o joystick) y la marca de la casilla tocada. */
+  private touch!: TouchMove;
+  private marker!: TapMarker;
+  /** Último empujón del joystick contra algo (para no repetirlo en cada fotograma). */
+  private stickBump = { key: '', at: 0 };
   /** Lo último con lo que se habló solo (al llegar): no vuelve a saltar hasta alejarse. */
   private lastTalk: Point | undefined;
   private sinceCloser = 0;
@@ -970,37 +977,62 @@ export class CastleScene extends Phaser.Scene {
       if (this.inMoment) this.skipMoment();
       else if (!this.busy) this.goNext();
     });
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      // Tocar la pantalla corta el momento de abrir o el repaso.
-      if (this.inMoment) return this.skipMoment();
-      if (this.busy || dialogOpen()) return;
-      const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
-      this.uniAhead = false;
-      // Tocar a alguien (o una puerta cerrada) en su zona de 3 × 3 casillas: ir a su lado y hablar al llegar (acta, punto 9).
-      const thing = this.thingNear(target);
-      if (thing) {
-        const section = thing.kind === 'giver' ? thing.room : thing.kind === 'guardian' ? this.inside.throneSection : undefined;
-        this.goTo(thing.at, section);
-        return;
-      }
-      const motif = this.motifNear(target);
-      if (motif) {
+    // Con el dedo: tocar para ir o hablar, arrastrar para el joystick (debate del 20 dic 2026).
+    this.marker = new TapMarker(this, TILE_SIZE);
+    this.touch = new TouchMove(this, {
+      band: () => this.progress.band,
+      // Tocar la pantalla corta el momento de abrir o el repaso, al momento.
+      onDown: () => {
+        if (!this.inMoment) return false;
+        this.skipMoment();
+        return true;
+      },
+      onTap: (pointer) => this.tapAt(pointer),
+      talkerAt: (wx, wy) => this.thingNear({ x: Math.floor(wx / TILE_SIZE), y: Math.floor(wy / TILE_SIZE) }) !== undefined,
+      canMove: () => !this.busy && !this.inMoment && !dialogOpen(),
+      onStickStart: () => {
+        this.route = [];
         this.goal = undefined;
-        this.pokeGoal = motif;
-        const spot = this.motifSpot(motif.motif);
-        this.route = spot ? insidePath(this.inside, this.progress.castles, this.tile, spot) : [];
-        if (this.route.length === 0) this.poke(motif);
-        return;
-      }
-      this.goal = undefined;
-      this.pokeGoal = undefined;
-      this.route = insidePath(this.inside, this.progress.castles, this.tile, target);
+        this.pokeGoal = undefined;
+        this.uniAhead = false;
+        this.marker.hide();
+      },
     });
+  }
+
+  /** Un toque (o clic) dentro del castillo: ir a alguien y hablar, mirar una cosa contable o ir a esa casilla. */
+  private tapAt(pointer: Phaser.Input.Pointer): void {
+    if (this.inMoment) return this.skipMoment();
+    if (this.busy || dialogOpen()) return;
+    const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
+    this.uniAhead = false;
+    // Tocar a alguien (o una puerta cerrada) en su zona de 3 × 3 casillas: ir a su lado y hablar al llegar (acta, punto 9).
+    const thing = this.thingNear(target);
+    if (thing) {
+      this.marker.hide();
+      const section = thing.kind === 'giver' ? thing.room : thing.kind === 'guardian' ? this.inside.throneSection : undefined;
+      this.goTo(thing.at, section);
+      return;
+    }
+    const motif = this.motifNear(target);
+    if (motif) {
+      this.marker.hide();
+      this.pokeGoal = motif;
+      const spot = this.motifSpot(motif.motif);
+      this.route = spot ? insidePath(this.inside, this.progress.castles, this.tile, spot) : [];
+      if (this.route.length === 0) this.poke(motif);
+      return;
+    }
+    this.goal = undefined;
+    this.pokeGoal = undefined;
+    this.route = insidePath(this.inside, this.progress.castles, this.tile, target);
+    // Dónde va (H14): dorado si llega a la casilla tocada; naranja donde parará si no.
+    const end = this.route[this.route.length - 1] ?? this.tile;
+    this.marker.show(end, this.same(end, target));
   }
 
   /** La cosa contable que se tocó y a la que se va andando (para tocarla al llegar). */
   private pokeGoal: CastleScene['motifs'][number] | undefined;
-
   /**
    * Con quién se habla al tocar cerca (zona de 3 × 3 casillas): lo de la
    * casilla tocada o, si no hay nada, lo de al lado (primero lo que toca).
@@ -1079,17 +1111,39 @@ export class CastleScene extends Phaser.Scene {
     this.updateGuides(delta);
     this.updateTags();
     if (this.moving || this.busy || dialogOpen()) return;
-    const pressed = this.pressedDirection() ?? this.queued;
+    const keyDir = this.pressedDirection() ?? this.queued;
+    const stickDir = keyDir === undefined ? this.touch.direction() : undefined;
+    const pressed = keyDir ?? stickDir;
     this.queued = undefined;
     if (pressed !== undefined) {
       this.route = [];
       this.goal = undefined;
       this.pokeGoal = undefined;
       this.uniAhead = false;
-      const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[pressed] as [number, number];
-      const to = { x: this.tile.x + d[0], y: this.tile.y + d[1] };
-      if (insideWalkable(this.inside, this.progress.castles)(to)) this.walkTo(to);
-      else this.bump(to, pressed);
+      const walkable = insideWalkable(this.inside, this.progress.castles);
+      const ahead = (dir: Direction): Point => {
+        const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] as [number, number];
+        return { x: this.tile.x + d[0], y: this.tile.y + d[1] };
+      };
+      const to = ahead(pressed);
+      if (walkable(to)) {
+        this.walkTo(to);
+        return;
+      }
+      // Ayuda en las esquinas con el joystick: si el dedo también empuja hacia el otro lado y por ahí se puede, se va por ahí.
+      const alt = stickDir ? this.touch.corner() : undefined;
+      if (alt && walkable(ahead(alt))) {
+        this.walkTo(ahead(alt));
+        return;
+      }
+      // Con el joystick, el mismo empujón contra lo mismo no se repite en cada fotograma.
+      if (stickDir) {
+        const key = `${to.x},${to.y}`;
+        if (key === this.stickBump.key && this.time.now - this.stickBump.at < 1500) return;
+        this.stickBump = { key, at: this.time.now };
+        if (!thingAt(this.inside, to) && !this.motifs.some(({ motif: m }) => to.y === m.at.y && to.x >= m.at.x && to.x < m.at.x + m.width)) this.marker.show(to, false);
+      }
+      this.bump(to, pressed);
       return;
     }
     const next = this.route.shift();
@@ -1170,6 +1224,7 @@ export class CastleScene extends Phaser.Scene {
       onComplete: () => {
         this.moving = false;
         this.hero.setFrame(0);
+        this.marker.arrive(this.tile);
         this.arrive();
       },
     });

@@ -6,6 +6,7 @@ import { HERO_KEY, RIDER_KEY } from '../art/textures';
 import { tr } from '../i18n';
 import { BIKE_GLYPH, SHOE_GLYPH, withIcon, type Glyph } from '../ui/icons';
 import { loadProgress, saveProgress } from '../progress';
+import { touchFirst } from '../input/handHint';
 
 /** Registro de Phaser: «Correr» encendido con el botón (dura toda la partida, no se guarda). */
 const RUN_TOGGLE_KEY = 'runToggle';
@@ -26,6 +27,8 @@ export class WorldGear {
   /** Copia de lo guardado (bambas, bici y si va en ella), para no leer el guardado en cada paso. */
   private gear: readonly string[] = [];
   private ride = false;
+  /** Carrera sola con el dedo (0 = andar, 1 = corriendo del todo; en Brote sube poco a poco). */
+  private auto = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -56,9 +59,27 @@ export class WorldGear {
     return isRiding({ owned: this.gear, riding: this.ride });
   }
 
+  /**
+   * Corre solo, sin botón (debate del 20 dic 2026): el joystick lleva un rato
+   * hacia el mismo lado o el camino tocado es largo. `ramp` va de 0 a 1.
+   */
+  setAuto(ramp: number): void {
+    this.auto = Math.max(0, Math.min(1, ramp));
+  }
+
+  /** ¿Va corriendo solo ahora (para el polvo de los pies)? */
+  autoRunning(): boolean {
+    return this.auto > 0 && !this.riding();
+  }
+
   /** Lo que tarda ahora un paso de una casilla. */
   stepMs(baseMs: number): number {
-    return stepDuration(baseMs, moveSpeed({ owned: this.gear, riding: this.ride, running: this.running() }));
+    const state = { owned: this.gear, riding: this.ride };
+    if (this.running()) return stepDuration(baseMs, moveSpeed({ ...state, running: true }));
+    const walk = moveSpeed({ ...state, running: false });
+    if (this.auto === 0) return stepDuration(baseMs, walk);
+    const run = moveSpeed({ ...state, running: true });
+    return stepDuration(baseMs, walk + (run - walk) * this.auto);
   }
 
   /** Fotograma de un paso: en bici, los radios giran (0 y 1); a pie, el paso que toque. */
@@ -121,14 +142,15 @@ export class WorldGear {
     const riding = hasBike && this.ride;
     this.bikeButton.hidden = !hasBike;
     this.bikeButton.setAttribute('aria-pressed', String(riding));
-    // En bici no se corre: el botón se esconde para no liar.
-    this.runButton.hidden = riding;
+    // En bici no se corre: el botón se esconde para no liar. Con el dedo tampoco hay botón: se corre solo.
+    this.runButton.hidden = riding || touchFirst();
     this.runButton.setAttribute('aria-pressed', String(this.scene.registry.get(RUN_TOGGLE_KEY) === true));
   }
 
   /** Una vez por partida, al echar a andar por el mapa, cómo se corre. */
   hintOnce(show: (text: string) => void): void {
-    if (this.scene.registry.get(RUN_HINT_KEY) === true) return;
+    // Con el dedo no hay Mayúsculas ni botón: se corre solo, así que no hay nada que explicar.
+    if (touchFirst() || this.scene.registry.get(RUN_HINT_KEY) === true) return;
     this.scene.registry.set(RUN_HINT_KEY, true);
     show(tr('runHint', loadProgress().locale));
   }

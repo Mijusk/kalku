@@ -3694,6 +3694,12 @@ html[data-motion='less'] .btn-face-pulse {
   gap: 8px;
 }
 
+/* `hidden` siempre gana (auditoría H17: la Bici salía sin tener bici porque
+   `display: inline-flex` pisaba el atributo). */
+.has-icon[hidden] {
+  display: none !important;
+}
+
 /* Sobre fondo oscuro, el icono va en una pastilla clara para que se vea el contorno. */
 .px-chip {
   display: inline-flex;
