@@ -1463,3 +1463,22 @@ Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-pro
 - **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
 - **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
 - **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.
+
+## Menos texto y más claro, de la portada al puente de Bruno (2026-12-22)
+
+Luis: una profesora le dijo que hay cosas que los niños no entienden, y pide «dejarlo más claro y menos texto». Se jugó la entrada entera (portada, curso, prólogo, personaje, Tecla, mapa, primer combate y puente de Bruno) apuntando cada texto que sale en pantalla, antes y después.
+
+| Palabras en pantalla (móvil, castellano) | Antes | Ahora |
+| --- | --- | --- |
+| 1.º, en total / solo globos | 698 / 338 | 464 / 196 |
+| 3.º, en total / solo globos | 811 / 375 | 573 / 233 |
+| 5.º, en total / solo globos | 791 / 357 | 585 / 225 |
+
+- **Una idea por globo y frases de hasta 12 palabras en Brote y 14 en Aventura**, como mucho dos globos seguidos (tres en el prólogo, uno por dibujo). Lo comprueba `storyMissions.test.ts` en los dos idiomas; las demás escenas siguen con su límite de antes.
+- **La instrucción es la acción:** «¡Sigue la flecha!» en vez de contar dónde está cada uno; «¡Ya casi está! Toca «Rescatar».» y las piedras se explican al llegar («Junta 8: toca 2 piedras»).
+- **Fuera palabras que un niño de 1.º no conoce:** Chispómetro (sigue para el lector de pantalla), chispa justa, testigo, interrogar, combinación. «Para el golpe» y «Si no paras: −1» se leían de dos maneras (parar / para): ahora «te protege» y «Sin Escudo: −1».
+- **Cartas en Brote:** sin «resultado» ni «el que falta»; se ven la operación y las marcas de golpe.
+- **Fin del primer combate:** una sola frase de resumen. «Seguir explorando» pasa a «Ir al mapa» en todo el juego (a mitad de un puzle parecía «seguir con el puzle»).
+- **Puente de Bruno:** «Elige tablones que sumen 8.»; que valen varias formas se ve al resolverlo («También valía: 4 + 4»).
+- **Curso y «¿Te leo yo?»:** sin la frase pequeña de debajo; los botones ya lo dicen.
+- **No se toca:** las pistas de las cuentas, los nombres propios ni lo que dicen los personajes a partir del Castillo de las Sumas. Queda para otra pasada.

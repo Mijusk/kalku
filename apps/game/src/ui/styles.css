@@ -1527,6 +1527,12 @@ a.btn {
     min-height: 52px;
     font-size: 1.2rem;
   }
+  /* «¿Te leo yo?»: el dibujo al lado de la frase; encima, la letra tocaba el borde. */
+  .btn-read-choice {
+    flex-direction: row;
+    gap: 12px;
+    min-height: 72px;
+  }
 }
 
 /* Panel «Misiones». */

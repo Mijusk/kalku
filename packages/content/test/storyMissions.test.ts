@@ -117,6 +117,28 @@ describe('las escenas de las misiones', () => {
     }
   });
 
+  it('la entrada y el primer encargo se entienden con 6 años: una idea por globo (12 palabras en Brote, 14 en Aventura) y dos globos seguidos como mucho', () => {
+    // De la portada al puente de Bruno: lo que lee un niño antes de saber si el juego le gusta (22 dic 2026).
+    const entry: readonly SceneId[] = [
+      'prologue', 'cold-open-wake', 'cold-open-hit', 'cold-open-eaten', 'cold-open-erase', 'cold-open-flee', 'cold-open-praise', 'cold-open-praise-helped', 'cold-open-lid',
+      'uni-hello', 'tecla-training', 'tecla-training-done', 'first-battle-tip', 'first-battle-shield', 'shield-remind', 'color-back', 'first-battle-miss', 'first-battle-chain',
+      'first-battle-hit', 'first-battle-rescue', 'first-rescue-done', 'bruno-bridge', 'bridge-tachon', 'bridge-twist', 'bruno-fixes',
+    ];
+    for (const { name, scenes, max } of [{ name: 'Brote', scenes: SCENES, max: 12 }, { name: 'Aventura', scenes: SCENES_OLDER, max: 14 }]) {
+      for (const id of entry) {
+        // El prólogo son tres viñetas (una por dibujo) y en el duelo hablan Uni y el Borrón.
+        expect(scenes[id].length, `${name} ${id}`).toBeLessThanOrEqual(id === 'prologue' || id === 'cold-open-wake' ? 3 : 2);
+        for (const line of scenes[id]) {
+          for (const locale of ['es', 'ca'] as const) {
+            expect(words(line.text[locale]), `${name} ${id} ${locale}: ${line.text[locale]}`).toBeLessThanOrEqual(max);
+            // Palabras que un niño de 1.º no conoce y que ya estuvieron aquí.
+            expect(line.text[locale], `${name} ${id}`).not.toMatch(/chisp[óo]metro|espurn[òo]metre|testigo|testimoni|interr[óo]g|combinaci[óo]|se sostiene|chispa justa|espurna justa/i);
+          }
+        }
+      }
+    }
+  });
+
   it('escenas cortas: ninguna pasa de 5 globos y las que empiezan una misión, de 4', () => {
     for (const band of BANDS) {
       for (const [id, lines] of Object.entries(band.scenes) as [SceneId, readonly DialogLine[]][]) {

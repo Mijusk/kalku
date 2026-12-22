@@ -333,86 +333,84 @@ const l = (who: CharacterId, es: string, ca: string): DialogLine => ({ who, text
 export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   // Tres viñetas y, enseguida, el primer minuto (coldOpen.ts). Brote: en la pradera, al atardecer.
   prologue: [
-    l(
-      'narrator',
-      'Esto es Kalku, un mundo que funciona con números. Las campanas del reloj de la plaza dan las horas: ¡din, don!',
-      "Això és Kalku, un món que funciona amb números. Les campanes del rellotge de la plaça toquen les hores: ding, dong!",
-    ),
-    l(
-      'narrator',
-      'Una tarde llegó volando el Gran Borrón, una nube de goma de borrar con muchísima hambre… ¡de números!',
-      'Una tarda va arribar volant el Gran Borrón, un núvol de goma d’esborrar amb moltíssima gana… de números!',
-    ),
-    l(
-      'narrator',
-      'Tú estabas en la pradera. Y a tu lado cayó una chispa pequeñita, apagada y asustada.',
-      'Tu eres a la prada. I al teu costat va caure una espurna petitona, apagada i espantada.',
-    ),
+    l('narrator', 'Esto es Kalku. Aquí todo funciona con números.', 'Això és Kalku. Aquí tot funciona amb números.'),
+    l('narrator', 'Un día llegó el Gran Borrón. ¡Se come los números!', 'Un dia va arribar el Gran Borrón. Es menja els números!'),
+    l('narrator', 'Y a tu lado cayó una lucecita apagada.', 'I al teu costat va caure una llumeta apagada.'),
   ],
   'cold-open-wake': [
-    l('uni', '¡Hola! Soy Uni, una chispa de número. ¡Me he quedado sin luz!', 'Hola! Soc la Uni, una espurna de número. M’he quedat sense llum!'),
-    l('uni', '¡El Borrón va a por la casa de Mía! Cuenta las estrellas y se las lanzamos.', 'El Borrón va a buscar la casa de la Mia! Compta les estrelles i les hi llancem.'),
+    l('uni', '¡Hola! Soy Uni. ¡Me he quedado sin luz!', 'Hola! Soc la Uni. M’he quedat sense llum!'),
+    l('uni', 'El Borrón quiere la casa de Mía. ¡Cuenta las estrellas!', 'El Borrón vol la casa de la Mia. Compta les estrelles!'),
   ],
   'cold-open-hit': [
-    l('uni', '¡Ya brillo! Y Mía ha salvado su color.', 'Ja brillo! I la Mia ha salvat el seu color.'),
-    l('borron', '¡Ñam! ¿Y esa casa azul tan rica?', 'Nyam! I aquesta casa blava tan bona?'),
+    l('borron', '¡Ñam! ¡Ahora, la casa azul!', 'Nyam! Ara, la casa blava!'),
   ],
   'cold-open-eaten': [
-    l('borron', 'Mmm… ¡Las campanas de la torre!', 'Mmm… Les campanes de la torre!'),
-    l('uni', '¡El campanero está dormido! Despiértalo con estrellas.', 'El campaner està adormit! Desperta’l amb estrelles.'),
+    l('borron', '¡Y ahora, las campanas!', 'I ara, les campanes!'),
+    l('uni', '¡Despierta al campanero! Cuenta las estrellas.', 'Desperta el campaner! Compta les estrelles.'),
   ],
-  'cold-open-erase': [l('borron', '¡Uf, cuánto pesan! Me las llevo rodando.', 'Uf, quant pesen! Me les emporto rodolant.')],
-  'cold-open-flee': [l('borron', '¡Burp! ¡Adiós! ¡Volveré a por más números!', 'Burp! Adéu! Tornaré a buscar més números!')],
-  'cold-open-praise': [l('tecla', '¡Qué bien has contado! Mía, Bruno y el campanero están a salvo gracias a ti.', 'Que bé que has comptat! La Mia, en Bruno i el campaner són fora de perill gràcies a tu.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. ¡Y están todos a salvo gracias a ti!', 'Has seguit tot i que costava. I tots són fora de perill gràcies a tu!')],
+  'cold-open-erase': [
+    l('borron', '¡Uf, cómo pesan!', 'Uf, com pesen!'),
+  ],
+  'cold-open-flee': [
+    l('borron', '¡Adiós! ¡Volveré!', 'Adéu! Tornaré!'),
+  ],
+  'cold-open-praise': [
+    l('tecla', '¡Qué bien has contado! ¡Los has salvado a todos!', 'Que bé que has comptat! Els has salvat a tots!'),
+  ],
+  'cold-open-praise-helped': [
+    l('tecla', 'Costaba y has seguido. ¡Los has salvado a todos!', 'Costava i has continuat. Els has salvat a tots!'),
+  ],
   'cold-open-lid': [
     l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
-    l('uni', 'Cuando suenen todas las campanas, el tiempo volverá a andar.', 'Quan sonin totes les campanes, el temps tornarà a córrer.'),
+    l('uni', '¡Vamos a buscar las campanas!', 'Anem a buscar les campanes!'),
   ],
   'uni-hello': [
-    l('uni', '¡Qué susto! Gracias por ayudarme.', 'Quin ensurt! Gràcies per ajudar-me.'),
-    l('uni', 'Con tanto gris casi no te veo. ¿Cómo eres?', 'Amb tant de gris gairebé no et veig. Com ets?'),
+    l('uni', '¡Casi no te veo! ¿Cómo eres?', 'Gairebé no et veig! Com ets?'),
   ],
   // Un solo globo antes y uno de cierre; durante las cuentas, solo gestos (debate del entrenamiento, 14 dic).
   'tecla-training': [
-    l('tecla', '¡{apodo}! Mi tapa se ha quedado gris. Lanza tus estrellas y la pintamos. Sin prisa.', '{apodo}! La meva tapa s’ha quedat grisa. Llança les teves estrelles i la pintem. Sense pressa.'),
+    l('tecla', '¡{apodo}! Cada cuenta pinta un trozo de mi tapa. Sin prisa.', '{apodo}! Cada compte pinta un tros de la meva tapa. Sense pressa.'),
   ],
   'tecla-training-done': [
-    l('tecla', 'Uf… ¡Es tu Escudo! Para los golpes.', 'Uf… És el teu Escut! Atura els cops.'),
-    l('uni', '¡A por las campanas! Primero, un Sumus Brote asustado en la hierba alta. ¡Vamos!', 'A buscar les campanes! Primer, un Sumus Brot espantat a l’herba alta. Som-hi!'),
+    l('tecla', '¡Es tu Escudo! Te protege de los golpes.', 'És el teu Escut! Et protegeix dels cops.'),
+    l('uni', 'Un Sumus Brote necesita ayuda. ¡Sigue la flecha!', 'Un Sumus Brot necessita ajuda. Segueix la fletxa!'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
-    l('uni', '¡Está gris! Toca la carta que brilla y haz la cuenta.', 'Està gris! Toca la carta que brilla i fes el compte.'),
+    l('uni', '¡Ayúdalo! Toca la carta que brilla.', 'Ajuda’l! Toca la carta que brilla.'),
   ],
   // El Escudo se enseña cuando hace falta: la primera vez que la criatura anuncia un golpe (remates del 14 dic).
   'first-battle-shield': [
-    l('uni', '¡Va a atacar! Toca tu tapa: el Escudo lo para.', 'Atacarà! Toca la teva tapa: l’Escut l’atura.'),
+    l('uni', '¡Va a atacar! Toca el Escudo.', 'Atacarà! Toca l’Escut.'),
   ],
   // Cuando se pierden corazones sin parar (debate del 15 dic): como mucho dos veces por combate.
-  'shield-remind': [l('uni', '¡Cuando avise que ataca, toca el Escudo! Así no pierdes corazones.', 'Quan avisi que ataca, toca l’Escut! Així no perds cors.')],
+  'shield-remind': [
+    l('uni', 'Cuando vaya a atacar, ¡toca el Escudo!', 'Quan vulgui atacar, toca l’Escut!'),
+  ],
   // Cuando el gris del mapa baja al terminar un capítulo (remates del 14 dic): el gris es «lo que yo arreglo».
-  'color-back': [l('uni', '¡Mira, vuelve el color! Lo has hecho tú.', 'Mira, torna el color! Ho has fet tu.')],
+  'color-back': [
+    l('uni', '¡Vuelve el color! Lo has hecho tú.', 'Torna el color! Ho has fet tu.'),
+  ],
   'first-battle-miss': [
-    l('uni', 'Si te equivocas, no pasa nada: te doy una pista y lo vuelves a intentar.', 'Si t’equivoques, no passa res: et dono una pista i ho tornes a provar.'),
-    l('uni', 'Si te atascas, toca mi cara y la hacemos juntos. Me puedes llamar 3 veces por combate.', 'Si t’encalles, toca la meva cara i el fem junts. Em pots cridar 3 vegades per combat.'),
+    l('uni', 'No pasa nada. Mira la pista y prueba otra vez.', 'No passa res. Mira la pista i torna-ho a provar.'),
+    l('uni', '¿Te atascas? Toca mi cara y la hacemos juntos.', 'T’encalles? Toca la meva cara i el fem junts.'),
   ],
   'first-battle-chain': [
-    l('uni', 'Cada acierto a la primera enciende una casilla del Chispómetro. Llénalo y suelta la Cadena.', 'Cada encert a la primera encén una casella de l’Espurnòmetre. Omple’l i deixa anar la Cadena.'),
+    l('uni', 'Si aciertas a la primera, se enciende una luz. ¡Enciéndelas todas!', 'Si l’encertes a la primera, s’encén un llum. Encén-los tots!'),
   ],
   'first-battle-hit': [
-    l('uni', '¡Mira, ya recupera el color! Sigue así.', 'Mira, ja recupera el color! Continua així.'),
+    l('uni', '¡Mira! ¡Le vuelve el color!', 'Mira! Li torna el color!'),
   ],
   'first-battle-rescue': [
-    l('uni', '¡Ya casi brilla! Toca «Rescatar» y junta dos piedras que hagan su chispa justa.', 'Ja gairebé brilla! Toca «Rescatar» i ajunta dues pedres que facin la seva espurna justa.'),
+    l('uni', '¡Ya casi está! Toca «Rescatar».', 'Ja gairebé està! Toca «Rescatar».'),
   ],
   'first-rescue-done': [
-    l('tecla', '¿Lo ves? Vuelve el color. ¡Una chispa menos para el Borrón! Pero el reloj sigue parado.', 'Ho veus? Torna el color. Una espurna menys per al Borrón! Però el rellotge continua aturat.'),
-    l('tecla', 'Bruno, el carpintero, está triste junto al río. Ve a verle, por favor.', 'En Bruno, el fuster, està trist al costat del riu. Vés a veure’l, si us plau.'),
+    l('tecla', '¡Muy bien! Ya no tiene miedo.', 'Molt bé! Ja no té por.'),
+    l('tecla', 'Ahora Bruno necesita ayuda. ¡Sigue la flecha!', 'Ara en Bruno necessita ajuda. Segueix la fletxa!'),
   ],
   'bruno-fixes': [
-    l('bruno', '¡Cinco de cinco! El puente vuelve a sostenerse. Gracias, {apodo}.', 'Cinc de cinc! El pont torna a aguantar-se. Gràcies, {apodo}.'),
-    l('uni', '¡Al otro lado está el Castillo de las Sumas! Y en la puerta hay alguien de piedra…', 'A l’altra banda hi ha el Castell de les Sumes! I a la porta hi ha algú de pedra…'),
+    l('bruno', '¡Mi puente está arreglado! Gracias, {apodo}.', 'El meu pont està arreglat! Gràcies, {apodo}.'),
+    l('uni', '¡Mira, un castillo! Vamos a ver quién hay.', 'Mira, un castell! Anem a veure qui hi ha.'),
   ],
   'lina-cave': [
     l('lina', '¡Hola! Soy Lina. Los Tachones han dejado mi cueva a oscuras: apagaron los tres cristales.', 'Hola! Soc la Lina. Els Ratllots han deixat la meva cova a les fosques: han apagat els tres cristalls.'),
@@ -593,16 +591,15 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-nacar': [l('nacar', 'Si sobran conchas, me las guardo para el próximo acertijo.', 'Si sobren petxines, me les guardo per a la propera endevinalla.')],
   'idle-rizo': [l('rizo', '¡Ya no giro! Bueno… solo un poquito, y a partes iguales.', 'Ja no giro! Bé… només una mica, i a parts iguals.')],
   'bruno-bridge': [
-    l('bruno', '¡Ay! Los Tachones se comieron los tablones del puente: quedan cinco huecos. Y detrás está el Castillo de las Sumas.', 'Ai! Els Ratllots s’han menjat els taulons del pont: queden cinc forats. Darrere hi ha el Castell de les Sumes.'),
-    l('uni', 'Cada hueco mide un número: elige tablones que sumen justo eso. ¡Hay muchas formas!', 'Cada forat mesura un número: tria taulons que sumin just això. Hi ha moltes maneres!'),
+    l('bruno', '¡Ay! Se han comido mi puente. Hay cinco huecos.', 'Ai! S’han menjat el meu pont. Hi ha cinc forats.'),
+    l('uni', 'Elige tablones hasta llegar al número del hueco.', 'Tria taulons fins a arribar al número del forat.'),
   ],
   'bridge-tachon': [
-    l('uni', '¡Mira! El Tachón que estaba sentado en el hueco se ha caído al agua. ¡Plof!', 'Mira! El Ratllot que seia al forat ha caigut a l’aigua. Plof!'),
-    l('tachon', '¡Glub! ¡Me voy, me voy! ¡Se lo diré al Capitán!', 'Glub! Me’n vaig, me’n vaig! Ho diré al Capità!'),
+    l('uni', '¡Mira! ¡Un Tachón se ha caído al agua!', 'Mira! Un Ratllot ha caigut a l’aigua!'),
+    l('tachon', '¡Glub! ¡Se lo diré al Capitán!', 'Glub! Ho diré al Capità!'),
   ],
   'bridge-twist': [
-    l('bruno', 'Último hueco… y me quedan muy pocos tablones. Solo hay una forma de cerrarlo.', 'Últim forat… i em queden molt pocs taulons. Només hi ha una manera de tancar-lo.'),
-    l('uni', 'Piensa con calma: ¿qué tablones suman justo lo que falta?', 'Pensa amb calma: quins taulons sumen just el que falta?'),
+    l('bruno', '¡El último hueco! Este solo se cierra de una forma.', 'L’últim forat! Aquest només es tanca d’una manera.'),
   ],
   'pedrolo-castle': [
     l('pedrolo', 'Grrr… Soy Pedrolo, el portero. Dentro, Aina guarda una campana. Cada una de las cuatro salas da una llave.', 'Grrr… Soc en Pedrolo, el porter. A dins, l’Aina guarda una campana. Cadascuna de les quatre sales dona una clau.'),

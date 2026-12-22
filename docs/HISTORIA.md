@@ -100,9 +100,9 @@ Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISION
 2. Llega el Gran Borrón, hambriento de números.
 3. Brote: estás en la pradera y a tu lado cae Uni, apagada. Aventura: es de noche, está delante de tu casa y sales en pijama.
 
-- **Aventura (8–12):** cuatro cuentas (Mía, dos para Bruno, la torre), un curso por debajo del suyo. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… pero me has dejado marca».
+- **Aventura (8–12):** cuatro cuentas (Mía, dos para Bruno, la torre), un curso por debajo del suyo. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… ¡Volveré!».
 - **Brote (5–8):** al atardecer, tres veces contar estrellas (una por casa); la primera también enciende a Uni. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
-- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni deja la frase del curso: «Cuando suenen todas, el tiempo volverá a andar».
+- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni dice qué toca: buscar las campanas (en Aventura: «Sin campanas, el tiempo se ha parado»).
 
 La entrada no se puede saltar: es corta y es lo que engancha.
 
