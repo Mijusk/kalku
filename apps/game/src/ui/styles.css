@@ -3987,7 +3987,10 @@ html[data-motion='less'] .btn-face-pulse {
     font-size: 1rem;
   }
 
+  /* Siempre en su propia línea: si cabía al lado del objetivo, su raya de puntos quedaba suelta encima. */
   .quest-card .quest-favor {
+    flex-basis: 100%;
+    justify-content: flex-start;
     margin-top: 2px;
     padding-top: 2px;
     font-size: 0.85rem;
@@ -4114,6 +4117,7 @@ html[data-motion='less'] .btn-face-pulse {
   .spell-grid .btn-spell,
   .spell-grid[data-count='3'] .btn-spell,
   .spell-grid[data-count='5'] .btn-spell,
+  .spell-grid[data-count='5'] .btn-spell:nth-child(n + 4),
   .spell-grid .btn-spell:last-child:nth-child(odd) {
     grid-column: auto;
     min-height: 96px;
