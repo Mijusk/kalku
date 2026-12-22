@@ -46,6 +46,17 @@ describe('el combate llena su hueco, sin bandas (#265)', () => {
     expect(tall.horizon).toBe(157 + STAGE_TOP_MAX);
   });
 
+  it('en vertical queda hierba para el Chispómetro y los corazones debajo del personaje, y no más (22 dic)', () => {
+    for (const h of [286, 300, 315, 340]) {
+      const l = battleLayout({ width: 270, height: h });
+      expect(h - l.hero.y).toBeGreaterThanOrEqual(100);
+    }
+    // Con el panel alto de los móviles altos (315 de alto) ya no sobra media pantalla de hierba.
+    expect(315 - battleLayout({ width: 270, height: 315 }).hero.y).toBeLessThanOrEqual(120);
+    // En horizontal, lo de siempre.
+    expect(battleLayout({ width: 480, height: 270 }).hero.y).toBe(196);
+  });
+
   it('el prólogo enseña siempre todo el escenario de 480 × 270 y el fondo llena el resto', () => {
     const portrait = stageView({ width: 270, height: 584 });
     expect(portrait.width).toBeCloseTo(480, 5);

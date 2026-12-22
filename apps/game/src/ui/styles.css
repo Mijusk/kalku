@@ -31,10 +31,20 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* El juego cabe siempre en la pantalla: la página entera no se desplaza nunca (22 dic).
+   Lo que sea largo (Ajustes, paneles) se desplaza por dentro. La pizarra va aparte. */
+html.game-page:not(:has(body.pizarra-mode)),
+html.game-page:not(:has(body.pizarra-mode)) body {
+  overflow: hidden;
+}
+
 #app {
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  /* App instalada a pantalla completa en Android (22 dic, captura de Luis): 100dvh medía más
+     que la pantalla de verdad y todo el juego se desplazaba. main.ts pone aquí el alto real. */
+  height: var(--app-height, 100dvh);
 }
 
 #game {
@@ -2907,6 +2917,37 @@ textarea:focus-visible,
   }
 }
 
+/* Móvil alto en vertical (22 dic, captura de Luis): al elegir carta el panel era bajito y el
+   combate se quedaba con media pantalla de hierba vacía; al abrir la cuenta, el panel crece y el
+   combate encoge de golpe. Ahora el panel de elegir mide casi lo mismo que el de la cuenta y las
+   cartas usan ese sitio: más grandes para el dedo, y el combate no cambia de tamaño. */
+@media (orientation: portrait) and (min-height: 761px) and (max-width: 600px) {
+  .panel[data-state='actions'],
+  .panel[data-state='choice'],
+  .panel[data-state='exercise'] {
+    min-height: calc(var(--app-height, 100dvh) * 0.42);
+    justify-content: center;
+    gap: 14px;
+  }
+
+  /* Las cartas crecen hasta llenar el panel (con tope): botones grandes, sin hueco vacío. */
+  .panel[data-state='actions'] .spell-grid {
+    flex: 1 1 auto;
+    max-height: 170px;
+    grid-auto-rows: minmax(64px, 1fr);
+    gap: 14px 10px;
+  }
+
+  .panel[data-state='actions'] .spell-grid .btn-spell {
+    min-height: 64px;
+    font-size: 1.25rem;
+  }
+
+  .panel[data-state='actions'] .spell-grid .spell-label {
+    font-size: 1.25rem;
+  }
+}
+
 /* Tableta en vertical (revisión en aparatos): el teclado y los botones se quedaban
    pequeñitos en medio de tanta pantalla. Todo un poco más grande. */
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
@@ -4082,6 +4123,13 @@ html[data-motion='less'] .btn-face-pulse {
 
 .battle-gear[hidden] {
   display: none;
+}
+
+/* El marcador de arriba se aparta del engranaje y mide lo mismo de alto (22 dic: el engranaje
+   se salía de la barra). */
+body:has(.battle-gear:not([hidden])) .hud {
+  right: 64px;
+  min-height: 48px;
 }
 
 /* Móvil girado (H40): la tapa del Escudo va encima de la palabra, que si no se sale de la carta. */

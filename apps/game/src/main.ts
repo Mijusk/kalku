@@ -31,11 +31,14 @@ import { addPlayedMs, startPlayClock } from './session';
 import { getAdultSupabase } from './supabase';
 import { installTransitions } from './ui/transitions';
 import './ui/styles.css';
+import { installAppHeight } from './ui/appHeight';
 import { installSpeed, requestedSpeed } from './dev/speed';
 
 // El cliente del adulto lee el enlace de acceso del correo al abrir el juego (#47).
 getAdultSupabase();
 
+// El alto de verdad de la pantalla (app instalada en Android, 22 dic).
+installAppHeight();
 mountOfflineNotice();
 // El rato de juego de hoy, solo en memoria: para la campana de parar y las caritas de Uni (#263).
 startPlayClock();

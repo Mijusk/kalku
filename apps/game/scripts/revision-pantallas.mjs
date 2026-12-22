@@ -38,6 +38,9 @@ const APARATOS = {
   'iphone-max': phone('iPhone 15 Pro Max', 430, 740),
   'android-pequeno': phone('Galaxy S9+', 360, 640),
   pixel: { ...devices['Pixel 7'] },
+  // Móvil Android alto (1080 × 2340, como el de Luis): en el navegador y como app instalada (22 dic).
+  'android-alto': phone('Pixel 7', 412, 780),
+  'android-alto-app': phone('Pixel 7', 412, 891),
   'pixel-h': { ...devices['Pixel 7 landscape'] },
   ipad: { ...devices['iPad (gen 7)'] },
   'ipad-h': { ...devices['iPad (gen 7) landscape'] },
