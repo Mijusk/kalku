@@ -66,6 +66,8 @@ export type MapNpc = CharacterId;
 /** Qué pasa al llegar a una casilla de la historia. */
 export type StoryAction =
   | { type: 'talk'; npc: MapNpc; target: boolean }
+  /** Llega junto a Tecla en el paso del entrenamiento: empiezan sus cuentas (andar antes de entrenar, 22 dic 2026). */
+  | { type: 'train' }
   /** Hablar con quien da el encargo (lo acepta). */
   | { type: 'quest'; npc: MapNpc }
   /** Llegar con lo que se lleva a quien lo recibe (#147). */
@@ -307,7 +309,7 @@ export class WorldStory {
   /** Si este personaje tiene ahora algo de la historia o del encargo (va antes que su media medalla). */
   wantsToTalk(npc: CharacterId): boolean {
     const step = currentStep(this.story);
-    if ((step?.kind === 'talk' || step?.kind === 'pick') && step.npc === npc) return true;
+    if ((step?.kind === 'talk' || step?.kind === 'pick' || step?.kind === 'training') && step.npc === npc) return true;
     if (step?.kind === 'riddles' && npc === this.riddler) return true;
     const q = isStoryDone(this.story) ? this.quest : null;
     if (!q) return false;
@@ -457,6 +459,7 @@ export class WorldStory {
         return this.firstTile;
       case 'talk':
       case 'pick':
+      case 'training':
         return step.npc ? this.npcTiles.get(step.npc as MapNpc) : undefined;
       case 'castle': {
         const door = this.castleDoors.find((d) => d.castle === step.castle)?.tile;
@@ -667,8 +670,11 @@ export class WorldStory {
       const questRiddles = q !== null && q.accepted && q.kind === 'riddles' && npc === q.npc;
       const questDeliver = q !== null && q.accepted && q.kind === 'deliver' && npc === questTemplate(q.template)?.to;
       const questCount = q !== null && q.accepted && q.kind === 'count' && npc === q.npc;
-      const isTarget = (step?.kind === 'talk' && step.npc === npc) || (step?.kind === 'riddles' && npc === this.riddler) || questGiver || questRiddles || questDeliver || questCount;
+      const training = step?.kind === 'training' && step.npc === npc;
+      const isTarget = (step?.kind === 'talk' && step.npc === npc) || training || (step?.kind === 'riddles' && npc === this.riddler) || questGiver || questRiddles || questDeliver || questCount;
       const d = dist(t, tile);
+      // El entrenamiento empieza al llegar junto a Tecla, cada vez (si se sale a medias, vuelve a empezar al volver).
+      if (training && d <= 1) return { type: 'train' };
       if ((isTarget && d <= 1) || d === 0) {
         if (this.lastTalk === npc) return undefined;
         this.lastTalk = npc;

@@ -106,6 +106,8 @@ export async function playScenes(ids: readonly SceneId[], options: { skippable?:
       locale: progress.locale,
       nickname: nickname(),
       voice: voiceOn(progress),
+      // Brote con voz: el globo pasa solo al acabar de leerse (paquete 2, 22 dic 2026).
+      autoAfterVoice: progress.band === 'young',
       ...options,
     });
     const tool = toolOfScene(id);
@@ -115,7 +117,7 @@ export async function playScenes(ids: readonly SceneId[], options: { skippable?:
 
 /**
  * Va a la pantalla que toca según la historia: curso → prólogo → apodo (si no hay
- * cuenta) → crear personaje → entrenamiento → mapa.
+ * cuenta) → crear personaje → mapa (se anda hasta Tecla, que entrena).
  */
 export async function goToStory(scene: Phaser.Scene): Promise<void> {
   const progress = loadProgress();
@@ -125,8 +127,8 @@ export async function goToStory(scene: Phaser.Scene): Promise<void> {
   if (step?.kind === 'prologue') return void scene.scene.start('prologue');
   if (await needsNickname(appBackend(), localStorage)) return void scene.scene.start('nickname');
   if (step?.kind === 'create') return void scene.scene.start('create');
-  if (step?.kind === 'training' && !progress.placementDone) return void scene.scene.start('placement');
-  if (step?.kind === 'training') applyStoryEvent({ type: 'trained' }, progress);
+  // El entrenamiento ya no salta solo: el niño anda en el mapa hasta Tecla y allí empieza (paquete 2, 22 dic 2026).
+  if (step?.kind === 'training' && progress.placementDone) applyStoryEvent({ type: 'trained' }, progress);
   scene.scene.start('world');
 }
 

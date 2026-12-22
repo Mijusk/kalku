@@ -175,8 +175,8 @@ export class PrologueScene extends Phaser.Scene {
     if (this.young) await this.youngSiege();
     else await this.olderSiege();
     if (this.finished) return;
+    // Tecla se presenta en el elogio y pide que vayan a verla; la frase de las campanas, tras el primer rescate.
     if (!(await this.say(coldOpenPraise(this.helped)))) return;
-    if (!(await this.say('cold-open-lid'))) return;
     this.done();
   }
 

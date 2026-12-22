@@ -1183,7 +1183,7 @@ export const STRINGS = {
   sparkGot: { es: '¡Chispita recogida!', ca: 'Espurneta recollida!' },
   sparkHave: { es: 'Llevas {n} chispitas.', ca: 'Portes {n} espurnetes.' },
   sparkHaveOne: { es: 'Llevas 1 chispita.', ca: 'Portes 1 espurneta.' },
-  sparkTecla: { es: 'La abuela Tecla, en el pueblo de Pradera Uno, te las cambia por cosas chulas.', ca: 'L’àvia Tecla, al poble de Pradera Un, te les canvia per coses xules.' },
+  sparkTecla: { es: 'La abuela Tecla, en el pueblo de Pradera Uno, te las cambia por cosas chulas.', ca: 'L’àvia Tecla, al poble de Prada de l’U, te les canvia per coses xules.' },
   sparkLater: { es: 'Ahora no', ca: 'Ara no' },
   sparkContinue: { es: 'Seguir explorando', ca: 'Seguir explorant' },
   teclaTitle: { es: 'Las cosas de la abuela Tecla', ca: 'Les coses de l’àvia Tecla' },

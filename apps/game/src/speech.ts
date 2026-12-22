@@ -39,14 +39,15 @@ export function onVoicesChanged(callback: () => void): () => void {
 let pending: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * Lee el texto, cortando lo que se estuviera leyendo. No hace nada si no hay voz.
+ * Lee el texto, cortando lo que se estuviera leyendo. No hace nada si no hay voz
+ * (devuelve `false`). `onEnd` se llama al acabar de leerlo.
  * La nueva locución se encola en el siguiente turno: en versiones antiguas de
  * Safari, un `speak` justo después de `cancel` se perdía.
  */
-export function speak(text: string, locale: Locale): void {
+export function speak(text: string, locale: Locale, onEnd?: () => void): boolean {
   const s = synth();
   const voice = voiceFor(locale);
-  if (!s || !voice) return;
+  if (!s || !voice) return false;
   clearTimeout(pending);
   s.cancel();
   pending = setTimeout(() => {
@@ -54,8 +55,11 @@ export function speak(text: string, locale: Locale): void {
     const utterance = new SpeechSynthesisUtterance(plainText(text, locale));
     utterance.lang = LANG[locale];
     utterance.voice = voice;
+    // `onEnd` solo si se ha leído entera: si otra locución la corta, no (los globos que pasan solos, paquete 2).
+    if (onEnd) utterance.onend = () => onEnd();
     s.speak(utterance);
   }, 50);
+  return true;
 }
 
 export function stopSpeaking(): void {

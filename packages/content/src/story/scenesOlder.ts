@@ -7,64 +7,53 @@ import type { DialogLine, SceneId } from './scenes.js';
  * (cada línea es una viñeta).
  */
 const l = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
+/** Un grito: pasa solo, sin «Seguir». */
+const g = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca }, shout: true });
 
 export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
-  // Tres viñetas y, enseguida, el duelo del primer minuto (coldOpen.ts). Aventura: de noche, delante de casa.
+  // Aventura, entrada corta (paquete 2, 22 dic 2026): como mucho 8 globos con «Seguir» antes de andar, 20 palabras
+  // por globo y nunca más de 2 seguidos sin hacer nada. Lo que se ve no se cuenta; los gritos pasan solos. Solo
+  // hablan Uni, el Borrón y Tecla: fuera la Liga, «agente», la panadería y el campanero.
   prologue: [
-    l(
-      'narrator',
-      'Kalku funciona con números: los puentes se sostienen con sumas y el reloj de la plaza da las horas con sus campanas.',
-      'Kalku funciona amb números: els ponts s’aguanten amb sumes i el rellotge de la plaça toca les hores amb les seves campanes.',
-    ),
-    l(
-      'narrator',
-      'Esta noche, algo está borrando los números de Pradera Uno. Las campanas se callan, una a una.',
-      'Aquesta nit, alguna cosa està esborrant els números de Pradera Un. Les campanes callen, una per una.',
-    ),
-    l(
-      'narrator',
-      'Y está justo delante de tu casa. Sales en pijama…',
-      'I és just davant de casa teva. Surts en pijama…',
-    ),
+    g('narrator', 'Kalku funciona con números: los puentes, las casas y el reloj de la plaza.', 'Kalku funciona amb números: els ponts, les cases i el rellotge de la plaça.'),
+    g('narrator', 'Esta noche, algo está borrando los números. Las campanas se callan.', 'Aquesta nit, alguna cosa està esborrant els números. Les campanes callen.'),
+    l('narrator', 'Y está justo delante de tu casa.', 'I és just davant de casa teva.'),
   ],
   'cold-open-wake': [
-    l('uni', '¡Por fin! Soy Uni, chispa de la Liga de Calculistas. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni, espurna de la Lliga de Calculistes. I això és el Gran Borrón.'),
-    l('borron', 'Mmm… Esa panadería huele a números recién hechos.', 'Mmm… Aquesta fleca fa olor de números acabats de fer.'),
-    l('uni', 'Toca la carta y resuelve la cuenta: ¡chispa a los ojos!', 'Toca la carta i resol el compte: espurna als ulls!'),
+    g('borron', 'Mmm… Esa casa huele a números recién hechos.', 'Mmm… Aquesta casa fa olor de números acabats de fer.'),
+    l('uni', '¡Por fin! Soy Uni. Toca la carta y resuelve la cuenta: ¡chispa a los ojos!', 'Per fi! Soc la Uni. Toca la carta i resol el compte: espurna als ulls!'),
   ],
   'cold-open-hit': [
     // Sin «Mía ha salvado su naranja»: ya lo dice el panel («¡Mía está a salvo!»), acta de los 3 primeros minutos.
-    l('borron', '¡ÑAM! Una casa gris, qué rica. ¿Quién sigue?', 'NYAM! Una casa grisa, que bona. Qui és el següent?'),
+    g('borron', '¡ÑAM! Una casa gris, qué rica. ¿Quién sigue?', 'NYAM! Una casa grisa, que bona. Qui és el següent?'),
   ],
   'cold-open-eaten': [
-    l('borron', 'Y de postre… ¡la torre de las campanas!', 'I de postres… la torre de les campanes!'),
-    l('uni', '¡El campanero sigue dormido! ¡Despiértalo!', 'El campaner encara dorm! Desperta’l!'),
+    g('borron', 'Y de postre… ¡la torre de las campanas!', 'I de postres… la torre de les campanes!'),
+    g('uni', '¡Otra vez! ¡Chispa a los ojos!', 'Un altre cop! Espurna als ulls!'),
   ],
   'cold-open-erase': [
-    l('borron', '¡Basta de chispas! ¡Que se borre TODO!', 'Prou d’espurnes! Que s’esborri TOT!'),
-    l('uni', '¡No tenemos escudo!', 'No tenim escut!'),
+    g('borron', '¡Basta de chispas! ¡Que se borre TODO!', 'Prou d’espurnes! Que s’esborri TOT!'),
+    g('uni', '¡No tenemos escudo!', 'No tenim escut!'),
   ],
   'cold-open-flee': [
-    l('tecla', '¡Atrás! Este pueblo todavía tiene Calculista.', 'Enrere! Aquest poble encara té Calculista.'),
-    l('borron', 'Me llevo las campanas… pero me has dejado marca.', 'M’emporto les campanes… però m’has deixat marca.'),
+    g('tecla', '¡Atrás! ¡Aquí no se borra nada más!', 'Enrere! Aquí no s’esborra res més!'),
+    g('borron', 'Me llevo las campanas… pero me has dejado marca.', 'M’emporto les campanes… però m’has deixat marca.'),
   ],
   // Tecla se presenta aquí, una sola vez, y dice quién lo ha hecho (acta de los 3 primeros minutos).
   'cold-open-praise': [
-    l('tecla', 'Soy la abuela Tecla. ¡Cuatro chispas con el Borrón delante! Están todos a salvo gracias a ti.', 'Soc l’àvia Tecla. Quatre espurnes amb el Borrón al davant! Tots són fora de perill gràcies a tu.'),
+    l('tecla', 'Soy la abuela Tecla. ¡Cuatro chispas delante del Borrón! Gracias a ti, están a salvo.', 'Soc l’àvia Tecla. Quatre espurnes davant del Borrón! Gràcies a tu, són fora de perill.'),
   ],
   'cold-open-praise-helped': [
-    l('tecla', 'Soy la abuela Tecla. Has seguido aunque costaba, y están todos a salvo gracias a ti.', 'Soc l’àvia Tecla. Has seguit tot i que costava, i tots són fora de perill gràcies a tu.'),
-  ],
-  'cold-open-lid': [
-    l('uni', 'Cuando vuelvan a sonar todas las campanas, el tiempo volverá a andar.', 'Quan tornin a sonar totes les campanes, el temps tornarà a córrer.'),
+    l('tecla', 'Soy la abuela Tecla. Has seguido aunque costaba. Gracias a ti, están a salvo.', 'Soc l’àvia Tecla. Has seguit tot i que costava. Gràcies a tu, són fora de perill.'),
   ],
   'uni-hello': [l('uni', 'Ya amanece. El Borrón te ha dejado sin colores. ¿Cómo eras?', 'Ja clareja. El Borrón t’ha deixat sense colors. Com eres?')],
   'tecla-training': [
-    l('tecla', '{apodo}, lo que sabes no se borra. Mi tapa está gris: cada cuenta la repinta. Sin prisa.', '{apodo}, el que saps no s’esborra. La meva tapa és grisa: cada compte la repinta. Sense pressa.'),
+    // Al llegar andando: empieza con «Haz estas cuentas conmigo. Sin prisa.» (acta del 20 dic, punto 11).
+    l('tecla', 'Haz estas cuentas conmigo, {apodo}. Sin prisa. Lo que sabes no se borra.', 'Fes aquests comptes amb mi, {apodo}. Sense pressa. El que saps no s’esborra.'),
   ],
   'tecla-training-done': [
-    l('tecla', 'Uf. Ya no tengo edad. Quédatela: es tu Escudo, agente {apodo}.', 'Uf. Ja no tinc edat. Queda-te-la: és el teu Escut, agent {apodo}.'),
-    l('uni', 'Vamos a por las campanas. Primera pista: un Sumus Brote asustado en la hierba alta. Devuélvele la chispa.', 'Anem a buscar les campanes. Primera pista: un Sumus Brot espantat a l’herba alta. Torna-li l’espurna.'),
+    l('tecla', 'Uf. Ya no tengo edad. Quédatela: es tu Escudo, {apodo}.', 'Uf. Ja no tinc edat. Queda-te-la: és el teu Escut, {apodo}.'),
+    l('uni', 'Primera pista: un Sumus Brote asustado en la hierba alta. Devuélvele la chispa.', 'Primera pista: un Sumus Brot espantat a l’herba alta. Torna-li l’espurna.'),
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
@@ -89,7 +78,9 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Ya casi brilla! Toca «Rescatar» y junta piedras que sumen su número. Será nuestro testigo.', 'Ja gairebé brilla! Toca «Rescatar» i ajunta pedres que sumin el seu número. Serà el nostre testimoni.'),
   ],
   'first-rescue-done': [
-    l('uni', 'Testigo a salvo, y una chispa menos para el Borrón. Vio adónde se llevó las campanas.', 'Testimoni a salvo, i una espurna menys per al Borrón. Va veure on es va endur les campanes.'),
+    l('uni', 'Testigo a salvo, y una chispa menos para el Borrón. Vio adónde se llevó las campanas.', 'Testimoni fora de perill, i una espurna menys per al Borrón. Va veure on es va endur les campanes.'),
+    // La frase de las campanas, ahora que hace falta (antes iba en la entrada; paquete 2, 22 dic 2026).
+    l('uni', 'Cuando vuelvan a sonar todas las campanas, el reloj volverá a andar.', 'Quan tornin a sonar totes les campanes, el rellotge tornarà a anar.'),
     l('tecla', 'Bruno, el carpintero, estaba junto al puente cuando se cayó. Interrógale… con amabilidad.', 'En Bruno, el fuster, era vora el pont quan va caure. Interroga’l… amb amabilitat.'),
   ],
   'bruno-fixes': [
@@ -112,7 +103,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   finale: [
     l('borroncito', 'Snif… Era un tachón de un cuaderno viejo. Una voz me pidió los números y la campana grande. Firmaba con un cero.', 'Snif… Era una ratllada d’un quadern vell. Una veu em va demanar els números i la campana gran. Signava amb un zero.'),
     l('tecla', 'Un cero… Eso explica muchas cosas. Pequeño, aquí tendrás tachones de sobra.', 'Un zero… Això explica moltes coses. Petit, aquí tindràs ratllades de sobres.'),
-    l('uni', 'Pradera Uno recupera sus colores, agente {apodo}. Pero en el Bosque de las Decenas también faltan números… Continuará.', 'Pradera Un recupera els colors, agent {apodo}. Però al Bosc de les Desenes també hi falten números… Continuarà.'),
+    l('uni', 'Pradera Uno recupera sus colores, agente {apodo}. Pero en el Bosque de las Decenas también faltan números… Continuará.', 'Prada de l’U recupera els colors, agent {apodo}. Però al Bosc de les Desenes també hi falten números… Continuarà.'),
   ],
   defeat: [
     l('uni', 'Se nos ha escapado. Retirada táctica: descansamos y volvemos. No has perdido nada: tu placa y tus cosas siguen aquí.', 'Se’ns ha escapat. Retirada tàctica: descansem i tornem. No has perdut res: la teva placa i les teves coses continuen aquí.'),
@@ -124,7 +115,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-pedrolo': [l('pedrolo', 'Una puerta abierta también hay que vigilarla. Sobre todo de ceros.', 'Una porta oberta també s’ha de vigilar. Sobretot de zeros.')],
   'idle-borroncito': [l('borroncito', '¿Tienes algún cuaderno viejo? Prometo comerme solo los tachones.', 'Tens algun quadern vell? Prometo menjar-me només les ratllades.')],
   'after-ending': [
-    l('uni', 'Caso de Pradera Uno resuelto. Aún quedan criaturas por rescatar y gemas por ganar… y un cero por encontrar.', 'Cas de Pradera Un resolt. Encara queden criatures per rescatar i gemmes per guanyar… i un zero per trobar.'),
+    l('uni', 'Caso de Pradera Uno resuelto. Aún quedan criaturas por rescatar y gemas por ganar… y un cero por encontrar.', 'Cas de Prada de l’U resolt. Encara queden criatures per rescatar i gemmes per guanyar… i un zero per trobar.'),
     l('uni', 'Nueva pista: el cartel del camino ya señala al Bosque de las Decenas.', 'Nova pista: el cartell del camí ja assenyala el Bosc de les Desenes.'),
   ],
 

@@ -76,15 +76,12 @@ if (await visible('.btn-read-choice')) {
 
 let lastKey = '';
 let failed = false;
+let walked = false;
+let trained = false;
 const deadline = Date.now() + 6 * 60 * 1000;
 while (Date.now() < deadline) {
   await wait(350);
   const active = await scenes();
-  if (active.includes('world')) {
-    await wait(1500);
-    await shot('mapa');
-    break;
-  }
   const state = await page.evaluate(() => ({
     dialog: document.querySelector('.dialog .dialog-text')?.textContent ?? '',
     who: document.querySelector('.dialog')?.getAttribute('data-who') ?? '',
@@ -95,15 +92,37 @@ while (Date.now() < deadline) {
     create: Boolean(document.querySelector('#ui .btn-primary')) && !document.querySelector('#ui .keypad'),
     answer: window.kalkuRespuesta,
   }));
-  const scene = active.filter((k) => k !== 'boot')[0] ?? '';
+  // En el mapa se anda hasta Tecla, que da el entrenamiento (paquete 2, 22 dic 2026).
+  if (active.includes('world') && !active.includes('placement')) {
+    if (!walked) {
+      walked = true;
+      await wait(1500);
+      await shot('mapa');
+      await page.keyboard.down('ArrowDown');
+      const until = Date.now() + 8000;
+      while (Date.now() < until && !(await scenes()).includes('placement')) await wait(150);
+      await page.keyboard.up('ArrowDown');
+      continue;
+    }
+    if (!state.dialog && trained) {
+      await wait(1500);
+      if (await visible('.dialog .dialog-text')) continue;
+      await shot('mapa-tras-entrenar');
+      break;
+    }
+  }
+  if (active.includes('placement')) trained = true;
+  const scene = active.includes('placement') ? 'placement' : (active.filter((k) => k !== 'boot')[0] ?? '');
   if (state.dialog) {
+    // Un grito puede irse solo durante la espera: leer sin esperar al globo.
     await wait(900);
-    const key = `${scene}:${state.who}:${(await page.locator('.dialog .dialog-text').first().textContent().catch(() => '')).slice(0, 24)}`;
+    const key = `${scene}:${state.who}:${(await page.evaluate(() => document.querySelector('.dialog .dialog-text')?.textContent ?? '')).slice(0, 24)}`;
     if (key !== lastKey) {
       lastKey = key;
       await shot(`${scene}-${state.who}`);
     }
-    await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
+    // Los gritos no tienen «Seguir»: pasan solos, como los vería el niño (paquete 2, 22 dic 2026).
+    await page.evaluate(() => document.querySelector('.dialog-next:not([hidden])')?.click());
     continue;
   }
   if (state.count) {
@@ -190,7 +209,7 @@ if (fight) {
     if (state.dialog) {
       await wait(900);
       await shot('combate-uni');
-      await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
+      await page.evaluate(() => document.querySelector('.dialog-next:not([hidden])')?.click());
       continue;
     }
     if (state.spell.length > 0) {

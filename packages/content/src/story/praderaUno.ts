@@ -27,7 +27,7 @@ export const STORY: readonly StoryStep[] = [
     npc: 'tecla',
     intro: 'tecla-training',
     outro: 'tecla-training-done',
-    objective: { es: 'Entrena con la abuela Tecla', ca: "Entrena amb l'àvia Tecla" },
+    objective: { es: 'Ve a ver a la abuela Tecla', ca: "Vés a veure l'àvia Tecla" },
   },
   {
     id: 'first-rescue',
