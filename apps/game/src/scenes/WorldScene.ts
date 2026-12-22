@@ -797,6 +797,12 @@ export class WorldScene extends Phaser.Scene {
       this.leaveFor('pick', action.pick);
       return;
     }
+    if (action.type === 'train') {
+      // Andar antes de entrenar (paquete 2, 22 dic 2026): el niño llega andando a Tecla y allí hace sus cuentas.
+      sfx('step');
+      this.leaveFor('placement', {});
+      return;
+    }
     if (action.type === 'climb') {
       const intro = action.intro;
       if (intro) await this.tell(() => playScenes([intro]));

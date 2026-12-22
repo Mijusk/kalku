@@ -4059,3 +4059,8 @@ html[data-motion='less'] .btn-face-pulse {
     margin-right: 0;
   }
 }
+
+/* Gritos cortos (paquete 2, 22 dic 2026): sin «Seguir», pasan solos. */
+.dialog-next[hidden] {
+  display: none;
+}

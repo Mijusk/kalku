@@ -1500,3 +1500,14 @@ Luis: «que al principio de todo las 3 primeras pruebas […] sean más de lógi
 - **Casi sin texto:** una frase por prueba, y una mano que enseña a arrastrar. Las campanas llevan color, dibujo y nota: no hace falta distinguir los colores.
 - **Partidas empezadas:** nada cambia ni retrocede; quien ya pasó el prólogo no lo vuelve a ver. El recuerdo de «aquella noche hiciste 7 + 5» al ganar al Borrón solo lo tienen quienes lo guardaron entonces.
 - **Código:** la lógica en `packages/exercises/src/logic/`, los dibujos en `@kalku/art` (`maze.ts`, `towerBells.ts`) y la pantalla en `apps/game/src/ui/LogicPanel.ts`.
+
+## Los primeros minutos, con menos texto: andar hasta Tecla y gritos que pasan solos (2026-12-22)
+
+Paquete 2 del mismo debate de 4 (acta en `pulir-prodigy/debate/acta.md`, punto 9). Luis: «los primeros 3 minutos hay demasiado texto». Medido en main antes del cambio: 19 globos y unas 210 palabras antes de poder andar, en los dos inicios.
+
+- **Dos clases de globo.** Los que cuentan algo llevan «Seguir»; los gritos de los personajes (`shout` en `DialogLine`) no lo llevan y pasan solos, de 1,5 a 4,5 s según lo largo que sean (con voz, al acabar de hablar). Antes de andar hay 4 globos con «Seguir» en cada inicio (tope del acta: 6 en Brote, 8 en Aventura) y nunca más de 2 seguidos sin que el niño haga algo. En total, 11 globos y 82 palabras en Brote y 14 globos y 129 palabras en Aventura. El test `packages/content/test/entrada.test.ts` lo vigila en castellano y en catalán: 12 palabras por globo en Brote y 20 en Aventura, 3 líneas en un móvil de 375 px, y solo hablan el narrador, Uni, el Borrón y Tecla (nadie que el niño aún no conozca).
+- **Fuera de la entrada:** el globo de la tapa (`cold-open-lid`), los nombres de Mía, Bruno y el campanero, y la palabra «agente». Tecla se presenta en su elogio («Soy la abuela Tecla…») y el reloj y las campanas se cuentan después del primer rescate.
+- **Se anda antes de entrenar.** Al crear el personaje se llega al mapa con el objetivo «Ve a ver a la abuela Tecla», que está a 5 pasos por el camino, sin hierba alta en medio. Al llegar junto a ella empieza el entrenamiento de 3 cuentas; antes empezaba solo, sin pisar el mapa. En 1.º, del primer toque al mapa: 50 s (antes 77 s, que incluían el entrenamiento).
+- **Voz puesta en 1.º y 2.º** sin preguntar «¿Te leo yo?» (se puede quitar en Ajustes). En Brote, con voz, el globo pasa solo 1,5 s después de que acabe de hablar.
+- **Catalán:** «fora de perill», «el rellotge tornarà a anar» y la región se llama «Prada de l’U».
+- El script `npm run entrada` ya anda hasta Tecla y hace el entrenamiento; solo pulsa «Seguir» si se ve.

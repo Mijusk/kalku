@@ -94,22 +94,23 @@ Seis capítulos. Cada uno dura de 5 a 15 minutos para un niño de 1.º; juntos d
 
 ### Prólogo · La noche del Borrón (primer minuto)
 
-Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, el Gran Borrón va a por el color de tres casas del pueblo: la panadería de Mía, la casa de Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y sordo). **Cada casa se salva con una prueba de lógica, no de cuentas** (22 dic, la pidió Luis): con Mía, un laberinto; con Bruno, un tres en raya contra el Borrón; en la torre, unas campanas que siguen un orden. Al resolverla, una chispa le da en los ojos, el vecino sale contento con un cubo de su color y solo entonces el Borrón borra la casa vacía. Aun así se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
+Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Dos viñetas con voz en Brote y tres en Aventura y, enseguida, el Gran Borrón va a por el color de tres casas del pueblo: la panadería de Mía, la casa de Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y sordo). **Cada casa se salva con una prueba de lógica, no de cuentas** (22 dic, la pidió Luis): con Mía, un laberinto (llevarla hasta Uni); con Bruno, un tres en raya contra el Borrón; en la torre, unas campanas que siguen un orden. Al resolverla, una chispa le da en los ojos, el vecino sale contento con un cubo de su color y solo entonces el Borrón borra la casa vacía. Aun así se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6. En la entrada nadie dice sus nombres, porque el niño aún no los conoce: son «la vecina», «el vecino» y «el búho».
 
 1. Kalku a todo color: el reloj de la plaza da las horas con sus campanas.
 2. Llega el Gran Borrón, hambriento de números.
-3. Brote: estás en la pradera y a tu lado cae Uni, apagada. Aventura: es de noche, está delante de tu casa y sales en pijama.
+3. Solo en Aventura: es de noche y está delante de tu casa.
 
 - **Aventura (8–12):** de noche. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… ¡Volveré!».
 - **Brote (5–8):** al atardecer; al llegar Mía hasta Uni en el laberinto, Uni se enciende. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
-- **Tecla dice la verdad:** si te salió todo a la primera, elogia lo que hiciste; si hizo falta una pista u otra partida, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni dice qué toca: buscar las campanas (en Aventura: «Sin campanas, el tiempo se ha parado»).
+- **Tecla dice la verdad:** si te salió todo a la primera, elogia lo que hiciste; si hizo falta una pista u otra partida, que seguiste aunque costaba. Al elogiar se presenta (en Brote: «Ven a verme luego») y en el mapa se anda hasta ella. Lo de buscar las campanas lo dice Uni tras el primer rescate, que es cuando hace falta.
 
 La entrada no se puede saltar: es corta y es lo que engancha.
 
 ### Capítulo 1 · La chispa (minutos 1 a 5)
 
 - **Crear personaje**: piel, pelo, ropa y un accesorio. Uni aparece y pregunta tu apodo si no lo tienes.
-- **Entrenamiento con la abuela Tecla**: en la plaza gris, tres golpes a su tapa de olla (¡CLONG!): cada cuenta pinta un tercio de azul y devuelve el color al árbol, la fuente o las flores. Tras el segundo, Tecla te pasa la tapa («¡Ahora tú!») y el último es tuyo; Tecla se sienta, agotada, y la tapa ya es tu Escudo. A lo lejos, el Borrón con las campanas. Sin tiempo y sin fallar de verdad: al segundo fallo se hace juntos. La prueba de nivel sigue, sin que se note, en la primera carta de los primeros combates.
+- **Andar hasta la abuela Tecla**: lo primero que se hace en el mapa, a cinco pasos por el camino.
+- **Entrenamiento con la abuela Tecla**: al llegar junto a ella, en la plaza gris, tres golpes a su tapa de olla (¡CLONG!): cada cuenta pinta un tercio de azul y devuelve el color al árbol, la fuente o las flores. Tras el segundo, Tecla te pasa la tapa («¡Ahora tú!») y el último es tuyo; Tecla se sienta, agotada, y la tapa ya es tu Escudo. A lo lejos, el Borrón con las campanas. Sin tiempo y sin fallar de verdad: al segundo fallo se hace juntos. La prueba de nivel sigue, sin que se note, en la primera carta de los primeros combates.
 - **Primer rescate guiado**: un Sumus Brote asustado en la hierba, al lado del pueblo. Uni explica cada botón (una vez).
 - **Mates:** las de su nivel (la prueba decide por dónde empieza).
 - **Qué cambia en el mapa:** el pueblo recupera un poco de color.

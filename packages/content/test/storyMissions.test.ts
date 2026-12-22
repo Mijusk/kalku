@@ -120,7 +120,7 @@ describe('las escenas de las misiones', () => {
   it('la entrada y el primer encargo se entienden con 6 años: una idea por globo (12 palabras en Brote, 14 en Aventura) y dos globos seguidos como mucho', () => {
     // De la portada al puente de Bruno: lo que lee un niño antes de saber si el juego le gusta (22 dic 2026).
     const entry: readonly SceneId[] = [
-      'prologue', 'cold-open-wake', 'cold-open-hit', 'cold-open-eaten', 'cold-open-erase', 'cold-open-flee', 'cold-open-praise', 'cold-open-praise-helped', 'cold-open-lid',
+      'prologue', 'cold-open-wake', 'cold-open-hit', 'cold-open-eaten', 'cold-open-erase', 'cold-open-flee', 'cold-open-praise', 'cold-open-praise-helped',
       'uni-hello', 'tecla-training', 'tecla-training-done', 'first-battle-tip', 'first-battle-shield', 'shield-remind', 'color-back', 'first-battle-miss', 'first-battle-chain',
       'first-battle-hit', 'first-battle-rescue', 'first-rescue-done', 'bruno-bridge', 'bridge-tachon', 'bridge-twist', 'bruno-fixes',
     ];

@@ -98,11 +98,13 @@ export interface RegionStory {
 
 export const PRADERA_UNO_STORY: RegionStory = {
   id: 'pradera-uno',
-  name: { es: 'Pradera Uno', ca: 'Pradera Un' },
+  name: { es: 'Pradera Uno', ca: 'Prada de l’U' },
   chapters: pradera.CHAPTERS,
   steps: pradera.STORY,
   npcs: {
-    tecla: { place: 'pueblo-pradera', dx: 6, dy: 4 },
+    // Al principio, a 5 pasos por el camino de donde aparece el niño (un giro, sin hierba alta): se anda hasta ella antes de entrenar (paquete 2,
+    // 22 dic 2026). Desde el primer rescate, en su sitio del pueblo.
+    tecla: { entrance: true, dx: 1, dy: 5, later: { place: 'pueblo-pradera', dx: 6, dy: 4, from: 'first-rescue' } },
     bruno: { gate: 'puente-roto', dx: 1, dy: 1 },
     // Lina espera en su cueva y, tras las zarzas, en la puerta de la Torre de las Restas.
     lina: { gate: 'cueva', dx: 1, dy: 1, later: { zone: 'muralla-zarzas', dx: 5, dy: 6, from: 'lina-tower' } },

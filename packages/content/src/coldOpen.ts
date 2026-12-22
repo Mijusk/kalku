@@ -49,7 +49,6 @@ export const COLD_OPEN_SCENES = [
   'cold-open-flee',
   'cold-open-praise',
   'cold-open-praise-helped',
-  'cold-open-lid',
 ] as const satisfies readonly SceneId[];
 
 /**

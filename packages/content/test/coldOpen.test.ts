@@ -24,7 +24,7 @@ describe('el primer minuto (entrada del 13 dic 2026; de lógica desde el 22)', (
     expect(coldOpenPraise(true)).toBe('cold-open-praise-helped');
   });
 
-  it('nadie dice «has perdido» ni «buena cabeza», y Uni deja la frase de las campanas', () => {
+  it('nadie dice «has perdido» ni «buena cabeza», y Uni dice la frase de las campanas tras el primer rescate', () => {
     for (const scenes of [SCENES, SCENES_OLDER]) {
       for (const id of [...COLD_OPEN_SCENES, 'prologue'] as const) {
         for (const line of scenes[id]) {
@@ -33,7 +33,8 @@ describe('el primer minuto (entrada del 13 dic 2026; de lógica desde el 22)', (
           }
         }
       }
-      expect(scenes['cold-open-lid'].some((l) => l.who === 'uni' && /campanas/.test(l.text.es) && /campanes/.test(l.text.ca))).toBe(true);
+      // Desde el 22 dic, tras el primer rescate: en la entrada no hacía falta todavía.
+      expect(scenes['first-rescue-done'].some((l) => l.who === 'uni' && /campanas/.test(l.text.es) && /campanes/.test(l.text.ca))).toBe(true);
     }
   });
 });

@@ -7,33 +7,37 @@ import type { DialogLine, SceneId } from './scenes.js';
  * (cada línea es una viñeta).
  */
 const l = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
+/** Un grito: pasa solo, sin «Seguir». */
+const g = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca }, shout: true });
 
 export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
-  // Tres viñetas y, enseguida, el duelo del primer minuto (coldOpen.ts). Aventura: de noche, delante de casa.
+  // Aventura, entrada corta (paquete 2, 22 dic 2026): como mucho 8 globos con «Seguir» antes de andar, 14 palabras
+  // por globo y nunca más de 2 seguidos sin hacer nada. Lo que se ve no se cuenta; los gritos pasan solos. Solo
+  // hablan Uni, el Borrón y Tecla: fuera la Liga, «agente», la panadería y el campanero.
   prologue: [
-    l('narrator', 'En Kalku todo funciona con números. También el reloj de la plaza.', 'A Kalku tot funciona amb números. També el rellotge de la plaça.'),
-    l('narrator', 'Esta noche, algo los está borrando.', 'Aquesta nit, alguna cosa els està esborrant.'),
-    l('narrator', 'Y está delante de tu casa. Sales en pijama…', 'I és davant de casa teva. Surts en pijama…'),
+    g('narrator', 'En Kalku todo funciona con números. También el reloj de la plaza.', 'A Kalku tot funciona amb números. També el rellotge de la plaça.'),
+    g('narrator', 'Esta noche, algo los está borrando.', 'Aquesta nit, alguna cosa els està esborrant.'),
+    l('narrator', 'Y está delante de tu casa.', 'I és davant de casa teva.'),
   ],
+  // El laberinto (22 dic 2026): la vecina no lleva nombre, que el niño aún no la conoce.
   'cold-open-wake': [
-    l('uni', '¡Por fin! Soy Uni. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni. I això és el Gran Borrón.'),
-    l('borron', 'Mmm… Esa casa huele a números.', 'Mmm… Aquesta casa fa olor de números.'),
-    l('uni', '¡Mía está dentro! Ayúdala a salir.', 'La Mia és a dins! Ajuda-la a sortir.'),
+    g('borron', 'Mmm… Esa casa huele a números.', 'Mmm… Aquesta casa fa olor de números.'),
+    l('uni', '¡Por fin! Soy Uni. Hay una vecina dentro. ¡Ayúdala a salir!', 'Per fi! Soc la Uni. Hi ha una veïna a dins. Ajuda-la a sortir!'),
   ],
   'cold-open-hit': [
-    l('borron', '¡ÑAM! ¿Una partida? ¡A que no me ganas!', 'NYAM! Una partida? A que no em guanyes!'),
+    g('borron', '¡ÑAM! ¿Una partida? ¡A que no me ganas!', 'NYAM! Una partida? A que no em guanyes!'),
   ],
   'cold-open-eaten': [
-    l('borron', 'Y de postre… ¡las campanas!', 'I de postres… les campanes!'),
-    l('uni', '¡El campanero duerme! Despiértalo con las campanas.', 'El campaner dorm! Desperta’l amb les campanes.'),
+    g('borron', 'Y de postre… ¡las campanas!', 'I de postres… les campanes!'),
+    g('uni', '¡Despierta al búho! Haz sonar las campanas.', 'Desperta el mussol! Fes sonar les campanes.'),
   ],
   'cold-open-erase': [
-    l('borron', '¡Basta! ¡Que se borre TODO!', 'Prou! Que s’esborri TOT!'),
-    l('uni', '¡No tenemos escudo!', 'No tenim escut!'),
+    g('borron', '¡Basta! ¡Que se borre TODO!', 'Prou! Que s’esborri TOT!'),
+    g('uni', '¡No tenemos escudo!', 'No tenim escut!'),
   ],
   'cold-open-flee': [
-    l('tecla', '¡Atrás, Borrón!', 'Enrere, Borrón!'),
-    l('borron', 'Me llevo las campanas… ¡Volveré!', 'M’emporto les campanes… Tornaré!'),
+    g('tecla', '¡Atrás, Borrón!', 'Enrere, Borrón!'),
+    g('borron', 'Me llevo las campanas… ¡Volveré!', 'M’emporto les campanes… Tornaré!'),
   ],
   // Tecla se presenta aquí, una sola vez, y dice quién lo ha hecho (acta de los 3 primeros minutos).
   'cold-open-praise': [
@@ -42,14 +46,12 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'cold-open-praise-helped': [
     l('tecla', 'Soy la abuela Tecla. Costaba y has seguido. ¡Los has salvado a todos!', 'Soc l’àvia Tecla. Costava i has continuat. Els has salvat a tots!'),
   ],
-  'cold-open-lid': [
-    l('uni', 'Sin campanas, el tiempo se ha parado. ¡Vamos a por ellas!', 'Sense campanes, el temps s’ha aturat. Anem a buscar-les!'),
-  ],
   'uni-hello': [
     l('uni', 'El Borrón te ha dejado sin colores. ¿Cómo eras?', 'El Borrón t’ha deixat sense colors. Com eres?'),
   ],
   'tecla-training': [
-    l('tecla', '{apodo}, cada cuenta pinta un trozo de mi tapa. Sin prisa.', '{apodo}, cada compte pinta un tros de la meva tapa. Sense pressa.'),
+    // Al llegar andando: empieza con «Haz estas cuentas conmigo» (acta del 20 dic, punto 11).
+    l('tecla', 'Haz estas cuentas conmigo, {apodo}. Sin prisa. ¡Pintamos mi tapa!', 'Fes aquests comptes amb mi, {apodo}. Sense pressa. Pintem la meva tapa!'),
   ],
   'tecla-training-done': [
     l('tecla', 'Quédatela: es tu Escudo. Lo que sabes no se borra.', 'Queda-te-la: és el teu Escut. El que saps no s’esborra.'),
@@ -81,7 +83,8 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', '¡Ya casi está! Toca «Rescatar».', 'Ja gairebé està! Toca «Rescatar».'),
   ],
   'first-rescue-done': [
-    l('uni', '¡A salvo! Ha visto por dónde se fue el Borrón.', 'Fora de perill! Ha vist per on se’n va anar el Borrón.'),
+    // La frase de las campanas, ahora que hace falta (antes iba en la entrada; paquete 2, 22 dic 2026).
+    l('uni', '¡A salvo! Ha visto las campanas. Sin ellas, el reloj no anda.', 'Fora de perill! Ha vist les campanes. Sense elles, el rellotge no va.'),
     l('tecla', 'Pregunta a Bruno, el carpintero. ¡Sigue la flecha!', 'Pregunta-ho a en Bruno, el fuster. Segueix la fletxa!'),
   ],
   'bruno-fixes': [
@@ -104,7 +107,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   finale: [
     l('borroncito', 'Snif… Era un tachón de un cuaderno viejo. Una voz me pidió los números y la campana grande. Firmaba con un cero.', 'Snif… Era una ratllada d’un quadern vell. Una veu em va demanar els números i la campana gran. Signava amb un zero.'),
     l('tecla', 'Un cero… Eso explica muchas cosas. Pequeño, aquí tendrás tachones de sobra.', 'Un zero… Això explica moltes coses. Petit, aquí tindràs ratllades de sobres.'),
-    l('uni', 'Pradera Uno recupera sus colores, agente {apodo}. Pero en el Bosque de las Decenas también faltan números… Continuará.', 'Pradera Un recupera els colors, agent {apodo}. Però al Bosc de les Desenes també hi falten números… Continuarà.'),
+    l('uni', 'Pradera Uno recupera sus colores, agente {apodo}. Pero en el Bosque de las Decenas también faltan números… Continuará.', 'Prada de l’U recupera els colors, agent {apodo}. Però al Bosc de les Desenes també hi falten números… Continuarà.'),
   ],
   defeat: [
     l('uni', 'Se nos ha escapado. Retirada táctica: descansamos y volvemos. No has perdido nada: tu placa y tus cosas siguen aquí.', 'Se’ns ha escapat. Retirada tàctica: descansem i tornem. No has perdut res: la teva placa i les teves coses continuen aquí.'),
@@ -116,7 +119,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'idle-pedrolo': [l('pedrolo', 'Una puerta abierta también hay que vigilarla. Sobre todo de ceros.', 'Una porta oberta també s’ha de vigilar. Sobretot de zeros.')],
   'idle-borroncito': [l('borroncito', '¿Tienes algún cuaderno viejo? Prometo comerme solo los tachones.', 'Tens algun quadern vell? Prometo menjar-me només les ratllades.')],
   'after-ending': [
-    l('uni', 'Caso de Pradera Uno resuelto. Aún quedan criaturas por rescatar y gemas por ganar… y un cero por encontrar.', 'Cas de Pradera Un resolt. Encara queden criatures per rescatar i gemmes per guanyar… i un zero per trobar.'),
+    l('uni', 'Caso de Pradera Uno resuelto. Aún quedan criaturas por rescatar y gemas por ganar… y un cero por encontrar.', 'Cas de Prada de l’U resolt. Encara queden criatures per rescatar i gemmes per guanyar… i un zero per trobar.'),
     l('uni', 'Nueva pista: el cartel del camino ya señala al Bosque de las Decenas.', 'Nova pista: el cartell del camí ja assenyala el Bosc de les Desenes.'),
   ],
 

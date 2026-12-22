@@ -165,8 +165,8 @@ export class PrologueScene extends Phaser.Scene {
     if (this.young) await this.youngSiege();
     else await this.olderSiege();
     if (this.finished) return;
+    // Tecla se presenta en el elogio y pide que vayan a verla; la frase de las campanas, tras el primer rescate.
     if (!(await this.say(coldOpenPraise(this.helped)))) return;
-    if (!(await this.say('cold-open-lid'))) return;
     this.done();
   }
 
@@ -612,7 +612,7 @@ export class PrologueScene extends Phaser.Scene {
       const bucket = this.add.image(house.x + 14, house.y + 24, ENTRY_TEXTURES.bucket + id).setScale(1.6);
       panel.add([who, bucket]);
       sfx('door');
-      this.float(house.x, house.y - 20, `${tr(id === 'mia' ? 'coldOpenMia' : 'coldOpenBruno', locale)}: ${tr('coldOpenGotIt', locale)}`, 'say');
+      this.float(house.x, house.y - 20, tr('coldOpenGotIt', locale), 'say');
       const land = (): void => {
         sfx('correct');
         if (!reducedMotion()) this.tweens.add({ targets: [who, bucket], y: '-=8', duration: 160, yoyo: true, repeat: 1 });
