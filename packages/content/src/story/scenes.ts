@@ -121,7 +121,7 @@ export interface DialogLine {
 
 export type SceneId =
   | 'prologue'
-  // El primer minuto (coldOpen.ts): dos cuentas y el Borrón se lleva las campanas.
+  // El primer minuto (coldOpen.ts): tres pruebas de lógica y el Borrón se lleva las campanas.
   | 'cold-open-wake'
   | 'cold-open-hit'
   | 'cold-open-eaten'
@@ -339,14 +339,14 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   'cold-open-wake': [
     l('uni', '¡Hola! Soy Uni. ¡Me he quedado sin luz!', 'Hola! Soc la Uni. M’he quedat sense llum!'),
-    l('uni', 'El Borrón quiere la casa de Mía. ¡Cuenta las estrellas!', 'El Borrón vol la casa de la Mia. Compta les estrelles!'),
+    l('uni', '¡El Borrón está en casa de Mía! Ayúdala a salir.', 'El Borrón és a casa la Mia! Ajuda-la a sortir.'),
   ],
   'cold-open-hit': [
-    l('borron', '¡Ñam! ¡Ahora, la casa azul!', 'Nyam! Ara, la casa blava!'),
+    l('borron', '¡Ñam! ¿Jugamos? ¡A que no me ganas!', 'Nyam! Juguem? A que no em guanyes!'),
   ],
   'cold-open-eaten': [
     l('borron', '¡Y ahora, las campanas!', 'I ara, les campanes!'),
-    l('uni', '¡Despierta al campanero! Cuenta las estrellas.', 'Desperta el campaner! Compta les estrelles.'),
+    l('uni', '¡Despierta al campanero! Haz sonar las campanas.', 'Desperta el campaner! Fes sonar les campanes.'),
   ],
   'cold-open-erase': [
     l('borron', '¡Uf, cómo pesan!', 'Uf, com pesen!'),
@@ -355,7 +355,7 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('borron', '¡Adiós! ¡Volveré!', 'Adéu! Tornaré!'),
   ],
   'cold-open-praise': [
-    l('tecla', '¡Qué bien has contado! ¡Los has salvado a todos!', 'Que bé que has comptat! Els has salvat a tots!'),
+    l('tecla', '¡Qué bien has pensado! ¡Los has salvado a todos!', 'Que bé que has pensat! Els has salvat a tots!'),
   ],
   'cold-open-praise-helped': [
     l('tecla', 'Costaba y has seguido. ¡Los has salvado a todos!', 'Costava i has continuat. Els has salvat a tots!'),

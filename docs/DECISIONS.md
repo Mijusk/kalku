@@ -1482,3 +1482,21 @@ Luis: una profesora le dijo que hay cosas que los niños no entienden, y pide «
 - **Puente de Bruno:** «Elige tablones que sumen 8.»; que valen varias formas se ve al resolverlo («También valía: 4 + 4»).
 - **Curso y «¿Te leo yo?»:** sin la frase pequeña de debajo; los botones ya lo dicen.
 - **No se toca:** las pistas de las cuentas, los nombres propios ni lo que dicen los personajes a partir del Castillo de las Sumas. Queda para otra pasada.
+
+## Las tres primeras pruebas son de lógica, no de cuentas (2026-12-22)
+
+Luis: «que al principio de todo las 3 primeras pruebas […] sean más de lógica que de matemáticas […] para atraer más al niño», y pone de ejemplo un laberinto y un tres en raya. **Cambia lo decidido antes sobre los laberintos** (estaban descartados desde el debate de los castillos): en la entrada del juego hay uno. Dentro de los castillos siguen descartados hasta que se diga otra cosa.
+
+| Casa | Prueba | Qué se piensa | Cómo crece con el curso |
+| --- | --- | --- | --- |
+| Mía | **Laberinto:** llevar a Mía hasta Uni con el dedo | Mirar antes de ir, volver atrás | De 4 × 4 casillas (Infantil) a 8 × 8 (6.º) |
+| Bruno | **Tres en raya** contra el Borrón | Prever y tapar | El Borrón tapa a veces (hasta 1.º), a menudo (2.º a 4.º) o siempre (5.º y 6.º) |
+| La torre | **Campanas en orden:** poner las tres que faltan | Ver qué se repite | De rojo-azul a grupos de cuatro; en 5.º y 6.º, con un hueco en medio |
+
+- **Dónde:** en el primer minuto, en el lugar de las tres rondas de contar estrellas (Brote) y de las cuatro cuentas (Aventura). Es lo primero que se juega, la historia ya pedía tres cosas (una por casa) y aquellas cuentas no servían para el nivel, así que **la entrada no tiene más pasos y la prueba de nivel de la abuela Tecla no cambia**: sus tres golpes son ahora las primeras cuentas del juego.
+- **«Aprender es la única forma de avanzar» se mantiene:** se avanza pensando (orientarse, prever, ver un patrón), no por suerte ni gratis. No dan Cifras ni cuentan para el nivel ni para el dominio, igual que antes.
+- **No se puede perder.** En el laberinto, un callejón solo hace volver. En el tres en raya empieza siempre el niño, y perder o empatar es «¡Otra partida!» con un Borrón más despistado; desde la tercera se marca la mejor casilla. En las campanas, un fallo enseña el trozo que se repite y el segundo, cuál toca. Sin reloj. A los 12 s sin tocar nada, «Pista» late, pero no salta sola.
+- **Medido con partidas simuladas** (`logic.test.ts`): quien se fija gana al Borrón en una o dos partidas más del 70 % de las veces en todos los cursos, y en cuatro casi siempre; quien toca sin mirar también acaba ganando.
+- **Casi sin texto:** una frase por prueba, y una mano que enseña a arrastrar. Las campanas llevan color, dibujo y nota: no hace falta distinguir los colores.
+- **Partidas empezadas:** nada cambia ni retrocede; quien ya pasó el prólogo no lo vuelve a ver. El recuerdo de «aquella noche hiciste 7 + 5» al ganar al Borrón solo lo tienen quienes lo guardaron entonces.
+- **Código:** la lógica en `packages/exercises/src/logic/`, los dibujos en `@kalku/art` (`maze.ts`, `towerBells.ts`) y la pantalla en `apps/game/src/ui/LogicPanel.ts`.

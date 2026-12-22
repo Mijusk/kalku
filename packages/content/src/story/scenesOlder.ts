@@ -18,14 +18,14 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   'cold-open-wake': [
     l('uni', '¡Por fin! Soy Uni. Y eso es el Gran Borrón.', 'Per fi! Soc la Uni. I això és el Gran Borrón.'),
     l('borron', 'Mmm… Esa casa huele a números.', 'Mmm… Aquesta casa fa olor de números.'),
-    l('uni', 'Toca la carta y haz la cuenta: ¡le lanzas una chispa!', 'Toca la carta i fes el compte: li llances una espurna!'),
+    l('uni', '¡Mía está dentro! Ayúdala a salir.', 'La Mia és a dins! Ajuda-la a sortir.'),
   ],
   'cold-open-hit': [
-    l('borron', '¡ÑAM! ¡Qué rica! ¿Quién sigue?', 'NYAM! Que bona! Qui és el següent?'),
+    l('borron', '¡ÑAM! ¿Una partida? ¡A que no me ganas!', 'NYAM! Una partida? A que no em guanyes!'),
   ],
   'cold-open-eaten': [
     l('borron', 'Y de postre… ¡las campanas!', 'I de postres… les campanes!'),
-    l('uni', '¡El campanero duerme! ¡Despiértalo!', 'El campaner dorm! Desperta’l!'),
+    l('uni', '¡El campanero duerme! Despiértalo con las campanas.', 'El campaner dorm! Desperta’l amb les campanes.'),
   ],
   'cold-open-erase': [
     l('borron', '¡Basta! ¡Que se borre TODO!', 'Prou! Que s’esborri TOT!'),
@@ -37,7 +37,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   // Tecla se presenta aquí, una sola vez, y dice quién lo ha hecho (acta de los 3 primeros minutos).
   'cold-open-praise': [
-    l('tecla', 'Soy la abuela Tecla. ¡Cuatro de cuatro! Los has salvado a todos.', 'Soc l’àvia Tecla. Quatre de quatre! Els has salvat a tots.'),
+    l('tecla', 'Soy la abuela Tecla. ¡Tres de tres! Los has salvado a todos.', 'Soc l’àvia Tecla. Tres de tres! Els has salvat a tots.'),
   ],
   'cold-open-praise-helped': [
     l('tecla', 'Soy la abuela Tecla. Costaba y has seguido. ¡Los has salvado a todos!', 'Soc l’àvia Tecla. Costava i has continuat. Els has salvat a tots!'),

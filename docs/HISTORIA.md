@@ -94,15 +94,15 @@ Seis capítulos. Cada uno dura de 5 a 15 minutos para un niño de 1.º; juntos d
 
 ### Prólogo · La noche del Borrón (primer minuto)
 
-Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, el Gran Borrón va a por el color de tres casas del pueblo: la panadería de Mía, la casa de Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y sordo). Cada cuenta es una chispa en sus ojos: el vecino sale contento con un cubo de su color y solo entonces el Borrón borra la casa vacía. Aun así se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
+Desde el debate de la entrada (13 dic 2026) y el de las casas (14 dic, `DECISIONS.md`): **se empieza perdiendo, pero pierde el mundo, no el niño.** Tres viñetas con voz y, enseguida, el Gran Borrón va a por el color de tres casas del pueblo: la panadería de Mía, la casa de Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y sordo). **Cada casa se salva con una prueba de lógica, no de cuentas** (22 dic, la pidió Luis): con Mía, un laberinto; con Bruno, un tres en raya contra el Borrón; en la torre, unas campanas que siguen un orden. Al resolverla, una chispa le da en los ojos, el vecino sale contento con un cubo de su color y solo entonces el Borrón borra la casa vacía. Aun así se lleva las campanas, porque todavía no hay escudo ni método. La revancha llega en el capítulo 6.
 
 1. Kalku a todo color: el reloj de la plaza da las horas con sus campanas.
 2. Llega el Gran Borrón, hambriento de números.
 3. Brote: estás en la pradera y a tu lado cae Uni, apagada. Aventura: es de noche, está delante de tu casa y sales en pijama.
 
-- **Aventura (8–12):** cuatro cuentas (Mía, dos para Bruno, la torre), un curso por debajo del suyo. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… ¡Volveré!».
-- **Brote (5–8):** al atardecer, tres veces contar estrellas (una por casa); la primera también enciende a Uni. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
-- **Tecla dice la verdad:** si acertaste a la primera, elogia lo que hiciste; si hizo falta ayuda, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni dice qué toca: buscar las campanas (en Aventura: «Sin campanas, el tiempo se ha parado»).
+- **Aventura (8–12):** de noche. Tras la torre, silencio y «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de olla de la abuela Tecla la para en tu puerta (¡CLONG!). Un salpicón te deja el pijama gris y te queda una gota de color en la mano. El Borrón se va con las campanas y tus muescas: «Me llevo las campanas… ¡Volveré!».
+- **Brote (5–8):** al atardecer; al llegar Mía hasta Uni en el laberinto, Uni se enciende. El color se derrite despacio y el Borrón, torpe, se lleva las campanas rodando (¡DONG!).
+- **Tecla dice la verdad:** si te salió todo a la primera, elogia lo que hiciste; si hizo falta una pista u otra partida, que seguiste aunque costaba. Tecla cierra: «Lo que sabes no se borra». Uni dice qué toca: buscar las campanas (en Aventura: «Sin campanas, el tiempo se ha parado»).
 
 La entrada no se puede saltar: es corta y es lo que engancha.
 

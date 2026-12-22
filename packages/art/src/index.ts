@@ -25,3 +25,5 @@ export * from './tower.js';
 export * from './icons.js';
 export * from './animals.js';
 export * from './stick.js';
+export * from './towerBells.js';
+export * from './maze.js';

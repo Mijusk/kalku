@@ -63,4 +63,4 @@ Las secciones no se escriben: se calculan. La sección `k` es lo que se alcanza 
 ## Para después y descartado
 
 - **Para después:** el Tachón que huye (solo la cuarta puerta), las huellas de Nora, esquinas de toque en Aventura, la torre con pisos de verdad y castillos con dos alas.
-- **Descartado:** bloques que se empujan, palancas, laberintos, oscuridad, carteles que hay que leer, monedas por el suelo y un «Ir» que dependa de la edad.
+- **Descartado:** bloques que se empujan, palancas, laberintos, oscuridad, carteles que hay que leer, monedas por el suelo y un «Ir» que dependa de la edad. (Los laberintos, solo dentro de los castillos: la entrada del juego sí tiene uno desde el 22 dic 2026, porque lo pidió Luis; ver `DECISIONS.md`.)
