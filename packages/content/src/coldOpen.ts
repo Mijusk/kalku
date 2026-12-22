@@ -1,5 +1,3 @@
-import type { SkillId } from '@kalku/exercises';
-import { firstRescue, type FirstRescue } from './firstRescue.js';
 import type { Band, DialogLine, SceneId } from './story/scenes.js';
 
 /**
@@ -8,73 +6,34 @@ import type { Band, DialogLine, SceneId } from './story/scenes.js';
  * se empieza perdiendo, pero pierde el mundo, no el niño. El Gran Borrón va a
  * por el color de tres casas del pueblo: la panadería de Mía, la casa de
  * Bruno y la torre del reloj, donde duerme el campanero (un búho viejo y
- * sordo). Cada cuenta es una chispa que le da en los ojos: el vecino sale
- * con un cubo de su color, contento, y solo entonces el Borrón borra la casa
- * vacía. Nunca se borra nada tras un fallo ni por tardar: mientras el niño
- * piensa, el Borrón amenaza pero no avanza. Sin reloj, sin bonus de rapidez,
- * sin barra de vida, sin corazones; las cuentas no cuentan para el nivel ni
- * para el dominio. Va dentro del paso `prologue` de la historia.
+ * sordo). Cada casa se salva con una prueba de lógica, no de cuentas (22 dic
+ * 2026, lo pidió Luis): un laberinto, un tres en raya con el Borrón y unas
+ * campanas en orden (`@kalku/exercises`, logic/). El vecino sale con un cubo
+ * de su color, contento, y solo entonces el Borrón borra la casa vacía. Nunca
+ * se borra nada tras un fallo ni por tardar: mientras el niño piensa, el
+ * Borrón amenaza pero no avanza. Sin reloj, sin barra de vida, sin corazones;
+ * nada cuenta para el nivel ni para el dominio: las primeras cuentas son las
+ * de la abuela Tecla. Va dentro del paso `prologue` de la historia.
  *
- * - Aventura (8–12): de noche, cuatro cuentas (Mía, dos para Bruno, la torre,
- *   que es la más fácil). Tras la torre, «¡Que se borre TODO!»: tu chispa
+ * - Aventura (8–12): de noche. Tras la torre, «¡Que se borre TODO!»: tu chispa
  *   frena la ola y la tapa de la abuela Tecla la para en tu puerta. Las
  *   campanas se van con el Borrón, que lleva tus muescas.
- * - Brote (5–8): al atardecer, tres veces contar estrellas quietas (una por
- *   casa). El color se derrite despacio, el Borrón es redondo y torpe, y se
- *   lleva las campanas rodando. Sin ola ni temblores.
+ * - Brote (5–8): al atardecer. El color se derrite despacio, el Borrón es
+ *   redondo y torpe, y se lleva las campanas rodando. Sin ola ni temblores.
  */
 
 /** Las tres casas, en orden: la última es la torre del reloj con las campanas. */
 export const COLD_OPEN_HOUSES = ['mia', 'bruno', 'tower'] as const;
 export type ColdOpenHouse = (typeof COLD_OPEN_HOUSES)[number];
 
-/** Una chispa de Aventura: la habilidad de la cuenta y a qué casa defiende. */
-export interface ColdOpenStrike {
-  readonly skill: SkillId;
-  readonly house: ColdOpenHouse;
+/** ¿El primer minuto es de noche y con la gran ola? Solo en Aventura (8–12); en Brote (5–8) es una escena de cuento. */
+export function coldOpenDuel(band: Band): boolean {
+  return band === 'older';
 }
 
 /**
- * Las cuatro cuentas por curso, siempre un curso por debajo (Carme): aquí lo
- * importante es acertar. La de la torre, la de más carga, es la más fácil
- * (Álex, Carme). Sin curso, como 4.º.
- */
-const STRIKES_BY_GRADE: Readonly<Record<number, readonly [SkillId, SkillId, SkillId, SkillId]>> = {
-  1: ['add-within-10', 'add-within-10', 'sub-within-10', 'add-within-10'],
-  2: ['add-within-10', 'add-within-10', 'sub-within-10', 'add-within-10'],
-  3: ['add-within-20-no-carry', 'sub-within-20-no-borrow', 'add-within-20-no-carry', 'add-within-10'],
-  4: ['add-within-100-no-carry', 'mult-2-5-10', 'sub-within-100-no-borrow', 'add-within-20-no-carry'],
-  5: ['mult-2-5-10', 'mult-3-4', 'mult-2-5-10', 'mult-2-5-10'],
-  6: ['mult-3-4', 'div-tables', 'mult-3-4', 'mult-2-5-10'],
-};
-
-const STRIKE_HOUSES: readonly [ColdOpenHouse, ColdOpenHouse, ColdOpenHouse, ColdOpenHouse] = ['mia', 'bruno', 'bruno', 'tower'];
-
-/** Las cuatro chispas de Aventura para un niño de este curso. */
-export function coldOpenStrikes(grade: number | null): readonly ColdOpenStrike[] {
-  const g = grade === null ? 4 : Math.min(6, Math.max(1, grade));
-  const skills = STRIKES_BY_GRADE[g] ?? STRIKES_BY_GRADE[4]!;
-  return skills.map((skill, i) => ({ skill, house: STRIKE_HOUSES[i]! }));
-}
-
-/**
- * Las tres rondas de contar estrellas de Brote (una por casa), con semilla.
- * Nunca el mismo número dos veces seguidas.
- */
-export function coldOpenCounts(seed: number): readonly [FirstRescue, FirstRescue, FirstRescue] {
-  const rounds: FirstRescue[] = [firstRescue(seed)];
-  let k = 1;
-  while (rounds.length < 3) {
-    const next = firstRescue(seed + k);
-    k += 1;
-    if (next.stars !== rounds[rounds.length - 1]!.stars) rounds.push(next);
-  }
-  return [rounds[0]!, rounds[1]!, rounds[2]!];
-}
-
-/**
- * Tecla dice la verdad (Elena): si acertó todo a la primera, elogia lo que
- * hizo; si hizo falta una pista o Uni, elogia que siguió. Nunca «tienes
+ * Tecla dice la verdad (Elena): si le salió todo a la primera, elogia lo
+ * que hizo; si hizo falta una pista u otra partida, elogia que siguió. Nunca «tienes
  * buena cabeza».
  */
 export function coldOpenPraise(helped: boolean): SceneId {
@@ -90,7 +49,6 @@ export const COLD_OPEN_SCENES = [
   'cold-open-flee',
   'cold-open-praise',
   'cold-open-praise-helped',
-  'cold-open-lid',
 ] as const satisfies readonly SceneId[];
 
 /**
@@ -98,6 +56,9 @@ export const COLD_OPEN_SCENES = [
  * acta en `debate-entrada/remates/acta.md`). Solo en el aparato y solo esto:
  * las dos cuentas tal como se vieron («7 + 5», o las estrellas contadas en
  * Brote) y si hubo ayuda. No sale del aparato ni cuenta para el nivel.
+ *
+ * Desde el 22 dic 2026 la entrada es de lógica y ya no se guarda: solo lo
+ * tienen las partidas empezadas antes, y se les sigue recordando.
  */
 export interface ColdOpenMemory {
   /** Lo que hizo el niño, tal como se vio: «7 + 5» o «6» (estrellas). Dos como mucho. */
@@ -117,13 +78,6 @@ export function parseColdOpenMemory(raw: unknown): ColdOpenMemory | null {
   return { said: clean, helped: helped === true };
 }
 
-const GLYPH: Readonly<Record<'+' | '-' | '*' | '/', string>> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-
-/** Una cuenta como se vio («7 + 5»), sin el resultado: el recuerdo es lo que hizo, no un examen. */
-export function coldOpenSaid(a: number, operator: '+' | '-' | '*' | '/', b: number): string {
-  return `${a} ${GLYPH[operator]} ${b}`;
-}
-
 const memoryLine = (who: DialogLine['who'], es: string, ca: string): DialogLine => ({ who, text: { es, ca } });
 
 /**
@@ -135,7 +89,7 @@ const memoryLine = (who: DialogLine['who'], es: string, ca: string): DialogLine 
 export function coldOpenMemoryLines(memory: ColdOpenMemory | null, band: Band): readonly DialogLine[] {
   const both = (list: readonly string[], and: string): string => list.join(` ${and} `);
   if (band === 'young') {
-    if (!memory) return [memoryLine('uni', '¿Te acuerdas de las estrellas de aquella tarde? ¡Hoy brillan por ti!', 'Te’n recordes, de les estrelles d’aquella tarda? Avui brillen per tu!')];
+    if (!memory) return [memoryLine('uni', '¿Te acuerdas de aquella tarde? ¡Mira todo lo que sabes ahora!', 'Te’n recordes, d’aquella tarda? Mira tot el que saps ara!')];
     if (memory.helped) return [memoryLine('uni', 'Aquella tarde contamos juntos las estrellas. ¡Hoy brillan por ti!', 'Aquella tarda vam comptar junts les estrelles. Avui brillen per tu!')];
     return [memoryLine('uni', `¿Te acuerdas? Aquella tarde contaste ${both(memory.said, 'y')} estrellas. ¡Hoy brillan por ti!`, `Te’n recordes? Aquella tarda vas comptar ${both(memory.said, 'i')} estrelles. Avui brillen per tu!`)];
   }

@@ -27,14 +27,14 @@ export const STORY: readonly StoryStep[] = [
     npc: 'tecla',
     intro: 'tecla-training',
     outro: 'tecla-training-done',
-    objective: { es: 'Entrena con la abuela Tecla', ca: "Entrena amb l'àvia Tecla" },
+    objective: { es: 'Ve a ver a la abuela Tecla', ca: "Vés a veure l'àvia Tecla" },
   },
   {
     id: 'first-rescue',
     chapter: 1,
     kind: 'firstRescue',
     outro: 'first-rescue-done',
-    objective: { es: 'Ayuda al Sumus Brote asustado', ca: 'Ajuda el Sumus Brot espantat' },
+    objective: { es: 'Ayuda al Sumus Brote', ca: 'Ajuda el Sumus Brot' },
   },
   {
     id: 'meet-bruno',
@@ -42,7 +42,7 @@ export const STORY: readonly StoryStep[] = [
     kind: 'talk',
     npc: 'bruno',
     outro: 'bruno-bridge',
-    objective: { es: 'Habla con Bruno junto al río', ca: 'Parla amb en Bruno vora el riu' },
+    objective: { es: 'Habla con Bruno', ca: 'Parla amb en Bruno' },
   },
   {
     // Cinco huecos del puzle de varias soluciones (#197): en el tercero hay un Tachón; el quinto, con giro.

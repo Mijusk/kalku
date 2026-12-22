@@ -1068,6 +1068,18 @@ a.btn {
   box-shadow: 0 3px 0 var(--ink);
 }
 
+/*
+ * Sin nombre encima (el narrador), la primera línea del texto queda a la altura del
+ * altavoz: se le deja el hueco para que no tape la última palabra. Visto en un móvil
+ * de verdad: «Y está justo delante de tu casa. Sales…» (22 dic 2026).
+ */
+.dialog-box:has(.dialog-repeat) .dialog-name[hidden] + .dialog-text::before {
+  content: '';
+  float: right;
+  width: 52px;
+  height: 1.2em;
+}
+
 /* En el combate, el globo va sobre el juego (el bocadillo de la escena) y deja libre el panel. */
 .dialog.dialog-in-scene {
   position: absolute;
@@ -1194,6 +1206,11 @@ a.btn {
 
   .dialog:not(.dialog-in-scene) .dialog-next {
     align-self: center;
+  }
+
+  /* Con el globo tan bajito, el altavoz quedaba encima del botón: el botón le deja su sitio. */
+  .dialog:not(.dialog-in-scene) .dialog-box:has(.dialog-repeat) .dialog-next {
+    margin-right: 48px;
   }
 }
 
@@ -1526,6 +1543,12 @@ a.btn {
   .btn-grade {
     min-height: 52px;
     font-size: 1.2rem;
+  }
+  /* «¿Te leo yo?»: el dibujo al lado de la frase; encima, la letra tocaba el borde. */
+  .btn-read-choice {
+    flex-direction: row;
+    gap: 12px;
+    min-height: 72px;
   }
 }
 
@@ -4040,4 +4063,9 @@ html[data-motion='less'] .btn-face-pulse {
   .spell-grid .spell-label > .spell-lid {
     margin-right: 0;
   }
+}
+
+/* Gritos cortos (paquete 2, 22 dic 2026): sin «Seguir», pasan solos. */
+.dialog-next[hidden] {
+  display: none;
 }

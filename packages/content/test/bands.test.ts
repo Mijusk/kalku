@@ -15,8 +15,11 @@ describe('dos inicios por edad', () => {
     }
   });
 
-  it('el prólogo tiene las mismas viñetas en los dos tramos', () => {
-    expect(SCENES_OLDER.prologue.length).toBe(SCENES.prologue.length);
+  it('el prólogo tiene un globo por viñeta, como mucho 3 (Brote usa 2 desde el 22 dic: la entrada corta)', () => {
+    for (const lines of [SCENES.prologue, SCENES_OLDER.prologue]) {
+      expect(lines.length).toBeGreaterThanOrEqual(1);
+      expect(lines.length).toBeLessThanOrEqual(3);
+    }
   });
 
   it('el tramo cambia el texto, no la escena que toca', () => {

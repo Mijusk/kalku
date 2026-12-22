@@ -1163,7 +1163,8 @@ export class BattleScene extends Phaser.Scene {
       : card.special
         ? tr(SPECIAL_DETAIL[card.special], locale)
         : twin
-        ? tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
+        ? // En Brote, nada: «resultado» y «el que falta» son palabras de cuaderno que un niño de 6 no entiende (menos texto, 22 dic 2026).
+          this.young ? '' : tr(card.format === 'missing' ? 'cardMissing' : 'cardResult', locale)
         : card.slot === 'review'
           ? tr('cardReview', locale)
           : card.slot === 'challenge'
@@ -2091,7 +2092,8 @@ export class BattleScene extends Phaser.Scene {
     if (t.solved === 0) return undefined;
     const locale = this.progress.locale;
     const line = t.solved === 1 ? trf('summaryLineOne', locale, { first: t.firstTry }) : trf('summaryLine', locale, { solved: t.solved, first: t.firstTry });
-    if (this.young || !t.top) return line;
+    // En el primer combate, una sola frase: lo que ha hecho (menos texto, 22 dic 2026).
+    if (this.young || this.tutorial || !t.top) return line;
     const name = getSkill(t.top).name[locale];
     return `${line} ${trf('summaryTop', locale, { skill: name.charAt(0).toLowerCase() + name.slice(1) })}`;
   }
@@ -3174,7 +3176,7 @@ export class BattleScene extends Phaser.Scene {
     const exam = this.finishExam();
     this.moodTimer?.remove(false);
     this.moodTimer = undefined;
-    const together = growth && !this.young && this.progress.companion ? trf('growthTogether', locale, { name: getCreature(growth.id).name[locale], n: growth.after - growth.before }) : undefined;
+    const together = growth && !this.young && !this.tutorial && this.progress.companion ? trf('growthTogether', locale, { name: getCreature(growth.id).name[locale], n: growth.after - growth.before }) : undefined;
     const summary = [this.summaryText(), together].filter((x) => x !== undefined).join(' ') || undefined;
     this.sayTally(summary);
     if (this.tower) return this.towerFloorDone(this.tower, won, summary);

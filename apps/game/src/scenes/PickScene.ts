@@ -178,7 +178,8 @@ export class PickScene extends Phaser.Scene {
     this.panel.show({
       title: tr(look.title, locale),
       ...(counter ? { step: { label: trf('pickStep', locale, { n: counter.done + 1, total: counter.need }), progress: counter.done / counter.need } } : {}),
-      how: `${trf(look.ask, locale, { n })} ${tr(this.puzzle.twist ? 'pickTwist' : 'pickMany', locale)}`,
+      // Solo se avisa cuando hay una única forma; que valgan varias ya se ve al resolverlo («También valía…»).
+      how: `${trf(look.ask, locale, { n })}${this.puzzle.twist ? ` ${tr('pickTwist', locale)}` : ''}`,
       equation: `▢ + ▢ = ${n}`,
       pieces: this.puzzle.pieces.map((value, i) => ({
         value: i,

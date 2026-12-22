@@ -17,6 +17,11 @@ export interface DialogOptions {
   /** Se llama al enseñar cada globo (el prólogo cambia de viñeta). */
   onLine?: (index: number) => void;
   /**
+   * Brote con voz (paquete 2, 22 dic 2026): cada globo pasa solo 1,5 s después de que la voz acabe de leerlo.
+   * Sin voz (o si no llega a leerse), se queda el «Seguir» de siempre.
+   */
+  autoAfterVoice?: boolean;
+  /**
    * En el bocadillo de la escena (sobre el juego) en vez de abajo a pantalla
    * entera: en el combate, Uni habla sin tapar el teclado ni las cartas
    * (revisión del 13 dic, «una cosa por pantalla»).
@@ -51,7 +56,19 @@ export interface SpokenLine {
   name: Localized;
   portrait?: () => HTMLCanvasElement;
   text: Localized;
+  /** Grito corto: sin «Seguir», pasa solo (ver `DialogLine.shout`). */
+  shout?: boolean;
 }
+
+/** Un grito sin voz se queda 1,5 s, o más si es largo (lo que tarda en leerse), hasta 4,5 s. */
+export function shoutMs(text: string): number {
+  return Math.min(4500, Math.max(1500, text.length * 50));
+}
+/** Tras la voz: medio segundo en un grito, 1,5 s en un globo normal de Brote. */
+const AFTER_VOICE_SHOUT_MS = 500;
+const AFTER_VOICE_MS = 1500;
+/** Margen para la voz en un grito, por si el aparato no avisa de que ha acabado de leer. */
+const VOICE_SLACK_MS = 2500;
 
 /**
  * Enseña los globos de una escena uno detrás de otro, abajo de la pantalla,
@@ -63,7 +80,7 @@ export function playDialog(lines: readonly DialogLine[], options: DialogOptions)
   return playLines(
     lines.map((line) => {
       const pid = PORTRAITS_BY_CHARACTER[line.who];
-      return { who: line.who, name: characterName(line.who), text: line.text, ...(pid ? { portrait: () => portraitCanvas(pid, 'dialog-portrait') } : {}) };
+      return { who: line.who, name: characterName(line.who), text: line.text, ...(line.shout ? { shout: true } : {}), ...(pid ? { portrait: () => portraitCanvas(pid, 'dialog-portrait') } : {}) };
     }),
     options,
   );
@@ -107,7 +124,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       repeat.setAttribute('aria-label', tr('dialogRepeat', locale));
       repeat.addEventListener('click', (e) => {
         e.stopPropagation();
-        speak(full, locale);
+        say();
       });
       box.append(repeat);
     }
@@ -131,6 +148,31 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
     let full = '';
     let shown = 0;
     let timer: number | undefined;
+    /** El paso solo de un grito (o de un globo de Brote tras la voz). */
+    let auto: number | undefined;
+    /** Cada lectura lleva su número: solo la última puede pasar el globo al acabar. */
+    let reading = 0;
+
+    const autoNext = (ms: number): void => {
+      window.clearTimeout(auto);
+      const at = index;
+      auto = window.setTimeout(() => {
+        if (index !== at || !root.isConnected) return;
+        shown = full.length;
+        window.clearInterval(timer);
+        advance();
+      }, ms);
+    };
+
+    /** Lee el globo; si pasa solo, al acabar la voz cuenta su espera. */
+    const say = (): boolean => {
+      const line = lines[index];
+      const after = line?.shout ? AFTER_VOICE_SHOUT_MS : options.autoAfterVoice ? AFTER_VOICE_MS : undefined;
+      const mine = ++reading;
+      return speak(full, locale, after === undefined ? undefined : () => {
+        if (mine === reading) autoNext(after);
+      });
+    };
 
     const typing = (): boolean => shown < full.length;
 
@@ -147,8 +189,14 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       const last = index === lines.length - 1;
       next.textContent = last ? tr('dialogDone', locale) : tr('dialogNext', locale);
       if (!last) next.append(' ', glyph('arrow', 24));
+      // Un grito no lleva «Seguir»: pasa solo y un toque lo adelanta (paquete 2, 22 dic 2026).
+      next.hidden = line.shout === true;
+      root.classList.toggle('dialog-shout', line.shout === true);
+      window.clearTimeout(auto);
       options.onLine?.(index);
-      if (options.voice) speak(full, locale);
+      const voiced = options.voice && say();
+      // Con voz, el grito espera a que acabe; por si el aparato nunca avisa del final, pasa igual un poco después.
+      if (line.shout) autoNext(voiced ? shoutMs(full) + VOICE_SLACK_MS : shoutMs(full));
       if (reducedMotion()) {
         shown = full.length;
         text.textContent = full;
@@ -187,6 +235,8 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
 
     function finish(): void {
       window.clearInterval(timer);
+      window.clearTimeout(auto);
+      reading += 1;
       window.removeEventListener('keydown', onKey, true);
       stopSpeaking();
       root.remove();

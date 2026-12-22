@@ -136,8 +136,7 @@ kalku/
 │       │   ├── classCodes.ts   Códigos de alumno «LUNA-47» (lista de palabras propia), 6 animales secretos y generateStudentCode sin repetir
 │       │   ├── nicknameWords.ts Filtro de apodos: animales y adjetivos que se usan para insultar en el patio (es y ca, con plurales)
 │       │   ├── uniCare.ts      Las tres cosas de Uni (#263): detector de frustración, campana de parar, caritas y la regla de textos «nadie te echa de menos con pena»
-│       │   ├── firstRescue.ts  Contar estrellas (#259): de 3 a 5 estrellas y tres botones, y quién tiene duelo en el primer minuto
-│       │   ├── coldOpen.ts     El primer minuto (entrada del 13 dic): las dos chispas de Aventura, las dos rondas de contar de Brote y la frase de Tecla
+│       │   ├── coldOpen.ts     El primer minuto (entrada del 13 dic): las tres casas y sus pruebas de lógica, el elogio de Tecla y el recuerdo de las partidas viejas
 │       │   ├── sameForAll.ts   Lo que abre el docente se ve igual para todos (#261): frases que no pueden señalar al que va por detrás
 │       │   ├── classProgress.ts Dominio de la clase para el docente: tramos de color con icono y número, marca «varios días bajo el 70 %», fichas por alumno (alfabético, sin rankings)
 │       │   ├── weeklySummary.ts Resumen semanal: buildWeeklySummary, selectRecipients, correo es/ca de texto plano y cuerpo para Brevo (sin seguimiento)

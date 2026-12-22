@@ -1,0 +1,327 @@
+/* Las tres pruebas de lógica del primer minuto (LogicPanel.ts): un tablero cuadrado y grande,
+   una frase encima y «Pista» debajo (al lado, en el móvil girado). */
+.panel.logic-panel {
+  --logic-board: min(calc(100vw - 40px), 44dvh, 440px);
+}
+
+.logic-panel .logic-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-height: 36px;
+}
+
+.logic-saved {
+  color: var(--primary);
+}
+
+.logic-board {
+  position: relative;
+  width: var(--logic-board);
+}
+
+.logic-panel .logic-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+/* ── Laberinto ── */
+.logic-maze {
+  height: var(--logic-board);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  /* El dedo mueve a Mía, no la página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.logic-maze-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.logic-piece {
+  position: absolute;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.logic-mia {
+  z-index: 2;
+  transition: left 90ms linear, top 90ms linear;
+}
+
+.logic-goal {
+  z-index: 1;
+  animation: logic-hop 900ms ease-in-out infinite alternate;
+}
+
+.logic-done .logic-mia,
+.logic-done .logic-goal {
+  animation: logic-hop 180ms ease-in-out infinite alternate;
+}
+
+/* Juntas en la meta, una al lado de la otra. */
+.logic-done .logic-mia {
+  translate: -28% 0;
+}
+
+.logic-done .logic-goal {
+  translate: 28% 0;
+}
+
+/* La pista: las casillas que siguen, con un punto que late. */
+.logic-step {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: logic-blink 700ms ease-in-out infinite alternate;
+}
+
+.logic-step::after {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #ffd84d;
+}
+
+.logic-hand {
+  position: absolute;
+  z-index: 3;
+  width: 48px;
+  /* La punta del índice, en el centro de la casilla. */
+  margin: 2px 0 0 -18px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(28, 36, 48, 0.35));
+}
+
+/* ── Tres en raya ── */
+.logic-row {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  height: var(--logic-board);
+}
+
+.logic-panel .logic-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.logic-panel .logic-cell:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+}
+
+.logic-cell > * {
+  width: 62%;
+  height: auto;
+  image-rendering: pixelated;
+  animation: logic-pop 180ms ease-out;
+}
+
+.logic-panel .logic-line {
+  background: #ffe58a;
+}
+
+.logic-line > * {
+  animation: logic-hop 220ms ease-in-out infinite alternate;
+}
+
+.logic-panel .logic-line-rival {
+  background: #d9d8e0;
+}
+
+/* La mejor casilla o la campana que toca, cuando se pide ayuda. */
+.logic-panel .logic-best {
+  background: #fff3c4;
+  box-shadow: 0 0 0 4px #ffb000;
+  animation: logic-blink 700ms ease-in-out infinite alternate;
+}
+
+/* ── Campanas en orden ── */
+.logic-bells {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 440px);
+}
+
+.logic-bell-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.logic-bell-slot {
+  display: grid;
+  place-items: center;
+  width: min(48px, calc(100% / var(--n)));
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+}
+
+.logic-bell-slot:empty::before {
+  content: '?';
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #6b6b78;
+}
+
+.logic-gap-now {
+  background: #ffe58a;
+  animation: logic-blink 700ms ease-in-out infinite alternate;
+}
+
+/* La pista: el trozo que se repite, a franjas. */
+.logic-units .logic-bell-slot {
+  border-radius: 0;
+}
+
+.logic-units .logic-unit {
+  background: #cfe6ff;
+}
+
+.logic-units .logic-gap-now {
+  box-shadow: inset 0 0 0 3px #ffb000;
+}
+
+.logic-bell-art {
+  width: 92%;
+  image-rendering: pixelated;
+}
+
+.logic-bell-choices {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.logic-panel .logic-bell-choice {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  min-height: 0;
+  padding: 0;
+}
+
+.logic-panel .logic-bell-choice .logic-bell-art {
+  width: 56px;
+}
+
+.logic-choices-off {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+@keyframes logic-hop {
+  from { transform: none; }
+  to { transform: translateY(-8%); }
+}
+
+@keyframes logic-pop {
+  from { transform: scale(0.4); }
+  to { transform: none; }
+}
+
+@keyframes logic-blink {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+/* Al lado del pueblo (ordenador, tableta o móvil girado): el panel es más estrecho. */
+@media (orientation: landscape) {
+  .panel.logic-panel {
+    --logic-board: min(340px, calc(100dvh - 160px));
+  }
+}
+
+/* Móvil girado: falta alto; «Pista» y el altavoz van al lado del tablero. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .panel.logic-panel {
+    --logic-board: min(268px, calc(100dvh - 66px));
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    justify-content: center;
+    justify-items: center;
+    column-gap: 10px;
+  }
+
+  .logic-panel .logic-title {
+    grid-column: 1 / -1;
+  }
+
+  .logic-panel .logic-side {
+    flex-direction: column;
+    min-width: 56px;
+  }
+
+  .logic-panel .logic-side .btn {
+    padding: 0 10px;
+  }
+
+  /* La fila de campanas necesita el ancho entero; de alto, sobra. */
+  .panel.logic-panel[data-game='bells'] {
+    display: flex;
+    justify-content: center;
+  }
+
+  .logic-panel[data-game='bells'] .logic-side {
+    flex-direction: row;
+  }
+
+  .logic-bells {
+    gap: 14px;
+  }
+
+  .logic-panel .logic-bell-choice {
+    width: 72px;
+    height: 72px;
+  }
+
+  .logic-panel .logic-bell-choice .logic-bell-art {
+    width: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logic-panel * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion='less'] .logic-panel * {
+  animation: none !important;
+  transition: none !important;
+}

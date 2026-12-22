@@ -17,6 +17,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
+import { logicStep } from './logica.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1] ?? '']] : acc), []),
@@ -76,56 +77,69 @@ if (await visible('.btn-read-choice')) {
 
 let lastKey = '';
 let failed = false;
+let walked = false;
+let trained = false;
 const deadline = Date.now() + 6 * 60 * 1000;
 while (Date.now() < deadline) {
   await wait(350);
   const active = await scenes();
-  if (active.includes('world')) {
-    await wait(1500);
-    await shot('mapa');
-    break;
-  }
   const state = await page.evaluate(() => ({
     dialog: document.querySelector('.dialog .dialog-text')?.textContent ?? '',
     who: document.querySelector('.dialog')?.getAttribute('data-who') ?? '',
-    count: Boolean(document.querySelector('.prologue-rescue-choice')),
+    logic: document.querySelector('.logic-panel')?.getAttribute('data-game') ?? '',
     spell: Boolean(document.querySelector('#ui .btn-spell:not([disabled])')),
     keypad: Boolean(document.querySelector('#ui .keypad')),
     question: document.querySelector('#ui .exercise-line')?.textContent ?? '',
     create: Boolean(document.querySelector('#ui .btn-primary')) && !document.querySelector('#ui .keypad'),
     answer: window.kalkuRespuesta,
   }));
-  const scene = active.filter((k) => k !== 'boot')[0] ?? '';
+  // En el mapa se anda hasta Tecla, que da el entrenamiento (paquete 2, 22 dic 2026).
+  if (active.includes('world') && !active.includes('placement')) {
+    if (!walked) {
+      walked = true;
+      await wait(1500);
+      await shot('mapa');
+      await page.keyboard.down('ArrowDown');
+      const until = Date.now() + 8000;
+      while (Date.now() < until && !(await scenes()).includes('placement')) await wait(150);
+      await page.keyboard.up('ArrowDown');
+      continue;
+    }
+    if (!state.dialog && trained) {
+      await wait(1500);
+      if (await visible('.dialog .dialog-text')) continue;
+      await shot('mapa-tras-entrenar');
+      break;
+    }
+  }
+  if (active.includes('placement')) trained = true;
+  const scene = active.includes('placement') ? 'placement' : (active.filter((k) => k !== 'boot')[0] ?? '');
   if (state.dialog) {
+    // Un grito puede irse solo durante la espera: leer sin esperar al globo.
     await wait(900);
-    const key = `${scene}:${state.who}:${(await page.locator('.dialog .dialog-text').first().textContent().catch(() => '')).slice(0, 24)}`;
+    const key = `${scene}:${state.who}:${(await page.evaluate(() => document.querySelector('.dialog .dialog-text')?.textContent ?? '')).slice(0, 24)}`;
     if (key !== lastKey) {
       lastKey = key;
       await shot(`${scene}-${state.who}`);
     }
-    await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
+    // Los gritos no tienen «Seguir»: pasan solos, como los vería el niño (paquete 2, 22 dic 2026).
+    await page.evaluate(() => document.querySelector('.dialog-next:not([hidden])')?.click());
     continue;
   }
-  if (state.count) {
-    const key = `count:${state.answer}`;
-    if (key === lastKey) continue;
-    lastKey = key;
-    await wait(600);
-    await shot(`${scene}-contar`);
-    const buttons = page.locator('.prologue-rescue-choice');
-    const texts = await buttons.allTextContents();
-    const right = texts.findIndex((t) => Number(t) === state.answer);
-    if (failFirst && !failed) {
-      failed = true;
-      await buttons.nth(right === 0 ? 1 : 0).click({ force: true });
-      await wait(1500);
-      await shot(`${scene}-contar-juntos`);
-      await page.waitForSelector('.prologue-rescue-choice:not([disabled])');
-      await wait(4500);
+  if (state.logic) {
+    const key = `logica:${state.logic}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      await wait(900);
+      await shot(`${scene}-${state.logic}`);
     }
-    await page.locator('.prologue-rescue-choice', { hasText: String(state.answer) }).first().click({ force: true }).catch(() => undefined);
-    await wait(700);
-    await shot(`${scene}-contado`);
+    // Con --falla, el primer toque del tres en raya y de las campanas no es el bueno.
+    const miss = failFirst && !failed && state.logic !== 'maze';
+    if (await logicStep(page, () => !miss)) {
+      failed ||= miss;
+      await wait(500);
+      await shot(`${scene}-${state.logic}-tocado`);
+    }
     continue;
   }
   if (state.spell) {
@@ -190,7 +204,7 @@ if (fight) {
     if (state.dialog) {
       await wait(900);
       await shot('combate-uni');
-      await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
+      await page.evaluate(() => document.querySelector('.dialog-next:not([hidden])')?.click());
       continue;
     }
     if (state.spell.length > 0) {

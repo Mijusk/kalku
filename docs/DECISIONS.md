@@ -1463,3 +1463,68 @@ Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-pro
 - **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
 - **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
 - **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.
+
+## Menos texto y más claro, de la portada al puente de Bruno (2026-12-22)
+
+Luis: una profesora le dijo que hay cosas que los niños no entienden, y pide «dejarlo más claro y menos texto». Se jugó la entrada entera (portada, curso, prólogo, personaje, Tecla, mapa, primer combate y puente de Bruno) apuntando cada texto que sale en pantalla, antes y después.
+
+| Palabras en pantalla (móvil, castellano) | Antes | Ahora |
+| --- | --- | --- |
+| 1.º, en total / solo globos | 698 / 338 | 464 / 196 |
+| 3.º, en total / solo globos | 811 / 375 | 573 / 233 |
+| 5.º, en total / solo globos | 791 / 357 | 585 / 225 |
+
+- **Una idea por globo y frases de hasta 12 palabras en Brote y 14 en Aventura**, como mucho dos globos seguidos (tres en el prólogo, uno por dibujo). Lo comprueba `storyMissions.test.ts` en los dos idiomas; las demás escenas siguen con su límite de antes.
+- **La instrucción es la acción:** «¡Sigue la flecha!» en vez de contar dónde está cada uno; «¡Ya casi está! Toca «Rescatar».» y las piedras se explican al llegar («Junta 8: toca 2 piedras»).
+- **Fuera palabras que un niño de 1.º no conoce:** Chispómetro (sigue para el lector de pantalla), chispa justa, testigo, interrogar, combinación. «Para el golpe» y «Si no paras: −1» se leían de dos maneras (parar / para): ahora «te protege» y «Sin Escudo: −1».
+- **Cartas en Brote:** sin «resultado» ni «el que falta»; se ven la operación y las marcas de golpe.
+- **Fin del primer combate:** una sola frase de resumen. «Seguir explorando» pasa a «Ir al mapa» en todo el juego (a mitad de un puzle parecía «seguir con el puzle»).
+- **Puente de Bruno:** «Elige tablones que sumen 8.»; que valen varias formas se ve al resolverlo («También valía: 4 + 4»).
+- **Curso y «¿Te leo yo?»:** sin la frase pequeña de debajo; los botones ya lo dicen.
+- **No se toca:** las pistas de las cuentas, los nombres propios ni lo que dicen los personajes a partir del Castillo de las Sumas. Queda para otra pasada.
+
+## Las tres primeras pruebas son de lógica, no de cuentas (2026-12-22)
+
+Luis: «que al principio de todo las 3 primeras pruebas […] sean más de lógica que de matemáticas […] para atraer más al niño», y pone de ejemplo un laberinto y un tres en raya. **Cambia lo decidido antes sobre los laberintos** (estaban descartados desde el debate de los castillos): en la entrada del juego hay uno. Dentro de los castillos siguen descartados hasta que se diga otra cosa.
+
+| Casa | Prueba | Qué se piensa | Cómo crece con el curso |
+| --- | --- | --- | --- |
+| Mía | **Laberinto:** llevar a Mía hasta Uni con el dedo | Mirar antes de ir, volver atrás | De 4 × 4 casillas (Infantil) a 8 × 8 (6.º) |
+| Bruno | **Tres en raya** contra el Borrón | Prever y tapar | El Borrón tapa a veces (hasta 1.º), a menudo (2.º a 4.º) o siempre (5.º y 6.º) |
+| La torre | **Campanas en orden:** poner las tres que faltan | Ver qué se repite | De rojo-azul a grupos de cuatro; en 5.º y 6.º, con un hueco en medio |
+
+- **Dónde:** en el primer minuto, en el lugar de las tres rondas de contar estrellas (Brote) y de las cuatro cuentas (Aventura). Es lo primero que se juega, la historia ya pedía tres cosas (una por casa) y aquellas cuentas no servían para el nivel, así que **la entrada no tiene más pasos y la prueba de nivel de la abuela Tecla no cambia**: sus tres golpes son ahora las primeras cuentas del juego.
+- **«Aprender es la única forma de avanzar» se mantiene:** se avanza pensando (orientarse, prever, ver un patrón), no por suerte ni gratis. No dan Cifras ni cuentan para el nivel ni para el dominio, igual que antes.
+- **No se puede perder.** En el laberinto, un callejón solo hace volver. En el tres en raya empieza siempre el niño, y perder o empatar es «¡Otra partida!» con un Borrón más despistado; desde la tercera se marca la mejor casilla. En las campanas, un fallo enseña el trozo que se repite y el segundo, cuál toca. Sin reloj. A los 12 s sin tocar nada, «Pista» late, pero no salta sola.
+- **Medido con partidas simuladas** (`logic.test.ts`): quien se fija gana al Borrón en una o dos partidas más del 70 % de las veces en todos los cursos, y en cuatro casi siempre; quien toca sin mirar también acaba ganando.
+- **Casi sin texto:** una frase por prueba, y una mano que enseña a arrastrar. Las campanas llevan color, dibujo y nota: no hace falta distinguir los colores.
+- **Partidas empezadas:** nada cambia ni retrocede; quien ya pasó el prólogo no lo vuelve a ver. El recuerdo de «aquella noche hiciste 7 + 5» al ganar al Borrón solo lo tienen quienes lo guardaron entonces.
+- **Código:** la lógica en `packages/exercises/src/logic/`, los dibujos en `@kalku/art` (`maze.ts`, `towerBells.ts`) y la pantalla en `apps/game/src/ui/LogicPanel.ts`.
+
+## Los primeros minutos, con menos texto: andar hasta Tecla y gritos que pasan solos (2026-12-22)
+
+Paquete 2 del mismo debate de 4 (acta en `pulir-prodigy/debate/acta.md`, punto 9). Luis: «los primeros 3 minutos hay demasiado texto». Medido en main antes del cambio: 19 globos y unas 210 palabras antes de poder andar, en los dos inicios.
+
+- **Dos clases de globo.** Los que cuentan algo llevan «Seguir»; los gritos de los personajes (`shout` en `DialogLine`) no lo llevan y pasan solos, de 1,5 a 4,5 s según lo largo que sean (con voz, al acabar de hablar). Antes de andar hay 4 globos con «Seguir» en cada inicio (tope del acta: 6 en Brote, 8 en Aventura) y nunca más de 2 seguidos sin que el niño haga algo. En total, 11 globos y 82 palabras en Brote y 14 globos y 129 palabras en Aventura. El test `packages/content/test/entrada.test.ts` lo vigila en castellano y en catalán: 12 palabras por globo en Brote y 20 en Aventura, 3 líneas en un móvil de 375 px, y solo hablan el narrador, Uni, el Borrón y Tecla (nadie que el niño aún no conozca).
+- **Fuera de la entrada:** el globo de la tapa (`cold-open-lid`), los nombres de Mía, Bruno y el campanero, y la palabra «agente». Tecla se presenta en su elogio («Soy la abuela Tecla…») y el reloj y las campanas se cuentan después del primer rescate.
+- **Se anda antes de entrenar.** Al crear el personaje se llega al mapa con el objetivo «Ve a ver a la abuela Tecla», que está a 5 pasos por el camino, sin hierba alta en medio. Al llegar junto a ella empieza el entrenamiento de 3 cuentas; antes empezaba solo, sin pisar el mapa. En 1.º, del primer toque al mapa: 50 s (antes 77 s, que incluían el entrenamiento).
+- **Voz puesta en 1.º y 2.º** sin preguntar «¿Te leo yo?» (se puede quitar en Ajustes). En Brote, con voz, el globo pasa solo 1,5 s después de que acabe de hablar.
+- **Catalán:** «fora de perill», «el rellotge tornarà a anar» y la región se llama «Prada de l’U».
+- El script `npm run entrada` ya anda hasta Tecla y hace el entrenamiento; solo pulsa «Seguir» si se ve.
+
+## La entrada, junta: lógica, menos texto y andar hasta Tecla (2026-12-22)
+
+Une en una sola propuesta la #295 (altavoz), la #296 (menos texto), la #297 (andar hasta Tecla y gritos que pasan solos) y la #298 (tres pruebas de lógica), que chocaban en las mismas frases. Vale lo escrito en las tres entradas de arriba, con estos cambios:
+
+| Hasta poder jugar la primera prueba | Antes | Ahora |
+| --- | --- | --- |
+| 1.º, segundos / palabras en globos | 44 / 83 | 16 / 28 |
+| 3.º y 6.º, segundos / palabras en globos | 45 / 84 | 21 / 41 |
+
+Medido desde que se toca «Empezar a jugar», con la web compilada y el mismo robot, que oye el globo entero (1.º) o lo lee a 2,5 palabras por segundo (3.º y 6.º).
+
+- **Si dos propuestas cambiaban la misma frase,** queda la más corta que un niño de 1.º entiende sin ayuda. Excepción: «Te protege de los golpes» y no «Para los golpes», que se lee de dos maneras.
+- **Sin nombres que el niño no conoce.** En la entrada ya no se dice Mía, Bruno ni campanero, tampoco en las pruebas: «Lleva a la vecina hasta Uni», «¡El vecino está a salvo!», «¡Despierta al búho!». Bruno se presenta cuando hace falta («Bruno, el carpintero, necesita ayuda»).
+- **Los dos tests de topes se quedan y gana el más estricto:** 12 palabras por globo en Brote y 14 en Aventura (`entrada.test.ts` dejaba 20), dos globos por escena y tres en el prólogo.
+- **Las campanas,** en una frase tras el primer rescate: «Sin campanas, el reloj no anda. ¡A buscarlas!».
+- **Móvil girado:** el altavoz del globo quedaba encima de «¡Vale!»; el botón le deja su sitio.

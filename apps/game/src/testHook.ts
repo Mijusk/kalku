@@ -19,3 +19,15 @@ export function expectChoice(label: string | undefined): void {
   if (!import.meta.env.DEV) return;
   Object.assign(window, { kalkuEleccion: label });
 }
+
+/** Lo que hay que tocar en la prueba de lógica del prólogo (LogicPanel). */
+export type LogicHint =
+  | { readonly game: 'maze'; readonly size: number; readonly path: readonly number[] }
+  | { readonly game: 'row'; readonly best?: number | undefined; readonly board: readonly (string | undefined)[] }
+  | { readonly game: 'bells'; readonly choice: number };
+
+/** Lo mismo para el laberinto, el tres en raya y las campanas. Solo en desarrollo. */
+export function expectLogic(hint: LogicHint | undefined): void {
+  if (!import.meta.env.DEV) return;
+  Object.assign(window, { kalkuLogica: hint });
+}

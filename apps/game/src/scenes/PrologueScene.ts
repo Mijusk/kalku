@@ -1,30 +1,25 @@
 import Phaser from 'phaser';
 import {
-  coldOpenCounts,
   coldOpenDuel,
   coldOpenPraise,
-  coldOpenSaid,
-  coldOpenStrikes,
   COLD_OPEN_HOUSES,
   CREATURES,
   type ColdOpenHouse,
-  type FirstRescue,
   type SceneId,
 } from '@kalku/content';
-import { checkAnswer, createRng, generateExercise, getHint, randomSeed, type Exercise, type Hint } from '@kalku/exercises';
+import { createBells, createMaze, createRng, randomSeed, type Rng } from '@kalku/exercises';
 import { playMusic, sfx } from '../audio/sound';
 import { buildingTexture, mapSpriteKey } from '../art/textures';
 import { tr } from '../i18n';
 import { voiceOn } from '../ownPace';
-import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
-import { hasVoice, speak, stopSpeaking } from '../speech';
+import { applySettings, loadProgress, type PlayerProgress } from '../progress';
+import { stopSpeaking } from '../speech';
 import '../ui/uniCare.css';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { closeDialog } from '../ui/DialogBox';
 import { ExercisePanel } from '../ui/ExercisePanel';
 import { banner, floatText, reducedMotion } from '../ui/fx';
-import { withIcon } from '../ui/icons';
-import { expectAnswer } from '../testHook';
+import { LogicPanel } from '../ui/LogicPanel';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import { dialogReserve, fitGameView, stageView } from './battleLayout';
@@ -36,9 +31,6 @@ type View = ReturnType<typeof stageView>;
 
 /** El horizonte del pueblo en el escenario de 480 × 270. */
 const HORIZON = Math.round(GAME_HEIGHT * 0.58);
-
-/** Intentos por cuenta antes de enseñar la respuesta (la chispa sale igual: aquí no se puede fallar). */
-const MAX_TRIES = 3;
 
 /** Dónde está cada uno en el primer minuto (coordenadas del escenario). */
 const HERO = { x: 64, y: 214 };
@@ -74,21 +66,19 @@ const BORRON_YOUNG = { x: 360, y: 74, scale: 3 };
  * La entrada al juego (debate del 13 dic 2026, acta en
  * `debate-entrada/debate.md`; contenido en `@kalku/content` coldOpen.ts).
  *
- * Tres viñetas con narrador y, enseguida, el primer minuto: dos cuentas que
- * el niño acierta (solo o con Uni) y aun así el Gran Borrón se lleva las
- * campanas. Pierde el mundo, no el niño: no hay corazones, ni «has perdido»,
- * ni derrota justo después de un fallo, y las dos cuentas no cuentan para el
- * nivel ni para el dominio.
+ * Tres viñetas con narrador y, enseguida, el primer minuto: el Gran Borrón va
+ * a por tres casas y cada una se salva con una prueba de lógica, no de cuentas
+ * (22 dic 2026, lo pidió Luis): un laberinto (Mía), un tres en raya con el
+ * Borrón (Bruno) y unas campanas en orden (la torre). Se pintan en
+ * `LogicPanel`. El niño las gana (solo o con pista) y aun así el Borrón se
+ * lleva las campanas. Pierde el mundo, no el niño: no hay corazones, ni «has
+ * perdido», y nada de esto cuenta para el nivel ni para el dominio.
  *
- * - Aventura (8–12): de noche, delante de casa. Duelo con solo el botón
- *   Cartas. Cada chispa pega; el Borrón se come el número y crece, pero la
- *   muesca en su vida se queda. «Que se borre TODO»: el Escudo está vacío y la
- *   tapa de la abuela Tecla para el borrado antes de tocar al niño.
- * - Brote (5–8): en la pradera, al atardecer. Contar estrellas dos veces: la
- *   primera enciende a Uni, la segunda le hace cosquillas al Borrón, que se
- *   lleva las campanas y se va flotando. Sin barra de vida ni temblores.
- *
- * «Saltar» se mantiene pulsado un segundo y lo salta todo. Solo sale una vez.
+ * - Aventura (8–12): de noche, delante de casa. Al final, «Que se borre
+ *   TODO»: el Escudo está vacío y la tapa de la abuela Tecla para el borrado
+ *   antes de tocar al niño.
+ * - Brote (5–8): en la pradera, al atardecer. El laberinto enciende a Uni y el
+ *   Borrón se lleva las campanas rodando. Sin ola ni temblores.
  */
 export class PrologueScene extends Phaser.Scene {
   private progress!: PlayerProgress;
@@ -108,14 +98,13 @@ export class PrologueScene extends Phaser.Scene {
   private hero: Phaser.GameObjects.Image | undefined;
   private uni: Phaser.GameObjects.Image | undefined;
   private uniGlow: Phaser.GameObjects.Arc | undefined;
+  private logic: LogicPanel | undefined;
+  /** Solo para el hueco del Escudo vacío (Aventura). */
   private exercisePanel: ExercisePanel | undefined;
+  private rng: Rng = createRng(0);
   private finished = false;
-  /** Si en alguna de las dos cuentas hizo falta pista o ayuda: Tecla lo dice con verdad. */
+  /** Si en alguna prueba hizo falta pista u otra partida: Tecla lo dice con verdad. */
   private helped = false;
-  /** Lo que hizo el niño en las dos cuentas («7 + 5» o las estrellas), para recordarlo al ganar al Borrón. */
-  private said: string[] = [];
-  /** La última cuenta resuelta («1 + 18 = 19»): se queda en el panel mientras sale quién se ha salvado. */
-  private solved: string | undefined;
   /** Las casas del primer minuto: el dibujo, su ventana encendida y dónde están. */
   private readonly houses = new Map<ColdOpenHouse, { img: Phaser.GameObjects.Image; light: Phaser.GameObjects.Rectangle; x: number; y: number }>();
   private bells: Phaser.GameObjects.Image[] = [];
@@ -138,7 +127,7 @@ export class PrologueScene extends Phaser.Scene {
     this.progress = loadProgress();
     this.finished = false;
     this.helped = false;
-    this.said = [];
+    this.rng = createRng(randomSeed());
     this.marks.length = 0;
     this.neighbours.length = 0;
     this.threat = [];
@@ -156,9 +145,10 @@ export class PrologueScene extends Phaser.Scene {
     // Sin «Saltar»: la entrada es corta y es lo que engancha (Luis, 14 dic).
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.zzz?.remove();
+      this.logic?.destroy();
+      this.logic = undefined;
       this.exercisePanel?.destroy();
       this.exercisePanel = undefined;
-      document.querySelectorAll('.prologue-rescue').forEach((e) => e.remove());
     });
     this.showPanel(0);
     void this.play();
@@ -175,8 +165,8 @@ export class PrologueScene extends Phaser.Scene {
     if (this.young) await this.youngSiege();
     else await this.olderSiege();
     if (this.finished) return;
+    // Tecla se presenta en el elogio y pide que vayan a verla; la frase de las campanas, tras el primer rescate.
     if (!(await this.say(coldOpenPraise(this.helped)))) return;
-    if (!(await this.say('cold-open-lid'))) return;
     this.done();
   }
 
@@ -192,12 +182,6 @@ export class PrologueScene extends Phaser.Scene {
     this.finished = true;
     closeDialog();
     stopSpeaking();
-    // Solo si las hizo (saltar antes no guarda nada): se queda en el aparato, no cuenta para el nivel.
-    if (this.said.length > 0) {
-      const progress = loadProgress();
-      progress.coldOpen = { said: this.said.slice(0, 2), helped: this.helped };
-      saveProgress(progress);
-    }
     applyStoryEvent({ type: 'prologueSeen' });
     void goToStory(this);
   }
@@ -602,8 +586,8 @@ export class PrologueScene extends Phaser.Scene {
       if (!panel || !house || this.finished) return resolve();
       const locale = this.progress.locale;
       const safe = SAFE[id];
-      // Cada acierto acaba en lo que se ha salvado (acta de los 3 primeros minutos): la cuenta resuelta y quién está a salvo.
-      this.exercisePanel?.showCasting(tr(id === 'mia' ? 'coldOpenSavedMia' : id === 'bruno' ? 'coldOpenSavedBruno' : 'coldOpenSavedTower', locale), 'saved', this.solved);
+      // Cada prueba acaba en lo que se ha salvado (acta de los 3 primeros minutos): el tablero resuelto y quién está a salvo.
+      this.logic?.saved(tr(id === 'mia' ? 'coldOpenSavedMia' : id === 'bruno' ? 'coldOpenSavedBruno' : 'coldOpenSavedTower', locale));
       if (id === 'tower') {
         // El búho se despierta tarde, se le cae el gorro de sueño y sale volando hacia los demás.
         this.owlAwake = true;
@@ -628,7 +612,7 @@ export class PrologueScene extends Phaser.Scene {
       const bucket = this.add.image(house.x + 14, house.y + 24, ENTRY_TEXTURES.bucket + id).setScale(1.6);
       panel.add([who, bucket]);
       sfx('door');
-      this.float(house.x, house.y - 20, `${tr(id === 'mia' ? 'coldOpenMia' : 'coldOpenBruno', locale)}: ${tr('coldOpenGotIt', locale)}`, 'say');
+      this.float(house.x, house.y - 20, tr('coldOpenGotIt', locale), 'say');
       const land = (): void => {
         sfx('correct');
         if (!reducedMotion()) this.tweens.add({ targets: [who, bucket], y: '-=8', duration: 160, yoyo: true, repeat: 1 });
@@ -698,22 +682,45 @@ export class PrologueScene extends Phaser.Scene {
     });
   }
 
-  // ── Brote: contar estrellas ─────────────────────────────────────────
+  // ── Las tres pruebas de lógica ──────────────────────────────────────
+
+  /** El panel de las pruebas: el mismo para las tres (a la derecha o debajo, como en el combate). */
+  private openLogic(): void {
+    const ui = document.getElementById('ui');
+    if (ui && !this.finished) this.logic = new LogicPanel(ui, this.progress.locale, voiceOn(this.progress));
+  }
+
+  private closeLogic(): void {
+    this.logic?.destroy();
+    this.logic = undefined;
+  }
+
+  /** La prueba de cada casa. Se resuelve al ganarla: no se puede perder. */
+  private async challenge(id: ColdOpenHouse): Promise<void> {
+    const logic = this.logic;
+    if (!logic || this.finished) return;
+    const { grade } = this.progress;
+    const helped =
+      id === 'mia' ? await logic.maze(createMaze(grade, this.rng)) : id === 'bruno' ? await logic.row(grade, this.rng) : await logic.bells(createBells(grade, this.rng));
+    if (helped) this.helped = true;
+  }
+
+  // ── Brote ────────────────────────────────────────────────────────────
 
   /**
-   * Brote: tres veces contar estrellas, una por casa. La primera también
-   * enciende a Uni. Tras la torre se celebra, y luego el Borrón, torpe, se
-   * lleva las campanas rodando (Marc, Elena). Sin ola ni temblores.
+   * Brote: una prueba por casa. La primera también enciende a Uni. Tras la
+   * torre se celebra, y luego el Borrón, torpe, se lleva las campanas rodando
+   * (Marc, Elena). Sin ola ni temblores.
    */
   private async youngSiege(): Promise<void> {
-    const rounds = coldOpenCounts(randomSeed());
     if (!(await this.say('cold-open-wake'))) return;
+    this.openLogic();
     for (const [i, id] of COLD_OPEN_HOUSES.entries()) {
       this.focusOn(id);
       await this.borronTo(id);
       if (this.finished) return;
       this.threaten(id, 0);
-      await this.countStars(rounds[i]!);
+      await this.challenge(id);
       if (this.finished) return;
       this.calm();
       if (i === 0) this.uniLightsUp();
@@ -724,6 +731,7 @@ export class PrologueScene extends Phaser.Scene {
       if (i === 0 && !(await this.say('cold-open-hit'))) return;
       if (i === 1 && !(await this.say('cold-open-eaten'))) return;
     }
+    this.closeLogic();
     if (!(await this.say('cold-open-erase'))) return;
     await this.rollBells();
     this.focus(HERO.x + 110);
@@ -754,123 +762,6 @@ export class PrologueScene extends Phaser.Scene {
       this.time.delayedCall(2200, resolve);
     });
   }
-
-  /**
-   * Una ronda de contar: las estrellas en el cielo y una tarjeta con tres
-   * números grandes. Si no es, se cuentan juntos una a una y se vuelve a
-   * tocar: siempre sale bien. Se resuelve al acertar.
-   */
-  private countStars(round: FirstRescue): Promise<void> {
-    const ui = document.getElementById('ui');
-    const panel = this.panel;
-    if (!ui || !panel || this.finished) return Promise.resolve();
-    const locale = this.progress.locale;
-    const { stars, choices } = round;
-    // Todas las estrellas dentro de lo que se ve, con aire a los lados: en el móvil en vertical
-    // la cámara está más cerca y la última se salía por el borde (y se contaba mal).
-    const view = this.view;
-    const margin = 30;
-    const gap = Math.min(46, (view.width - margin * 2) / Math.max(1, stars - 1));
-    const centerX = Math.min(Math.max(250, view.x + margin + ((stars - 1) * gap) / 2), view.x + view.width - margin - ((stars - 1) * gap) / 2);
-    const startX = centerX - ((stars - 1) * gap) / 2;
-    // En vertical hay cielo de sobra: por encima del Borrón, sin pisarlo ni pisar las casas.
-    const borronTop = (this.borron?.y ?? BORRON_YOUNG.y) - 22 * (this.borron?.scale ?? BORRON_YOUNG.scale) / 3;
-    const starY = view.y < 0 ? Math.max(view.y + 30, Math.min(BORRON_YOUNG.y - 56, borronTop - 38)) : 104;
-    const starImgs = Array.from({ length: stars }, (_, i) => {
-      // Por encima de todo: ninguna estrella se esconde detrás del Borrón (se contaría mal).
-      const star = this.add.image(startX + i * gap, starY, FX_TEXTURES.star).setScale(4).setDepth(40);
-      panel.add(star);
-      if (!reducedMotion()) {
-        star.setScale(0);
-        this.tweens.add({ targets: star, scale: 4, duration: 260, delay: i * 90, ease: 'Back.easeOut' });
-      }
-      return star;
-    });
-    const say = (text: string): void => {
-      if (voiceOn(this.progress) && hasVoice(locale)) speak(text, locale);
-    };
-    return new Promise((resolve) => {
-      const card = document.createElement('div');
-      card.className = 'prologue-rescue';
-      card.setAttribute('role', 'group');
-      const line = document.createElement('p');
-      line.className = 'prologue-rescue-line';
-      line.textContent = tr('coldOpenCountAsk', locale);
-      const count = document.createElement('p');
-      count.className = 'prologue-rescue-count';
-      count.setAttribute('aria-live', 'polite');
-      const row = document.createElement('div');
-      row.className = 'prologue-rescue-row';
-      card.append(line, count, row);
-      ui.append(card);
-      expectAnswer(stars);
-      say(tr('coldOpenCountAsk', locale));
-      let busy = false;
-      const finish = (): void => {
-        busy = true;
-        this.said.push(String(stars));
-        offer.remove();
-        together.remove();
-        sfx('correct');
-        row.replaceChildren();
-        count.textContent = `${stars}!`;
-        const fly = (): void => {
-          card.remove();
-          starImgs.forEach((s) => s.destroy());
-          resolve();
-        };
-        if (reducedMotion()) return void this.time.delayedCall(500, fly);
-        // Las estrellas, ya contadas, salen volando hacia los ojos del Borrón (Carme: quietas mientras se cuentan).
-        const target = this.borron ?? { x: UNI.x, y: UNI.y };
-        starImgs.forEach((s, i) => this.tweens.add({ targets: s, x: target.x, y: target.y, scale: 1, alpha: 0, duration: 420, delay: 300 + i * 80 }));
-        this.time.delayedCall(300 + stars * 80 + 500, fly);
-      };
-      const countTogether = (asked = false): void => {
-        busy = true;
-        this.helped = true;
-        together.remove();
-        sfx(asked ? 'tap' : 'wrong');
-        count.textContent = tr('prologueRescueCount', locale);
-        say(tr('prologueRescueCount', locale));
-        starImgs.forEach((s, i) => {
-          this.time.delayedCall(500 + i * 700, () => {
-            count.textContent = `${tr('prologueRescueCount', locale)} ${Array.from({ length: i + 1 }, (_, k) => k + 1).join(', ')}`;
-            sfx('tap');
-            if (!reducedMotion()) this.tweens.add({ targets: s, scale: 5.5, duration: 160, yoyo: true });
-          });
-        });
-        this.time.delayedCall(500 + stars * 700 + 300, () => {
-          line.textContent = tr('prologueRescueAgain', locale);
-          busy = false;
-        });
-      };
-      // Si en 15 s no ha tocado nada, Uni se ofrece (sin saltar sola: Carme, Elena).
-      const together = document.createElement('button');
-      together.type = 'button';
-      together.className = 'btn btn-small prologue-rescue-together';
-      together.textContent = tr('coldOpenTogether', locale);
-      withIcon(together, { portrait: 'uni' }, 24);
-      together.addEventListener('click', () => {
-        if (!busy && !this.finished) countTogether(true);
-      });
-      const offer = this.time.delayedCall(15000, () => {
-        if (!busy && !this.finished && card.isConnected) card.append(together);
-      });
-      for (const n of choices) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn prologue-rescue-choice';
-        b.textContent = String(n);
-        b.addEventListener('click', () => {
-          if (busy || this.finished) return;
-          if (n === stars) finish();
-          else countTogether();
-        });
-        row.append(b);
-      }
-    });
-  }
-
 
   /** Uni recupera el color y se pone a flotar al lado del niño. */
   private uniLightsUp(): void {
@@ -910,50 +801,36 @@ export class PrologueScene extends Phaser.Scene {
   // ── Aventura: el asedio ──────────────────────────────────────────────
 
   /**
-   * Aventura: cuatro chispas (Mía, dos para Bruno, la torre). Tras la torre,
-   * un segundo de silencio y «¡Que se borre TODO!»: tu chispa frena la ola y
-   * la tapa de Tecla la para en tu puerta. Las campanas se van con el Borrón.
+   * Aventura: una prueba por casa. Tras la torre, un segundo de silencio y
+   * «¡Que se borre TODO!»: tu chispa frena la ola y la tapa de Tecla la para
+   * en tu puerta. Las campanas se van con el Borrón.
    */
   private async olderSiege(): Promise<void> {
     playMusic('boss');
-    const strikes = coldOpenStrikes(this.progress.grade);
-    this.openExercisePanel();
     if (!(await this.say('cold-open-wake'))) return;
-    let level = 0;
-    for (const [i, strike] of strikes.entries()) {
-      const second = i > 0 && strikes[i - 1]?.house === strike.house;
-      if (!second) {
-        this.focusOn(strike.house);
-        await this.borronTo(strike.house);
-      }
+    this.openLogic();
+    for (const [level, id] of COLD_OPEN_HOUSES.entries()) {
+      this.focusOn(id);
+      await this.borronTo(id);
       if (this.finished) return;
-      this.threaten(strike.house, level);
-      // Solo con el resultado por averiguar: el hueco en medio (_ + 3 = 19) es donde más se falla, y aquí lo importante es acertar (acta de los 3 primeros minutos).
-      const exercise = generateExercise(strike.skill, createRng(randomSeed()), { format: 'result' });
-      await this.strike(exercise);
+      this.threaten(id, level);
+      await this.challenge(id);
       if (this.finished) return;
       this.calm();
       await this.sparkHits({ x: HERO.x + 16, y: HERO.y - 24 });
       if (this.finished) return;
-      // Bruno necesita dos: la primera le da en un ojo; con la segunda estornuda y Bruno sale (regla de tres, Marc).
-      const next = strikes[i + 1];
-      if (next?.house === strike.house) {
-        this.float(UNI.x, UNI.y - 30, tr('coldOpenAgain', this.progress.locale), 'say');
-        continue;
-      }
-      if (strike.house === 'bruno') {
+      if (id === 'bruno') {
         sfx('enemyHit');
         const borron = this.borron;
         if (borron) this.float(borron.x, borron.y + 40, tr('coldOpenSneeze', this.progress.locale), 'big');
         await this.wait(600);
       }
-      await this.neighbourOut(strike.house);
+      await this.neighbourOut(id);
       if (this.finished) return;
-      if (strike.house === 'tower') break;
-      await this.eraseHouse(strike.house);
-      level += 1;
-      if (strike.house === 'mia' && !(await this.say('cold-open-hit'))) return;
-      if (strike.house === 'bruno') {
+      if (id === 'tower') break;
+      await this.eraseHouse(id);
+      if (id === 'mia' && !(await this.say('cold-open-hit'))) return;
+      if (id === 'bruno') {
         await this.cheer();
         if (!(await this.say('cold-open-eaten'))) return;
       }
@@ -976,107 +853,16 @@ export class PrologueScene extends Phaser.Scene {
     return new Promise((resolve) => this.time.delayedCall(ms, resolve));
   }
 
-  /** Callbacks del panel: los pone lo que está en pantalla. */
-  private onSubmit: (answer: string) => void = () => undefined;
-  private onHint: () => void = () => undefined;
-  private onAction: (id: string) => void = () => undefined;
-
-  /** Crea el panel del duelo (a la derecha o debajo, como en el combate). */
-  private openExercisePanel(): void {
-    const ui = document.getElementById('ui');
-    if (!ui) return;
-    const panel = new ExercisePanel(ui, {
-      onAction: (id) => this.onAction(id),
-      onSubmit: (answer) => this.onSubmit(answer),
-      onHint: () => this.onHint(),
-      onNext: () => undefined,
-      onOpenSettings: () => undefined,
-    });
-    panel.setLocale(this.progress.locale);
-    panel.setAutoVoice(voiceOn(this.progress));
-    this.exercisePanel = panel;
-  }
-
-  /** Solo la carta: el niño la toca y sale su cuenta. */
-  private pickCard(): Promise<void> {
-    return new Promise((resolve) => {
-      const panel = this.exercisePanel;
-      if (!panel || this.finished) return resolve();
-      const locale = this.progress.locale;
-      const label = tr('coldOpenSpark', locale);
-      this.onAction = () => {
-        this.onAction = () => undefined;
-        sfx('tap');
-        resolve();
-      };
-      panel.showActions({
-        choices: [{ id: 'card0', icon: 'sparkle', label, detail: tr('coldOpenPick', locale), face: 'add', aria: label }],
-        plain: true,
-        // En la entrada no hay Ajustes (el botón no hacía nada).
-        menu: false,
-      });
-    });
-  }
-
-  /** Una carta y su cuenta. Se resuelve al acertar (o cuando Uni la ha hecho contigo): nunca se borra nada tras un fallo. */
-  private async strike(exercise: Exercise): Promise<void> {
-    await this.pickCard();
-    return new Promise((resolve) => {
-      const panel = this.exercisePanel;
-      if (this.finished || !panel) return resolve();
-      let tries = 0;
-      let hintLevel: 0 | Hint['level'] = 0;
-      let busy = false;
-      const locale = this.progress.locale;
-      const fire = (): void => {
-        busy = true;
-        sfx('correct');
-        this.solved = solvedLine(exercise);
-        panel.showCasting(tr('coldOpenGood', locale), 'good', this.solved);
-        this.time.delayedCall(450, resolve);
-      };
-      const hint = (prefix?: string): void => {
-        if (busy) return;
-        this.helped = true;
-        hintLevel = Math.min(3, hintLevel + 1) as Hint['level'];
-        const text = getHint(exercise, hintLevel, locale).text;
-        panel.showFeedback(prefix ? `${prefix} ${text}` : text, prefix ? 'bad' : 'info');
-      };
-      this.onHint = () => hint();
-      this.onSubmit = (answer) => {
-        if (busy || this.finished) return;
-        const result = checkAnswer(exercise, answer);
-        if (result.status === 'invalid') return panel.showFeedback(tr('invalid', locale), 'info');
-        if (result.status === 'correct') {
-          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
-          return fire();
-        }
-        tries += 1;
-        panel.clearAnswer();
-        // Aquí no se puede fallar: a la tercera Uni la hace contigo y la chispa sale igual.
-        if (tries >= MAX_TRIES) {
-          busy = true;
-          this.helped = true;
-          this.said.push(coldOpenSaid(exercise.a, exercise.operator, exercise.b));
-          panel.showFeedback(`${tr('reveal', locale)} ${exercise.answer}.`, 'info');
-          this.time.delayedCall(1400, () => {
-            busy = false;
-            fire();
-          });
-          return;
-        }
-        hint(tr('wrong', locale));
-      };
-      panel.showExercise(exercise, tr('coldOpenSpark', locale));
-    });
-  }
-
-
   /** «¡No tenemos escudo!»: el hueco del Escudo, vacío, al lado de la carta. */
   private emptyShield(): void {
-    const panel = this.exercisePanel;
-    if (!panel) return;
+    const ui = document.getElementById('ui');
+    if (!ui || this.finished) return;
     const locale = this.progress.locale;
+    const nothing = (): void => undefined;
+    const panel = new ExercisePanel(ui, { onAction: nothing, onSubmit: nothing, onHint: nothing, onNext: nothing, onOpenSettings: nothing });
+    panel.setLocale(locale);
+    this.closeLogic();
+    this.exercisePanel = panel;
     const label = tr('shieldSpell', locale);
     panel.showActions({
       choices: [{ id: 'shield', icon: 'shield', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
@@ -1104,6 +890,7 @@ export class PrologueScene extends Phaser.Scene {
       if (!borron || !panel || this.finished) return resolve();
       const locale = this.progress.locale;
       // El panel HTML se va antes del gomazo: si no, la goma pasaría por debajo (Lucía).
+      this.closeLogic();
       this.exercisePanel?.destroy();
       this.exercisePanel = undefined;
       if (this.uni) this.tweens.add({ targets: this.uniGlow ? [this.uni, this.uniGlow] : [this.uni], x: HERO.x + 26, y: HERO.y - 44, duration: 300 });
@@ -1245,11 +1032,4 @@ export class PrologueScene extends Phaser.Scene {
       this.tweens.add({ targets: bell, x: borron.x, y: borron.y, scale: 0.6, angle: 360, duration: 900, delay: i * 200, ease: 'Quad.easeIn', onComplete: () => bell.setVisible(false) });
     });
   }
-}
-
-/** La cuenta con su respuesta en el hueco, para dejarla a la vista tras acertar. */
-function solvedLine(exercise: Exercise): string {
-  const value = (part: 'a' | 'b' | 'c'): number => (part === 'a' ? exercise.a : part === 'b' ? exercise.b : exercise.c);
-  const sign = exercise.operator === '-' ? '−' : exercise.operator === '*' ? '×' : exercise.operator === '/' ? '÷' : exercise.operator;
-  return `${value('a')} ${sign} ${value('b')} = ${value('c')}`;
 }
