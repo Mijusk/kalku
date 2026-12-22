@@ -161,6 +161,46 @@ const VISTAS = [
       });
     },
   },
+  {
+    // Tras fallar: la pista y el globo de Uni no pueden tapar el teclado (H28, H41; 22 dic).
+    id: 'battle-fallo',
+    go: async (p) => {
+      await VISTAS.find((v) => v.id === 'battle-ejercicio').go(p);
+      await p.waitForTimeout(1500);
+      const wrong = await p.evaluate(() => String(Number(window.kalkuRespuesta ?? 0) + 1));
+      await p.keyboard.type(wrong);
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(1800);
+    },
+  },
+  {
+    // El primer fallo del primer combate: el globo de Uni sale en la escena y el teclado sigue a mano (H28, H41).
+    id: 'battle-primer-fallo',
+    go: async (p) => {
+      await startScene('battle', { wandererId: -1, data: { creature: 'sumus-brote', skill: 'add-within-10', slot: 'current' }, story: { where: 'first' } })(p);
+      for (let i = 0; i < 12; i += 1) {
+        await p.waitForTimeout(800);
+        if (await p.evaluate(() => Boolean(document.querySelector('#ui .keypad')))) break;
+        await p.evaluate(() => {
+          const next = document.querySelector('.dialog-next:not([hidden])');
+          if (next) return next.click();
+          document.querySelector('#ui .btn-spell:not([disabled])')?.click();
+        });
+      }
+      // Elige un número que no es (con opciones) o lo escribe (con teclado).
+      const typed = await p.evaluate(() => {
+        const answer = Number(window.kalkuRespuesta ?? 0);
+        const wrong = [...document.querySelectorAll('#ui button')].find((b) => b.getClientRects().length && /^\d+$/.test((b.textContent ?? '').trim()) && Number(b.textContent) !== answer && !b.closest('.keypad'));
+        wrong?.click();
+        return wrong ? '' : String(answer + 1);
+      });
+      if (typed) {
+        await p.keyboard.type(typed);
+        await p.keyboard.press('Enter');
+      }
+      await p.waitForTimeout(2200);
+    },
+  },
   { id: 'riddle', go: startScene('riddle'), wait: 2500 },
   { id: 'surprise', go: startScene('surprise'), wait: 2500 },
   { id: 'rest', go: startScene('rest'), wait: 2500 },
