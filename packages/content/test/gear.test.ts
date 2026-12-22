@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '@kalku/exercises';
 import { validatePiece } from '@kalku/art';
-import { bestGear, buyGear, GEAR, gearLock, gearTrack, getGear, isRiding, MAX_SPEED, moveSpeed, parseGear, previousGear, RUN_BOOST, speedBars, stepDuration, withGiftedGear, type GearState } from '../src/index.js';
+import { bestGear, buyGear, GEAR, gearLock, gearTrack, getGear, isRiding, MAX_SPEED, moveSpeed, parseGear, previousGear, RUN_BOOST, RUN_MAX, speedBars, stepDuration, withGiftedGear, type GearState } from '../src/index.js';
 
 const xpForLevel = (level: number): number => LEVELS[level - 1] ?? 0;
 const item = (id: string) => {
@@ -121,7 +121,18 @@ describe('velocidad', () => {
   it('las bambas suman a pie y también al correr', () => {
     const owned = ['bambas-ligeras', 'bambas-carrera'];
     expect(moveSpeed({ owned, riding: false, running: false })).toBe(1.3);
-    expect(moveSpeed({ owned, riding: false, running: true })).toBeCloseTo(1.3 * RUN_BOOST);
+    expect(moveSpeed({ owned, riding: false, running: true })).toBeCloseTo(RUN_MAX);
+  });
+
+  it('corriendo nunca se pasa de RUN_MAX ni se va más lento que andando, y la bici más lenta corre más', () => {
+    const slowestBike = Math.min(...GEAR.filter((g) => g.track === 'bike').map((g) => g.speed));
+    expect(RUN_MAX).toBeLessThan(slowestBike);
+    for (const shoes of [[], ...GEAR.filter((g) => g.track === 'shoes').map((g) => [g.id])]) {
+      const walk = moveSpeed({ owned: shoes, riding: false, running: false });
+      const run = moveSpeed({ owned: shoes, riding: false, running: true });
+      expect(run).toBeLessThanOrEqual(Math.max(walk, RUN_MAX));
+      expect(run).toBeGreaterThanOrEqual(walk);
+    }
   });
 
   it('en bici va a la velocidad de su mejor bici, corra o no; sin bici, «ir en bici» no cuenta', () => {

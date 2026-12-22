@@ -1,5 +1,5 @@
 import { drawBike, drawCharacter, drawFurniture, drawRider, gridToRgba, type BikeLook, type Grid, type PieceArt } from '@kalku/art';
-import { type GearLock, dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfitPieces, type LockReason, type Outfit, type OutfitPiece, type WardrobeState } from '@kalku/content';
+import { type GearLock, dateKey, newlyEarned, newlyEarnedFurniture, type FurniturePiece, outfitArt, type LockReason, type Outfit, type OutfitPiece, type WardrobeState } from '@kalku/content';
 import { capCoins, isMastered, SKILLS, type CapResult, type Locale, type SkillProgress, type Slot } from '@kalku/exercises';
 import { tr, trf } from './i18n';
 import type { PlayerProgress } from './progress';
@@ -58,7 +58,7 @@ export function lockText(reason: LockReason, locale: Locale): string {
 }
 
 /** Una rejilla como canvas HTML (en pixel art, escalado por CSS). */
-function gridCanvas(grid: Grid, className: string): HTMLCanvasElement {
+export function gridCanvas(grid: Grid, className: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = className;
   canvas.width = grid.width;
@@ -75,12 +75,12 @@ function gridCanvas(grid: Grid, className: string): HTMLCanvasElement {
 
 /** El personaje con un atuendo, como canvas HTML de 16 px (se escala por CSS, en pixel art). `extra`: capas de encima (las bambas). */
 export function heroCanvas(outfit: Outfit, className: string, frame = 0, extra: readonly PieceArt[] = []): HTMLCanvasElement {
-  return gridCanvas(drawCharacter([...outfitPieces(outfit).map((p) => p.art), ...extra], frame), className);
+  return gridCanvas(drawCharacter([...outfitArt(outfit), ...extra], frame), className);
 }
 
 /** El personaje montado en una bici, como canvas HTML. */
 export function riderCanvas(outfit: Outfit, bike: BikeLook, className: string): HTMLCanvasElement {
-  return gridCanvas(drawRider(drawCharacter(outfitPieces(outfit).map((p) => p.art), 0), drawBike(bike, 0)), className);
+  return gridCanvas(drawRider(drawCharacter(outfitArt(outfit), 0), drawBike(bike, 0)), className);
 }
 
 /** Texto del candado del equipo: «Primero: Bambas ligeras», «Desde el nivel 5»… */

@@ -33,12 +33,12 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Toca la carta y resuelve la cuenta: ¡chispa a los ojos!', 'Toca la carta i resol el compte: espurna als ulls!'),
   ],
   'cold-open-hit': [
+    // Sin «Mía ha salvado su naranja»: ya lo dice el panel («¡Mía está a salvo!»), acta de los 3 primeros minutos.
     l('borron', '¡ÑAM! Una casa gris, qué rica. ¿Quién sigue?', 'NYAM! Una casa grisa, que bona. Qui és el següent?'),
-    l('uni', 'Mía ha salvado su naranja. ¡Ahora va a por Bruno!', 'La Mia ha salvat el seu taronja. Ara va per en Bruno!'),
   ],
   'cold-open-eaten': [
     l('borron', 'Y de postre… ¡la torre de las campanas!', 'I de postres… la torre de les campanes!'),
-    l('uni', '¡El campanero es sordo y no le oye! ¡Despiértalo!', 'El campaner és sord i no el sent! Desperta’l!'),
+    l('uni', '¡El campanero sigue dormido! ¡Despiértalo!', 'El campaner encara dorm! Desperta’l!'),
   ],
   'cold-open-erase': [
     l('borron', '¡Basta de chispas! ¡Que se borre TODO!', 'Prou d’espurnes! Que s’esborri TOT!'),
@@ -48,18 +48,19 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('tecla', '¡Atrás! Este pueblo todavía tiene Calculista.', 'Enrere! Aquest poble encara té Calculista.'),
     l('borron', 'Me llevo las campanas… pero me has dejado marca.', 'M’emporto les campanes… però m’has deixat marca.'),
   ],
-  'cold-open-praise': [l('tecla', 'Cuatro chispas, y delante de eso. Mía, Bruno y el campanero están a salvo.', 'Quatre espurnes, i davant d’això. La Mia, en Bruno i el campaner estan a salvo.')],
-  'cold-open-praise-helped': [l('tecla', 'Has seguido aunque costaba. Mía, Bruno y el campanero están a salvo.', 'Has continuat encara que costava. La Mia, en Bruno i el campaner estan a salvo.')],
+  // Tecla se presenta aquí, una sola vez, y dice quién lo ha hecho (acta de los 3 primeros minutos).
+  'cold-open-praise': [
+    l('tecla', 'Soy la abuela Tecla. ¡Cuatro chispas con el Borrón delante! Están todos a salvo gracias a ti.', 'Soc l’àvia Tecla. Quatre espurnes amb el Borrón al davant! Tots són fora de perill gràcies a tu.'),
+  ],
+  'cold-open-praise-helped': [
+    l('tecla', 'Soy la abuela Tecla. Has seguido aunque costaba, y están todos a salvo gracias a ti.', 'Soc l’àvia Tecla. Has seguit tot i que costava, i tots són fora de perill gràcies a tu.'),
+  ],
   'cold-open-lid': [
-    l('tecla', 'Soy la abuela Tecla. Lo que sabes no se borra.', 'Soc l’àvia Tecla. El que saps no s’esborra.'),
-    l('uni', 'Se ha llevado las campanas. Cuando suenen todas, el tiempo volverá a andar.', 'S’ha endut les campanes. Quan sonin totes, el temps tornarà a caminar.'),
+    l('uni', 'Cuando vuelvan a sonar todas las campanas, el tiempo volverá a andar.', 'Quan tornin a sonar totes les campanes, el temps tornarà a córrer.'),
   ],
-  'uni-hello': [
-    l('uni', 'Ya amanece. Y no, no soy una luciérnaga: soy una chispa de la Liga.', 'Ja clareja. I no, no soc una cuca de llum: soc una espurna de la Lliga.'),
-    l('uni', 'El borrado te ha dejado sin colores. Déjame verte bien: ¿cómo eras?', 'L’esborrada t’ha deixat sense colors. Deixa’m veure’t bé: com eres?'),
-  ],
+  'uni-hello': [l('uni', 'Ya amanece. El Borrón te ha dejado sin colores. ¿Cómo eras?', 'Ja clareja. El Borrón t’ha deixat sense colors. Com eres?')],
   'tecla-training': [
-    l('tecla', '{apodo}. Soy Tecla, de la Liga de Calculistas. Mi tapa está gris: cada cuenta la repinta. Piensa sin prisa.', '{apodo}. Soc la Tecla, de la Lliga de Calculistes. La meva tapa és grisa: cada compte la repinta. Pensa sense pressa.'),
+    l('tecla', '{apodo}, lo que sabes no se borra. Mi tapa está gris: cada cuenta la repinta. Sin prisa.', '{apodo}, el que saps no s’esborra. La meva tapa és grisa: cada compte la repinta. Sense pressa.'),
   ],
   'tecla-training-done': [
     l('tecla', 'Uf. Ya no tengo edad. Quédatela: es tu Escudo, agente {apodo}.', 'Uf. Ja no tinc edat. Queda-te-la: és el teu Escut, agent {apodo}.'),
@@ -67,7 +68,7 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
   ],
   // Dos globos antes de jugar; cada regla, cuando aparece (revisión del 13 dic, cambio 3).
   'first-battle-tip': [
-    l('uni', 'Sin chispa ni te reconoce. Cada turno salen cartas de cuentas: lanza la que brilla y resuélvela.', 'Sense espurna ni et reconeix. Cada torn surten cartes de comptes: llança la que brilla i resol-la.'),
+    l('uni', 'Está tan gris que no te reconoce. Toca la carta que brilla y resuelve la cuenta.', 'Està tan gris que no et reconeix. Toca la carta que brilla i resol el compte.'),
   ],
   'first-battle-shield': [
     l('uni', 'El bocadillo avisa de un golpe. Para con la tapa de Tecla, tu Escudo, o pierdes un corazón.', 'La bafarada avisa d’un cop. Atura’l amb la tapa de la Tecla, el teu Escut, o perds un cor.'),
@@ -81,11 +82,11 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Cada acierto a la primera carga el Chispómetro. Lleno, suelta la Cadena: tres cuentas seguidas que lo aturden.', 'Cada encert a la primera carrega l’Espurnòmetre. Ple, deixa anar la Cadena: tres comptes seguits que l’atordeixen.'),
   ],
   'first-battle-hit': [
-    l('uni', 'Recupera color. Buena señal: los testigos con color hablan más.', 'Recupera color. Bon senyal: els testimonis amb color parlen més.'),
-    l('uni', 'Cada bicho es débil a la operación contraria a la suya: un Sumus odia las restas. Úsalo.', 'Cada bestiola és feble a l’operació contrària a la seva: un Sumus odia les restes. Fes-ho servir.'),
+    // Un solo globo, para no tapar al Sumus justo cuando recupera color (acta de los 3 primeros minutos).
+    l('uni', '¡Le vuelve el color! Es un Sumus: las restas le hacen más efecto.', 'Li torna el color! És un Sumus: les restes li fan més efecte.'),
   ],
   'first-battle-rescue': [
-    l('uni', 'Ya casi brilla. «Rescatar»: junta las piedras que hacen su chispa justa y tenemos testigo.', 'Ja gairebé brilla. «Rescatar»: ajunta les pedres que fan la seva espurna justa i tenim testimoni.'),
+    l('uni', '¡Ya casi brilla! Toca «Rescatar» y junta piedras que sumen su número. Será nuestro testigo.', 'Ja gairebé brilla! Toca «Rescatar» i ajunta pedres que sumin el seu número. Serà el nostre testimoni.'),
   ],
   'first-rescue-done': [
     l('uni', 'Testigo a salvo, y una chispa menos para el Borrón. Vio adónde se llevó las campanas.', 'Testimoni a salvo, i una espurna menys per al Borrón. Va veure on es va endur les campanes.'),

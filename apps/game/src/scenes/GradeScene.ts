@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { bandForGrade, GRADES } from '@kalku/content';
 import type { Locale } from '@kalku/exercises';
-import { tr, trf } from '../i18n';
-import { button, stepTag } from '../ui/dom';
+import { tr } from '../i18n';
+import { button } from '../ui/dom';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { goToStory } from '../storyFlow';
 import { speak, stopSpeaking } from '../speech';
@@ -58,7 +58,7 @@ export class GradeScene extends Phaser.Scene {
 
     // El idioma ya se eligió en la pantalla de inicio; aquí solo se puede volver a ella.
     const back = button('btn btn-small', tr('back', locale), () => this.scene.start('title'));
-    root.replaceChildren(stepTag(trf('setupStep', locale, { n: 1, total: 3 })), title, hint, grid, back);
+    root.replaceChildren(title, hint, grid, back);
     grid.querySelector('button')?.focus();
   }
 

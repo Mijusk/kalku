@@ -52,6 +52,15 @@ import { brincoForced, currentDayTime, currentWeather, merchantDay, towerForced 
 
 /** Clave del registro: día en que ya se avisó del cofre sorpresa (para no repetirlo tras cada combate). */
 const SURPRISE_HINT_KEY = 'surpriseHinted';
+
+/**
+ * Los primeros pasos en el mapa (aún sin ninguna criatura rescatada): un solo
+ * mensaje, el objetivo. Antes llegaban a la vez el objetivo, la fiesta del mes
+ * y el cofre sorpresa (revisión de los 3 primeros minutos, 17 dic 2026).
+ */
+function firstSteps(progress: { collection: readonly unknown[] }): boolean {
+  return progress.collection.length === 0;
+}
 /** Para decir solo una vez por partida «Esta es tu casa» al pasar cerca. */
 const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
@@ -81,6 +90,7 @@ const PLACE_LABELS: Readonly<Record<string, StringKey>> = {
 /** Para contar el tiempo que hace una vez al día por región. */
 const SKY_HINT_KEY = 'skyHinted';
 import { greyFor, WorldStory, type MapNpc, type StoryAction } from './worldStory';
+import { VividLayer } from './vividLayer';
 import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, type LandmarkKind } from '@kalku/art';
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
@@ -97,6 +107,10 @@ import { voiceOn } from '../ownPace';
 import { markMoodAsked, snoozeBell, today } from '../session';
 import { careOpen, showBye, showRegionSaved } from '../ui/UniCare';
 import { activeWeekFocus, itemsWaitForClassEnd } from '../classSession';
+import { TouchMove } from '../input/touchMove';
+import { HandHint, handStillTeaching, loadHandLessons, saveHandLessons, touchFirst } from '../input/handHint';
+import { autoRun, runRamp, sideOf, tapStreak, type TapMark } from '../input/stick';
+import { TapMarker } from './tapMarker';
 
 /**
  * Tamaño de las criaturas en el mapa: se dibujan a 32 px para el combate y
@@ -240,6 +254,32 @@ export class WorldScene extends Phaser.Scene {
   private pendingShortcut: string | undefined;
   /** Estrellita encima de la abuela Tecla cuando ya puede cambiar algo. */
   private teclaMark: Phaser.GameObjects.Image | undefined;
+  /** Moverse con el dedo: tocar para ir o arrastrar para el joystick (debate del 20 dic 2026). */
+  private touch!: TouchMove;
+  /** Esquinas doradas en la casilla tocada (H14). */
+  private marker!: TapMarker;
+  /** La mano que enseña a moverse sin palabras, en los aparatos de dedo. */
+  private hand: HandHint | undefined;
+  /** Desde cuándo está quieto el niño (para que vuelva la mano que toca). */
+  private idleSince = 0;
+  /** Los últimos toques en el mapa (para ver si cruza el mapa a toques). */
+  private taps: TapMark[] = [];
+  /** La casilla que se ha tocado: las chispitas solo se abren al llegar a la que se tocó (H20). */
+  private tapGoal: Point | undefined;
+  /** El último paso fue con el teclado (pisar una chispita con el teclado sí la abre). */
+  private keyStep = false;
+  /** El camino tocado es largo: se hace corriendo. */
+  private routeRun = false;
+  /** Pasos seguidos corriendo solo (en Brote la carrera entra poco a poco). */
+  private runSteps = 0;
+  /** Cuándo se marcó la última pared empujada con el joystick (para no marcarla en cada fotograma). */
+  private bumpAt = 0;
+  /** La mano aún enseña a tocar en esta partida (3 primeras llegadas, sin haber usado el joystick). */
+  private handTeaching = false;
+  /** La primera vez, la mano sale en cuanto el mapa está tranquilo (no a los 8 s), hasta que el niño se mueve. */
+  private handSoon = false;
+  /** Brote o Aventura (para la carrera que entra poco a poco). */
+  private band: 'young' | 'older' = 'young';
 
   constructor() {
     super('world');
@@ -332,21 +372,31 @@ export class WorldScene extends Phaser.Scene {
     this.setGrey(this.greyTarget());
 
     this.setupKeyboard();
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
-      // Tocar un atajo cerrado (#237): se va a su punta más cercana y allí se abre.
-      const spot = this.shortcuts.closedAt(target);
-      if (spot) {
-        this.goToShortcut(spot);
-        return;
-      }
-      this.pendingShortcut = undefined;
-      this.route = pathTo(this.region, this.tile, target);
-      // Tocar a quien ya está al lado (o la casilla donde está): no hay que andar, así que se habla ya.
-      // Antes no pasaba nada y había que irse y volver (#255: al volver del puzle de Bruno, junto a él).
-      const close = Math.abs(target.x - this.tile.x) + Math.abs(target.y - this.tile.y) <= 1;
-      if (this.route.length === 0 && close && !this.moving && !this.storyBusy && !this.encounterStarted && !dialogOpen()) this.arriveHere();
+    this.marker = new TapMarker(this, TILE_SIZE);
+    // Con el mundo gris o de noche, la flecha, el objetivo y la marca del dedo siguen a todo color (H18, H19).
+    new VividLayer(this, () => [...this.story.vividObjects(), this.marker.g]);
+    this.band = loadProgress().band;
+    this.taps = [];
+    this.tapGoal = undefined;
+    this.routeRun = false;
+    this.runSteps = 0;
+    this.touch = new TouchMove(this, {
+      band: () => loadProgress().band,
+      onTap: (pointer) => this.tapAt(pointer),
+      talkerAt: (wx, wy) => this.story.talkerAt({ x: Math.floor(wx / TILE_SIZE), y: Math.floor(wy / TILE_SIZE) }),
+      canMove: () => !this.encounterStarted && !this.storyBusy && !dialogOpen(),
+      onStickStart: () => {
+        this.route = [];
+        this.pendingShortcut = undefined;
+        this.tapGoal = undefined;
+        this.marker.hide();
+        this.hand?.hide();
+        const lessons = loadHandLessons();
+        if (!lessons.stickUsed) saveHandLessons({ ...lessons, stickUsed: true });
+        this.handTeaching = false;
+      },
     });
+    this.setupHand();
     this.syncWild();
     this.refreshZones();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -415,6 +465,8 @@ export class WorldScene extends Phaser.Scene {
   private greetEvent(): void {
     const event = currentEvent();
     if (!event || this.registry.get(EVENT_GREETED_KEY) === event.id) return;
+    // La primera vez en el mapa solo cuenta el objetivo (rescatar al Sumus Brote): la fiesta, a la vuelta.
+    if (firstSteps(loadProgress())) return;
     this.registry.set(EVENT_GREETED_KEY, event.id);
     const locale = loadProgress().locale;
     this.time.delayedCall(800, () => banner(`${event.name[locale]} · ${event.greeting[locale]}`, 'win', 3200));
@@ -1052,8 +1104,11 @@ export class WorldScene extends Phaser.Scene {
       this.scene.start('puzzle', { room: room.def.id });
       return true;
     }
+    // La chispita se abre al ir a ella (tocándola o con el teclado), no al pisarla de paso con el joystick o un camino (H20).
     const spark = this.sparks.at(this.tile);
-    if (spark && !dialogOpen()) {
+    const meant = this.keyStep || (this.tapGoal !== undefined && this.tapGoal.x === this.tile.x && this.tapGoal.y === this.tile.y);
+    if (spark && meant && !dialogOpen()) {
+      this.tapGoal = undefined;
       void this.openSpark(spark);
       return true;
     }
@@ -1516,7 +1571,7 @@ export class WorldScene extends Phaser.Scene {
     const right = treasure?.mounds.find((m) => m.right);
     const sprite = this.add.image(this.centerOf(tile).x, this.centerOf(tile).y, moundTexture(young && right ? right.number : 0)).setDepth(1);
     this.surprise = { tile, sprite };
-    if (this.registry.get(SURPRISE_HINT_KEY) !== today) {
+    if (this.registry.get(SURPRISE_HINT_KEY) !== today && !firstSteps(progress)) {
       this.registry.set(SURPRISE_HINT_KEY, today);
       this.time.delayedCall(1500, () => {
         if (!this.storyBusy) this.showMessage(tr('surpriseHint', progress.locale));
@@ -1870,32 +1925,197 @@ export class WorldScene extends Phaser.Scene {
     // Sin corazones, la flecha lleva a Olivia (red de corazones, 13 dic).
     this.story.healTarget = this.healDoor && !canFight(this.heartsLeft()) ? this.healDoor : undefined;
     this.story.update(this.tile, this.state.wildlife.wanderers);
+    this.handCheck();
     // El encuentro se comprueba al llegar, para no cortar la animación del paso.
     if (this.moving || this.storyBusy || dialogOpen()) return;
     if (this.checkEncounter()) return;
-    const pressed = this.pressedDirection() ?? this.queued;
+    const keyDir = this.pressedDirection() ?? this.queued;
+    // El joystick solo si no se aprieta ninguna tecla.
+    const stickDir = keyDir === undefined ? this.touch.direction() : undefined;
+    const pressed = keyDir ?? stickDir;
     this.queued = undefined;
     if (pressed === undefined) this.keyBumped = false;
     if (pressed !== undefined) {
-      // El teclado manda sobre un camino tocado a medias.
+      // El teclado (o el joystick) manda sobre un camino tocado a medias.
       this.route = [];
       this.pendingShortcut = undefined;
-      const next = step(this.region, this.tile, pressed);
+      this.tapGoal = undefined;
+      this.routeRun = false;
+      this.keyStep = keyDir !== undefined;
+      this.hand?.hide();
+      this.handSoon = false;
+      this.idleSince = this.time.now;
+      let dir = pressed;
+      let next = step(this.region, this.tile, dir);
+      // Ayuda en las esquinas: si por ahí hay pared y el dedo también empuja hacia el otro lado, se va por el otro lado.
+      if (stickDir && next.x === this.tile.x && next.y === this.tile.y) {
+        const alt = this.touch.corner();
+        const other = alt ? step(this.region, this.tile, alt) : undefined;
+        if (alt && other && (other.x !== this.tile.x || other.y !== this.tile.y)) {
+          dir = alt;
+          next = other;
+        }
+      }
       // Empujar contra un atajo cerrado desde su punta lo intenta abrir (#237).
       if (next.x === this.tile.x && next.y === this.tile.y) {
-        const d = DIRECTION_DELTA[pressed];
-        const spot = this.shortcuts.closedFrom(this.tile, { x: this.tile.x + d.x, y: this.tile.y + d.y });
+        const d = DIRECTION_DELTA[dir];
+        const ahead = { x: this.tile.x + d.x, y: this.tile.y + d.y };
+        const spot = this.shortcuts.closedFrom(this.tile, ahead);
         if (spot && !this.keyBumped) {
           this.keyBumped = true;
           this.useShortcut(spot);
           return;
         }
+        // Con el joystick contra algo que no se pisa: esquinas naranjas que tiemblan (nunca rojo).
+        if (!spot && stickDir && this.time.now - this.bumpAt > 700 && !this.story.talkerAt(ahead)) {
+          this.bumpAt = this.time.now;
+          this.marker.show(ahead, false);
+        }
       } else this.keyBumped = false;
-      this.walkTo(next, pressed);
+      this.setRun(stickDir !== undefined && autoRun(this.touch.heldMs(this.time.now), 0, true));
+      this.walkTo(next, dir);
       return;
     }
     const next = this.route.shift();
-    if (next !== undefined) this.walkTo(next);
+    if (next !== undefined) {
+      this.setRun(this.routeRun);
+      this.walkTo(next);
+    } else if (this.runSteps > 0 || this.routeRun) {
+      this.routeRun = false;
+      this.setRun(false);
+    }
+  }
+
+  /** Corre solo (joystick un rato hacia el mismo lado, o camino tocado largo); en Brote la carrera entra poco a poco. */
+  private setRun(on: boolean): void {
+    this.runSteps = on ? this.runSteps + 1 : 0;
+    this.gear.setAuto(on ? runRamp(this.band, this.runSteps) : 0);
+    this.touch.setRunning(on);
+  }
+
+  /** Un toque (o un clic) en el mapa: ir a esa casilla, abrir un atajo cerrado o hablar con quien está al lado. */
+  private tapAt(pointer: Phaser.Input.Pointer): void {
+    const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
+    this.hand?.hide();
+    this.handSoon = false;
+    this.idleSince = this.time.now;
+    this.keyStep = false;
+    // Tocar un atajo cerrado (#237): se va a su punta más cercana y allí se abre.
+    const spot = this.shortcuts.closedAt(target);
+    if (spot) {
+      this.tapGoal = undefined;
+      this.marker.hide();
+      this.goToShortcut(spot);
+      return;
+    }
+    this.pendingShortcut = undefined;
+    this.route = pathTo(this.region, this.tile, target);
+    this.tapGoal = target;
+    this.routeRun = autoRun(0, this.route.length, false);
+    // Tocar a quien ya está al lado (o la casilla donde está): no hay que andar, así que se habla ya.
+    // Antes no pasaba nada y había que irse y volver (#255: al volver del puzle de Bruno, junto a él).
+    const close = Math.abs(target.x - this.tile.x) + Math.abs(target.y - this.tile.y) <= 1;
+    if (this.route.length === 0 && close && !this.moving && !this.storyBusy && !this.encounterStarted && !dialogOpen()) {
+      this.marker.hide();
+      this.arriveHere();
+      return;
+    }
+    // Dónde va (H14): dorado si llega a la casilla tocada; naranja donde parará si no se puede (a quien se habla, sin marca).
+    if (this.story.talkerAt(target)) this.marker.hide();
+    else {
+      const end = this.route[this.route.length - 1] ?? this.tile;
+      this.marker.show(end, end.x === target.x && end.y === target.y);
+    }
+    if (pointer.wasTouch) this.noteTap(target);
+  }
+
+  /** Cruza el mapa a toques (3 hacia el mismo lado en menos de 5 s): una sola vez, la mano enseña a arrastrar. */
+  private noteTap(target: Point): void {
+    const now = this.time.now;
+    const dir = sideOf(target.x - this.tile.x, target.y - this.tile.y);
+    this.taps = [...this.taps.slice(-4), { at: now, dir }];
+    if (!this.hand || !tapStreak(this.taps, now)) return;
+    const lessons = loadHandLessons();
+    if (lessons.dragShown || lessons.stickUsed) return;
+    saveHandLessons({ ...lessons, dragShown: true });
+    this.time.delayedCall(500, () => {
+      if (!this.hand || this.encounterStarted || this.storyBusy || dialogOpen()) return;
+      // La mano se apoya dos casillas por debajo del héroe: vale cualquier sitio, no hace falta tocarle.
+      this.hand.showDrag(this.worldToCss(this.hero.x, this.hero.y + TILE_SIZE * 2), dir);
+    });
+  }
+
+  /** La mano que enseña a moverse, solo en aparatos de dedo. */
+  private setupHand(): void {
+    this.hand?.destroy();
+    this.hand = undefined;
+    if (!touchFirst()) return;
+    const lessons = loadHandLessons();
+    const visits = lessons.visits + 1;
+    saveHandLessons({ ...lessons, visits });
+    this.hand = new HandHint();
+    this.handTeaching = handStillTeaching({ ...lessons, visits });
+    this.handSoon = visits === 1;
+    this.idleSince = this.time.now;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hand?.destroy();
+      this.hand = undefined;
+    });
+  }
+
+  /**
+   * La mano que toca: la primera vez, en cuanto el mapa está tranquilo; en las
+   * 3 primeras partidas, si el niño pasa 8 s quieto. Nunca con un globo abierto.
+   */
+  private handCheck(): void {
+    const hand = this.hand;
+    if (!hand) return;
+    const busy = this.encounterStarted || this.storyBusy || dialogOpen() || careOpen();
+    if (busy || this.moving || this.touch.touching() || this.route.length > 0) {
+      if (hand.mode === 'tap') hand.hide();
+      if (busy && hand.visible) hand.hide();
+      this.idleSince = this.time.now;
+      return;
+    }
+    if (hand.visible || !this.handTeaching) return;
+    if (this.time.now - this.idleSince < (this.handSoon ? 1500 : 8000)) return;
+    // Camino del objetivo; sin objetivo, hacia donde más se puede andar.
+    const target = this.story.target(this.state.wildlife.wanderers, this.tile) ?? this.openSpot();
+    if (!target) return;
+    const way = pathTo(this.region, this.tile, target);
+    const spot = way[Math.min(2, way.length - 1)];
+    if (!spot) return;
+    const c = this.centerOf(spot);
+    hand.showTap(this.worldToCss(c.x, c.y));
+  }
+
+  /** Una casilla a 3 pasos en la dirección más despejada (para la mano cuando no hay objetivo). */
+  private openSpot(): Point | undefined {
+    let best: Point | undefined;
+    let bestRun = 0;
+    for (const dir of ['down', 'right', 'left', 'up'] as const) {
+      let at = this.tile;
+      let run = 0;
+      for (; run < 3; run++) {
+        const next = step(this.region, at, dir);
+        if (next.x === at.x && next.y === at.y) break;
+        at = next;
+      }
+      if (run > bestRun) {
+        bestRun = run;
+        best = at;
+      }
+    }
+    return best;
+  }
+
+  /** Un punto del mundo en px CSS de la ventana (para lo que se pinta en HTML encima del mapa). */
+  private worldToCss(wx: number, wy: number): { x: number; y: number } {
+    const cam = this.cameras.main;
+    const gx = (wx - cam.worldView.x) * cam.zoom + cam.x;
+    const gy = (wy - cam.worldView.y) * cam.zoom + cam.y;
+    const rect = this.game.canvas.getBoundingClientRect();
+    return { x: rect.left + (gx * rect.width) / Math.max(1, this.scale.width), y: rect.top + (gy * rect.height) / Math.max(1, this.scale.height) };
   }
 
   private setupKeyboard(): void {
@@ -1937,6 +2157,8 @@ export class WorldScene extends Phaser.Scene {
     }
     // Tras un buen paseo a pie, una vez por partida: cómo se corre.
     if (++this.steps === 40 && !this.gear.riding()) this.gear.hintOnce((text) => banner(text, 'info', 3200));
+    // Corre solo: polvo en los pies (se ve que va más rápido).
+    if (this.gear.autoRunning() && !reducedMotion()) this.dust(this.hero.x, this.hero.y);
     const { x, y } = this.centerOf(to);
     this.tweens.add({
       targets: this.hero,
@@ -1946,6 +2168,7 @@ export class WorldScene extends Phaser.Scene {
       onComplete: () => {
         this.moving = false;
         this.hero.setFrame(0);
+        this.marker.arrive(this.tile);
         this.refreshZones();
         this.ringBells();
         const postNote = this.posts.step(this.tile, loadProgress().locale);
@@ -1963,6 +2186,14 @@ export class WorldScene extends Phaser.Scene {
         this.arriveHere();
       },
     });
+  }
+
+  /** Dos motas de polvo detrás de los pies al correr. */
+  private dust(x: number, y: number): void {
+    for (const side of [-1, 1]) {
+      const mote = this.add.rectangle(x + side * 3, y + 6, 2, 2, 0xd9c8a0).setDepth(1.95);
+      this.tweens.add({ targets: mote, x: mote.x + side * 3, y: mote.y - 2, alpha: 0, duration: 260, onComplete: () => mote.destroy() });
+    }
   }
 
   /** Lo que pasa al llegar a una casilla (o al tocar lo que hay al lado): medallas, encargos, favores, historia y lugares. */

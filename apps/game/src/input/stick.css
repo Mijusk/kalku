@@ -1,0 +1,100 @@
+/* Joystick del mapa (debate del 20 dic 2026): corro de tiza en pixel art,
+   invisible en reposo, sale sin fundido y se va en 150 ms. */
+.stick {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 120px;
+  height: 120px;
+  z-index: 6;
+  pointer-events: none;
+  touch-action: none;
+}
+.stick[hidden] {
+  display: none;
+}
+.stick img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.stick-ring {
+  opacity: 0.85;
+}
+.stick-knob {
+  opacity: 0.95;
+}
+.stick.stick-out {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+/* La mano que enseña a moverse: toca el suelo camino del objetivo o arrastra una vez. */
+.hand-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+.hand-hint[hidden] {
+  display: none;
+}
+.hand-hint img {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.hand-hint .hand {
+  /* La punta del índice está en el píxel (5, 0) del dibujo, a escala 4. */
+  left: -22px;
+  top: -2px;
+  filter: drop-shadow(0 2px 0 rgba(28, 36, 48, 0.35));
+}
+.hand-hint.tap .hand {
+  animation: hand-tap 2s ease-in-out infinite;
+}
+.hand-hint .ripple {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #ffd84d;
+  box-shadow: 0 0 0 2px rgba(28, 36, 48, 0.6);
+  opacity: 0;
+}
+.hand-hint.tap .ripple {
+  animation: hand-ripple 2s ease-out infinite;
+}
+.hand-hint .ghost {
+  left: -60px;
+  top: -60px;
+  opacity: 0.5;
+}
+.hand-hint.drag .hand {
+  animation: hand-drag 1.6s ease-in-out 2;
+}
+@keyframes hand-tap {
+  0%, 20% { transform: translate(0, -18px) scale(1); }
+  35% { transform: translate(0, 0) scale(0.92); }
+  50%, 100% { transform: translate(0, -18px) scale(1); }
+}
+@keyframes hand-ripple {
+  0%, 33% { opacity: 0; transform: scale(0.4); }
+  36% { opacity: 1; transform: scale(0.5); }
+  70%, 100% { opacity: 0; transform: scale(1.1); }
+}
+@keyframes hand-drag {
+  0%, 15% { transform: translate(0, 0); }
+  70%, 85% { transform: translate(var(--hand-dx, 48px), var(--hand-dy, 0)); }
+  100% { transform: translate(0, 0); }
+}
+:root[data-motion='less'] .hand-hint .hand,
+:root[data-motion='less'] .hand-hint .ripple {
+  animation: none;
+  opacity: 1;
+}

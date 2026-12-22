@@ -194,6 +194,15 @@ function cardWithFormat(skill: SkillId, slot: Slot, format: ExerciseFormat, rng:
 }
 
 /**
+ * Las mismas cartas, pero pidiendo siempre el resultado (debate del 20 dic
+ * 2026, H25): el primer turno de los primeros combates libres no empieza con
+ * el número que falta. Si una habilidad no tiene ese formato, su carta queda igual.
+ */
+export function resultCards(cards: readonly Card[], rng: Rng): Card[] {
+  return cards.map((card) => (card.format === 'missing' && card.special === undefined ? (cardWithFormat(card.skill, card.slot, 'result', rng) ?? card) : card));
+}
+
+/**
  * Las cartas del turno, repartidas por el motor (sin recarga):
  * - Con habilidad obligada (prueba del jefe, del Guardián o de clase, rato de
  *   clase), una sola carta de esa habilidad: la nota no cambia.

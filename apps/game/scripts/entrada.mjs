@@ -11,7 +11,8 @@
  * --idioma es | ca · --falla 0 | 1 (falla la primera cuenta, para ver la ayuda
  * y la frase de Tecla para quien necesitó ayuda) · --combate 0 | 1 (sigue con
  * los primeros turnos del primer combate: el gesto que se aprende late) ·
- * --salida DIR · --url URL.
+ * --salida DIR · --url URL · --video 1 (graba la partida en vídeo en DIR/video,
+ * para sacar fotogramas con ffmpeg y revisarla casi fotograma a fotograma).
  * Necesita `npm run dev`: las respuestas las apunta `src/testHook.ts`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -35,7 +36,12 @@ const contexts = {
   'movil-horizontal': { ...devices['Pixel 7 landscape'] },
 };
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...(contexts[device] ?? contexts.ordenador), deviceScaleFactor: 1 });
+const base = contexts[device] ?? contexts.ordenador;
+const context = await browser.newContext({
+  ...base,
+  deviceScaleFactor: 1,
+  ...(args.video === '1' ? { recordVideo: { dir: `${out}/video`, size: base.viewport } } : {}),
+});
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -208,6 +214,7 @@ if (fight) {
 }
 
 writeFileSync(`${out}/registro.json`, JSON.stringify({ grade, device, locale, failFirst, log, errors }, null, 2));
+await context.close();
 console.log(`${grade}.º ${device}: ${log.length} capturas, ${errors.length} errores → ${out}`);
 if (errors.length) console.log(errors.join('\n'));
 await browser.close();

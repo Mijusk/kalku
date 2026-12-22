@@ -85,6 +85,8 @@ export interface ManiaOption {
 export interface StonesView {
   title: string;
   ask: string;
+  /** La frase larga solo se oye: el título ya la dice (H27). */
+  askHidden?: boolean;
   stones: { label: string; picked: boolean; glow: boolean }[];
   /** Lo que llevan las piedras tocadas («8 + 5 = 13»), o vacío. */
   sum: string;
@@ -145,6 +147,11 @@ export interface ActionsView {
   plain?: boolean;
   /** Texto del botón pequeño de abajo (por defecto «Ajustes»; en pareja, «Parar»). */
   menuLabel?: string;
+  /**
+   * `false`: sin botón pequeño debajo de las cartas. El combate lleva Ajustes en un engranaje
+   * arriba a la derecha (H12, 20 dic 2026): los niños que iban tocando cartas acababan en Ajustes.
+   */
+  menu?: boolean;
 }
 
 /** Cabecera opcional del ejercicio (la usa la prueba de nivel). */
@@ -219,7 +226,7 @@ export class ExercisePanel {
       ...(options.plain ? [] : [el('p', 'panel-title panel-actions-title', tr('chooseAction', this.locale))]),
       grid,
       ...(options.tag ? [el('p', 'panel-feedback', options.tag)] : []),
-      button(options.menuLabel ?? tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings()),
+      ...(options.menu === false ? [] : [button(options.menuLabel ?? tr('settings', this.locale), 'btn btn-small', () => this.callbacks.onOpenSettings())]),
     );
   }
 
@@ -534,8 +541,8 @@ export class ExercisePanel {
       }
       parts.push(grid);
     }
-    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? '');
-    if (view.feedback) feedback.dataset.kind = view.feedback.kind;
+    const feedback = el('p', 'panel-feedback', '');
+    if (view.feedback) setFeedback(feedback, view.feedback.text, view.feedback.kind, this.locale);
     parts.push(feedback);
     if (view.typed) parts.push(this.keypad(), this.helpRow({ hint: false }));
     this.root.replaceChildren(...parts);
@@ -562,8 +569,8 @@ export class ExercisePanel {
       node.setAttribute('aria-pressed', String(s.picked));
       stones.append(node);
     });
-    const feedback = el('p', 'panel-feedback', view.feedback?.text ?? view.ask);
-    feedback.dataset.kind = view.feedback?.kind ?? 'info';
+    const feedback = el('p', 'panel-feedback', '');
+    setFeedback(feedback, view.feedback?.text ?? (view.askHidden ? ' ' : view.ask), view.feedback?.kind ?? 'info', this.locale);
     const sum = el('p', 'spark-sum', view.sum || ' ');
     sum.setAttribute('aria-live', 'polite');
     const help = row(
@@ -580,13 +587,14 @@ export class ExercisePanel {
    * Tras acertar: quita el teclado y deja solo el mensaje, para que el combate
    * se vea grande mientras sale el hechizo.
    */
-  showCasting(text: string, kind: 'good' | 'info' = 'good'): void {
+  showCasting(text: string, kind: 'good' | 'info' | 'saved' = 'good', solved?: string): void {
     this.root.dataset.state = 'casting';
     this.stopWatchingVoices?.();
     stopSpeaking();
     const feedback = el('p', 'panel-feedback panel-feedback-big', text);
     feedback.dataset.kind = kind;
-    this.root.replaceChildren(feedback);
+    // `solved`: la cuenta resuelta se queda a la vista, pequeña y en tinta (acta de los 3 primeros minutos).
+    this.root.replaceChildren(...(solved ? [el('p', 'panel-solved', solved)] : []), feedback);
   }
 
   /** Mientras sale el golpe y contesta la criatura, tocar el panel se salta la espera. */
@@ -598,8 +606,7 @@ export class ExercisePanel {
   showFeedback(text: string, kind: 'good' | 'bad' | 'info', picture?: HTMLElement): void {
     const feedback = this.root.querySelector<HTMLElement>('.panel-feedback');
     if (!feedback) return;
-    feedback.textContent = text;
-    feedback.dataset.kind = kind;
+    setFeedback(feedback, text, kind, this.locale);
     this.root.querySelector('.motif-hint')?.remove();
     if (picture) feedback.after(picture);
   }
@@ -824,4 +831,25 @@ function button(label: string, className: string, onClick: () => void, ariaLabel
   if (ariaLabel) node.setAttribute('aria-label', ariaLabel);
   node.addEventListener('click', onClick);
   return node;
+}
+
+/**
+ * Escribe un mensaje del panel. Un fallo («Todavía no.» + la pista) va en dos
+ * líneas, en tinta y en una caja ámbar, nunca en rojo: el rojo es del Borrón y
+ * de los corazones (acta de los 3 primeros minutos, 17 dic 2026).
+ */
+export function setFeedback(feedback: HTMLElement, text: string, kind: string, locale: Locale): void {
+  feedback.dataset.kind = kind;
+  const verdict = tr('wrong', locale);
+  if (kind === 'bad' && text.startsWith(verdict) && text.length > verdict.length) {
+    const strong = document.createElement('strong');
+    strong.className = 'feedback-verdict';
+    strong.textContent = verdict;
+    const rest = document.createElement('span');
+    rest.className = 'feedback-hint';
+    rest.textContent = text.slice(verdict.length).trim();
+    feedback.replaceChildren(strong, rest);
+    return;
+  }
+  feedback.textContent = text;
 }

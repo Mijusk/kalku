@@ -1322,6 +1322,18 @@ Lo que quedaba del cambio 3 del comité («menos lectura»), con el «sigamos» 
 - **Ningún globo pasa de 20 palabras en Brote ni de 22 en Aventura**, en los dos idiomas (lo pide `storyMissions.test.ts`).
 - **Objetivos de la tarjeta de misión de 2 a 6 palabras** («Arregla el puente de Bruno», «Calma al Gran Alud»). El detalle lo cuentan la escena y la pista.
 
+## Crea tu personaje para todo el mundo (2026-12-14)
+
+Luis vio el creador de personaje «muy dirigido hacia los chicos»: 4 filas de flechas, 3 peinados que eran el mismo casquete y 2 ropas. Debate de 4 a dos vueltas (educadora, videojuegos, creativa visual, psicóloga infantil); acta en la carpeta del proyecto `debate-atuendos/debate.md`.
+
+- **No se pregunta chico o chica.** Un solo catálogo para todos, sin etiquetas. El fallo era la silueta, no la falta de rosa.
+- **Desde el principio y gratis, todo lo que sirve para ser uno mismo:** 6 tonos de piel, 8 peinados (corto, melena que cae por detrás, coleta, dos coletas, trenzas, moño, rizos, de punta) más el pañuelo, 6 colores de pelo naturales (con plateado), 6 prendas (camiseta y pantalón, vestido, falda y leotardos, peto, sudadera, túnica) con un **color favorito** de 8 (rosa y morado para todos) y 6 detalles (nada, gafas, pecas, diadema, pinza de flor, audífono). **Lo de fantasía se sigue ganando** (capas, sombreros, coronas, lazo).
+- El color se guarda en el atuendo (`hairColor`, `favColor`); sin color, cada pieza conserva el suyo, así que los guardados de antes se ven igual. Las piezas con `paint` usan `r`/`R` para el color favorito; el pelo, `h`/`H`; `behind` es la parte que va detrás del cuerpo.
+- **Pañuelo / Mocador** como peinado, liso, del color favorito; no sale en los modelos ni en «¡Sorpréndeme!», y con él no se ponen diadema ni pinza.
+- **Pantalla:** pestañas con miniaturas (Modelos · Piel · Pelo · Ropa · Detalle), 6 modelos ya hechos mezclados sin parejas fijas y «¡Sorpréndeme!» (solo piezas del principio). El personaje de partida es un modelo al azar, no siempre «el chico».
+- **La primera vez el personaje sale «borrado»** (Uni: «con tanto gris casi no te veo») y cada pestaña que se elige le devuelve el color con chispitas. Nada es obligatorio: «¡Así soy yo!» pinta lo que falte y nunca se guarda gris. Al terminar, brazos arriba y Uni celebra la elección, no el aspecto. Textos sin género.
+- Para más adelante: apodo de aventura, Tecla con gafas, pelos de colores de cuento que se ganan. Que vean el pañuelo familias que lo llevan.
+
 ## Postal de mi casa (#183, 2026-12-14)
 
 Debate de tres (juegos, educación, privacidad): `/mnt/project-files/debate-postal/debate.md`. El apodo lo eligió Luis en una tarjeta («según de dónde sale»).
@@ -1410,3 +1422,44 @@ Debate de cuatro (Carme, maestra; Álex, videojuegos; Lucía, diseño visual; El
 - **El sello del Tiempo no da poder** (`CastleSeal.power` pasa a ser opcional) ni mejora del duelo: es el último. El Reloj de Bolsillo y la Campanada de la Cadena se aplazan (3 de 4).
 - **El final** (`FinaleScene`): el Cero se presenta («del 1 al 12, y yo no estoy»), el niño teclea él mismo tres ceros (1▢25, 3:▢0, 12:0▢), sin nota y sin contar para el dominio; si no sale, «Enséñamelo tú, Uni» lo pone. El Cero pide perdón por parar el reloj, toca la décima campana y Tecla nombra al niño **Trotamundos de Kalku** (en catalán, **Rodamón**). Desde la torre se ve una tierra en blanco y se oye una campana lejana. Sustituye al cierre de temporada en esta última historia. Si se cierra el juego a medias, el final vuelve a salir (`trotamundos` en el progreso).
 - **Aplazado:** la plaza con encargos de vecinos propia del final, el Cero asomando a las horas en punto, la hora real en la torre y renombrar la «Torre del día» (el debate lo pidió, 3 de 4, pero cambia el nombre de algo que Luis ya conoce: queda para él).
+
+## Los 3 primeros minutos, revisados casi fotograma a fotograma (2026-12-17)
+
+Luis pidió revisar la entrada entera (portada, curso, «¿Te leo yo?», viñetas, duelo del primer minuto o contar estrellas, Crea tu personaje, entrenamiento, mapa y primer combate) y dejarla perfecta. Se grabó en vídeo en móvil vertical, móvil girado y ordenador (1.º, 3.º y 5.º) con `npm run entrada -w @kalku/game -- --video 1`. Debate de cuatro (Carme, Álex, Lucía, Elena) a dos rondas: `/mnt/project-files/tres-minutos/debate/acta.md`.
+
+- **Fallos arreglados sin debate:** los textos que saltan ya no se salen por el borde (`keepInside` en `ui/fx.ts`) y las frases duran algo más (1,2 s + 0,35 s por palabra, máx. 2,6 s); en Brote todas las estrellas para contar caben en pantalla y van por encima del Borrón; en la torre la cámara del móvil vertical se aleja lo justo para que se vean el niño y los vecinos (`focusSpan`); en el móvil girado, un acercamiento a medias dejaba el escenario pequeño con bandas oscuras tras el gran borrado (se reinician `panEffect` y `zoomEffect`); el globo del diálogo es más bajito en el móvil girado y el prólogo y el entrenamiento le dejan su hueco (`dialogReserve`, `DIALOG_RESERVE_PX`); la primera vez en el mapa solo sale el objetivo (la fiesta del mes y el cofre sorpresa, tras el primer rescate); se quita «Paso n de 3» del primer arranque.
+- **Fallar no es rojo, en todo el juego:** «Todavía no.» en negrita y la pista debajo, en tinta, en una caja ámbar. «Prueba otra vez» solo donde no hay pista (`wrongRetry`). El rojo queda para el Borrón y los corazones.
+- **Cada acierto del duelo acaba en lo salvado:** la cuenta resuelta se queda en el panel y, tras «¡Le has dado!», sale «¡Mía está a salvo!», «¡Bruno está a salvo!» o «¡El campanero se ha despertado!». El hueco muerto tras cada acierto baja a ~0,5 s.
+- **En el duelo, solo cuentas con el resultado por averiguar** (`format: 'result'`): el hueco en medio es donde más se falla.
+- **Menos globos en Aventura (de 22 a 19):** fuera «Mía ha salvado su naranja», la luciérnaga y la doble presentación de Tecla (se presenta en el elogio, que dice «gracias a ti»); «sigue dormido» en vez de «sordo»; «el temps tornarà a córrer». Textos del primer combate, una idea por globo. El narrador se queda en tres viñetas (cada línea es un dibujo).
+- **La ola del gran borrado** es gris del Borrón con tramado y borde en zigzag, no un rectángulo beige.
+- **Frases de personajes en píldora** (`say`, `say-borron`); las onomatopeyas, como antes.
+- **«Leo yo» pasa a «Ya sé leer».**
+- **Para más adelante:** un toque del niño durante la ola, el pijama en la ropa, quitar «×1,5» de las cartas, «Seguir» siempre en vez de «¡Vale!».
+
+## Moverse con el dedo: tocar para ir y joystick que aparece donde se apoya (2026-12-20)
+
+Luis: «yo pondría el típico joystick que aparece donde tú toques; lo de ir tocando no sé si es la mejor manera». Investigación (Prodigy hoy, controles táctiles para niños), auditoría jugando como niños de 6 y 9 años en móvil (47 hallazgos) y debate de cuatro (Carme, maestra; Álex, videojuegos; Lucía, diseño visual; Elena, psicóloga infantil), dos rondas, las nueve votaciones 4 a 0: `/mnt/project-files/pulir-prodigy/debate/acta.md`.
+
+- **Un solo control, sin menú.** Tocar y soltar va a esa casilla o habla con quien se toca, como siempre; arrastrar saca un joystick donde se apoyó el dedo (`apps/game/src/input/`). No se quita «tocar para ir»: es lo que mejor entiende un niño de 5–6 años (control directo) y la alternativa sin arrastrar que pide la accesibilidad. Con ratón, el clic va al momento, como antes; con teclado, nada cambia. Mapa y castillos por dentro.
+- **Números** (todos px CSS): pasa a joystick al arrastrar más de 24 px en Brote, 20 en Aventura y 32 si el dedo empieza encima de alguien con quien se habla (tomar un toque por un arrastre cuesta más que al revés). Anillo de 120 px, pomo de 54, recorrido de 48, zona muerta de 12; la base sigue al dedo más allá de 72 px y su centro queda a 64 px del borde. Cuatro direcciones con histéresis de 15 grados (no tiembla en la diagonal) y ayuda en las esquinas (si por delante hay pared y el dedo empuja también hacia un lado al menos un 30 %, va por ese lado). Al soltar, acaba la casilla y se para.
+- **Solo manda el primer dedo** (en clase, dos niños por tableta). Un dedo quieto 2 s sin joystick deja de mandar y los toques pegados al borde (8 px) no cuentan: es el pulgar que sujeta el aparato.
+- **Aspecto:** corro de tiza en pixel art (`packages/art/src/stick.ts`), anillo hueco con doble contorno oscuro para que se vea sobre el gris y la nieve, cuatro muescas y la de la dirección en dorado. Invisible en reposo, sale sin fundido y se va en 150 ms.
+- **Marca de destino** al tocar (H14): cuatro esquinas en L doradas en la casilla; si allí no se puede ir, naranjas, tiemblan y se ponen donde parará. Con el joystick, solo al empujar contra algo que no se pisa. Nunca rojo.
+- **Correr sin botón con el dedo:** el héroe corre solo cuando el joystick lleva 1 s hacia el mismo lado o el camino tocado pasa de 6 casillas; se ve en el polvo de los pies y en el anillo. En Brote la carrera entra en tres pasos. Corriendo nunca se pasa de `RUN_MAX` = 1,6 (`RUN_BOOST` pasa de 1,35 a 1,4): la bici más lenta (1,7) sigue siendo lo más rápido. Con teclado sigue Mayúsculas, y el aviso de Mayúsculas ya no sale en aparatos de dedo.
+- **La mano que enseña** (sin palabras, solo en aparatos de dedo): al llegar al mapa toca el suelo camino del objetivo hasta que el niño se mueve; en las 3 primeras llegadas vuelve si pasa 8 s quieto; nunca con un globo, una historia o un combate. La que arrastra sale una sola vez, cuando el niño da 3 toques hacia el mismo lado en menos de 5 s. Lo que ya ha visto se guarda en `kalku:mano`, que se borra con la cuenta (`LOCAL_KEYS`).
+- **La chispita se abre al ir a ella** (tocándola o con el teclado), no al pisarla de paso (H20). Un toque a menos de 12 px de un botón no mueve al héroe (H16). La Bici ya no sale si no se tiene (H17: `.has-icon` pisaba el atributo `hidden`).
+- **Aplazado:** que en Brote se ande algo más rápido sin correr (cambia lo que valen las bambas), el ajuste de adulto «Solo tocar» y el tamaño grande del joystick (irán con los Ajustes de adulto).
+
+## Combate, mapa y rescate más claros para un niño de 6 (2026-12-20)
+
+Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-prodigy/debate/acta.md`, hallazgos H07–H40).
+
+- **Cartas:** fuera «= ?», «? +» y «×1,5». En Brote las cartas no llevan números, solo de 1 a 3 marcas de golpe; la fuerte contra la criatura lleva «Fuerte» con borde dorado y un brillo que la recorre una vez, y al golpear sale «¡Fuerte!». La carta de la cuenta con hueco dice «resultado» o «falta un número».
+- **Primer turno de los primeros combates:** las cartas piden siempre el resultado (H25), nunca el número que falta (`resultCards` en `@kalku/content`).
+- **«Va a atacar»** se encoge a un estallido naranja quieto junto a la criatura mientras el niño resuelve: sin número ni rojo encima mientras piensa (H30).
+- **Barra de arriba:** solo Cifras y gemas; el nivel, la XP y el dominio no los ve el niño (H24).
+- **Ajustes** pasa a un engranaje de 48 px arriba a la derecha del combate, solo mientras se elige carta (H12); en la entrada se quita el botón, que no hacía nada. El candado de adulto (mantener 2 s) queda para Luis.
+- **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
+- **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
+- **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.

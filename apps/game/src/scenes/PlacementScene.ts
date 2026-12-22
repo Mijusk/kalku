@@ -5,7 +5,7 @@ import { buildingTexture, mapSpriteKey } from '../art/textures';
 import { applyStoryEvent, playScenes } from '../storyFlow';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { ensureEntryTextures, ENTRY_TEXTURES, paintLid } from './entryArt';
-import { fitGameView, stageView } from './battleLayout';
+import { dialogReserve, fitGameView, stageView } from './battleLayout';
 import { worldGameSize } from './worldViewport';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import {
@@ -206,9 +206,9 @@ export class PlacementScene extends Phaser.Scene {
 
   /** Qué parte de la plaza se ve: todo el ancho en horizontal; de cerca en vertical. */
   private fitView(size: { width: number; height: number }): void {
-    const base = stageView(size);
+    const base = stageView(size, dialogReserve(size));
     let view: View = base;
-    if (base.height > GAME_HEIGHT * 1.3) {
+    if (size.height > size.width && base.height > GAME_HEIGHT * 1.3) {
       const width = base.width / PORTRAIT_ZOOM;
       const height = base.height / PORTRAIT_ZOOM;
       view = { zoom: base.zoom * PORTRAIT_ZOOM, x: FOCUS.x - width / 2, y: FOCUS.y - height * 0.55, width, height };

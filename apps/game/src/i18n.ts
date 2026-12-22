@@ -16,6 +16,10 @@ export const STRINGS = {
   chainSpell: { es: 'Cadena', ca: 'Cadena' },
   cardReview: { es: 'repaso', ca: 'repàs' },
   cardChallenge: { es: 'reto', ca: 'repte' },
+  /** La carta fuerte contra esta criatura (antes «×1,5»). */
+  cardStrong: { es: 'Fuerte', ca: 'Forta' },
+  /** Al golpear con la carta fuerte. */
+  strongHit: { es: '¡Fuerte!', ca: 'Fort!' },
   cardResult: { es: 'resultado', ca: 'resultat' },
   cardMissing: { es: 'el que falta', ca: 'el que falta' },
   cardGuarded: { es: 'se protege', ca: 'es protegeix' },
@@ -54,7 +58,10 @@ export const STRINGS = {
   maniaMissed: { es: 'Esta vez se te escapa. Ya la pillarás.', ca: 'Aquesta vegada se t’escapa. Ja l’atraparàs.' },
   maniaTypeIt: { es: 'Escríbelo con los números.', ca: 'Escriu-ho amb els números.' },
   // Rescate exacto (#215): construir su chispa justa tocando piedras.
-  rescueSparkTitle: { es: 'Su chispa justa: {target}', ca: 'La seva espurna justa: {target}' },
+  // El título es la instrucción (H27, 20 dic 2026): «Su chispa justa: 8» no se entendía.
+  rescueTitleAdd2: { es: 'Junta {target}: toca 2 piedras', ca: 'Ajunta {target}: toca 2 pedres' },
+  rescueTitleAdd3: { es: 'Junta {target}: toca 2 o 3 piedras', ca: 'Ajunta {target}: toca 2 o 3 pedres' },
+  rescueTitleMult: { es: 'Haz {target}: multiplica 2 piedras', ca: 'Fes {target}: multiplica 2 pedres' },
   rescueAskAdd2: { es: 'Toca 2 piedras que sumen {target}.', ca: 'Toca 2 pedres que sumin {target}.' },
   rescueAskAdd3: { es: 'Toca 2 o 3 piedras que sumen {target}.', ca: 'Toca 2 o 3 pedres que sumin {target}.' },
   rescueAskMult: { es: 'Toca 2 piedras que, multiplicadas, den {target}.', ca: 'Toca 2 pedres que, multiplicades, donin {target}.' },
@@ -226,6 +233,9 @@ export const STRINGS = {
   coldOpenDong: { es: '¡DONG!', ca: 'DONG!' },
   coldOpenTogether: { es: '¿Las contamos juntos?', ca: 'Les comptem junts?' },
   coldOpenGood: { es: '¡Le has dado!', ca: 'Li has donat!' },
+  coldOpenSavedMia: { es: '¡Mía está a salvo!', ca: 'La Mia és fora de perill!' },
+  coldOpenSavedBruno: { es: '¡Bruno está a salvo!', ca: 'En Bruno és fora de perill!' },
+  coldOpenSavedTower: { es: '¡El campanero se ha despertado!', ca: "El campaner s'ha despertat!" },
   coldOpenNoShield: { es: 'Vacío', ca: 'Buit' },
   coldOpenErase: { es: '{icon:boom} ¡Que se borre TODO!', ca: '{icon:boom} Que s’esborri TOT!' },
   // Entrenamiento con Tecla (debate del 14 dic): frases de 2–3 palabras, nunca «prueba», «nivel» ni «casi».
@@ -273,7 +283,7 @@ export const STRINGS = {
   readAskTitle: { es: '¿Te leo yo?', ca: "T'ho llegeixo jo?" },
   readAskHint: { es: 'Leo en voz alta lo que dicen. Se cambia en Ajustes.', ca: 'Llegeixo en veu alta el que diuen. Es canvia a Ajustos.' },
   readYes: { es: 'Sí, léemelo', ca: "Sí, llegeix-m'ho" },
-  readNo: { es: 'Leo yo', ca: 'Llegeixo jo' },
+  readNo: { es: 'Ya sé leer', ca: 'Ja sé llegir' },
   storyBand: { es: 'Historia', ca: 'Història' },
   bandYoung: { es: 'Brote (5–8 años)', ca: 'Brot (5–8 anys)' },
   bandOlder: { es: 'Aventura (8–12 años)', ca: 'Aventura (8–12 anys)' },
@@ -283,6 +293,18 @@ export const STRINGS = {
   createTitle: { es: 'Crea tu personaje', ca: 'Crea el teu personatge' },
   createDone: { es: '¡Así soy yo!', ca: 'Així soc jo!' },
   createChange: { es: 'Cambiar mi personaje', ca: 'Canviar el meu personatge' },
+  // Creador de personaje (debate del 14 dic): pestañas de miniaturas, modelos y «¡Sorpréndeme!». Sin género.
+  createTabModels: { es: 'Modelos', ca: 'Models' },
+  createTabSkin: { es: 'Piel', ca: 'Pell' },
+  createTabHair: { es: 'Pelo', ca: 'Cabell' },
+  createTabClothes: { es: 'Ropa', ca: 'Roba' },
+  createTabDetail: { es: 'Detalle', ca: 'Detall' },
+  createModel: { es: 'Modelo {n}', ca: 'Model {n}' },
+  createSurprise: { es: '¡Sorpréndeme!', ca: 'Sorprèn-me!' },
+  createHairColor: { es: 'Color del pelo', ca: 'Color del cabell' },
+  createFavColor: { es: 'Color favorito', ca: 'Color preferit' },
+  createCheerColor: { es: '¡Ya te veo de colores!', ca: 'Ja et veig de colors!' },
+  createCheer: { es: '¡Qué buena elección!', ca: 'Quina bona tria!' },
   // «Mis poderes» (#224): lo ganado aprendiendo, en barras. Nada se compra ni hay rapidez.
   powersOpen: { es: 'Mis poderes', ca: 'Els meus poders' },
   powersTitle: { es: 'Mis poderes', ca: 'Els meus poders' },
@@ -580,7 +602,9 @@ export const STRINGS = {
   hint: { es: 'Pista', ca: 'Pista' },
   erase: { es: 'Borrar', ca: 'Esborrar' },
   correct: { es: '¡Muy bien!', ca: 'Molt bé!' },
-  wrong: { es: 'Todavía no. Prueba otra vez.', ca: 'Encara no. Torna-ho a provar.' },
+  // Sin «Prueba otra vez»: casi siempre la sigue una pista, que ya invita (acta de los 3 primeros minutos).
+  wrong: { es: 'Todavía no.', ca: 'Encara no.' },
+  wrongRetry: { es: 'Todavía no. Prueba otra vez.', ca: 'Encara no. Torna-ho a provar.' },
   invalid: { es: 'Escribe un número.', ca: 'Escriu un número.' },
   reveal: { es: 'La respuesta era', ca: 'La resposta era' },
   victory: { es: '¡Le has devuelto la chispa!', ca: "Li has tornat l'espurna!" },

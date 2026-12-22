@@ -24,7 +24,7 @@ function toScreen(gameX: number, gameY: number, gameWidth: number): { x: number;
 }
 
 /** `gold`: el golpe a la primera (#213), dorado y grande. `weak`: el golpe a su debilidad (#178). */
-export type FloatKind = 'damage' | 'big' | 'heal' | 'info' | 'coins' | 'gold' | 'weak';
+export type FloatKind = 'damage' | 'big' | 'heal' | 'info' | 'coins' | 'gold' | 'weak' | 'say' | 'say-borron';
 
 /** Texto que salta y sube desde un punto del juego y se quita solo. */
 export function floatText(gameX: number, gameY: number, text: string, kind: FloatKind, gameWidth: number): void {
@@ -43,8 +43,45 @@ export function floatGlyph(gameX: number, gameY: number, glyphs: readonly Glyph[
   el.setAttribute('aria-hidden', 'true');
   el.style.left = `${pos.x}px`;
   el.style.top = `${pos.y}px`;
+  // Una frase («Mía: ¡Lo tengo!») se queda más que un número: a los 6 años se lee despacio.
+  const words = text.replace(/\{icon:[^}]*\}/g, '').trim().split(/\s+/).filter(Boolean).length;
+  const ms = Math.min(2600, 1200 + Math.max(0, words - 1) * 350);
+  el.style.animationDuration = `${ms}ms`;
   host.append(el);
-  setTimeout(() => el.remove(), 1300);
+  keepInside(el, host);
+  setTimeout(() => el.remove(), ms + 100);
+}
+
+/** Lo que crece el texto al saltar (`fx-float` y `fx-weak-pop` en styles.css). */
+const FLOAT_POP = 1.25;
+
+/** Lo que sube el texto, en veces su alto, mientras aún se lee (luego se borra). */
+const FLOAT_RISE = 1.8;
+
+/**
+ * Que el texto no se salga por los lados ni por arriba del dibujo: en el móvil en vertical
+ * «¡Uh-uh! ¿Qué pasa?» o «¡Ahora tú!» se cortaban en el borde (revisión de
+ * los 3 primeros minutos, 17 dic 2026).
+ */
+function keepInside(el: HTMLElement, host: HTMLElement): void {
+  const canvas = host.querySelector('canvas');
+  if (!canvas) return;
+  const hostRect = host.getBoundingClientRect();
+  const rect = canvas.getBoundingClientRect();
+  const left = Math.max(rect.left, hostRect.left) - hostRect.left;
+  const right = Math.min(rect.right, hostRect.right) - hostRect.left;
+  // Al saltar se agranda un momento: se cuenta con ese ancho, o el «¡» del principio se corta.
+  const half = (el.offsetWidth / 2) * FLOAT_POP;
+  const pad = 8;
+  // Por arriba también: sube mientras se borra, y en el móvil girado «¡Mis ojos!» salía ya medio fuera.
+  const top = Math.max(rect.top, hostRect.top) - hostRect.top;
+  el.style.top = `${Math.max(parseFloat(el.style.top), top + el.offsetHeight * FLOAT_RISE + pad)}px`;
+  if (right - left < half * 2 + pad * 2) {
+    el.style.left = `${(left + right) / 2}px`;
+    return;
+  }
+  const x = parseFloat(el.style.left);
+  el.style.left = `${Math.min(Math.max(x, left + half + pad), right - half - pad)}px`;
 }
 
 /** Cartel grande en el centro del combate (racha, «¡vuelve a brillar!»). */
