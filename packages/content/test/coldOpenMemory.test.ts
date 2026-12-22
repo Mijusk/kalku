@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { coldOpenMemoryLines, coldOpenSaid, parseColdOpenMemory } from '../src/index.js';
+import { coldOpenMemoryLines, parseColdOpenMemory } from '../src/index.js';
 
-describe('recuerdo de aquella noche (remates de la entrada)', () => {
-  it('guarda la cuenta como se vio, sin resultado', () => {
-    expect(coldOpenSaid(7, '+', 5)).toBe('7 + 5');
-    expect(coldOpenSaid(6, '*', 2)).toBe('6 × 2');
-    expect(coldOpenSaid(9, '-', 4)).toBe('9 − 4');
-  });
-
+describe('recuerdo de aquella noche (partidas de antes del 22 dic 2026)', () => {
   it('solo lee lo que cuadra: dos como mucho, números o cuentas', () => {
     expect(parseColdOpenMemory(undefined)).toBeNull();
     expect(parseColdOpenMemory({ said: [] })).toBeNull();

@@ -34,6 +34,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
+import { logicStep } from './logica.mjs';
 
 // ---------- Opciones ----------
 const args = Object.fromEntries(
@@ -975,16 +976,10 @@ while (Date.now() < deadline) {
       else await pressBack(st);
     } else if (st.panelState === 'choice' && st.buttons.some((b) => b.cls.includes('btn-choice'))) {
       await answerChoice(st, st.buttons.filter((b) => b.cls.includes('btn-choice')));
-    } else if (st.buttons.some((b) => b.cls.includes('prologue-rescue-choice'))) {
-      // Prólogo tierno (1.º-2.º): contar estrellas. Si ya las han contado juntos, toca el último número dicho.
-      const opts = st.buttons.filter((b) => b.cls.includes('prologue-rescue-choice'));
-      const countText = await page.evaluate(() => document.querySelector('.prologue-rescue-count')?.textContent ?? '');
-      const counted = countText.match(/\d+/g);
-      await wait(profile === 'metodico' ? 1500 : 600);
-      const last = counted ? counted.at(-1) : null;
-      const right = last ? opts.find((b) => b.text === last) : null;
-      await tapBox(right && rand() < 0.95 ? right : pick(opts));
-      await wait(1500);
+    } else if (st.buttons.some((b) => /logic-(hint|cell|bell-choice)/.test(b.cls))) {
+      // Prólogo: laberinto, tres en raya y campanas en orden (testHook.ts apunta la jugada buena).
+      await wait(profile === 'metodico' ? 1200 : 500);
+      await logicStep(page, () => rand() < baseRight);
     } else if (st.buttons.some((b) => b.cls.includes('mania-option'))) {
       // La manía (#216): elige la buena según su nivel (la apunta testHook.ts); si no, una al azar.
       const options = st.buttons.filter((b) => b.cls.includes('mania-option'));

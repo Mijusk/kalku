@@ -17,6 +17,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
+import { logicStep } from './logica.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1] ?? '']] : acc), []),
@@ -88,7 +89,7 @@ while (Date.now() < deadline) {
   const state = await page.evaluate(() => ({
     dialog: document.querySelector('.dialog .dialog-text')?.textContent ?? '',
     who: document.querySelector('.dialog')?.getAttribute('data-who') ?? '',
-    count: Boolean(document.querySelector('.prologue-rescue-choice')),
+    logic: document.querySelector('.logic-panel')?.getAttribute('data-game') ?? '',
     spell: Boolean(document.querySelector('#ui .btn-spell:not([disabled])')),
     keypad: Boolean(document.querySelector('#ui .keypad')),
     question: document.querySelector('#ui .exercise-line')?.textContent ?? '',
@@ -106,26 +107,20 @@ while (Date.now() < deadline) {
     await page.locator('.dialog-next').first().click({ force: true }).catch(() => undefined);
     continue;
   }
-  if (state.count) {
-    const key = `count:${state.answer}`;
-    if (key === lastKey) continue;
-    lastKey = key;
-    await wait(600);
-    await shot(`${scene}-contar`);
-    const buttons = page.locator('.prologue-rescue-choice');
-    const texts = await buttons.allTextContents();
-    const right = texts.findIndex((t) => Number(t) === state.answer);
-    if (failFirst && !failed) {
-      failed = true;
-      await buttons.nth(right === 0 ? 1 : 0).click({ force: true });
-      await wait(1500);
-      await shot(`${scene}-contar-juntos`);
-      await page.waitForSelector('.prologue-rescue-choice:not([disabled])');
-      await wait(4500);
+  if (state.logic) {
+    const key = `logica:${state.logic}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      await wait(900);
+      await shot(`${scene}-${state.logic}`);
     }
-    await page.locator('.prologue-rescue-choice', { hasText: String(state.answer) }).first().click({ force: true }).catch(() => undefined);
-    await wait(700);
-    await shot(`${scene}-contado`);
+    // Con --falla, el primer toque del tres en raya y de las campanas no es el bueno.
+    const miss = failFirst && !failed && state.logic !== 'maze';
+    if (await logicStep(page, () => !miss)) {
+      failed ||= miss;
+      await wait(500);
+      await shot(`${scene}-${state.logic}-tocado`);
+    }
     continue;
   }
   if (state.spell) {

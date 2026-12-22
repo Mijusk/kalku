@@ -1463,3 +1463,40 @@ Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-pro
 - **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
 - **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
 - **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.
+
+## Menos texto y más claro, de la portada al puente de Bruno (2026-12-22)
+
+Luis: una profesora le dijo que hay cosas que los niños no entienden, y pide «dejarlo más claro y menos texto». Se jugó la entrada entera (portada, curso, prólogo, personaje, Tecla, mapa, primer combate y puente de Bruno) apuntando cada texto que sale en pantalla, antes y después.
+
+| Palabras en pantalla (móvil, castellano) | Antes | Ahora |
+| --- | --- | --- |
+| 1.º, en total / solo globos | 698 / 338 | 464 / 196 |
+| 3.º, en total / solo globos | 811 / 375 | 573 / 233 |
+| 5.º, en total / solo globos | 791 / 357 | 585 / 225 |
+
+- **Una idea por globo y frases de hasta 12 palabras en Brote y 14 en Aventura**, como mucho dos globos seguidos (tres en el prólogo, uno por dibujo). Lo comprueba `storyMissions.test.ts` en los dos idiomas; las demás escenas siguen con su límite de antes.
+- **La instrucción es la acción:** «¡Sigue la flecha!» en vez de contar dónde está cada uno; «¡Ya casi está! Toca «Rescatar».» y las piedras se explican al llegar («Junta 8: toca 2 piedras»).
+- **Fuera palabras que un niño de 1.º no conoce:** Chispómetro (sigue para el lector de pantalla), chispa justa, testigo, interrogar, combinación. «Para el golpe» y «Si no paras: −1» se leían de dos maneras (parar / para): ahora «te protege» y «Sin Escudo: −1».
+- **Cartas en Brote:** sin «resultado» ni «el que falta»; se ven la operación y las marcas de golpe.
+- **Fin del primer combate:** una sola frase de resumen. «Seguir explorando» pasa a «Ir al mapa» en todo el juego (a mitad de un puzle parecía «seguir con el puzle»).
+- **Puente de Bruno:** «Elige tablones que sumen 8.»; que valen varias formas se ve al resolverlo («También valía: 4 + 4»).
+- **Curso y «¿Te leo yo?»:** sin la frase pequeña de debajo; los botones ya lo dicen.
+- **No se toca:** las pistas de las cuentas, los nombres propios ni lo que dicen los personajes a partir del Castillo de las Sumas. Queda para otra pasada.
+
+## Las tres primeras pruebas son de lógica, no de cuentas (2026-12-22)
+
+Luis: «que al principio de todo las 3 primeras pruebas […] sean más de lógica que de matemáticas […] para atraer más al niño», y pone de ejemplo un laberinto y un tres en raya. **Cambia lo decidido antes sobre los laberintos** (estaban descartados desde el debate de los castillos): en la entrada del juego hay uno. Dentro de los castillos siguen descartados hasta que se diga otra cosa.
+
+| Casa | Prueba | Qué se piensa | Cómo crece con el curso |
+| --- | --- | --- | --- |
+| Mía | **Laberinto:** llevar a Mía hasta Uni con el dedo | Mirar antes de ir, volver atrás | De 4 × 4 casillas (Infantil) a 8 × 8 (6.º) |
+| Bruno | **Tres en raya** contra el Borrón | Prever y tapar | El Borrón tapa a veces (hasta 1.º), a menudo (2.º a 4.º) o siempre (5.º y 6.º) |
+| La torre | **Campanas en orden:** poner las tres que faltan | Ver qué se repite | De rojo-azul a grupos de cuatro; en 5.º y 6.º, con un hueco en medio |
+
+- **Dónde:** en el primer minuto, en el lugar de las tres rondas de contar estrellas (Brote) y de las cuatro cuentas (Aventura). Es lo primero que se juega, la historia ya pedía tres cosas (una por casa) y aquellas cuentas no servían para el nivel, así que **la entrada no tiene más pasos y la prueba de nivel de la abuela Tecla no cambia**: sus tres golpes son ahora las primeras cuentas del juego.
+- **«Aprender es la única forma de avanzar» se mantiene:** se avanza pensando (orientarse, prever, ver un patrón), no por suerte ni gratis. No dan Cifras ni cuentan para el nivel ni para el dominio, igual que antes.
+- **No se puede perder.** En el laberinto, un callejón solo hace volver. En el tres en raya empieza siempre el niño, y perder o empatar es «¡Otra partida!» con un Borrón más despistado; desde la tercera se marca la mejor casilla. En las campanas, un fallo enseña el trozo que se repite y el segundo, cuál toca. Sin reloj. A los 12 s sin tocar nada, «Pista» late, pero no salta sola.
+- **Medido con partidas simuladas** (`logic.test.ts`): quien se fija gana al Borrón en una o dos partidas más del 70 % de las veces en todos los cursos, y en cuatro casi siempre; quien toca sin mirar también acaba ganando.
+- **Casi sin texto:** una frase por prueba, y una mano que enseña a arrastrar. Las campanas llevan color, dibujo y nota: no hace falta distinguir los colores.
+- **Partidas empezadas:** nada cambia ni retrocede; quien ya pasó el prólogo no lo vuelve a ver. El recuerdo de «aquella noche hiciste 7 + 5» al ganar al Borrón solo lo tienen quienes lo guardaron entonces.
+- **Código:** la lógica en `packages/exercises/src/logic/`, los dibujos en `@kalku/art` (`maze.ts`, `towerBells.ts`) y la pantalla en `apps/game/src/ui/LogicPanel.ts`.

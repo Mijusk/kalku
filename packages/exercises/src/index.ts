@@ -21,3 +21,6 @@ export * from './geometry.js';
 export * from './data.js';
 export * from './time.js';
 export * from './choice.js';
+export * from './logic/maze.js';
+export * from './logic/threeInRow.js';
+export * from './logic/bells.js';

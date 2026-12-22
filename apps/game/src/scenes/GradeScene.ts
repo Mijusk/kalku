@@ -41,9 +41,6 @@ export class GradeScene extends Phaser.Scene {
     const title = document.createElement('p');
     title.className = 'panel-title';
     title.textContent = tr('gradeTitle', locale);
-    const hint = document.createElement('p');
-    hint.className = 'panel-feedback';
-    hint.textContent = tr('gradeHint', locale);
 
     const grid = document.createElement('div');
     grid.className = 'grade-grid';
@@ -58,7 +55,7 @@ export class GradeScene extends Phaser.Scene {
 
     // El idioma ya se eligió en la pantalla de inicio; aquí solo se puede volver a ella.
     const back = button('btn btn-small', tr('back', locale), () => this.scene.start('title'));
-    root.replaceChildren(title, hint, grid, back);
+    root.replaceChildren(title, grid, back);
     grid.querySelector('button')?.focus();
   }
 
@@ -82,9 +79,6 @@ export class GradeScene extends Phaser.Scene {
     const title = document.createElement('p');
     title.className = 'panel-title';
     title.textContent = tr('readAskTitle', locale);
-    const hint = document.createElement('p');
-    hint.className = 'panel-feedback';
-    hint.textContent = tr('readAskHint', locale);
     const pick = (on: boolean) => () => {
       stopSpeaking();
       progress.settings = { ...progress.settings, autoVoice: on };
@@ -96,7 +90,7 @@ export class GradeScene extends Phaser.Scene {
     const grid = document.createElement('div');
     grid.className = 'grade-grid read-grid';
     grid.append(yes, no);
-    root.replaceChildren(title, hint, grid);
+    root.replaceChildren(title, grid);
     (young ? yes : no).focus();
     speak(tr('readAskTitle', locale), locale);
   }

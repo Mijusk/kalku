@@ -7,7 +7,6 @@ export * from './schoolQuote.js';
 export * from './classCodes.js';
 export * from './nicknameWords.js';
 export * from './uniCare.js';
-export * from './firstRescue.js';
 export * from './coldOpen.js';
 export * from './sameForAll.js';
 export * from './gems.js';
