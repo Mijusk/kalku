@@ -52,8 +52,14 @@ export function floatGlyph(gameX: number, gameY: number, glyphs: readonly Glyph[
   setTimeout(() => el.remove(), ms + 100);
 }
 
+/** Lo que crece el texto al saltar (`fx-float` y `fx-weak-pop` en styles.css). */
+const FLOAT_POP = 1.25;
+
+/** Lo que sube el texto, en veces su alto, mientras aún se lee (luego se borra). */
+const FLOAT_RISE = 1.8;
+
 /**
- * Que el texto no se salga por los lados del dibujo: en el móvil en vertical
+ * Que el texto no se salga por los lados ni por arriba del dibujo: en el móvil en vertical
  * «¡Uh-uh! ¿Qué pasa?» o «¡Ahora tú!» se cortaban en el borde (revisión de
  * los 3 primeros minutos, 17 dic 2026).
  */
@@ -64,8 +70,12 @@ function keepInside(el: HTMLElement, host: HTMLElement): void {
   const rect = canvas.getBoundingClientRect();
   const left = Math.max(rect.left, hostRect.left) - hostRect.left;
   const right = Math.min(rect.right, hostRect.right) - hostRect.left;
-  const half = el.offsetWidth / 2;
+  // Al saltar se agranda un momento: se cuenta con ese ancho, o el «¡» del principio se corta.
+  const half = (el.offsetWidth / 2) * FLOAT_POP;
   const pad = 8;
+  // Por arriba también: sube mientras se borra, y en el móvil girado «¡Mis ojos!» salía ya medio fuera.
+  const top = Math.max(rect.top, hostRect.top) - hostRect.top;
+  el.style.top = `${Math.max(parseFloat(el.style.top), top + el.offsetHeight * FLOAT_RISE + pad)}px`;
   if (right - left < half * 2 + pad * 2) {
     el.style.left = `${(left + right) / 2}px`;
     return;

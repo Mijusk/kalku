@@ -3857,6 +3857,14 @@ html[data-motion='less'] .btn-face-pulse {
   vertical-align: middle;
 }
 
+/* En el botón de la Mochila, el punto va en la esquina: dentro lo ensanchaba y la tarjeta del encargo lo tapaba. */
+.world-button-bag.world-bag-has-new::after {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  margin: 0;
+}
+
 /* La tarjeta del encargo, corta: el objetivo y el contador en la misma fila,
    el capítulo solo para el lector de pantalla, y los corazones al lado si caben. */
 .world-hud-left {
@@ -3900,7 +3908,7 @@ html[data-motion='less'] .btn-face-pulse {
 
 @media (max-width: 480px) {
   .world-hud-left {
-    max-width: calc(100vw - 150px);
+    max-width: calc(100vw - 9.75rem); /* en rem: con el texto grande, la Mochila también crece */
   }
 }
 
