@@ -1238,8 +1238,9 @@ a.btn {
   .dialog.dialog-in-scene .dialog-body { flex: 1 1 calc(100% - 64px); }
   .dialog.dialog-in-scene .dialog-portrait-slot { width: 52px; height: 52px; }
   .dialog.dialog-in-scene .dialog-portrait { width: 46px; height: 46px; }
-  .dialog.dialog-in-scene .dialog-text { font-size: 1.1rem; line-height: 1.3; }
-  .dialog.dialog-in-scene .dialog-next { width: 100%; }
+  .dialog.dialog-in-scene .dialog-text { font-size: 1.05rem; line-height: 1.3; min-height: 0; }
+  /* «Seguir» a la derecha y de su tamaño, no a lo ancho: el globo tapaba casi toda la escena (H41). */
+  .dialog.dialog-in-scene .dialog-next { width: auto; min-height: 48px; margin-left: auto; padding: 6px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3964,6 +3965,38 @@ html[data-motion='less'] .btn-face-pulse {
   }
 }
 
+/* Móvil girado (H21, 22 dic 2026): con 340–375 px de alto, la tarjeta y los corazones en una sola fila
+   y la tarjeta más baja; antes, con el favor debajo, los corazones bajaban y tapaban casi medio mapa. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .world-hud-left {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    max-width: calc(100vw - 170px);
+  }
+
+  .world-hud-left > .quest-card {
+    max-width: min(400px, calc(100vw - 360px));
+    padding: 4px 10px;
+  }
+
+  .world-hud-left > .world-hearts {
+    flex-shrink: 0;
+  }
+
+  .quest-card .quest-title {
+    font-size: 1rem;
+  }
+
+  /* Siempre en su propia línea: si cabía al lado del objetivo, su raya de puntos quedaba suelta encima. */
+  .quest-card .quest-favor {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-top: 2px;
+    padding-top: 2px;
+    font-size: 0.85rem;
+  }
+}
+
 /* La tapa de Tecla en el botón Escudo (remates de la entrada, 14 dic): pixel art agrandado sin suavizar. */
 .spell-lid {
   width: 28px;
@@ -4068,4 +4101,41 @@ html[data-motion='less'] .btn-face-pulse {
 /* Gritos cortos (paquete 2, 22 dic 2026): sin «Seguir», pasan solos. */
 .dialog-next[hidden] {
   display: none;
+}
+
+/* Tableta girada (H42, 22 dic 2026): el panel de la derecha tenía tres cartas de 110 × 80 px y mucho
+   hueco vacío. Ahora una carta por fila, a lo ancho del panel, con letra de 18 px como poco. */
+@media (min-aspect-ratio: 4/3) and (min-width: 900px) and (min-height: 700px) and (pointer: coarse) {
+  .spell-grid,
+  .spell-grid[data-count='3'],
+  .spell-grid[data-count='5'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+  }
+
+  .spell-grid .btn-spell,
+  .spell-grid[data-count='3'] .btn-spell,
+  .spell-grid[data-count='5'] .btn-spell,
+  .spell-grid[data-count='5'] .btn-spell:nth-child(n + 4),
+  .spell-grid .btn-spell:last-child:nth-child(odd) {
+    grid-column: auto;
+    min-height: 96px;
+    font-size: 1.35rem;
+  }
+
+  .spell-grid .btn-spell small,
+  .spell-grid .spell-badge,
+  .panel .panel-intent,
+  .panel .panel-progress {
+    font-size: 1.125rem;
+  }
+
+  .spell-grid .spell-label {
+    font-size: 1.35rem;
+  }
+
+  .spell-big {
+    font-size: 1.75rem;
+  }
 }

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { castleHintPicture } from '../ui/motifHint';
 import { showGemCelebration } from '../ui/gemCelebration';
-import { dialogOpen } from '../ui/DialogBox';
+import { closeSceneDialog, dialogOpen } from '../ui/DialogBox';
 import { CREATURE_FRAMES } from '@kalku/art';
 import {
   answerText,
@@ -1524,6 +1524,8 @@ export class BattleScene extends Phaser.Scene {
 
     turn.given = result.value;
     if (result.status === 'correct') {
+      // Si Uni seguía diciendo «mira la pista», ya no hace falta: se va al acertar (H28).
+      closeSceneDialog();
       this.finishTurn(true);
       return;
     }

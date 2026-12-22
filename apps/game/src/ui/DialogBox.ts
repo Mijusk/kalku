@@ -41,6 +41,11 @@ export function closeDialog(): void {
   closeOpen?.();
 }
 
+/** Cierra el globo de la escena, si lo hay (el de abajo, a pantalla entera, se queda). */
+export function closeSceneDialog(): void {
+  if (open?.isConnected && open.classList.contains('dialog-in-scene')) closeOpen?.();
+}
+
 /** true mientras hay un diálogo en pantalla (el mapa no mueve al personaje). */
 export function dialogOpen(): boolean {
   return open?.isConnected === true;
@@ -252,8 +257,10 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       advance();
     });
     root.addEventListener('pointerdown', (e) => e.stopPropagation());
-    window.addEventListener('keydown', onKey, true);
+    // El globo de la escena (Uni en el combate) no se queda el teclado: el niño sigue escribiendo la
+    // respuesta y Intro la comprueba (H28, 22 dic 2026). «Seguir» se puede tocar o alcanzar con el tabulador.
+    if (!host) window.addEventListener('keydown', onKey, true);
     show();
-    next.focus();
+    if (!host) next.focus();
   });
 }

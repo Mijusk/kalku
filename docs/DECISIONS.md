@@ -1528,3 +1528,14 @@ Medido desde que se toca «Empezar a jugar», con la web compilada y el mismo ro
 - **Los dos tests de topes se quedan y gana el más estricto:** 12 palabras por globo en Brote y 14 en Aventura (`entrada.test.ts` dejaba 20), dos globos por escena y tres en el prólogo.
 - **Las campanas,** en una frase tras el primer rescate: «Sin campanas, el reloj no anda. ¡A buscarlas!».
 - **Móvil girado:** el altavoz del globo quedaba encima de «¡Vale!»; el botón le deja su sitio.
+
+## Móvil girado, tableta girada y el globo de Uni al fallar (2026-12-22)
+
+Últimos pulidos de la auditoría del 20 dic (`pulir-prodigy/auditoria/hallazgos.md`), sin cambiar reglas.
+
+- **Mapa en el móvil girado (H21):** la tarjeta del objetivo y los corazones van en la misma fila, y la tarjeta es más baja (letra del favor a 0,85 rem). Antes, con el favor debajo del objetivo, los corazones bajaban a otra fila y entre los dos tapaban casi medio mapa.
+- **El globo de Uni en el combate no se queda el teclado (H28):** el globo de la escena (`inScene`) ya no se apropia de Intro ni del foco, así que se puede escribir la respuesta y comprobarla con el globo abierto, también con teclado. Si se acierta con el globo abierto, se cierra solo (`closeSceneDialog`). El globo de abajo, a pantalla entera, sigue igual.
+- **El globo de Uni en el móvil girado (H41):** «Seguir» va a la derecha y de su tamaño, no a lo ancho, y el texto no reserva líneas vacías: el globo baja de casi toda la escena a menos de la mitad.
+- **Tableta girada (H42):** en pantallas táctiles de al menos 900 × 700 px en horizontal, una carta por fila a lo ancho del panel (344 × 96 px en un iPad) y letra de 18 px como poco en las cartas y en el aviso del ataque. Antes eran tres cartas de 110 × 80 px con mucho panel vacío.
+- `npm run pantallas` tiene dos vistas nuevas: `battle-fallo` y `battle-primer-fallo`.
+- **Repaso de lo anterior:** con cinco cartas (de 8 a 12 años, con la Cadena y Rescatar a la vez) la tableta girada volvía a tres columnas y «Escudo» y «Rescatar» se salían de su carta; ahora también van una por fila. En el móvil girado, el favor va siempre debajo del objetivo: cuando cabía al lado, su raya de puntos quedaba suelta encima.
