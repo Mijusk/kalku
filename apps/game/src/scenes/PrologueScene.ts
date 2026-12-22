@@ -1012,6 +1012,8 @@ export class PrologueScene extends Phaser.Scene {
       panel.showActions({
         choices: [{ id: 'card0', icon: 'sparkle', label, detail: tr('coldOpenPick', locale), face: 'add', aria: label }],
         plain: true,
+        // En la entrada no hay Ajustes (el botón no hacía nada).
+        menu: false,
       });
     });
   }
@@ -1080,6 +1082,7 @@ export class PrologueScene extends Phaser.Scene {
       choices: [{ id: 'shield', icon: 'shield', lid: 'empty', label, detail: tr('coldOpenNoShield', locale), face: 'shield-blue', aria: `${label} (${tr('coldOpenNoShield', locale)})` }],
       intent: { title: tr('coldOpenErase', locale), note: '' },
       plain: true,
+      menu: false,
     });
     document.querySelectorAll<HTMLButtonElement>('#ui [data-gesture="shield"]').forEach((b) => {
       b.disabled = true;

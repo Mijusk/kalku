@@ -1436,3 +1436,30 @@ Luis pidió revisar la entrada entera (portada, curso, «¿Te leo yo?», viñeta
 - **Frases de personajes en píldora** (`say`, `say-borron`); las onomatopeyas, como antes.
 - **«Leo yo» pasa a «Ya sé leer».**
 - **Para más adelante:** un toque del niño durante la ola, el pijama en la ropa, quitar «×1,5» de las cartas, «Seguir» siempre en vez de «¡Vale!».
+
+## Moverse con el dedo: tocar para ir y joystick que aparece donde se apoya (2026-12-20)
+
+Luis: «yo pondría el típico joystick que aparece donde tú toques; lo de ir tocando no sé si es la mejor manera». Investigación (Prodigy hoy, controles táctiles para niños), auditoría jugando como niños de 6 y 9 años en móvil (47 hallazgos) y debate de cuatro (Carme, maestra; Álex, videojuegos; Lucía, diseño visual; Elena, psicóloga infantil), dos rondas, las nueve votaciones 4 a 0: `/mnt/project-files/pulir-prodigy/debate/acta.md`.
+
+- **Un solo control, sin menú.** Tocar y soltar va a esa casilla o habla con quien se toca, como siempre; arrastrar saca un joystick donde se apoyó el dedo (`apps/game/src/input/`). No se quita «tocar para ir»: es lo que mejor entiende un niño de 5–6 años (control directo) y la alternativa sin arrastrar que pide la accesibilidad. Con ratón, el clic va al momento, como antes; con teclado, nada cambia. Mapa y castillos por dentro.
+- **Números** (todos px CSS): pasa a joystick al arrastrar más de 24 px en Brote, 20 en Aventura y 32 si el dedo empieza encima de alguien con quien se habla (tomar un toque por un arrastre cuesta más que al revés). Anillo de 120 px, pomo de 54, recorrido de 48, zona muerta de 12; la base sigue al dedo más allá de 72 px y su centro queda a 64 px del borde. Cuatro direcciones con histéresis de 15 grados (no tiembla en la diagonal) y ayuda en las esquinas (si por delante hay pared y el dedo empuja también hacia un lado al menos un 30 %, va por ese lado). Al soltar, acaba la casilla y se para.
+- **Solo manda el primer dedo** (en clase, dos niños por tableta). Un dedo quieto 2 s sin joystick deja de mandar y los toques pegados al borde (8 px) no cuentan: es el pulgar que sujeta el aparato.
+- **Aspecto:** corro de tiza en pixel art (`packages/art/src/stick.ts`), anillo hueco con doble contorno oscuro para que se vea sobre el gris y la nieve, cuatro muescas y la de la dirección en dorado. Invisible en reposo, sale sin fundido y se va en 150 ms.
+- **Marca de destino** al tocar (H14): cuatro esquinas en L doradas en la casilla; si allí no se puede ir, naranjas, tiemblan y se ponen donde parará. Con el joystick, solo al empujar contra algo que no se pisa. Nunca rojo.
+- **Correr sin botón con el dedo:** el héroe corre solo cuando el joystick lleva 1 s hacia el mismo lado o el camino tocado pasa de 6 casillas; se ve en el polvo de los pies y en el anillo. En Brote la carrera entra en tres pasos. Corriendo nunca se pasa de `RUN_MAX` = 1,6 (`RUN_BOOST` pasa de 1,35 a 1,4): la bici más lenta (1,7) sigue siendo lo más rápido. Con teclado sigue Mayúsculas, y el aviso de Mayúsculas ya no sale en aparatos de dedo.
+- **La mano que enseña** (sin palabras, solo en aparatos de dedo): al llegar al mapa toca el suelo camino del objetivo hasta que el niño se mueve; en las 3 primeras llegadas vuelve si pasa 8 s quieto; nunca con un globo, una historia o un combate. La que arrastra sale una sola vez, cuando el niño da 3 toques hacia el mismo lado en menos de 5 s. Lo que ya ha visto se guarda en `kalku:mano`, que se borra con la cuenta (`LOCAL_KEYS`).
+- **La chispita se abre al ir a ella** (tocándola o con el teclado), no al pisarla de paso (H20). Un toque a menos de 12 px de un botón no mueve al héroe (H16). La Bici ya no sale si no se tiene (H17: `.has-icon` pisaba el atributo `hidden`).
+- **Aplazado:** que en Brote se ande algo más rápido sin correr (cambia lo que valen las bambas), el ajuste de adulto «Solo tocar» y el tamaño grande del joystick (irán con los Ajustes de adulto).
+
+## Combate, mapa y rescate más claros para un niño de 6 (2026-12-20)
+
+Paquete 3 del mismo debate de 4 (Carme, Álex, Lucía, Elena; acta en `pulir-prodigy/debate/acta.md`, hallazgos H07–H40).
+
+- **Cartas:** fuera «= ?», «? +» y «×1,5». En Brote las cartas no llevan números, solo de 1 a 3 marcas de golpe; la fuerte contra la criatura lleva «Fuerte» con borde dorado y un brillo que la recorre una vez, y al golpear sale «¡Fuerte!». La carta de la cuenta con hueco dice «resultado» o «falta un número».
+- **Primer turno de los primeros combates:** las cartas piden siempre el resultado (H25), nunca el número que falta (`resultCards` en `@kalku/content`).
+- **«Va a atacar»** se encoge a un estallido naranja quieto junto a la criatura mientras el niño resuelve: sin número ni rojo encima mientras piensa (H30).
+- **Barra de arriba:** solo Cifras y gemas; el nivel, la XP y el dominio no los ve el niño (H24).
+- **Ajustes** pasa a un engranaje de 48 px arriba a la derecha del combate, solo mientras se elige carta (H12); en la entrada se quita el botón, que no hacía nada. El candado de adulto (mantener 2 s) queda para Luis.
+- **El Escudo** se dibuja de frente: una tapa redonda con su pomo (de lado parecía una campana). En el móvil girado la tapa va encima de la palabra, que ya no se sale de la carta (H40).
+- **Mapa:** una sola flecha dorada, junto al personaje (fuera la del borde de la pantalla, H18). La flecha, la marca «!», la criatura del objetivo y la marca del dedo se pintan a todo color encima del gris y de la noche (`vividLayer.ts`). El gris nunca pasa del 40 % (35 % en Brote) y el velo de la noche baja de 0,4 a 0,28 (H19). La tarjeta del primer rescate lleva el dibujo del Sumus Brote (H07).
+- **Rescate:** el título es la instrucción, «Junta 8: toca 2 piedras» (H27); la frase larga solo se oye.

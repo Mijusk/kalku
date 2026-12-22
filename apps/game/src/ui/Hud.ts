@@ -1,4 +1,4 @@
-import { levelProgress, type Locale } from '@kalku/exercises';
+import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
 import { icon } from './icons';
 
@@ -13,7 +13,7 @@ export interface HudState {
   mastery: number;
 }
 
-/** Marcador superior: nivel y barra de XP, Cifras, gemas y dominio de la habilidad actual. */
+/** Marcador superior del combate: Cifras y gemas. */
 export class Hud {
   private readonly root: HTMLElement;
 
@@ -28,26 +28,17 @@ export class Hud {
     this.root.hidden = hidden;
   }
 
+  /**
+   * Solo Cifras y diamantes (debate del 20 dic 2026, H24): el nivel, la
+   * habilidad y la barra de dominio son medidores de evaluación y no van a la
+   * vista del niño mientras lucha (generan prisa y la habilidad no siempre era
+   * la de la cuenta que salía). Siguen en «Mis poderes» y en los informes.
+   */
   update(state: HudState): void {
     const coins = document.createElement('span');
     coins.className = 'hud-coins';
     coins.textContent = ` ${state.coins} ${tr('coins', state.locale)}`;
     coins.prepend(icon('coin', 24));
-
-    const lp = levelProgress(state.xp);
-    const level = document.createElement('span');
-    level.className = 'hud-level';
-    level.textContent = `${tr('level', state.locale)} ${lp.level}`;
-    const xpBar = document.createElement('span');
-    xpBar.className = 'hud-bar hud-xp';
-    xpBar.setAttribute('role', 'progressbar');
-    xpBar.setAttribute('aria-label', `${tr('level', state.locale)} ${lp.level}`);
-    xpBar.setAttribute('aria-valuenow', String(Math.round(lp.fraction * 100)));
-    xpBar.setAttribute('aria-valuemin', '0');
-    xpBar.setAttribute('aria-valuemax', '100');
-    const xpFill = document.createElement('span');
-    xpFill.style.width = `${Math.round(lp.fraction * 100)}%`;
-    xpBar.append(xpFill);
 
     const gems = document.createElement('span');
     gems.className = 'hud-gems';
@@ -55,21 +46,6 @@ export class Hud {
     gems.prepend(icon('gem', 24));
     gems.setAttribute('aria-label', `${state.gems} ${tr('gemsWord', state.locale)}`);
 
-    const skill = document.createElement('span');
-    skill.className = 'hud-skill';
-    skill.textContent = `${state.skillName} · ${tr('mastery', state.locale)}`;
-
-    const bar = document.createElement('span');
-    bar.className = 'hud-bar';
-    bar.setAttribute('role', 'progressbar');
-    bar.setAttribute('aria-label', `${state.skillName} · ${tr('mastery', state.locale)}`);
-    bar.setAttribute('aria-valuenow', String(state.mastery));
-    bar.setAttribute('aria-valuemin', '0');
-    bar.setAttribute('aria-valuemax', '100');
-    const fill = document.createElement('span');
-    fill.style.width = `${state.mastery}%`;
-    bar.append(fill);
-
-    this.root.replaceChildren(level, xpBar, coins, gems, skill, bar);
+    this.root.replaceChildren(coins, gems);
   }
 }

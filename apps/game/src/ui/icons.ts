@@ -13,7 +13,7 @@ const cache = new Map<string, { url: string; w: number; h: number }>();
 export type IconSize = 24 | 36 | 48 | 64;
 
 /**
- * Algo que se pinta como icono: uno de los 39 de `@kalku/art`, con variante si
+ * Algo que se pinta como icono: uno de los iconos de `@kalku/art`, con variante si
  * hace falta, el dibujo de un artilugio, un retrato (Uni), una cara de Uni,
  * un animal secreto del login o cualquier dibujo con nombre (`art` es la clave
  * de la caché: el mismo nombre, el mismo dibujo). Nunca un emoji.
@@ -64,6 +64,11 @@ function glyphImage(g: Glyph): { url: string; w: number; h: number } {
   const out = { url: gridUrl(grid), w: grid.width, h: grid.height };
   cache.set(key, out);
   return out;
+}
+
+/** Cualquier `Glyph` como `data:` PNG y su tamaño en píxeles de dibujo (para escalarlo a mano, como el joystick). */
+export function glyphSource(g: Glyph): { url: string; w: number; h: number } {
+  return glyphImage(g);
 }
 
 /** La imagen del icono como `data:` PNG (vacía si no hay canvas). */

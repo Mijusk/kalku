@@ -2397,6 +2397,15 @@ textarea:focus-visible,
   opacity: 0;
 }
 
+/* Mientras resuelve: solo un estallido naranja, quieto y sin número (debate del 20 dic 2026). */
+.battle-intent.intent-mini {
+  padding: 4px;
+  border-color: #c26722;
+  background: #fff3d1;
+  line-height: 0;
+  animation: none !important;
+}
+
 /* Brote (#260): lo que quita si no se para, debajo del aviso y en grande («−1» y el corazón). */
 .battle-intent-cost {
   display: block;
@@ -2518,6 +2527,33 @@ textarea:focus-visible,
 /* Carta estrella (Castillo de las Sumas): el reto brilla. */
 .btn-face-star {
   box-shadow: 0 0 0 3px #ffd23f, 0 4px 0 var(--ink);
+}
+
+/* La carta fuerte contra la criatura (debate del 20 dic 2026): borde dorado y un
+   brillo que la recorre una vez; nada de «×1,5». */
+.btn-face-strong {
+  position: relative;
+  overflow: visible;
+  box-shadow: 0 0 0 4px #ffd84d, 0 0 0 6px var(--ink), 0 4px 0 6px var(--ink);
+}
+.btn-face-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 246, 200, 0.75) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  animation: strong-shine 900ms ease-out 200ms 1 both;
+}
+@keyframes strong-shine {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+:root[data-motion='less'] .btn-face-strong::after {
+  animation: none;
+  background: none;
 }
 
 .btn-face-shield-blue {
@@ -3519,6 +3555,10 @@ textarea:focus-visible,
 /* El rescate exacto: piedras grandes para tocar; las tocadas, doradas. */
 .spark-title {
   background: #8a5a00;
+  /* Es la instrucción (H27): en letra normal, sin mayúsculas, que se lea a los 6 años. */
+  padding: 4px 14px;
+  font-size: 1.1rem;
+  text-transform: none;
 }
 
 .spark-stones {
@@ -3866,10 +3906,10 @@ html[data-motion='less'] .btn-face-pulse {
 
 /* La tapa de Tecla en el botón Escudo (remates de la entrada, 14 dic): pixel art agrandado sin suavizar. */
 .spell-lid {
-  width: 32px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   image-rendering: pixelated;
-  vertical-align: -5px;
+  vertical-align: -7px;
   margin-right: 6px;
 }
 
@@ -3892,6 +3932,12 @@ html[data-motion='less'] .btn-face-pulse {
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+/* `hidden` siempre gana (auditoría H17: la Bici salía sin tener bici porque
+   `display: inline-flex` pisaba el atributo). */
+.has-icon[hidden] {
+  display: none !important;
 }
 
 /* Sobre fondo oscuro, el icono va en una pastilla clara para que se vea el contorno. */
@@ -3923,4 +3969,38 @@ html[data-motion='less'] .btn-face-pulse {
 
 .settings-footer .btn {
   min-width: 160px;
+}
+
+/* Ajustes en el combate (H12, 20 dic 2026): un engranaje de 48 px arriba a la derecha, lejos de las cartas. */
+.battle-gear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgb(255 250 240 / 0.85);
+}
+
+.battle-gear[hidden] {
+  display: none;
+}
+
+/* Móvil girado (H40): la tapa del Escudo va encima de la palabra, que si no se sale de la carta. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .spell-grid .spell-label:has(> .spell-lid) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .spell-grid .spell-label > .spell-lid {
+    margin-right: 0;
+  }
 }

@@ -745,6 +745,24 @@ const DEFS = {
       '............',
     ],
   },
+  /** Ajustes (pulir mirando a Prodigy, 20 dic 2026): un engranaje, arriba a la derecha, lejos de las cartas. */
+  gear: {
+    main: MATERIAL.piedra,
+    rows: [
+      '............',
+      '.....22.....',
+      '..2.2222.3..',
+      '.2222222233.',
+      '..222oo233..',
+      '.222o..o333.',
+      '.223o..o333.',
+      '..233oo333..',
+      '.2333333333.',
+      '..3.3333.3..',
+      '.....33.....',
+      '............',
+    ],
+  },
 } satisfies Record<string, IconDef>;
 
 export type IconId = keyof typeof DEFS;

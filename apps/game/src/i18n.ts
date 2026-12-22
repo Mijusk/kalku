@@ -16,6 +16,10 @@ export const STRINGS = {
   chainSpell: { es: 'Cadena', ca: 'Cadena' },
   cardReview: { es: 'repaso', ca: 'repàs' },
   cardChallenge: { es: 'reto', ca: 'repte' },
+  /** La carta fuerte contra esta criatura (antes «×1,5»). */
+  cardStrong: { es: 'Fuerte', ca: 'Forta' },
+  /** Al golpear con la carta fuerte. */
+  strongHit: { es: '¡Fuerte!', ca: 'Fort!' },
   cardResult: { es: 'resultado', ca: 'resultat' },
   cardMissing: { es: 'el que falta', ca: 'el que falta' },
   cardGuarded: { es: 'se protege', ca: 'es protegeix' },
@@ -54,7 +58,10 @@ export const STRINGS = {
   maniaMissed: { es: 'Esta vez se te escapa. Ya la pillarás.', ca: 'Aquesta vegada se t’escapa. Ja l’atraparàs.' },
   maniaTypeIt: { es: 'Escríbelo con los números.', ca: 'Escriu-ho amb els números.' },
   // Rescate exacto (#215): construir su chispa justa tocando piedras.
-  rescueSparkTitle: { es: 'Su chispa justa: {target}', ca: 'La seva espurna justa: {target}' },
+  // El título es la instrucción (H27, 20 dic 2026): «Su chispa justa: 8» no se entendía.
+  rescueTitleAdd2: { es: 'Junta {target}: toca 2 piedras', ca: 'Ajunta {target}: toca 2 pedres' },
+  rescueTitleAdd3: { es: 'Junta {target}: toca 2 o 3 piedras', ca: 'Ajunta {target}: toca 2 o 3 pedres' },
+  rescueTitleMult: { es: 'Haz {target}: multiplica 2 piedras', ca: 'Fes {target}: multiplica 2 pedres' },
   rescueAskAdd2: { es: 'Toca 2 piedras que sumen {target}.', ca: 'Toca 2 pedres que sumin {target}.' },
   rescueAskAdd3: { es: 'Toca 2 o 3 piedras que sumen {target}.', ca: 'Toca 2 o 3 pedres que sumin {target}.' },
   rescueAskMult: { es: 'Toca 2 piedras que, multiplicadas, den {target}.', ca: 'Toca 2 pedres que, multiplicades, donin {target}.' },
