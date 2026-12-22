@@ -126,8 +126,8 @@ describe('las escenas de las misiones', () => {
     ];
     for (const { name, scenes, max } of [{ name: 'Brote', scenes: SCENES, max: 12 }, { name: 'Aventura', scenes: SCENES_OLDER, max: 14 }]) {
       for (const id of entry) {
-        // El prólogo son tres viñetas (una por dibujo) y en el duelo hablan Uni y el Borrón.
-        expect(scenes[id].length, `${name} ${id}`).toBeLessThanOrEqual(id === 'prologue' || id === 'cold-open-wake' ? 3 : 2);
+        // El prólogo son tres viñetas como mucho (una por dibujo).
+        expect(scenes[id].length, `${name} ${id}`).toBeLessThanOrEqual(id === 'prologue' ? 3 : 2);
         for (const line of scenes[id]) {
           for (const locale of ['es', 'ca'] as const) {
             expect(words(line.text[locale]), `${name} ${id} ${locale}: ${line.text[locale]}`).toBeLessThanOrEqual(max);

@@ -1511,3 +1511,20 @@ Paquete 2 del mismo debate de 4 (acta en `pulir-prodigy/debate/acta.md`, punto 9
 - **Voz puesta en 1.º y 2.º** sin preguntar «¿Te leo yo?» (se puede quitar en Ajustes). En Brote, con voz, el globo pasa solo 1,5 s después de que acabe de hablar.
 - **Catalán:** «fora de perill», «el rellotge tornarà a anar» y la región se llama «Prada de l’U».
 - El script `npm run entrada` ya anda hasta Tecla y hace el entrenamiento; solo pulsa «Seguir» si se ve.
+
+## La entrada, junta: lógica, menos texto y andar hasta Tecla (2026-12-22)
+
+Une en una sola propuesta la #295 (altavoz), la #296 (menos texto), la #297 (andar hasta Tecla y gritos que pasan solos) y la #298 (tres pruebas de lógica), que chocaban en las mismas frases. Vale lo escrito en las tres entradas de arriba, con estos cambios:
+
+| Hasta poder jugar la primera prueba | Antes | Ahora |
+| --- | --- | --- |
+| 1.º, segundos / palabras en globos | 44 / 83 | 16 / 28 |
+| 3.º y 6.º, segundos / palabras en globos | 45 / 84 | 21 / 41 |
+
+Medido desde que se toca «Empezar a jugar», con la web compilada y el mismo robot, que oye el globo entero (1.º) o lo lee a 2,5 palabras por segundo (3.º y 6.º).
+
+- **Si dos propuestas cambiaban la misma frase,** queda la más corta que un niño de 1.º entiende sin ayuda. Excepción: «Te protege de los golpes» y no «Para los golpes», que se lee de dos maneras.
+- **Sin nombres que el niño no conoce.** En la entrada ya no se dice Mía, Bruno ni campanero, tampoco en las pruebas: «Lleva a la vecina hasta Uni», «¡El vecino está a salvo!», «¡Despierta al búho!». Bruno se presenta cuando hace falta («Bruno, el carpintero, necesita ayuda»).
+- **Los dos tests de topes se quedan y gana el más estricto:** 12 palabras por globo en Brote y 14 en Aventura (`entrada.test.ts` dejaba 20), dos globos por escena y tres en el prólogo.
+- **Las campanas,** en una frase tras el primer rescate: «Sin campanas, el reloj no anda. ¡A buscarlas!».
+- **Móvil girado:** el altavoz del globo quedaba encima de «¡Vale!»; el botón le deja su sitio.
