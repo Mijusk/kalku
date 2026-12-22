@@ -1212,6 +1212,19 @@ a.btn {
   .dialog-next { width: 100%; }
 }
 
+/*
+ * Combate en el móvil girado: el globo solo tiene media pantalla. Con el botón al
+ * lado, en un iPhone pequeño quedaba una palabra por línea y se cortaba por arriba.
+ */
+@media (orientation: landscape) and (max-height: 480px) {
+  .dialog.dialog-in-scene .dialog-box { flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px; border-width: 3px; }
+  .dialog.dialog-in-scene .dialog-body { flex: 1 1 calc(100% - 64px); }
+  .dialog.dialog-in-scene .dialog-portrait-slot { width: 52px; height: 52px; }
+  .dialog.dialog-in-scene .dialog-portrait { width: 46px; height: 46px; }
+  .dialog.dialog-in-scene .dialog-text { font-size: 1.1rem; line-height: 1.3; }
+  .dialog.dialog-in-scene .dialog-next { width: 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dialog-box { animation: none; }
 }
@@ -1385,6 +1398,17 @@ a.btn {
 
   .create-panel .btn {
     min-height: 48px;
+  }
+}
+
+/* iPhone pequeño girado: sin el título (se queda para el lector de pantalla), «¡Así soy yo!» cabe entero. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .create-panel .panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -2614,6 +2638,11 @@ textarea:focus-visible,
   font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.4;
+}
+
+/* Con una etiqueta encima («Fuerte»), las cartas dejan su hueco: si no, tapaba «¿Qué haces?». */
+.spell-grid:has(.spell-badge) {
+  margin-top: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
