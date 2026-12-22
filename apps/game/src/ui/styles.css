@@ -1068,6 +1068,18 @@ a.btn {
   box-shadow: 0 3px 0 var(--ink);
 }
 
+/*
+ * Sin nombre encima (el narrador), la primera línea del texto queda a la altura del
+ * altavoz: se le deja el hueco para que no tape la última palabra. Visto en un móvil
+ * de verdad: «Y está justo delante de tu casa. Sales…» (22 dic 2026).
+ */
+.dialog-box:has(.dialog-repeat) .dialog-name[hidden] + .dialog-text::before {
+  content: '';
+  float: right;
+  width: 52px;
+  height: 1.2em;
+}
+
 /* En el combate, el globo va sobre el juego (el bocadillo de la escena) y deja libre el panel. */
 .dialog.dialog-in-scene {
   position: absolute;
