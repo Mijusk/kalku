@@ -18,12 +18,13 @@ import '../ui/uniCare.css';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { closeDialog } from '../ui/DialogBox';
 import { ExercisePanel } from '../ui/ExercisePanel';
-import { banner, floatText, reducedMotion } from '../ui/fx';
+import { banner, clearFloats, floatText, reducedMotion } from '../ui/fx';
 import { LogicPanel } from '../ui/LogicPanel';
 import { burst, castSpell, drawBattleBackground, ensureFxTextures, FX_TEXTURES } from './battleFx';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import { dialogReserve, fitGameView, stageView } from './battleLayout';
 import { ensureEntryTextures, ENTRY_TEXTURES } from './entryArt';
+import { Hurry } from './hurry';
 import { worldGameSize } from './worldViewport';
 
 /** Lo que se ve del escenario de 480 × 270 (ver `stageView`). */
@@ -103,6 +104,8 @@ export class PrologueScene extends Phaser.Scene {
   private exercisePanel: ExercisePanel | undefined;
   private rng: Rng = createRng(0);
   private finished = false;
+  /** Un toque acelera las escenas entre pruebas (sin saltárselas). */
+  private hurry!: Hurry;
   /** Si en alguna prueba hizo falta pista u otra partida: Tecla lo dice con verdad. */
   private helped = false;
   /** Las casas del primer minuto: el dibujo, su ventana encendida y dónde están. */
@@ -142,8 +145,11 @@ export class PrologueScene extends Phaser.Scene {
     this.backdrops.clear();
     // El escenario es de 480 × 270; el juego toma la forma de la pantalla y el fondo llena lo que sobra (#265).
     fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
-    // Sin «Saltar»: la entrada es corta y es lo que engancha (Luis, 14 dic).
+    // Sin «Saltar»: la entrada es corta y es lo que engancha (Luis, 14 dic). Un toque sí la acelera (Luis, 23 dic).
+    this.hurry = new Hurry(this);
+    const stopHurry = this.hurry.listen();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      stopHurry();
       this.zzz?.remove();
       this.logic?.destroy();
       this.logic = undefined;
@@ -173,7 +179,10 @@ export class PrologueScene extends Phaser.Scene {
   /** Enseña una escena entera (siempre entera: el prólogo solo sale una vez). Devuelve false si se ha saltado. */
   private async say(id: SceneId, onLine: (index: number) => void = () => undefined): Promise<boolean> {
     if (this.finished) return false;
-    await playScenes([id], { onLine });
+    // Si venía tocando para acelerar, esos toques no pasan el globo: se queda a la vista.
+    const guard = this.hurry.stop();
+    await playScenes([id], { onLine, guard });
+    this.hurry.start();
     return !this.finished;
   }
 
@@ -273,6 +282,8 @@ export class PrologueScene extends Phaser.Scene {
 
   /** Texto que salta desde un punto del escenario (lo pasa a coordenadas del juego). */
   private float(x: number, y: number, text: string, kind: Parameters<typeof floatText>[3]): void {
+    // Con prisa salen muy seguidos: de uno en uno, que se lea el de ahora.
+    if (this.hurry.on) clearFloats(150);
     floatText((x - this.view.x) * this.view.zoom, (y - this.view.y) * this.view.zoom, text, kind, this.scale.width);
   }
 
@@ -458,7 +469,7 @@ export class PrologueScene extends Phaser.Scene {
     // El campanero, dormido en su ventana: no oye nada (vive entre campanas).
     this.owl = this.add.image(HOUSES.tower, TOWER_Y + 33, mapSpriteKey('campanero')).setScale(1.1);
     panel.add(this.owl);
-    this.zzz = this.time.addEvent({ delay: 1600, loop: true, callback: () => this.owl?.active && !this.owlAwake && this.float(HOUSES.tower + 16, TOWER_Y + 18, tr('coldOpenZzz', this.progress.locale), 'info') });
+    this.zzz = this.time.addEvent({ delay: 1600, loop: true, callback: () => this.owl?.active && !this.owlAwake && !this.hurry.on && this.float(HOUSES.tower + 16, TOWER_Y + 18, tr('coldOpenZzz', this.progress.locale), 'info') });
     const hero = this.heroAt(HERO.x, HERO.y, 3, this.young);
     this.hero = hero;
     this.uniGlow = this.add.circle(UNI.x, UNI.y, 16, 0xfff3b0, this.young ? 0 : 0.35);
@@ -647,6 +658,7 @@ export class PrologueScene extends Phaser.Scene {
         this.time.delayedCall(500, resolve);
       };
       sfx(this.young ? 'tap' : 'enemyHit');
+      if (this.hurry.on) clearFloats(150);
       if (!this.young) banner(tr('coldOpenNom', this.progress.locale), 'streak', 1000);
       if (reducedMotion() || !fx) {
         fx?.grayscale(1);
@@ -700,9 +712,12 @@ export class PrologueScene extends Phaser.Scene {
     const logic = this.logic;
     if (!logic || this.finished) return;
     const { grade } = this.progress;
+    // Los toques de la escena no juegan en la prueba.
+    logic.guardNext(this.hurry.stop());
     const helped =
       id === 'mia' ? await logic.maze(createMaze(grade, this.rng)) : id === 'bruno' ? await logic.row(grade, this.rng) : await logic.bells(createBells(grade, this.rng));
     if (helped) this.helped = true;
+    this.hurry.start();
   }
 
   // ── Brote ────────────────────────────────────────────────────────────

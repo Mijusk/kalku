@@ -41,6 +41,7 @@ export function floatGlyph(gameX: number, gameY: number, glyphs: readonly Glyph[
   el.replaceChildren(...richNodes(text, 36));
   for (const g of glyphs) el.append(glyph(g, 36));
   el.setAttribute('aria-hidden', 'true');
+  el.dataset.at = String(performance.now());
   el.style.left = `${pos.x}px`;
   el.style.top = `${pos.y}px`;
   // Una frase («Mía: ¡Lo tengo!») se queda más que un número: a los 6 años se lee despacio.
@@ -50,6 +51,14 @@ export function floatGlyph(gameX: number, gameY: number, glyphs: readonly Glyph[
   host.append(el);
   keepInside(el, host);
   setTimeout(() => el.remove(), ms + 100);
+}
+
+/** Quita los textos que saltan que ya llevan `ms` a la vista: con la escena acelerada, el nuevo no se monta encima del viejo. */
+export function clearFloats(ms: number): void {
+  const now = performance.now();
+  document.querySelectorAll<HTMLElement>('#game .fx-float').forEach((el) => {
+    if (now - Number(el.dataset.at) >= ms) el.remove();
+  });
 }
 
 /** Lo que crece el texto al saltar (`fx-float` y `fx-weak-pop` en styles.css). */

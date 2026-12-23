@@ -95,7 +95,7 @@ function markSceneSeen(id: SceneId): void {
  * Enseña los diálogos de la historia uno detrás de otro. Si con uno se gana
  * una herramienta, al acabarlo el personaje la levanta («¡Has conseguido…!»).
  */
-export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void; inScene?: boolean } = {}): Promise<void> {
+export async function playScenes(ids: readonly SceneId[], options: { skippable?: boolean; onLine?: (index: number) => void; inScene?: boolean; guard?: boolean } = {}): Promise<void> {
   for (const id of ids) {
     const progress = loadProgress();
     const all = sceneLines(id, progress.band);

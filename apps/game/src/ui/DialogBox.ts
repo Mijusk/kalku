@@ -6,6 +6,7 @@ import { tr } from '../i18n';
 import { hasVoice, speak, stopSpeaking } from '../speech';
 import { reducedMotion } from './fx';
 import { glyph } from './icons';
+import { FRESH_MS, guardTaps } from './tapGuard';
 
 export interface DialogOptions {
   locale: Locale;
@@ -27,6 +28,8 @@ export interface DialogOptions {
    * (revisión del 13 dic, «una cosa por pantalla»).
    */
   inScene?: boolean;
+  /** El niño venía tocando para acelerar la escena: esos toques no pasan el primer globo. */
+  guard?: boolean;
 }
 
 /** Velocidad del texto letra a letra (ms por letra). */
@@ -146,6 +149,7 @@ export function playLines(lines: readonly SpokenLine[], options: DialogOptions):
       root.append(skip);
     }
     (host ?? document.getElementById('app'))?.append(root);
+    if (options.guard) guardTaps(root, FRESH_MS);
     open = root;
     closeOpen = () => finish();
 

@@ -1548,6 +1548,17 @@ Medido desde que se toca «Empezar a jugar», con la web compilada y el mismo ro
 - `npm run pantallas` tiene dos vistas nuevas: `battle-fallo` y `battle-primer-fallo`.
 - **Repaso de lo anterior:** con cinco cartas (de 8 a 12 años, con la Cadena y Rescatar a la vez) la tableta girada volvía a tres columnas y «Escudo» y «Rescatar» se salían de su carta; ahora también van una por fila. En el móvil girado, el favor va siempre debajo del objetivo: cuando cabía al lado, su raya de puntos quedaba suelta encima.
 
+## Un toque acelera las escenas entre pruebas (2026-12-23)
+
+En la entrada, unos 25 s son solo mirar lo que pasa entre una prueba y otra. Luis dijo que sí a que un toque las acelere, **sin saltárselas** (sigue sin haber botón «Saltar»).
+
+- **Cómo va:** un toque en cualquier sitio (o Intro o espacio) y lo que queda de esa escena va 3 veces más deprisa (`scenes/hurry.ts`). Pasa todo y en el mismo orden. La escena siguiente vuelve a empezar a su paso. Quien no toca la ve igual que antes.
+- **La voz y los globos no se aceleran.** La escena rápida acaba donde empieza el globo o la prueba, que es donde habla la voz: nunca se corta a medias. Los gritos que saltan («¡Mis ojos!», «¡Lo tengo!») salen de uno en uno: con prisa, el nuevo quita al anterior en vez de montarse encima. «¡La vecina está a salvo!» se queda escrito hasta la prueba siguiente.
+- **Los toques no pasan a lo siguiente** (sigue la regla de `ui/tapGuard.ts`): si el niño venía tocando, el globo no cuenta los toques de sus primeros 0,8 s, y la prueba, los de 0,8 a 1,8 s. En el laberinto, un toque suelto de antes no mueve a la vecina, pero arrastrar sí. Al revés también: el segundo toque de un doble toque en «Seguir» no acelera la escena (0,45 s).
+- **Con «menos movimiento»** solo se acortan las esperas; nada se mueve más deprisa.
+- **Medido con un robot que toca sin parar** (simulación, no niños), en móvil, móvil girado y tableta: mirar escenas baja de 25 a 13 s en 3.º y de 21 a 12 s en 1.º. Sin tocar, 25 s, como antes. Lo que queda son los finales de cada prueba (la fila que suena, la raya de tres), que no se aceleran.
+- **No entra aquí** el entrenamiento con Tecla: allí los toques son del teclado de la cuenta.
+
 ## La entrada, jugada por tres niños simulados (2026-12-23)
 
 Se jugó la entrada entera con un robot que toca la pantalla como tres niños (1.º que casi no lee, 3.º impaciente que lo toca todo y 6.º), en móvil en vertical, móvil girado y tableta. Son simulaciones, no niños. No cambia el orden, los textos ni las pruebas; se arregla lo que atascaba:

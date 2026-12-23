@@ -32,6 +32,7 @@ import { glyph, iconButton, richTextPlain } from './icons';
 import './logic.css';
 import { reducedMotion } from './motion';
 import { gridCanvas, portraitCanvas, spriteCanvas } from './spriteCanvas';
+import { guardTaps, tapCounts } from './tapGuard';
 
 /** Sin tocar nada este rato, el botón «Pista» late (no salta sola: quien piensa no tiene prisa). */
 const NUDGE_MS = 12000;
@@ -66,6 +67,8 @@ export class LogicPanel {
   /** Lo que hay que quitar al acabar cada prueba (el teclado del laberinto). */
   private cleanup: () => void = () => undefined;
   private stopVoices: () => void = () => undefined;
+  /** Los toques de la escena de antes no juegan en la próxima prueba (`guardNext`). */
+  private guarded = false;
 
   constructor(
     host: HTMLElement,
@@ -89,6 +92,11 @@ export class LogicPanel {
     for (const t of this.timers) window.clearTimeout(t);
     this.timers.clear();
     this.root.remove();
+  }
+
+  /** `on`: el niño venía tocando para acelerar la escena; esos toques no cuentan en la próxima prueba. */
+  guardNext(on: boolean): void {
+    this.guarded = on;
   }
 
   /** Quién se ha salvado, en el sitio de la pregunta: el tablero acabado se queda a la vista. */
@@ -130,6 +138,7 @@ export class LogicPanel {
     speaker();
     this.stopVoices = onVoicesChanged(speaker);
     this.touched();
+    if (this.guarded) guardTaps(this.root);
   }
 
   /** Se acabó la prueba: nada más se puede tocar. */
@@ -250,6 +259,9 @@ export class LogicPanel {
         return col < 0 || row < 0 || col >= maze.size || row >= maze.size ? undefined : row * maze.size + col;
       };
       let last: { x: number; y: number } | undefined;
+      const guarded = this.guarded;
+      const shown = performance.now();
+      let tapped = -Infinity;
       const reach = (x: number, y: number): void => {
         const cell = cellAt(x, y);
         if (cell !== undefined) walk(mazeReach(maze, at(), cell));
@@ -259,6 +271,11 @@ export class LogicPanel {
         e.preventDefault();
         board.setPointerCapture(e.pointerId);
         last = { x: e.clientX, y: e.clientY };
+        const now = performance.now();
+        const gap = now - tapped;
+        tapped = now;
+        // Un toque de la escena de antes no mueve a la vecina; si el dedo arrastra, sí.
+        if (guarded && !tapCounts(now - shown, gap)) return;
         const before = at();
         reach(e.clientX, e.clientY);
         // Tocar a Uni (o a la vecina) no hacía nada y parecía roto: la vecina salta, que es a quien se arrastra.
