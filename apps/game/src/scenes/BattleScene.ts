@@ -1384,7 +1384,9 @@ export class BattleScene extends Phaser.Scene {
     const g = box.getBoundingClientRect();
     const at = this.enemy?.home ?? ENEMY_AT;
     const x = c.left - g.left + (at.x / this.scale.width) * c.width;
-    const y = c.top - g.top + ((at.y - 72) / this.scale.height) * c.height;
+    // Encima de la barra de vida, sin taparla (22 dic): la barra va a media criatura + 12 por encima.
+    const barTop = at.y - (this.enemy?.sprite.displayHeight ?? 128) / 2 - 14;
+    const y = c.top - g.top + ((barTop - 4) / this.scale.height) * c.height;
     // Que no se meta debajo del marcador de arriba (en vertical, con el teclado abierto, el combate es bajito).
     const hud = document.querySelector<HTMLElement>('.hud:not([hidden])')?.getBoundingClientRect();
     // Ni por encima del borde de arriba (móvil girado: se cortaba «Va a atacar») ni por los lados.

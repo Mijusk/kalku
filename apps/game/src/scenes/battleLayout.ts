@@ -23,6 +23,12 @@ const STAGE = BASE_GAME_SIZE;
 /** Lo que sobra de alto que va encima de los luchadores (cielo), como mucho; el resto, suelo debajo. */
 export const STAGE_TOP_MAX = 40;
 
+/** Dónde pisa el personaje en el escenario de siempre (480 × 270). */
+const HERO_FEET = 196;
+
+/** Hierba que hace falta debajo de los pies del personaje para el Chispómetro y los corazones (en vertical). */
+const GROUND_BELOW = 110;
+
 /** Lo que sube el escenario, como mucho, si el combate es más bajito que 270. */
 const STAGE_UP_MAX = 24;
 
@@ -70,9 +76,12 @@ export interface BattleLayout {
  */
 export function battleLayout(size: { width: number; height: number }): BattleLayout {
   // Más bajito que 270 (en vertical con el teclado abierto): el escenario sube un poco, para que los corazones de abajo no pisen al personaje.
-  const top = Math.min(STAGE_TOP_MAX, Math.max(-STAGE_UP_MAX, size.height - STAGE.height));
+  // En vertical, además, debajo de los pies del personaje queda sitio para el Chispómetro y los corazones
+  // (22 dic: con el panel más alto ya no sobra hierba, y no tienen que pisarle).
+  const fit = size.width < size.height ? Math.min(size.height - STAGE.height, size.height - HERO_FEET - GROUND_BELOW) : size.height - STAGE.height;
+  const top = Math.min(STAGE_TOP_MAX, Math.max(-STAGE_UP_MAX, fit));
   const narrow = size.width < 400;
-  const hero = { x: Math.round(size.width * (narrow ? 0.26 : 0.25)), y: top + 196 };
+  const hero = { x: Math.round(size.width * (narrow ? 0.26 : 0.25)), y: top + HERO_FEET };
   const enemy = { x: Math.round(size.width * (narrow ? 0.73 : 0.75)), y: top + 148 };
   return {
     hero,

@@ -31,10 +31,29 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* El juego cabe siempre en la pantalla: la página entera no se desplaza nunca (22 dic).
+   Lo que sea largo (Ajustes, paneles) se desplaza por dentro. La pizarra va aparte. */
+html.game-page:not(:has(body.pizarra-mode)),
+html.game-page:not(:has(body.pizarra-mode)) body {
+  overflow: hidden;
+}
+
+/* Como la página no se desplaza, un panel más alto que la pantalla (enunciado largo o «texto grande»)
+   se desplaza por dentro: si no, el botón Pista quedaba fuera y no se podía llegar a él (23 dic). */
+@media (orientation: portrait) {
+  #ui > .panel {
+    max-height: var(--app-height, 100dvh);
+    overflow-y: auto;
+  }
+}
+
 #app {
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  /* App instalada a pantalla completa en Android (22 dic, captura de Luis): 100dvh medía más
+     que la pantalla de verdad y todo el juego se desplazaba. main.ts pone aquí el alto real. */
+  height: var(--app-height, 100dvh);
 }
 
 #game {
@@ -2683,6 +2702,29 @@ textarea:focus-visible,
   white-space: nowrap;
 }
 
+/* «× Multiplicar» en una carta estrecha (tres por fila): la letra sigue al ancho de las cartas para que
+   quepa en una línea; se salía por los lados (23 dic). El resto de nombres, como siempre. */
+.spell-grid {
+  container-type: inline-size;
+}
+
+.spell-grid[data-count='3'] .btn-spell:has(.spell-label-long),
+.spell-grid[data-count='5'] .btn-spell:has(.spell-label-long) {
+  padding-inline: 0;
+}
+
+.panel .spell-grid[data-count='3'] .btn-spell .spell-label-long,
+.panel .spell-grid[data-count='5'] .btn-spell .spell-label-long {
+  font-size: min(1.25rem, 4.6cqi);
+  white-space: normal;
+  text-align: center;
+}
+
+/* La etiqueta («Fuerte», la estrella) sube un poco: el nombre ocupa toda la carta y lo pisaba. */
+.spell-grid .btn-spell:has(.spell-label-long) .spell-badge {
+  top: -21px;
+}
+
 /* Tres gestos en una fila; con cuatro, dos y dos; con cinco, tres y dos. */
 .spell-grid[data-count='3'],
 .spell-grid[data-count='5'] {
@@ -2802,7 +2844,8 @@ textarea:focus-visible,
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 10px;
     row-gap: 4px;
-    align-content: center;
+    /* «safe»: si no cabe, se desplaza sin que se corte por arriba. */
+    align-content: safe center;
     justify-items: center;
   }
 
@@ -2907,6 +2950,43 @@ textarea:focus-visible,
   }
 }
 
+/* Móvil alto en vertical (22 dic, captura de Luis): al elegir carta el panel era bajito y el
+   combate se quedaba con media pantalla de hierba vacía; al abrir la cuenta, el panel crece y el
+   combate encoge de golpe. Ahora el panel de elegir mide casi lo mismo que el de la cuenta y las
+   cartas usan ese sitio: más grandes para el dedo, y el combate no cambia de tamaño. */
+@media (orientation: portrait) and (min-height: 761px) and (max-width: 600px) {
+  .panel[data-state='actions'],
+  .panel[data-state='choice'],
+  .panel[data-state='exercise'] {
+    min-height: calc(var(--app-height, 100dvh) * 0.42);
+    justify-content: safe center;
+    gap: 14px;
+  }
+
+  /* Las cartas crecen hasta llenar el panel (con tope): botones grandes, sin hueco vacío. */
+  .panel[data-state='actions'] .spell-grid {
+    flex: 1 1 auto;
+    max-height: 170px;
+    grid-auto-rows: minmax(max-content, 1fr);
+    gap: 14px 10px;
+  }
+
+  /* Con cinco cartas hay dos filas: el tope de una fila las aplastaba y el texto se salía (23 dic). */
+  .panel[data-state='actions'] .spell-grid[data-count='4'],
+  .panel[data-state='actions'] .spell-grid[data-count='5'] {
+    max-height: 240px;
+  }
+
+  .panel[data-state='actions'] .spell-grid .btn-spell {
+    min-height: 64px;
+    font-size: 1.25rem;
+  }
+
+  .panel[data-state='actions'] .spell-grid .spell-label {
+    font-size: 1.25rem;
+  }
+}
+
 /* Tableta en vertical (revisión en aparatos): el teclado y los botones se quedaban
    pequeñitos en medio de tanta pantalla. Todo un poco más grande. */
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
@@ -2963,7 +3043,11 @@ textarea:focus-visible,
   .panel:has(> .keypad) > .keypad {
     grid-column: 2;
     grid-row: 1 / span 7;
-    align-self: center;
+    /* Si el enunciado es más alto que la pantalla, se desplaza él y el teclado se queda entero a la vista:
+       en un móvil muy pequeño girado se cortaba la fila de abajo (23 dic). */
+    position: sticky;
+    top: 6px;
+    align-self: start;
   }
 
   /* La cuenta se encoge para caber en su columna, sin pisar el teclado (16 dic). */
@@ -4084,6 +4168,21 @@ html[data-motion='less'] .btn-face-pulse {
   display: none;
 }
 
+/* El marcador de arriba se aparta del engranaje y mide lo mismo de alto (22 dic: el engranaje
+   se salía de la barra). */
+body:has(.battle-gear:not([hidden])) .hud {
+  right: 64px;
+  min-height: 48px;
+}
+
+/* Con el panel a la derecha (móvil o tableta girados) el marcador mide lo que su texto, como siempre:
+   si no, la barra pasaba por debajo del engranaje y tapaba el panel (23 dic). */
+@media (orientation: landscape) and (max-height: 600px), (min-aspect-ratio: 4/3) and (min-width: 900px) {
+  body:has(.battle-gear:not([hidden])) .hud {
+    right: auto;
+  }
+}
+
 /* Móvil girado (H40): la tapa del Escudo va encima de la palabra, que si no se sale de la carta. */
 @media (orientation: landscape) and (max-height: 480px) {
   .spell-grid .spell-label:has(> .spell-lid) {
@@ -4095,6 +4194,28 @@ html[data-motion='less'] .btn-face-pulse {
 
   .spell-grid .spell-label > .spell-lid {
     margin-right: 0;
+  }
+}
+
+/* Móvil muy pequeño girado (568 × 256): sin el título (se queda para el lector de pantalla) y sin la
+   tapa del Escudo, la segunda fila (Cadena y Rescatar) cabe sin desplazar (23 dic). */
+@media (orientation: landscape) and (max-height: 300px) {
+  .panel .panel-actions-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .spell-grid .spell-label > .spell-lid {
+    display: none;
+  }
+
+  /* Con tan poco ancho, el marcador deja sitio al engranaje. */
+  .hud {
+    gap: 8px;
+    padding-inline: 8px;
   }
 }
 
@@ -4131,6 +4252,7 @@ html[data-motion='less'] .btn-face-pulse {
     font-size: 1.125rem;
   }
 
+  .panel .spell-grid[data-count] .btn-spell .spell-label,
   .spell-grid .spell-label {
     font-size: 1.35rem;
   }
