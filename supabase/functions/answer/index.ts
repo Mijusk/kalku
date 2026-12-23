@@ -12,6 +12,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   createProfile,
   parseAnswerRequest,
+  parsePlacementDirect,
   parsePlacementRequest,
   parsePlacementLength,
   parsePlacementStart,
@@ -72,7 +73,9 @@ Deno.serve(async (req) => {
     if (!start.ok) return json(400, { error: start.error });
     const length = parsePlacementLength(body);
     if (!length.ok) return json(400, { error: length.error });
-    validate = (profile) => validatePlacement(profile, parsed.value, start.value, length.value);
+    const direct = parsePlacementDirect(body);
+    if (!direct.ok) return json(400, { error: direct.error });
+    validate = (profile) => validatePlacement(profile, parsed.value, start.value, length.value, direct.value);
   } else {
     return json(400, { error: 'kind' });
   }

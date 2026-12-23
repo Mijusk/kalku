@@ -10,7 +10,6 @@ import {
   PLACEMENT_LENGTH,
   PLACEMENT_MAX,
   PLACEMENT_DEFAULT_START,
-  PLACEMENT_WARMUP,
   placementStartFor,
   placementLength,
   placementLengthFor,
@@ -56,18 +55,18 @@ describe('prueba de nivel', () => {
     expect(up.level).toBe(PLACEMENT_SKILLS.length - 1);
   });
 
-  it('empieza según el curso, dos habilidades por debajo (calentamiento)', () => {
+  it('empieza según el curso, un poco por debajo y siempre con una cuenta directa', () => {
     const at = (grade: number | null) => nextPlacementSkill(startPlacement(placementStartFor(grade)));
     expect(at(null)).toBe(SKILLS[2]?.id);
     expect(at(1)).toBe('add-within-10');
     expect(at(0)).toBe('add-within-10');
-    // 3.º calienta con problemas hasta 10 y decenas, y llega a las sumas hasta 100.
-    const third = SKILLS.findIndex((s) => s.id === 'add-within-100-no-carry');
-    expect(placementStartFor(3)).toBe(third - PLACEMENT_WARMUP);
+    // 3.º y 4.º ya no empiezan con problemas escritos ni comparando números (23 dic 2026).
+    expect(at(3)).toBe('sub-within-20-borrow');
+    expect(at(4)).toBe('add-within-100-carry');
     // 5.º y 6.º empiezan en las tablas: nunca en sumas hasta 20 (revisión del 13 dic).
-    for (const grade of [4, 5, 6]) {
+    for (const grade of [5, 6]) {
       const skill = SKILLS[placementStartFor(grade)];
-      expect(skill?.operator === '*' || skill?.operator === '/' || skill?.operator === 'mixed').toBe(true);
+      expect(skill?.operator === '*').toBe(true);
     }
     // Curso de más a menos, nunca al revés.
     for (let g = 1; g < 6; g++) expect(placementStartFor(g + 1)).toBeGreaterThanOrEqual(placementStartFor(g));
@@ -193,9 +192,9 @@ describe('prueba de nivel', () => {
 });
 
 describe('longitud de la prueba según el curso (entrada del 13 dic 2026)', () => {
-  it('6 cuentas hasta 2.º, 8 desde 3.º y 10 sin curso', () => {
+  it('6 cuentas hasta 2.º, 8 desde 3.º (9 en 4.º) y 10 sin curso', () => {
     expect([0, 1, 2].map(placementLengthFor)).toEqual([6, 6, 6]);
-    expect([3, 4, 5, 6].map(placementLengthFor)).toEqual([8, 8, 8, 8]);
+    expect([3, 4, 5, 6].map(placementLengthFor)).toEqual([8, 9, 8, 8]);
     expect(placementLengthFor(null)).toBe(PLACEMENT_LENGTH);
   });
 
