@@ -6,6 +6,7 @@ import { button } from '../ui/dom';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { goToStory } from '../storyFlow';
 import { speak, stopSpeaking } from '../speech';
+import { guardTaps } from '../ui/tapGuard';
 
 /** Cómo se dice cada curso (0 = Infantil 5 años). */
 export const GRADE_NAMES: Readonly<Record<Locale, readonly string[]>> = {
@@ -56,6 +57,7 @@ export class GradeScene extends Phaser.Scene {
     // El idioma ya se eligió en la pantalla de inicio; aquí solo se puede volver a ella.
     const back = button('btn btn-small', tr('back', locale), () => this.scene.start('title'));
     root.replaceChildren(title, grid, back);
+    guardTaps(root);
     grid.querySelector('button')?.focus();
   }
 
@@ -97,6 +99,7 @@ export class GradeScene extends Phaser.Scene {
     grid.className = 'grade-grid read-grid';
     grid.append(yes, no);
     root.replaceChildren(title, grid);
+    guardTaps(root);
     no.focus();
     speak(tr('readAskTitle', locale), locale);
   }

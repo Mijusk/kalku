@@ -637,6 +637,8 @@ export class BattleScene extends Phaser.Scene {
     this.intentLabel = this.createLabel('battle-intent');
     this.meterLabel = this.createLabel('battle-meter');
     this.intentLabel.setAttribute('aria-live', 'polite');
+    this.keepLabelsApart(this.meterLabel, '--meter-end');
+    this.keepLabelsApart(this.heartsLabel, '--hearts-end');
     // Mientras el niño resuelve, el aviso del golpe se encoge a un estallido quieto junto a la criatura (debate del
     // 20 dic 2026): sin número ni rojo encima mientras piensa, que funciona como una cuenta atrás aunque no haya reloj.
     this.solving = false;
@@ -673,6 +675,21 @@ export class BattleScene extends Phaser.Scene {
       this.moodTimer = undefined;
     });
     this.startBattle();
+  }
+
+  /**
+   * Apunta en `#game` dónde acaba un marcador de la izquierda, para que el nombre y la
+   * debilidad de la criatura (a la derecha, en la misma fila) no se monten encima (23 dic 2026).
+   */
+  private keepLabelsApart(el: HTMLElement, name: '--meter-end' | '--hearts-end'): void {
+    const game = document.getElementById('game');
+    if (!game || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => game.style.setProperty(name, `${el.offsetLeft + el.offsetWidth}px`));
+    watch.observe(el, { box: 'border-box' });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      watch.disconnect();
+      game.style.removeProperty(name);
+    });
   }
 
   private createLabel(className: string): HTMLElement {

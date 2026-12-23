@@ -259,7 +259,10 @@ export class LogicPanel {
         e.preventDefault();
         board.setPointerCapture(e.pointerId);
         last = { x: e.clientX, y: e.clientY };
+        const before = at();
         reach(e.clientX, e.clientY);
+        // Tocar a Uni (o a la vecina) no hacía nada y parecía roto: la vecina salta, que es a quien se arrastra.
+        if (at() === before) bounce(mia);
       };
       board.onpointermove = (e) => {
         if (!last || over) return;
