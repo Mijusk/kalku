@@ -4,10 +4,19 @@ body.teacher #app {
   min-height: 100dvh;
   flex-direction: column;
   justify-content: center;
+  /* Con `hidden` (el del juego) el aviso fijo de la clase no se quedaba arriba. */
+  overflow: visible;
+}
+
+/* Aquí la página sí se desplaza: sin el tope de alto del juego, que en vertical cortaba el informe impreso a una hoja. */
+body.teacher #ui > .panel {
+  max-height: none;
+  overflow: visible;
 }
 
 body.teacher #ui {
   width: min(560px, 100%);
+  overflow: visible;
   margin: 0 auto;
 }
 
@@ -21,8 +30,31 @@ body.teacher .panel a {
 }
 
 .student-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  align-self: stretch;
   border-top: 2px solid var(--ink);
   padding-top: 8px;
+}
+
+.student-row > .panel-feedback {
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+/* El aviso de la clase no se pierde al bajar por la lista. */
+.class-notice:not(:empty) {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* Tarjetas de alumno: fuera de la vista en pantalla; solo se ven al imprimir. */
@@ -235,7 +267,12 @@ body.teacher #ui:has(.progress-table) {
 .exam-launcher > .panel-feedback { flex-basis: 100%; }
 
 @media print {
-  .curriculum-table { font-size: 11px; }
+  .curriculum-table, .esfera-table { font-size: 10px; }
+  /* En papel no se puede desplazar: la tabla entera, partiendo las palabras de cada casilla. */
+  .progress-scroll { overflow: visible; }
+  .progress-cell { white-space: normal; }
+  .progress-table th, .progress-table td { padding: 3px 4px; }
+  .curriculum-table th[scope='col'] { min-width: 0; }
   button { display: none !important; }
   .no-print { display: none !important; }
 }

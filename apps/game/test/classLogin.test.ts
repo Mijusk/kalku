@@ -259,7 +259,7 @@ describe('Edge Function class-session', () => {
 
 const CLASS_KEYS: StringKey[] = [
   'classLoginTitle', 'classLoginPickName', 'classLoginPickAnimal', 'classLoginHello', 'classLoginHaveCode', 'classLoginCodeInput',
-  'classLoginCodeGo', 'classLoginEntering', 'classLoginWrong', 'classLoginHelp', 'classLoginNetwork', 'classLoginNoStudents',
+  'classLoginCodeGo', 'classLoginEntering', 'classLoginWrong', 'classLoginHelp', 'classLoginWait', 'classLoginSeconds', 'classLoginMinutes', 'classLoginReady', 'classLoginCodeNotLink', 'classLoginNetwork', 'classLoginNoStudents',
   'classLoginNoClass', 'classLoginLink', 'classLoginBadLink', 'classLoginContinue', 'classLoginMine', 'classLeave', 'classLeaving',
 ];
 

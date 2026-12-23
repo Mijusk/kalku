@@ -612,6 +612,26 @@ a.btn {
   left: 8px;
 }
 
+/* En un aparato de clase, «Salir» va en la esquina: la tarjeta del encargo se aparta para no quedar debajo. */
+#ui:has(> .world-button-left) > .world-hud-left {
+  left: calc(5.75rem + env(safe-area-inset-left));
+  max-width: min(520px, calc(100vw - 15.5rem));
+}
+
+@media (max-width: 600px) {
+  #ui:has(> .world-button-left) > .world-hud-left {
+    top: calc(66px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    max-width: calc(100vw - 9.75rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #ui:has(> .world-button-left) > .world-hud-left > .quest-card {
+    max-width: min(400px, calc(100vw - 27.5rem));
+  }
+}
+
 .collection-sprite {
   width: 64px;
   height: 64px;

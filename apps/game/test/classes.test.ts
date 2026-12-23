@@ -159,6 +159,7 @@ const CLASS_KEYS: StringKey[] = [
   'classTitle', 'classNoClasses', 'classNewName', 'classCreate', 'classCreated', 'classBack', 'classStudents', 'classNoStudents',
   'classNickname', 'classNicknameWarn', 'classAddStudent', 'classStudentAdded', 'classHint', 'classRegenerate', 'classRegenerated',
   'classRemove', 'classPrint', 'classPrintHelp', 'classNothingToPrint', 'cardCode', 'cardAnimal', 'cardSteps',
+  'classList', 'classCopyLink', 'classCopyLinkHelp', 'classLinkCopied', 'classErrName', 'classRemoveAsk', 'classRemoveYes', 'classRemoved',
 ];
 
 describe('textos de clases', () => {

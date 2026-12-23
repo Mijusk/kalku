@@ -27,7 +27,7 @@ describe('informe por criterio del docente', () => {
     expect(aina?.blocks.get('problems')).toMatchObject({ kind: 'done', level: 'notable', percent: 75 });
     expect(aina?.blocks.get('calc-20')).toEqual({ kind: 'notPractised' });
     expect(blockResultLabel(aina?.blocks.get('problems'), 'ca')).toBe('Assoliment notable · 75 % (3/4)');
-    expect(blockResultLabel(aina?.blocks.get('calc-20'), 'es')).toBe('Aún no practicado');
+    expect(blockResultLabel(aina?.blocks.get('calc-20'), 'es')).toBe('Sin prueba');
   });
 
   it('de cada región cuenta la última prueba', () => {

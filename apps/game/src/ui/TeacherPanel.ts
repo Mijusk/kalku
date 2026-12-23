@@ -57,7 +57,7 @@ export class TeacherPanel {
       if (view.kind !== 'login') void this.options.dataBackend?.logAccess('panel_open').catch(() => undefined);
       if (view.kind === 'login') this.showLogin(backend);
       else if (view.kind === 'school') this.showSchool(backend, view.school);
-      else this.showNoSchool(backend);
+      else await this.showNoSchool(backend);
     } catch {
       this.showLogin(backend);
     }
@@ -214,21 +214,27 @@ export class TeacherPanel {
   }
 
   /** Adulto con sesión y sin centro: tres caminos, cada uno en su pantalla. */
-  private showNoSchool(backend: TeacherBackend, message = ''): void {
+  private async showNoSchool(backend: TeacherBackend, message = ''): Promise<void> {
     const { locale } = this;
-    const nodes: HTMLElement[] = [text('panel-title', tr('teacherStartTitle', locale)), status(message, 'good')];
+    const { classBackend } = this.options;
+    // Quien ya tiene clase vuelve cada día a ella: su botón va el primero, sin preguntarle otra vez por el centro.
+    const hasClasses = ((await classBackend?.listClasses().catch(() => [])) ?? []).length > 0;
+    const openClasses = hasClasses ? this.classesButton(() => void this.showNoSchool(backend)) : null;
+    const nodes: HTMLElement[] = openClasses
+      ? [text('panel-title', tr('teacherTitle', locale)), status(message, 'good'), openClasses, this.pizarraCard(), this.papersCard(), text('panel-subtitle', tr('teacherStartTitle', locale))]
+      : [text('panel-title', tr('teacherStartTitle', locale)), status(message, 'good')];
     nodes.push(
       choiceCard(tr('teacherStartJoin', locale), tr('teacherStartJoinText', locale), () => this.showJoin(backend)),
       choiceCard(tr('teacherStartCreate', locale), tr('teacherStartCreateText', locale), () => this.showCreate(backend), 'blue'),
     );
-    const { classBackend } = this.options;
-    if (classBackend) {
+    if (classBackend && !hasClasses) {
       nodes.push(
         choiceCard(tr('teacherStartTry', locale), tr('teacherStartTryText', locale), () =>
-          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, dataBackend: this.options.dataBackend ?? null, onClose: () => this.showNoSchool(backend) }), 'gold'),
+          new ClassPanel(this.root, locale, { backend: classBackend, progressBackend: this.options.progressBackend ?? null, weeklyBackend: this.options.weeklyBackend ?? null, dataBackend: this.options.dataBackend ?? null, onClose: () => void this.showNoSchool(backend) }), 'gold'),
       );
     }
-    nodes.push(this.pizarraCard(), this.papersCard(), this.signOutButton(backend), this.backButton());
+    if (!hasClasses) nodes.push(this.pizarraCard(), this.papersCard());
+    nodes.push(this.signOutButton(backend), this.backButton());
     show(this.root, ...nodes);
   }
 
@@ -249,7 +255,7 @@ export class TeacherPanel {
     code.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') join.click();
     });
-    show(this.root, text('panel-title', tr('teacherJoinTitle', locale)), text('panel-note', tr('teacherJoinHelp', locale)), code, join, feedback, button('btn btn-small', tr('back', locale), () => this.showNoSchool(backend)));
+    show(this.root, text('panel-title', tr('teacherJoinTitle', locale)), text('panel-note', tr('teacherJoinHelp', locale)), code, join, feedback, button('btn btn-small', tr('back', locale), () => void this.showNoSchool(backend)));
   }
 
   /** Dar de alta el centro: nombre y aceptar el contrato (el botón solo se activa al marcarlo). */
@@ -280,7 +286,7 @@ export class TeacherPanel {
       row,
       create,
       feedback,
-      button('btn btn-small', tr('back', locale), () => this.showNoSchool(backend)),
+      button('btn btn-small', tr('back', locale), () => void this.showNoSchool(backend)),
     );
   }
 
@@ -323,7 +329,7 @@ export class TeacherPanel {
         button('btn btn-small', tr('teacherLeave', locale), () =>
           void this.run(feedback, async () => {
             await backend.leaveSchool();
-            this.showNoSchool(backend, tr('teacherLeft', locale));
+            await this.showNoSchool(backend, tr('teacherLeft', locale));
           }),
         ),
       );
@@ -383,7 +389,7 @@ export class TeacherPanel {
           text('panel-title', school.name),
           status(tr('schoolDeleted', locale), 'good'),
           button('btn btn-primary', tr('dataPrintReceipt', locale), () => printReceipt(receipt, { kind: 'school', name: school.name }, locale)),
-          button('btn btn-small', tr('teacherBack', locale), () => this.showNoSchool(backend)),
+          button('btn btn-small', tr('teacherBack', locale), () => void this.showNoSchool(backend)),
         );
       });
     });

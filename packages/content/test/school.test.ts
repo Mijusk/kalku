@@ -138,9 +138,9 @@ describe('informe con las palabras oficiales (#267)', () => {
     expect(officialResultLabel(done(49), 'es')).toMatch(/^NA · No logro/);
   });
 
-  it('sin prueba no es NA: es «—» y «aún no practicado»', () => {
-    expect(officialResultLabel(undefined, 'es')).toBe('— · Aún no practicado');
-    expect(officialResultLabel({ kind: 'notPractised' }, 'ca')).toBe('— · Encara no practicat');
+  it('sin prueba no es NA: es «—» y «sin prueba» (puede haber practicado mucho)', () => {
+    expect(officialResultLabel(undefined, 'es')).toBe('— · Sin prueba');
+    expect(officialResultLabel({ kind: 'notPractised' }, 'ca')).toBe('— · Sense prova');
     expect(officialCode({ kind: 'notPractised' })).toBe('—');
   });
 

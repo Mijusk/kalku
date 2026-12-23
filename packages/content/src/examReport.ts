@@ -54,7 +54,7 @@ export const EXAM_LEVEL_NAMES: Readonly<Record<ExamLevel | 'notPractised', Local
   notable: { es: 'Notable', ca: 'Assoliment notable' },
   satisfactory: { es: 'Satisfactorio', ca: 'Assoliment satisfactori' },
   notYet: { es: 'Todavía no', ca: 'Encara no' },
-  notPractised: { es: 'Aún no practicado', ca: 'Encara no practicat' },
+  notPractised: { es: 'Sin prueba', ca: 'Sense prova' },
 };
 
 /**
