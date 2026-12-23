@@ -2410,7 +2410,6 @@ export class WorldScene extends Phaser.Scene {
     const sign = document.createElement('div');
     sign.className = 'zone-sign';
     sign.setAttribute('role', 'status');
-    sign.addEventListener('pointerdown', (e) => e.stopPropagation());
     document.getElementById('ui')?.append(sign);
     this.sign = sign;
     return sign;

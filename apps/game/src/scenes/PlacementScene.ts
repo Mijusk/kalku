@@ -60,6 +60,8 @@ const TOWER = { x: 378, y: 96 } as const;
 /** En el móvil en vertical la cámara se acerca a la plaza (lo de los lados es relleno). */
 const PORTRAIT_ZOOM = 1.4;
 const FOCUS = { x: 240, y: 168 } as const;
+/** El verde del suelo ya en gris. */
+const PLAZA_GROUND = 0x7a8775;
 /** El fondo es más grande que el escenario, para llenar la pantalla de cualquier forma. */
 const BG_PAD = { x: 400, y: 500 } as const;
 
@@ -171,6 +173,9 @@ export class PlacementScene extends Phaser.Scene {
     }
     const bg = this.add.image(-BG_PAD.x, -BG_PAD.y, bgKey).setOrigin(0).setDepth(-10);
     greyOut(bg, 0.85);
+    // El filtro de gris recorta los dibujos más grandes que la pantalla: en el móvil girado quedaba una banda oscura
+    // debajo del suelo. Detrás va el mismo gris del suelo (23 dic).
+    this.cameras.main.setBackgroundColor(PLAZA_GROUND);
     // Al fondo, lo que se llevó el Borrón: las casas de Mía y de Bruno y la torre sin campanas. Siguen grises: son la misión.
     greyOut(this.add.image(110, 118, buildingTexture(this, { kind: 'house', width: 3, height: 2 })).setScale(1.3), 1);
     greyOut(this.add.image(196, 118, buildingTexture(this, { kind: 'shop', width: 3, height: 2 })).setScale(1.3), 1);

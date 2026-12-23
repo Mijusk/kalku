@@ -473,11 +473,18 @@ a.btn {
 .creature-name {
   /* Abajo, para no taparse con el marcador de arriba en pantallas estrechas. */
   bottom: 48px;
+  /* Lo que deja libre el marcador del rayo; si no cabe, en dos líneas (23 dic). */
+  max-width: max(84px, calc(100% - var(--meter-end, 0px) - 16px));
+  line-height: 1.15;
+  text-align: right;
   font-size: 1.1rem;
 }
 
 .creature-weakness {
   bottom: 8px;
+  max-width: max(64px, calc(100% - var(--hearts-end, 0px) - 16px));
+  line-height: 1.15;
+  text-align: right;
   font-size: 1rem;
   color: #f4c542;
 }
@@ -810,6 +817,8 @@ a.btn {
   color: #1c2430;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   font-size: 1.1rem;
+  /* Solo se lee: un toque encima va al mapa (tapaba a quien había que tocar, 23 dic). */
+  pointer-events: none;
 }
 
 .zone-sign-title {
@@ -1382,6 +1391,16 @@ a.btn {
   outline-offset: 2px;
 }
 
+/* «¡Así soy yo!» siempre a la vista: en el móvil girado, con el pelo o la ropa, quedaba fuera y no se podía seguir (23 dic). */
+@media (orientation: landscape) and (max-height: 480px) {
+  .create-panel .create-done,
+  .create-panel .create-cheer {
+    position: sticky;
+    bottom: 8px;
+    z-index: 1;
+  }
+}
+
 .create-surprise {
   min-height: 52px;
   display: inline-flex;
@@ -1435,6 +1454,40 @@ a.btn {
 
   .create-panel .btn {
     min-height: 48px;
+  }
+}
+
+/* Móvil girado: seis dibujos y seis colores por fila, para que no haga falta desplazar (23 dic). */
+@media (orientation: landscape) and (max-height: 480px) {
+  .create-tab {
+    min-height: 52px;
+  }
+
+  .create-body {
+    gap: 6px;
+  }
+
+  .create-grid {
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 3px;
+  }
+
+  .create-option {
+    min-height: 52px;
+    padding: 0;
+  }
+
+  .create-thumb {
+    width: 42px;
+    height: 42px;
+  }
+
+  .create-thumb-head {
+    height: 32px;
+  }
+
+  .create-colors {
+    gap: 2px;
   }
 }
 
@@ -2804,6 +2857,43 @@ textarea:focus-visible,
 
 .battle-meter.meter-full {
   animation: chain-ready 1.2s ease-in-out infinite;
+}
+
+/* Combate muy estrecho (móvil pequeño, sobre todo girado): el rayo y el nombre, más pequeños para que quepan en la fila. */
+@media (max-width: 340px), (orientation: landscape) and (max-width: 700px) {
+  .battle-meter {
+    gap: 3px;
+    padding: 4px 8px;
+  }
+
+  .meter-cell {
+    width: 14px;
+    height: 14px;
+  }
+
+  .battle-hearts .heart {
+    width: 18px;
+    height: 18px;
+  }
+
+  .creature-name,
+  .creature-weakness {
+    padding: 3px 8px;
+    font-size: 0.875rem;
+  }
+}
+
+/* El más pequeño girado: no caben las dos cosas; el nombre ya ha salido en el cartel de entrada. */
+@media (orientation: landscape) and (max-width: 600px) {
+  .creature-name:has(+ .creature-weakness:not(:empty)) {
+    display: none;
+  }
+
+  .creature-weakness {
+    padding: 3px 5px;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* La reserva del ábaco (Castillo de las Cifras): bolitas al lado. */

@@ -267,8 +267,14 @@
 
 /* Móvil girado: falta alto; «Pista» y el altavoz van al lado del tablero. */
 @media (orientation: landscape) and (max-height: 480px) {
+  #ui:has(> .panel.logic-panel) {
+    /* El tablero y «Pista» caben uno al lado del otro: «Pista» se salía por la derecha (23 dic). */
+    width: min(400px, max(42vw, 368px));
+  }
+
   .panel.logic-panel {
     --logic-board: min(268px, calc(100dvh - 66px));
+    padding-inline: 8px;
     display: grid;
     grid-template-columns: auto auto;
     align-content: center;

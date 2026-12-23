@@ -27,7 +27,10 @@ import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '
 import { speak } from '../speech';
 import { applyStoryEvent, goToStory, playScenes } from '../storyFlow';
 import { reducedMotion } from '../ui/fx';
-import { GAME_WIDTH } from './BattleScene';
+import { guardTaps } from '../ui/tapGuard';
+import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
+import { dialogReserve, fitGameView, stageView } from './battleLayout';
+import { worldGameSize } from './worldViewport';
 
 /** Las capas que se eligen aquí; la capa y el sombrero se ganan y se ponen en el Armario. */
 type PaintLayer = 'body' | 'hair' | 'clothes' | 'accessory';
@@ -62,6 +65,9 @@ export class CreateScene extends Phaser.Scene {
   /** Capas aún «borradas» (solo la primera vez). */
   private gray = new Set<PaintLayer>();
   private finishing = false;
+  private backdrop!: Phaser.GameObjects.Graphics;
+  /** Mientras habla Uni aún no hay panel: en el móvil girado se le deja su hueco al globo. */
+  private talking = false;
 
   constructor() {
     super('create');
@@ -89,10 +95,10 @@ export class CreateScene extends Phaser.Scene {
       this.gray = new Set();
     }
 
-    const g = this.add.graphics();
-    g.fillGradientStyle(0x8fd3f5, 0x8fd3f5, 0xd6effb, 0xd6effb).fillRect(0, 0, GAME_WIDTH, 270);
-    g.fillStyle(0x8fd46a).fillEllipse(GAME_WIDTH / 2, 230, 220, 60);
-    g.fillStyle(0xa8e284).fillEllipse(GAME_WIDTH / 2 - 20, 224, 120, 20);
+    this.backdrop = this.add.graphics();
+    this.talking = !this.fromSettings;
+    // El cielo llena su hueco, sin bandas oscuras arriba y abajo, como el prólogo (#265).
+    fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
     this.redrawHero();
     this.hero = this.add.image(GAME_WIDTH / 2, 140, HERO_KEY, 0).setScale(9);
     if (!reducedMotion()) {
@@ -101,7 +107,20 @@ export class CreateScene extends Phaser.Scene {
     }
 
     if (this.fromSettings) this.render(ui);
-    else void playScenes(['uni-hello']).then(() => this.render(ui));
+    else void playScenes(['uni-hello']).then(() => {
+      this.talking = false;
+      this.render(ui);
+    });
+  }
+
+  /** Se ve todo el escenario de 480 × 270 y el cielo se pinta hasta los bordes de la pantalla. */
+  private fitView(size: { width: number; height: number }): void {
+    const view = stageView(size, this.talking ? dialogReserve(size) : 0);
+    this.cameras.main.setZoom(view.zoom).centerOn(view.x + view.width / 2, view.y + view.height / 2);
+    const g = this.backdrop.clear();
+    g.fillGradientStyle(0x8fd3f5, 0x8fd3f5, 0xd6effb, 0xd6effb).fillRect(view.x - 2, view.y - 2, view.width + 4, view.height + 4);
+    g.fillStyle(0x8fd46a).fillEllipse(GAME_WIDTH / 2, 230, 220, 60);
+    g.fillStyle(0xa8e284).fillEllipse(GAME_WIDTH / 2 - 20, 224, 120, 20);
   }
 
   private redrawHero(): void {
@@ -188,6 +207,8 @@ export class CreateScene extends Phaser.Scene {
     root.append(tabs, body, done);
     ui.replaceChildren(root);
     fill();
+    // «¡Así soy yo!» sale donde estaba «¡Vale!»: un doble toque se saltaba la pantalla entera.
+    guardTaps(root);
   }
 
   /** Lo de dentro de la pestaña abierta. `refresh` vuelve a pintar la pestaña (para marcar lo elegido). */

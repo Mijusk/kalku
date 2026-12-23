@@ -1539,3 +1539,15 @@ Medido desde que se toca «Empezar a jugar», con la web compilada y el mismo ro
 - **Tableta girada (H42):** en pantallas táctiles de al menos 900 × 700 px en horizontal, una carta por fila a lo ancho del panel (344 × 96 px en un iPad) y letra de 18 px como poco en las cartas y en el aviso del ataque. Antes eran tres cartas de 110 × 80 px con mucho panel vacío.
 - `npm run pantallas` tiene dos vistas nuevas: `battle-fallo` y `battle-primer-fallo`.
 - **Repaso de lo anterior:** con cinco cartas (de 8 a 12 años, con la Cadena y Rescatar a la vez) la tableta girada volvía a tres columnas y «Escudo» y «Rescatar» se salían de su carta; ahora también van una por fila. En el móvil girado, el favor va siempre debajo del objetivo: cuando cabía al lado, su raya de puntos quedaba suelta encima.
+
+## La entrada, jugada por tres niños simulados (2026-12-23)
+
+Se jugó la entrada entera con un robot que toca la pantalla como tres niños (1.º que casi no lee, 3.º impaciente que lo toca todo y 6.º), en móvil en vertical, móvil girado y tableta. Son simulaciones, no niños. No cambia el orden, los textos ni las pruebas; se arregla lo que atascaba:
+
+- **Los toques de la pantalla anterior no pulsan la nueva** (`ui/tapGuard.ts`). Un doble toque en «Empezar a jugar» elegía 4.º o 5.º sin verlo; en «3.º» contestaba también a «¿Te leo yo?», y en «¡Vale!» se saltaba «Crea tu personaje». En el curso, «¿Te leo yo?» y el personaje no cuentan los toques de los primeros 0,8 s ni los de una ráfaga que sigue, con un tope de 1,8 s. El teclado y el lector de pantalla cuentan siempre.
+- **«¡Así soy yo!» siempre a la vista.** En el móvil girado, al abrir «Pelo» o «Ropa» quedaba fuera de la pantalla. Ahora van seis dibujos y seis colores por fila y el botón se queda pegado abajo si aun así no cabe.
+- **El cielo de «Crea tu personaje» llena su hueco,** sin las bandas oscuras de arriba y abajo.
+- **Laberinto:** tocar a Uni o a la vecina no hacía nada; ahora la vecina da un saltito, que es a quien hay que arrastrar. En el móvil girado «Pista» se salía por la derecha: el panel de las pruebas es 28 px más ancho.
+- **Entrenamiento con Tecla:** en el móvil girado quedaba una banda oscura debajo del suelo; ya no.
+- **El cartel del mapa ya no para los toques:** al tocar los corazones salía un cartel encima de la abuela Tecla y durante 3,5 s no se podía ir hacia ella.
+- **Combate en móviles pequeños:** el nombre y la debilidad de la criatura usan el hueco que dejan el rayo y los corazones, y ya no se montan. En el más pequeño girado (568 × 256), si se ve la debilidad no se ve el nombre.
