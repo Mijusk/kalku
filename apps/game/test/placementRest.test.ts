@@ -20,6 +20,14 @@ describe('la escalera de nivel que sigue tras Tecla', () => {
     expect(parsePlacementRest(JSON.parse(JSON.stringify(rest)))).toEqual(rest);
   });
 
+  it('guarda cuántas eran directas; lo empezado antes, sin eso, se lee igual', () => {
+    const now = { state: recordPlacement(startPlacement(5, 8, TECLA_COUNTS), true), answers: [answer], start: 5 };
+    expect(parsePlacementRest(JSON.parse(JSON.stringify(now)))).toEqual(now);
+    const before = { state: recordPlacement(startPlacement(14, 8), true), answers: [answer], start: 14 };
+    expect(parsePlacementRest(JSON.parse(JSON.stringify(before)))).toEqual(before);
+    expect(parsePlacementRest({ ...now, state: { ...now.state, direct: 'x' } })?.state.direct).toBeUndefined();
+  });
+
   it('lo roto no se lee: se juega con el dominio normal', () => {
     expect(parsePlacementRest(null)).toBeNull();
     expect(parsePlacementRest({ state: { asked: 1 }, answers: [], start: 0 })).toBeNull();

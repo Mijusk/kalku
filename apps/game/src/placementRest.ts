@@ -31,7 +31,7 @@ export function closePlacement(progress: PlayerProgress): void {
   progress.placementRest = null;
   saveProgress(progress);
   if (rest.answers.length === 0) return;
-  void sendAnswer(progress, { kind: 'placement', answers: rest.answers, start: rest.start, length: placementLength(rest.state) }).then((skills) => {
+  void sendAnswer(progress, { kind: 'placement', answers: rest.answers, start: rest.start, length: placementLength(rest.state), ...(rest.state.direct ? { direct: rest.state.direct } : {}) }).then((skills) => {
     if (skills) applyServerSkills(progress, skills);
   });
 }

@@ -1,6 +1,8 @@
 import { createProfile, MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD, type MasteryProfile } from './mastery.js';
-import { SKILLS } from './skills.js';
-import type { SkillId } from './types.js';
+import { generateExercise } from './generators.js';
+import { createRng } from './rng.js';
+import { getSkill, SKILLS } from './skills.js';
+import type { Exercise, SkillId } from './types.js';
 
 /**
  * Prueba de nivel (#36): propone ejercicios que suben por el currículo al
@@ -14,11 +16,13 @@ export const PLACEMENT_LENGTH = 10;
 /**
  * La entrada al juego (debate del 13 dic 2026): tras el primer minuto, diez
  * cuentas quietas pesan. Brote (P5–2.º) hace 6 y Aventura (3.º–6.º), 8. Nunca
- * menos de 6, para que el nivel salga bien.
+ * menos de 6, para que el nivel salga bien. 4.º hace una más: con las primeras
+ * cuentas directas empieza más abajo y con 8 el nivel salía algo peor (23 dic).
  */
 export const PLACEMENT_MIN_LENGTH = 6;
 const LENGTH_YOUNG = 6;
 const LENGTH_OLDER = 8;
+const LENGTH_FOURTH = 9;
 /** Tope duro: nunca se pasa de aquí. */
 export const PLACEMENT_MAX = 12;
 /** Dominio de la habilidad del nivel detectado. */
@@ -36,6 +40,8 @@ export interface PlacementState {
   asked: number;
   /** Cuántas cuentas tiene esta prueba (`placementLengthFor`); sin él, `PLACEMENT_LENGTH`. */
   length?: number;
+  /** Cuántas de las primeras son cuentas directas («2 + 5 = ▢»); sin él, ninguna obligada. */
+  direct?: number;
   /** Posición (en `PLACEMENT_SKILLS`) de la habilidad del próximo ejercicio. */
   level: number;
   history: readonly PlacementStep[];
@@ -54,22 +60,53 @@ const LAST_LEVEL = PLACEMENT_SKILLS.length - 1;
 /** Sin curso (o con un cliente antiguo): «Sumas hasta 20 sin llevar», como siempre. */
 export const PLACEMENT_DEFAULT_START = 2;
 
-/** Ejercicios de calentamiento: se empieza dos habilidades por debajo de su curso, para entrar acertando. */
-export const PLACEMENT_WARMUP = 2;
+/** ¿Se puede pedir como cuenta directa? Ni problemas escritos (operación mezclada) ni divisiones con resto. */
+export function isDirectSkill(skill: SkillId): boolean {
+  return getSkill(skill).operator !== 'mixed' && skill !== 'div-remainder';
+}
+
+/** La habilidad directa más cercana desde `level` hacia `step` (y si por ahí no hay, hacia el otro lado). */
+function directLevel(level: number, step: 1 | -1): number {
+  for (const dir of [step, -step]) {
+    for (let at = level; at >= 0 && at <= LAST_LEVEL; at += dir) {
+      const skill = PLACEMENT_SKILLS[at];
+      if (skill && isDirectSkill(skill.id)) return at;
+    }
+  }
+  return level;
+}
+
+/** Semillas que se prueban para que salga una cuenta directa (7 de cada 10 lo son). */
+const DIRECT_TRIES = 60;
 
 /**
- * Habilidad de su curso (LOMLOE, orientativo): donde debería estar tras el
- * calentamiento. P5 y 1.º empiezan por el principio; 4.º, 5.º y 6.º, en las
- * tablas y el reparto (el temario propio de 5.º y 6.º aún no existe).
+ * Una cuenta directa de esa habilidad y su semilla: se pide el resultado, sin
+ * hueco en medio. Se busca la semilla en vez de forzar el formato: el servidor
+ * regenera la cuenta solo con la semilla. `nextSeed` da semillas nuevas.
  */
-const GRADE_SKILL: Readonly<Record<number, SkillId>> = {
+export function directExercise(skill: SkillId, nextSeed: () => number): { exercise: Exercise; seed: number } {
+  let seed = nextSeed();
+  let exercise = generateExercise(skill, createRng(seed));
+  for (let i = 1; i < DIRECT_TRIES && exercise.hidden !== 'c'; i++) {
+    seed = nextSeed();
+    exercise = generateExercise(skill, createRng(seed));
+  }
+  return { exercise, seed };
+}
+
+/**
+ * Con qué empieza cada curso: algo que ya sabe, un poco por debajo de lo suyo
+ * (LOMLOE, orientativo), para entrar acertando. Siempre una habilidad directa
+ * (23 dic 2026): 3.º y 4.º empezaban con problemas escritos y comparar números.
+ */
+const GRADE_START: Readonly<Record<number, SkillId>> = {
   0: 'add-within-10',
   1: 'add-within-10',
-  2: 'add-within-20-carry',
-  3: 'add-within-100-no-carry',
-  4: 'mult-2-5-10',
-  5: 'mult-8-9',
-  6: 'div-share',
+  2: 'add-within-20-no-carry',
+  3: 'sub-within-20-borrow',
+  4: 'add-within-100-carry',
+  5: 'mult-3-4',
+  6: 'mult-8-9',
 };
 
 /** Posición válida en `PLACEMENT_SKILLS` (lo de fuera, al inicio por defecto). */
@@ -77,20 +114,17 @@ function clampLevel(level: number): number {
   return Number.isInteger(level) && level >= 0 && level <= LAST_LEVEL ? level : PLACEMENT_DEFAULT_START;
 }
 
-/**
- * Dónde empieza la prueba para un curso: dos habilidades por debajo de la de
- * su curso (calentamiento seguro). `null` o un curso raro: el inicio de siempre.
- */
+/** Dónde empieza la prueba para un curso (`GRADE_START`). `null` o un curso raro: el inicio de siempre. */
 export function placementStartFor(grade: number | null | undefined): number {
-  const skill = grade === null || grade === undefined ? undefined : GRADE_SKILL[grade];
+  const skill = grade === null || grade === undefined ? undefined : GRADE_START[grade];
   if (!skill) return PLACEMENT_DEFAULT_START;
-  const index = PLACEMENT_SKILLS.findIndex((s) => s.id === skill);
-  return Math.max(0, index - PLACEMENT_WARMUP);
+  return PLACEMENT_SKILLS.findIndex((s) => s.id === skill);
 }
 
-/** Cuántas cuentas tiene la prueba según el curso: 6 hasta 2.º, 8 desde 3.º; sin curso, las 10 de siempre. */
+/** Cuántas cuentas tiene la prueba según el curso: 6 hasta 2.º, 8 desde 3.º (9 en 4.º); sin curso, las 10 de siempre. */
 export function placementLengthFor(grade: number | null | undefined): number {
   if (grade === null || grade === undefined || !Number.isInteger(grade)) return PLACEMENT_LENGTH;
+  if (grade === 4) return LENGTH_FOURTH;
   return grade <= 2 ? LENGTH_YOUNG : LENGTH_OLDER;
 }
 
@@ -99,9 +133,24 @@ export function isPlacementLength(length: unknown): length is number {
   return typeof length === 'number' && Number.isInteger(length) && length >= PLACEMENT_MIN_LENGTH && length <= PLACEMENT_LENGTH;
 }
 
-/** Empieza en `start` (de `placementStartFor`); sin él, a mitad de las sumas y restas. `length` de `placementLengthFor`. */
-export function startPlacement(start: number = PLACEMENT_DEFAULT_START, length: number = PLACEMENT_LENGTH): PlacementState {
-  return { asked: 0, length: isPlacementLength(length) ? length : PLACEMENT_LENGTH, level: clampLevel(start), history: [] };
+/** Un número válido de primeras cuentas directas. */
+export function isPlacementDirect(direct: unknown): direct is number {
+  return typeof direct === 'number' && Number.isInteger(direct) && direct >= 0 && direct <= PLACEMENT_LENGTH;
+}
+
+/**
+ * Empieza en `start` (de `placementStartFor`); sin él, a mitad de las sumas y restas. `length` de
+ * `placementLengthFor`. `direct`: cuántas de las primeras se saltan las habilidades sin cuenta directa.
+ */
+export function startPlacement(start: number = PLACEMENT_DEFAULT_START, length: number = PLACEMENT_LENGTH, direct = 0): PlacementState {
+  const level = clampLevel(start);
+  return {
+    asked: 0,
+    length: isPlacementLength(length) ? length : PLACEMENT_LENGTH,
+    ...(isPlacementDirect(direct) && direct > 0 ? { direct } : {}),
+    level: isPlacementDirect(direct) && direct > 0 ? directLevel(level, 1) : level,
+    history: [],
+  };
 }
 
 /** Cuántas cuentas tiene esta prueba. */
@@ -147,8 +196,11 @@ export function recordPlacement(state: PlacementState, correct: boolean): Placem
   // Dos fallos seguidos bajan dos: quien empieza alto (5.º, 6.º) encuentra su sitio antes de acabar.
   const missedBefore = state.history.at(-1)?.correct === false;
   const move = correct ? 1 : missedBefore ? -2 : -1;
-  const level = Math.min(LAST_LEVEL, Math.max(0, state.level + move));
-  return { ...state, asked: state.asked + 1, level, history: [...state.history, step] };
+  const asked = state.asked + 1;
+  const moved = Math.min(LAST_LEVEL, Math.max(0, state.level + move));
+  // En las primeras, lo que no tiene cuenta directa (los problemas) se pasa de largo: sale después, en los combates.
+  const level = asked < (state.direct ?? 0) ? directLevel(moved, correct ? 1 : -1) : moved;
+  return { ...state, asked, level, history: [...state.history, step] };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { isPlacementLength, SKILL_IDS, type PlacementAnswer, type PlacementState, type PlacementStep } from '@kalku/exercises';
+import { isPlacementDirect, isPlacementLength, SKILL_IDS, type PlacementAnswer, type PlacementState, type PlacementStep } from '@kalku/exercises';
 
 /**
  * El resto de la escalera de nivel (debate del entrenamiento, 14 dic 2026).
@@ -55,8 +55,9 @@ export function parsePlacementRest(raw: unknown): PlacementRest | null {
   if (!state.history.every(isStep) || !Array.isArray(r.answers) || !r.answers.every(isAnswer)) return null;
   if (typeof r.start !== 'number' || !Number.isInteger(r.start)) return null;
   const length = isPlacementLength(state.length) ? state.length : undefined;
+  const direct = isPlacementDirect(state.direct) && state.direct > 0 ? state.direct : undefined;
   return {
-    state: { asked: Math.max(0, Math.floor(state.asked)), level: Math.max(0, Math.floor(state.level)), history: state.history, ...(length ? { length } : {}) },
+    state: { asked: Math.max(0, Math.floor(state.asked)), level: Math.max(0, Math.floor(state.level)), history: state.history, ...(length ? { length } : {}), ...(direct ? { direct } : {}) },
     answers: r.answers,
     start: r.start,
   };

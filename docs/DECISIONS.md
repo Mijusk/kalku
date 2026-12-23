@@ -1559,3 +1559,28 @@ Se jugó la entrada entera con un robot que toca la pantalla como tres niños (1
 - **Entrenamiento con Tecla:** en el móvil girado quedaba una banda oscura debajo del suelo; ya no.
 - **El cartel del mapa ya no para los toques:** al tocar los corazones salía un cartel encima de la abuela Tecla y durante 3,5 s no se podía ir hacia ella.
 - **Combate en móviles pequeños:** el nombre y la debilidad de la criatura usan el hueco que dejan el rayo y los corazones, y ya no se montan. En el más pequeño girado (568 × 256), si se ve la debilidad no se ve el nombre.
+
+## Las tres primeras cuentas de Tecla, siempre directas (2026-12-23)
+
+Luis dijo que sí a que las tres primeras cuentas sean siempre del estilo «2 + 5 = ▢»: sin hueco en medio y sin problema escrito. **Cambia lo decidido el 22 de diciembre** («la prueba de nivel de la abuela Tecla no cambia»). Antes, 3.º empezaba con un problema escrito, 4.º comparando números y con euros, y 3 de cada 10 cuentas llevaban el hueco en medio.
+
+- **Se sigue midiendo igual:** son las tres primeras de la escalera de nivel, que sigue en los primeros combates. Allí vuelven los huecos y los problemas.
+- **Lo que no tiene cuenta directa se pasa de largo** en esas tres (problemas, contar, comparar, euros y división con resto): al acertar, a la siguiente por arriba; al fallar, a la siguiente por abajo.
+- **Dónde empieza cada curso** (`GRADE_START`): 1.º, 2.º, 5.º y 6.º, donde siempre. 3.º, en restas como 13 − 5 (antes, problemas hasta 10). 4.º, en sumas como 38 + 27 (antes, comparar hasta 199).
+- **4.º hace una cuenta más** (9 en vez de 8), escondida en un combate: empieza más abajo y con 8 el nivel salía algo peor.
+- **La cuenta directa se busca probando semillas,** no forzando el formato: el servidor la repite solo con la semilla. El juego le dice cuántas eran directas (`direct`); una partida empezada antes no lo lleva y se repite con las reglas de antes.
+
+Comprobado con niños simulados (20.000 por fila; no son niños de verdad). Nivel que sale, de 0 a 24, y cuánto se equivoca de media:
+
+| Curso | Flojo: nivel · error | De su curso: nivel · error | Fuerte: nivel · error |
+| --- | --- | --- | --- |
+| 1.º | 0,3 → 0,3 · 0,30 → 0,35 | 1,7 → 1,7 · 0,83 → 0,80 | 3,9 → 4,0 · 1,26 → 1,25 |
+| 2.º | 0,6 → 0,7 · 0,56 → 0,60 | 4,3 → 4,4 · 1,02 → 0,98 | 6,5 → 6,5 · 1,61 → 1,60 |
+| 3.º | 3,5 → 3,6 · 1,07 → 1,02 | 8,4 → 8,4 · 1,02 → 1,00 | 11,0 → 11,0 · 1,22 → 1,25 |
+| 4.º | 11,2 → 11,5 · 1,22 → 0,96 | 16,2 → 16,2 · 1,13 → 1,22 | 19,0 → 19,0 · 1,23 → 1,32 |
+| 5.º | 13,9 → 13,9 · 1,61 → 1,58 | 19,4 → 19,4 · 0,99 → 0,98 | 21,9 → 21,9 · 1,26 → 1,27 |
+| 6.º | 16,1 → 16,1 · 1,50 → 1,59 | 21,3 → 21,4 · 1,03 → 0,98 | 23,2 → 23,3 · 1,40 → 1,35 |
+
+- **Quien lo acierta todo o lo falla todo** acaba donde antes (en 4.º, acertándolo todo, un escalón más).
+- **Donde más cambia es 4.º:** los de su curso que salen a más de 3 escalones de lo suyo pasan del 3 al 7 %, casi siempre por abajo, y quien acierta una y falla otra baja del 15 al 11. A cambio, los flojos salen mejor medidos y aciertan el 62 % de las tres primeras (antes, el 22 %). Empezar bajo se corrige jugando; el dominio nunca baja.
+- `placementDirect.test.ts` lo vigila: las ocho maneras de acertar o fallar en cada curso, y que el error no suba más de 0,1.

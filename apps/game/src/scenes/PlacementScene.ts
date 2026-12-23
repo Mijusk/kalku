@@ -10,8 +10,7 @@ import { worldGameSize } from './worldViewport';
 import { GAME_HEIGHT, GAME_WIDTH } from './BattleScene';
 import {
   checkAnswer,
-  createRng,
-  generateExercise,
+  directExercise,
   getHint,
   isPlacementDone,
   nextPlacementSkill,
@@ -126,8 +125,9 @@ export class PlacementScene extends Phaser.Scene {
     this.progress = loadProgress();
     this.answers = [];
     this.start = placementStartFor(this.progress.grade);
-    // 6 en Brote y 8 en Aventura, como antes; 3 aquí y el resto en los primeros combates.
-    this.state = startPlacement(this.start, placementLengthFor(this.progress.grade));
+    // 6 en Brote y 8 en Aventura (9 en 4.º); 3 aquí y el resto en los primeros combates.
+    // Las de aquí, siempre directas («2 + 5 = ▢»); los huecos y los problemas salen luego, en los combates (Luis, 23 dic).
+    this.state = startPlacement(this.start, placementLengthFor(this.progress.grade), TECLA_COUNTS);
     this.question = undefined;
     this.busy = false;
     this.finished = false;
@@ -230,8 +230,7 @@ export class PlacementScene extends Phaser.Scene {
     if (this.finished) return;
     const skill = this.strikes < TECLA_COUNTS ? nextPlacementSkill(this.state) : undefined;
     if (!skill) return this.finish();
-    const seed = randomSeed();
-    const exercise = generateExercise(skill, createRng(seed));
+    const { exercise, seed } = directExercise(skill, randomSeed);
     this.question = { exercise, seed, given: undefined, tries: 0, hintLevel: 0 };
     this.busy = false;
     this.panel.showExercise(exercise);
