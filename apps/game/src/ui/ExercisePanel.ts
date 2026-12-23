@@ -786,12 +786,16 @@ function row(...children: HTMLElement[]): HTMLElement {
   return node;
 }
 
+/** Desde cuántas letras el nombre de un gesto es largo para una carta estrecha («× Multiplicar» tiene 13). */
+const LONG_LABEL = 11;
+
 /** Botón de un gesto: icono y nombre, el número grande (si lo hay) y una línea pequeña. */
 function gesture(choice: DuelChoice, onClick: () => void, locale: Locale): HTMLButtonElement {
   const node = button('', `btn btn-spell btn-face-${choice.face}${choice.id === 'rescue' ? ' btn-rescue' : ''}`, onClick, plainText(choice.aria, locale));
   node.dataset.gesture = choice.id;
   const lid = choice.lid ? lidIconUrl(choice.lid) : undefined;
-  const top = el('span', 'spell-label', choice.label);
+  // «× Multiplicar» no cabe en una línea con tres cartas por fila: el CSS le ajusta la letra (23 dic).
+  const top = el('span', `spell-label${choice.label.length > LONG_LABEL ? ' spell-label-long' : ''}`, choice.label);
   if (!lid && choice.icon) {
     top.prepend(glyph(choice.icon, 24));
     top.classList.add('has-icon');

@@ -33,6 +33,8 @@ const phone = (base, width, height) => ({ ...devices[base], viewport: { width, h
 const APARATOS = {
   'iphone-se': phone('iPhone SE', 375, 553),
   'iphone-se-h': phone('iPhone SE landscape', 667, 323),
+  // El más pequeño girado con las barras del navegador: se cortaba el teclado (23 dic).
+  'mini-h': phone('iPhone SE landscape', 568, 256),
   iphone: phone('iPhone 13', 390, 664),
   'iphone-h': phone('iPhone 13 landscape', 750, 340),
   'iphone-max': phone('iPhone 15 Pro Max', 430, 740),
