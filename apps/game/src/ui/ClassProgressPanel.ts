@@ -105,7 +105,10 @@ export class ClassProgressPanel {
     } catch (e) {
       say(feedback, tr(ERROR_TEXT[toTeacherError(e).code], locale), 'bad');
     }
-    const blocks = reportBlocks();
+    // Solo las columnas con alguna prueba: doce columnas de «sin prueba» no dejaban ver las notas ni cabían en el papel.
+    const tested = (id: string): boolean => report.some((s) => [...s.blocks].some(([block, r]) => block === id && r.kind === 'done'));
+    const blocks = reportBlocks().filter((b) => tested(b.id));
+    const pending = reportBlocks().filter((b) => !tested(b.id)).map((b) => b.name[locale]);
     const table = document.createElement('table');
     table.className = 'progress-table curriculum-table';
     const head = table.createTHead().insertRow();
@@ -156,7 +159,12 @@ export class ClassProgressPanel {
     const missing = uncoveredSabers('inicial', curriculum).map((x) => x.text[locale]);
     const nodes: HTMLElement[] = [title, feedback, text('panel-feedback', trf('curriculumIntro', locale, { law })), this.gradeLegend()];
     if (report.length === 0) nodes.push(text('panel-feedback', tr('progressEmpty', locale)));
-    else nodes.push(wrap, ...this.esferaBox(report));
+    else if (blocks.length === 0) nodes.push(text('panel-feedback', tr('curriculumNoExams', locale)));
+    else {
+      nodes.push(wrap);
+      if (pending.length > 0) nodes.push(text('panel-feedback', `${tr('curriculumPending', locale)} ${pending.join(' · ')}`));
+      nodes.push(...this.esferaBox(report));
+    }
     nodes.push(
       text('panel-feedback', `${tr('curriculumNotCovered', locale)} ${[...missing, tr('curriculumOtherSenses', locale)].join(' · ')}`),
       ...this.examLauncher(),

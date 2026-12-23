@@ -3,6 +3,14 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-23 · Docentes: lo de cada día arriba, preguntar antes de quitar y un informe que se puede imprimir
+
+- **Contexto:** Luis pidió probar la parte de docentes como si diéramos clase. Ensayo simulado en local con dos docentes inventados (2.º con 24 alumnos, 5.º con 26 en catalán); no sustituye a probarlo con docentes de verdad.
+- **Página de la clase:** el apodo, las tarjetas, «Dominio» y la pizarra van arriba y la lista debajo. Antes, con 24 alumnos, «Añadir alumno» quedaba a siete pantallas y un Intro de más cambiaba el código del primero. «Quitar» pregunta antes, el aviso se queda a la vista y el navegador avisa si se cierra con tarjetas sin imprimir.
+- **Volver otro día:** quien ya tiene clase ve «Mis clases» lo primero.
+- **Entrar en clase:** la tarjeta explica lo que de verdad se hace (QR, apodo, animal); el docente puede copiar el enlace de la clase para ordenadores sin cámara; el bloqueo por fallos dice cuánto hay que esperar; «Salir» ya no tapa el encargo.
+- **Informe del currículo:** una casilla sin prueba dice «Sin prueba», no «Aún no practicado» (podía llevar días practicando). Solo salen las columnas con alguna prueba y las demás se nombran debajo; en papel la tabla sale entera. Lo que Kalku no trabaja: álgebra, y medida, geometría y estadística fuera de 3.º y 4.º.
+
 ## 2026-12-15 · Cierre de temporada, proponer parar y Cifras para quien ya lo domina todo
 
 - **Contexto:** los jugadores simulados ya se pasan las cuatro regiones programadas (2–3 h para un niño rápido). Al ganar al jefe del Lago no había sensación de final. Segunda ronda del debate de tres en `/mnt/project-files/partida-entera/debate/` (`*-2.md`).

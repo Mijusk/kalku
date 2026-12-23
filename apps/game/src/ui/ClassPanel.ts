@@ -1,7 +1,7 @@
 import { weekStanding, weeklyGoal, type ClassWeek, type WeekStanding, type WeeklyStatus } from '@kalku/content';
 import { createRng, getSkill, randomSeed, SKILLS, type Locale, type SkillId } from '@kalku/exercises';
 import { tr, trf } from '../i18n';
-import { addStudentWithCard, animalName, checkStudentNickname, regenerateStudentCard, STUDENT_NICKNAME_MAX, type ClassBackend, type ClassInfo, type StudentCard, type StudentInfo } from '../classes';
+import { addStudentWithCard, animalName, checkStudentNickname, classEntryUrl, regenerateStudentCard, STUDENT_NICKNAME_MAX, type ClassBackend, type ClassInfo, type StudentCard, type StudentInfo } from '../classes';
 import { toTeacherError } from '../teacher';
 import type { ClassProgressBackend } from '../classProgress';
 import type { WeeklyBackend } from '../weeklyChallenge';
@@ -40,8 +40,10 @@ function field(label: string, maxLength: number): HTMLInputElement {
  */
 export class ClassPanel {
   private busy = false;
-  /** Tarjetas hechas en esta sesión (nuevas o regeneradas), por alumno, listas para imprimir. */
-  private readonly pending = new Map<string, StudentCard>();
+  /** Tarjetas hechas con esta página abierta (nuevas o regeneradas), por alumno. De todos los paneles: salir de «Mis clases» y volver no las pierde. */
+  private static readonly pending = new Map<string, StudentCard>();
+  /** Tarjetas sin mandar a imprimir: al cerrar la página se pierden sus códigos, así que el navegador pregunta antes. */
+  private static readonly unprinted = new Set<string>();
   /** Alumnos con «a mi ritmo» (#262): el informe lo dice. */
   private ownPaceIds = new Set<string>();
   /** Códigos ya vistos de cada clase en esta sesión, para no repetirlos al generar. */
@@ -49,8 +51,13 @@ export class ClassPanel {
   private warnedNickname = '';
 
   constructor(private readonly root: HTMLElement, private readonly locale: Locale, private readonly options: ClassPanelOptions) {
+    window.addEventListener('beforeunload', ClassPanel.askBeforeLosingCards);
     void this.showClasses();
   }
+
+  private static readonly askBeforeLosingCards = (e: BeforeUnloadEvent): void => {
+    if (ClassPanel.unprinted.size > 0) e.preventDefault();
+  };
 
   private takenFor(classId: string): Set<string> {
     let set = this.taken.get(classId);
@@ -85,16 +92,17 @@ export class ClassPanel {
     if (classes.length === 0) nodes.push(text('panel-feedback', tr('classNoClasses', locale)));
     for (const c of classes) nodes.push(button('btn btn-small', c.name, () => void this.showClass(c)));
     const name = field(tr('classNewName', locale), 60);
-    const create = button('btn btn-primary', tr('classCreate', locale), () =>
+    const create = button('btn btn-primary', tr('classCreate', locale), () => {
+      if (name.value.trim() === '') return say(feedback, tr('classErrName', locale), 'bad');
       void this.run(feedback, async () => {
         const created = await backend.createClass(name.value);
         await this.showClass(created, tr('classCreated', locale));
-      }),
-    );
+      });
+    });
     name.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') create.click();
     });
-    nodes.push(name, create, button('btn btn-small', tr('teacherBack', locale), () => this.options.onClose()));
+    nodes.push(name, create, button('btn btn-small', tr('back', locale), () => this.options.onClose()));
     show(this.root, ...nodes);
   }
 
@@ -192,7 +200,78 @@ export class ClassPanel {
     ];
   }
 
-  private async showClass(cls: ClassInfo, message?: string): Promise<void> {
+  /** Un alumno de la lista: su código (si es de hoy) y lo que se puede hacer con él. */
+  private studentRow(cls: ClassInfo, s: StudentInfo, feedback: HTMLElement): HTMLElement {
+    const { locale } = this;
+    const { backend } = this.options;
+    const row = document.createElement('div');
+    row.className = 'student-row';
+    row.dataset.student = s.id;
+    const fresh = ClassPanel.pending.get(s.id);
+    const regenerate = button('btn btn-small', tr('classRegenerate', locale), () =>
+      void this.run(feedback, async () => {
+        const card = await regenerateStudentCard(backend, cls.id, s, createRng(randomSeed()), this.takenFor(cls.id));
+        this.keepCard(s.id, card);
+        await this.showClass(cls, trf('classRegenerated', locale, this.cardWords(card)), s.id);
+      }),
+    );
+    const remove = button('btn btn-small', tr('classRemove', locale), () => {
+      // Se pregunta en la misma fila; lo seguro (volver) recibe el foco.
+      const before = [...row.childNodes];
+      const back = button('btn btn-primary btn-small', tr('dataKeep', locale), () => {
+        row.replaceChildren(...before);
+        remove.focus();
+      });
+      const yes = button('btn btn-danger btn-small', tr('classRemoveYes', locale), () =>
+        void this.run(feedback, async () => {
+          await backend.removeStudent(s.id);
+          ClassPanel.pending.delete(s.id);
+          ClassPanel.unprinted.delete(s.id);
+          await this.showClass(cls, trf('classRemoved', locale, { name: s.nickname }), s.id);
+        }),
+      );
+      row.replaceChildren(text('panel-feedback', trf('classRemoveAsk', locale, { name: s.nickname })), back, yes);
+      back.focus();
+    });
+    // «A mi ritmo» (#262): solo un sí/no; el niño ve el juego igual que los demás.
+    const ownPace = switchButton(tr('ownPaceSwitch', locale), s.ownPace, { on: tr('ownPaceOn', locale), off: tr('ownPaceOff', locale) }, (on) =>
+      void this.run(feedback, async () => {
+        await backend.setOwnPace(s.id, on);
+        if (on) this.ownPaceIds.add(s.id);
+        else this.ownPaceIds.delete(s.id);
+        say(feedback, tr(on ? 'ownPaceSavedOn' : 'ownPaceSavedOff', locale), 'good');
+      }),
+    );
+    row.append(text('panel-feedback', `${s.nickname} · ${fresh ? `${fresh.code} · ${animalName(fresh.animal, locale)}` : `${tr('classHint', locale)} ${s.hint}…`}`), regenerate, remove, ownPace);
+    return row;
+  }
+
+  private keepCard(studentId: string, card: StudentCard): void {
+    ClassPanel.pending.set(studentId, card);
+    ClassPanel.unprinted.add(studentId);
+  }
+
+  private cardWords(card: StudentCard): Record<string, string> {
+    return { name: card.nickname, code: card.code, animal: animalName(card.animal, this.locale) };
+  }
+
+  /** El enlace que lleva el QR de las tarjetas, para ordenadores sin cámara. */
+  private linkNodes(cls: ClassInfo, feedback: HTMLElement): HTMLElement[] {
+    const { locale } = this;
+    const url = classEntryUrl(window.location.origin, cls.id);
+    // Sin permiso para copiar, el enlace se enseña para copiarlo a mano.
+    const showLink = (): void => say(feedback, url);
+    return [
+      button('btn btn-small', tr('classCopyLink', locale), () => {
+        if (!navigator.clipboard) return showLink();
+        navigator.clipboard.writeText(url).then(() => say(feedback, tr('classLinkCopied', locale), 'good'), showLink);
+      }),
+      text('panel-note', tr('classCopyLinkHelp', locale)),
+    ];
+  }
+
+  /** `fromRow`: lo que se tocó en la lista; la página se queda donde estaba. */
+  private async showClass(cls: ClassInfo, message?: string, fromRow?: string): Promise<void> {
     const { locale } = this;
     const { backend } = this.options;
     const feedback = status(message ?? '', 'good');
@@ -215,41 +294,14 @@ export class ClassPanel {
     } catch {
       // Sin «lo de esta semana»: el resto de la clase sigue funcionando.
     }
-    const nodes: HTMLElement[] = [text('panel-title', cls.name), text('panel-feedback', `${tr('classStudents', locale)}: ${students.length}/30`), feedback];
-    if (students.length === 0) nodes.push(text('panel-feedback', tr('classNoStudents', locale)));
-    for (const s of students) {
-      const row = document.createElement('div');
-      row.className = 'column student-row';
-      const fresh = this.pending.get(s.id);
-      row.append(
-        text('panel-feedback', `${s.nickname} · ${fresh ? `${fresh.code} · ${animalName(fresh.animal, locale)}` : `${tr('classHint', locale)} ${s.hint}…`}`),
-        button('btn btn-small', tr('classRegenerate', locale), () =>
-          void this.run(feedback, async () => {
-            const card = await regenerateStudentCard(backend, cls.id, s, createRng(randomSeed()), this.takenFor(cls.id));
-            this.pending.set(s.id, card);
-            await this.showClass(cls, tr('classRegenerated', locale));
-          }),
-        ),
-        button('btn btn-small', tr('classRemove', locale), () =>
-          void this.run(feedback, async () => {
-            await backend.removeStudent(s.id);
-            this.pending.delete(s.id);
-            await this.showClass(cls);
-          }),
-        ),
-        // «A mi ritmo» (#262): solo un sí/no; el niño ve el juego igual que los demás.
-        switchButton(tr('ownPaceSwitch', locale), s.ownPace, { on: tr('ownPaceOn', locale), off: tr('ownPaceOff', locale) }, (on) =>
-          void this.run(feedback, async () => {
-            await backend.setOwnPace(s.id, on);
-            if (on) this.ownPaceIds.add(s.id);
-            else this.ownPaceIds.delete(s.id);
-            say(feedback, tr(on ? 'ownPaceSavedOn' : 'ownPaceSavedOff', locale), 'good');
-          }),
-        ),
-      );
-      nodes.push(row);
-    }
+    // La clase puede tener 30 alumnos: el aviso se queda siempre a la vista.
+    feedback.classList.add('class-notice');
+    // La lista va más abajo: arriba, lo de cada día (antes quedaba a siete pantallas; ensayo del 23 dic 2026).
+    const list: HTMLElement[] = [text('panel-subtitle', tr('classList', locale))];
+    if (students.length === 0) list.push(text('panel-feedback', tr('classNoStudents', locale)));
+    for (const s of students) list.push(this.studentRow(cls, s, feedback));
 
+    const nodes: HTMLElement[] = [text('panel-title', cls.name), text('panel-feedback', `${tr('classStudents', locale)}: ${students.length}/30`), feedback];
     const nickname = field(tr('classNickname', locale), STUDENT_NICKNAME_MAX);
     const add = button('btn btn-primary', tr('classAddStudent', locale), () => {
       const check = checkStudentNickname(nickname.value);
@@ -261,35 +313,45 @@ export class ClassPanel {
       }
       void this.run(feedback, async () => {
         const card = await addStudentWithCard(backend, cls.id, nickname.value, createRng(randomSeed()), this.takenFor(cls.id));
-        this.pending.set(card.id, card);
+        this.keepCard(card.id, card);
         this.warnedNickname = '';
-        await this.showClass(cls, tr('classStudentAdded', locale));
+        await this.showClass(cls, trf('classStudentAdded', locale, this.cardWords(card)));
       });
     });
     nickname.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') add.click();
+      // Un Intro de más tras añadir no es un fallo: no tapa el aviso con el código.
+      if (e.key === 'Enter' && nickname.value.trim() !== '') add.click();
     });
 
-    const cards = [...this.pending.entries()].filter(([id]) => students.some((s) => s.id === id)).map(([, c]) => c);
+    const cards = [...ClassPanel.pending.entries()].filter(([id]) => students.some((s) => s.id === id)).map(([, c]) => c);
     const print = button('btn btn-primary', `${tr('classPrint', locale)} (${cards.length})`, () => {
       if (cards.length === 0) say(feedback, tr('classNothingToPrint', locale), 'bad');
-      else printCards(cards, cls.id);
+      else {
+        printCards(cards, cls.id);
+        ClassPanel.unprinted.clear();
+      }
     });
     nodes.push(
       students.length >= 30 ? text('panel-feedback', tr('teacherErrClassFull', locale)) : nickname,
       ...(students.length >= 30 ? [] : [add]),
       print,
-      text('panel-feedback', tr('classPrintHelp', locale)),
+      text('panel-note', tr('classPrintHelp', locale)),
+      ...(students.length > 0 ? this.linkNodes(cls, feedback) : []),
       ...this.progressButton(cls),
-      ...this.weekNodes(cls, week, feedback),
-      ...this.weeklyNodes(cls, weekly, feedback),
       // Clase en directo (#127): la pizarra empieza el rato y enseña el total.
       button('btn btn-primary', tr('classLive', locale), () => window.location.assign(`/?pizarra&directo=${encodeURIComponent(cls.id)}&lang=${locale}`)),
-      text('panel-feedback', tr('classLiveHelp', locale)),
+      text('panel-note', tr('classLiveHelp', locale)),
+      ...this.weekNodes(cls, week, feedback),
+      ...this.weeklyNodes(cls, weekly, feedback),
+      ...list,
       ...this.dataNodes(cls, students.length, feedback),
       button('btn btn-small', tr('classBack', locale), () => void this.showClasses()),
     );
+    const top = window.scrollY;
     show(this.root, ...nodes);
+    if (fromRow === undefined) return;
+    this.root.querySelector<HTMLElement>(`[data-student="${fromRow}"] button`)?.focus({ preventScroll: true });
+    window.scrollTo({ top });
   }
 
   /** Fin de curso (#156): descargar la clase y borrarla con las cuentas de sus alumnos. */
@@ -328,7 +390,8 @@ export class ClassPanel {
       }
       void this.run(feedback, async () => {
         const receipt = await dataBackend.endClass(cls.id);
-        this.pending.clear();
+        ClassPanel.pending.clear();
+        ClassPanel.unprinted.clear();
         show(
           this.root,
           text('panel-title', cls.name),

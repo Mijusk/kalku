@@ -2,7 +2,7 @@ import type { Locale } from '@kalku/exercises';
 import { SECRET_ANIMALS } from '@kalku/content';
 import { ClassLoginError, type ClassCredentials, type ClassLoginBackend, type ClassLoginErrorCode, type ClassStudentName } from '../classLogin';
 import { classIdFromText } from '../classDevice';
-import { tr, type StringKey } from '../i18n';
+import { tr, trf, type StringKey } from '../i18n';
 import { button, say, show, status, text } from './dom';
 import { glyph } from './icons';
 
@@ -52,7 +52,8 @@ export class ClassLoginPanel {
     input.placeholder = tr('classLoginLink', this.locale);
     const go = button('btn btn-primary', tr('classLoginContinue', this.locale), () => {
       const id = classIdFromText(input.value);
-      if (!id) return say(feedback, tr('classLoginBadLink', this.locale), 'bad');
+      // Lo normal es escribir aquí el código de la tarjeta («LUNA-47»): se dice qué falta.
+      if (!id) return say(feedback, tr(/^[a-zñáéíóú]+[\s-]*\d{2}$/i.test(input.value.trim()) ? 'classLoginCodeNotLink' : 'classLoginBadLink', this.locale), 'bad');
       this.classId = id;
       void this.showNames();
     });
@@ -144,12 +145,15 @@ export class ClassLoginPanel {
     } catch (e) {
       const error = e instanceof ClassLoginError ? e : new ClassLoginError('network');
       if (error.code === 'locked') {
-        say(feedback, tr('classLoginHelp', this.locale), 'bad');
+        const wait = Math.max(error.retryAfter, 1);
+        const time = wait > 60 ? trf('classLoginMinutes', this.locale, { n: Math.ceil(wait / 60) }) : trf('classLoginSeconds', this.locale, { n: wait });
+        say(feedback, trf('classLoginWait', this.locale, { time }), 'bad');
         for (const b of buttons) b.disabled = true;
         // Nunca para siempre: el servidor da un tiempo corto (30 s, 1 min, 5 min como tope).
         this.unlockTimer = setTimeout(() => {
           for (const b of buttons) b.disabled = false;
-        }, Math.max(error.retryAfter, 1) * 1000);
+          say(feedback, tr('classLoginReady', this.locale), 'good');
+        }, wait * 1000);
       } else {
         say(feedback, tr(this.errorKey(error.code), this.locale), 'bad');
       }
