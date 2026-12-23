@@ -21,9 +21,10 @@ export function tapCounts(since: number, gap: number): boolean {
 /**
  * Protege los botones de `root` de los toques de la pantalla anterior. Solo
  * los del dedo o el ratón: el teclado y el lector de pantalla (`detail` 0)
- * cuentan siempre. Se quita solo.
+ * cuentan siempre. Se quita solo a los `ms` (un globo solo necesita `FRESH_MS`:
+ * al primer toque no pasa, sale entero).
  */
-export function guardTaps(root: HTMLElement): void {
+export function guardTaps(root: HTMLElement, ms: number = GUARD_MS): void {
   const shown = performance.now();
   let last = -Infinity;
   const onClick = (e: MouseEvent): void => {
@@ -31,10 +32,10 @@ export function guardTaps(root: HTMLElement): void {
     const gap = now - last;
     last = now;
     if (e.detail === 0 || !(e.target instanceof Node) || !root.contains(e.target)) return;
-    if (tapCounts(now - shown, gap)) return;
+    if (now - shown >= ms || tapCounts(now - shown, gap)) return;
     e.preventDefault();
     e.stopPropagation();
   };
   window.addEventListener('click', onClick, true);
-  window.setTimeout(() => window.removeEventListener('click', onClick, true), GUARD_MS);
+  window.setTimeout(() => window.removeEventListener('click', onClick, true), ms);
 }
