@@ -144,6 +144,8 @@ export type SceneId =
   | 'first-battle-miss'
   | 'first-battle-chain'
   | 'first-battle-hit'
+  // Lo mismo, con una carta «Fuerte» en pantalla (`firstHitScene`).
+  | 'first-battle-hit-strong'
   | 'first-battle-rescue'
   | 'first-rescue-done'
   | 'bruno-fixes'
@@ -403,6 +405,10 @@ export const SCENES: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Si aciertas a la primera, se enciende una luz. ¡Enciéndelas todas!', 'Si l’encertes a la primera, s’encén un llum. Encén-los tots!'),
   ],
   'first-battle-hit': [
+    l('uni', '¡Mira! ¡Le vuelve el color!', 'Mira! Li torna el color!'),
+  ],
+  // En Brote, igual: la carta ya lleva su etiqueta y sus marcas de golpe, y sobra leer más.
+  'first-battle-hit-strong': [
     l('uni', '¡Mira! ¡Le vuelve el color!', 'Mira! Li torna el color!'),
   ],
   'first-battle-rescue': [
