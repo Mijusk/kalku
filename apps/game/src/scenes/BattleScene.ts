@@ -66,6 +66,7 @@ import {
   recordStudy,
   canIdle,
   cardEffect,
+  firstHitScene,
   cardExercise,
   challengeDamage,
   knowledgeLevel,
@@ -1736,6 +1737,8 @@ export class BattleScene extends Phaser.Scene {
 
   private howDone(): void {
     if (!this.turn || this.busy) return;
+    // Vienen cartas nuevas: si el globo de Uni sigue abierto, hablaría de las de antes.
+    closeSceneDialog();
     // Sin resolver ni con Uni no se pierde nada: los corazones solo se pierden por no parar el golpe (10 dic, Luis).
     this.finishTurn(false);
   }
@@ -2597,7 +2600,9 @@ export class BattleScene extends Phaser.Scene {
     this.cards = this.dealCards();
     if (this.tutorial && !this.tutorial.hit && (this.enemy.hp < this.enemy.maxHp || hadParry)) {
       this.tutorial.hit = true;
-      void playScenes(['first-battle-hit'], { inScene: true });
+      // Las cartas del turno que empieza ya están repartidas: Uni habla de las que se ven.
+      const shown = this.cards.filter((_, i) => this.buttons.includes(i === 0 ? 'card0' : 'card1'));
+      void playScenes([firstHitScene(shown, { weakTo: this.weakTo, intent: this.intent.id, guard: this.intent.guard })], { inScene: true });
     }
     this.busy = false;
     this.turn = undefined;

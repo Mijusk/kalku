@@ -77,6 +77,10 @@ export const SCENES_OLDER: Readonly<Record<SceneId, readonly DialogLine[]>> = {
     l('uni', 'Cada acierto a la primera enciende una luz. Con todas, sueltas la Cadena.', 'Cada encert a la primera encén un llum. Amb tots, deixes anar la Cadena.'),
   ],
   'first-battle-hit': [
+    l('uni', '¡Le vuelve el color!', 'Li torna el color!'),
+  ],
+  // Solo con una carta «Fuerte» en pantalla (`firstHitScene`): si no, el niño la busca y no la encuentra.
+  'first-battle-hit-strong': [
     l('uni', '¡Le vuelve el color! La carta «Fuerte» le hace más efecto.', 'Li torna el color! La carta «Forta» li fa més efecte.'),
   ],
   'first-battle-rescue': [
