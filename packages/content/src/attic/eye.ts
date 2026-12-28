@@ -13,8 +13,8 @@ export const EYE = {
   rings: [0.04, 0.08, 0.13, 0.2] as readonly number[],
   /** Con esta o menos anillas, Uni ayuda y se tira otra vez. */
   helpAt: 2,
-  /** Lo más que se puede sacar en el segundo tiro. */
-  secondMax: 4,
+  /** Lo más que se puede sacar en el segundo tiro: lo mismo que quedándose cerca a la primera, para que fallar aposta no compense. */
+  secondMax: 3,
   /** Anillas con las que se sube o se baja de escalón al día siguiente. */
   up: 22,
   down: 16,

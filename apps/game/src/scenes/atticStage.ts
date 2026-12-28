@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { atticFloorY, ATTIC_THINGS, type AtticThing, type GhostWear } from '@kalku/art';
+import { atticFloorY, ATTIC_THINGS, GHOST_PX, type AtticThing, type GhostWear } from '@kalku/art';
 import { atticRoomTexture, atticThingTexture, createHeroTexture, ghostTexture, HERO_KEY, mapSpriteKey, type GhostPose } from '../art/textures';
 import type { Outfit } from '@kalku/content';
 import { reducedMotion } from '../ui/fx';
@@ -47,7 +47,6 @@ export class AtticStage {
   private lastRect = '';
   /** Dónde pisa el niño: el salto siempre vuelve aquí, también si a medias cambia el tamaño. */
   private feet = 0;
-  private pose: GhostPose = 'idle';
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -138,15 +137,14 @@ export class AtticStage {
     const lobby = this.mode === 'lobby';
     this.feet = feet;
     this.scene.tweens.killTweensOf(this.hero);
-    this.hero.setPosition(Math.round(width * (lobby ? 0.3 : this.mode === 'ghost' ? 0.12 : 0.24)), feet);
-    this.tecla.setPosition(Math.round(width * (lobby ? 0.7 : this.mode === 'ghost' ? 0.88 : 0.76)), feet);
+    this.hero.setPosition(Math.round(width * (lobby ? 0.3 : this.mode === 'ghost' ? 0.08 : 0.24)), feet);
+    this.tecla.setPosition(Math.round(width * (lobby ? 0.7 : this.mode === 'ghost' ? 0.92 : 0.76)), feet);
     this.placeGhosts();
   }
 
   /** Los fantasmas de ahora: uno en medio o dos a los lados, con su cartel. */
   showGhosts(ghosts: readonly StageGhost[], pose: GhostPose): void {
     this.clearGhosts();
-    this.pose = pose;
     const host = document.getElementById('game');
     this.ghosts = ghosts.map((g) => {
       const image = this.scene.add.image(0, 0, ghostTexture(this.scene, pose, g.wear), this.frame).setOrigin(0.5, 1).setScale(SCALE).setDepth(5);
@@ -162,9 +160,6 @@ export class AtticStage {
       return { image, wear: g.wear, sign };
     });
     this.placeGhosts();
-    if (pose === 'happy' && !reducedMotion()) {
-      for (const g of this.ghosts) this.scene.tweens.add({ targets: g.image, y: g.image.y - 14, duration: 160, yoyo: true, repeat: 1, ease: 'Sine.easeOut' });
-    }
   }
 
   private get ghostFeet(): number {
@@ -202,7 +197,7 @@ export class AtticStage {
       g.sign.style.fontSize = `${Math.round(Math.max(20, Math.min(52, 34 * scale, (room - 28) / (chars * 0.68))))}px`;
       g.sign.style.left = `${rect.left - outer.left + g.image.x * scale}px`;
       // El borde de abajo del cartel, en las manos del fantasma.
-      g.sign.style.top = `${rect.top - outer.top + (bottom - (this.pose === 'happy' ? 29 : 24) * SCALE) * scale}px`;
+      g.sign.style.top = `${rect.top - outer.top + (bottom - GHOST_PX * SCALE) * scale}px`;
     }
   }
 

@@ -41,6 +41,7 @@ import {
   pathNeighbors,
   pathRuleOk,
   pathSum,
+  pathTop,
   startAttempt,
   tapPath,
   triesLeft,
@@ -100,14 +101,21 @@ describe('intentos y marca', () => {
     expect(markKey({ game: 'ghost', twist: 'back' }, 5)).toBe('ghost:back');
   });
 
-  it('el escalón es el del curso, solo se mueve al día siguiente y manda lo que más se repite en los intentos del día', () => {
+  it('el escalón es el del curso: sube al empezar otra vuelta de doce días y baja al día siguiente', () => {
     let state = startAttempt(NEW_ATTIC, '2027-01-08', 'path', true);
     expect(atticStep(state, 'path', 3, 'older')).toBe(3);
     state = noteDrift(state, 'path', 1);
     state = noteDrift(state, 'path', 0);
     state = noteDrift(state, 'path', 1);
     expect(atticStep(state, 'path', 3, 'older')).toBe(3);
-    const next = atticOn(state, '2027-01-09');
+    // Mañana, el mismo escalón (y los votos guardados); en la vuelta siguiente, uno más.
+    const tomorrow = atticOn(state, '2027-01-09');
+    expect(atticStep(tomorrow, 'path', 3, 'older')).toBe(3);
+    expect(tomorrow.drift.path).toBe(2);
+    const next = atticOn(tomorrow, dayAfter('2027-01-08', ATTIC.round));
+    expect(next.drift.path).toBe(0);
+    const stuck = noteDrift(noteDrift(startAttempt(NEW_ATTIC, '2027-01-08', 'eye', true), 'eye', 0), 'eye', -1);
+    expect(atticStep(atticOn(stuck, '2027-01-09'), 'eye', 3, 'older')).toBe(2);
     expect(atticStep(next, 'path', 3, 'older')).toBe(4);
     expect(atticStep(next, 'path', 6, 'older')).toBe(6);
     expect(atticStep(next, 'eye', 3, 'older')).toBe(3);
@@ -177,7 +185,21 @@ describe('El Número Fantasma', () => {
   it('empieza por debajo de la marca y nunca con menos de dos cifras', () => {
     expect(newGhostRun('same', 1, 2, 8).length).toBe(6);
     expect(newGhostRun('back', 1, 0, undefined).length).toBe(2);
-    expect(newGhostRun('same', 1, 6, 3).length).toBe(5);
+    // Si su marca es más baja que lo de su curso, manda su marca.
+    expect(newGhostRun('same', 1, 6, 4).length).toBe(2);
+    expect(newGhostRun('same', 1, 6, undefined).length).toBe(5);
+  });
+
+  it('con dos fantasmas, la segunda vez no se sabe por cuál se pregunta', () => {
+    let changed = 0;
+    for (let seed = 0; seed < 400; seed++) {
+      const run = { twist: 'pair', seed: seed * 7919, round: seed % 5, length: 6 } as const;
+      const [first, second] = [ghostRound(run), ghostRound({ ...run, again: true })];
+      expect(second.shown).toEqual(first.shown);
+      if (first.ask !== second.ask) changed++;
+    }
+    expect(changed).toBeGreaterThan(130);
+    expect(changed).toBeLessThan(270);
   });
 
   it('la pista parte el número en trozos sin perder cifras', () => {
@@ -222,6 +244,7 @@ describe('El Camino Justo', () => {
           for (let i = 1; i < b.short.length; i++) expect(pathNeighbors(b.size, b.short[i - 1] as number, b.short[i] as number), where).toBe(true);
           expect(b.short.length, where).toBeGreaterThanOrEqual(3);
           expect(b.longest, where).toBe(PATH.longest[b.size]);
+          expect(pathTop(step)).toBe(b.longest * PATH.boards);
           expect(b.longest, where).toBeGreaterThan(b.short.length);
           if (seed <= 6) expect(bruteLongest(b).longest, where).toBe(b.longest);
           if (seed <= 6) expect(bruteLongest(b).count, where).toBeGreaterThanOrEqual(4);
@@ -244,12 +267,13 @@ describe('El Camino Justo', () => {
     expect(checkPath({ ...base, twist: 'truffle', truffle: 4 }, [0, 1, 2])).toEqual({ kind: 'rule' });
   });
 
-  it('tocar añade vecinas, deshace y empieza de nuevo', () => {
+  it('tocar añade vecinas y deshace, y un toque lejos no borra el camino', () => {
     expect(tapPath(3, [], 4)).toEqual([4]);
     expect(tapPath(3, [4], 5)).toEqual([4, 5]);
     expect(tapPath(3, [4, 5], 5)).toEqual([4]);
     expect(tapPath(3, [4, 5, 2], 4)).toEqual([4]);
-    expect(tapPath(3, [4, 5], 0)).toEqual([0]);
+    expect(tapPath(3, [4], 0)).toEqual([0]);
+    expect(tapPath(3, [4, 5], 0)).toEqual([4, 5]);
   });
 
   it('las pistas enseñan cada vez más y el escalón se mueve con lo que hace', () => {
@@ -302,6 +326,11 @@ describe('A Ojo', () => {
     expect(eyeRings(shot, right)).toBe(5);
     expect(eyeRings(shot, right + (right > 0.5 ? -0.07 : 0.07))).toBe(4);
     expect(eyeRings(shot, right + (right > 0.5 ? -0.5 : 0.5))).toBe(1);
+  });
+
+  it('fallar aposta para que salgan las marcas no da más que quedarse cerca', () => {
+    const near = 5 - EYE.rings.findIndex((max) => max >= 0.13);
+    expect(EYE.secondMax).toBeLessThanOrEqual(near);
   });
 
   it('escribe los números como en clase', () => {
@@ -374,7 +403,7 @@ describe('niños simulados', () => {
       let tries = 0;
       let steps = 0;
       let day = '2027-01-01';
-      for (let i = 0; i < 80; i++) {
+      for (let i = 0; i < 160; i++) {
         for (let t = 0; t < ATTIC.tries; t++) {
           state = startAttempt(state, day, 'eye', true);
           const step = atticStep(state, 'eye', 3, 'older');
@@ -387,7 +416,7 @@ describe('niños simulados', () => {
             return acc + (first <= EYE.helpAt ? Math.max(first, Math.min(EYE.secondMax, throwIt(0.5))) : first);
           }, 0);
           state = noteDrift(state, 'eye', eyeDrift(total));
-          if (i < 20) continue;
+          if (i < 60) continue;
           sum += total;
           tries++;
           steps += step;

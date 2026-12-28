@@ -31,6 +31,8 @@ export const ATTIC = {
   tries: 3,
   /** Escalones de dificultad de El Camino Justo y A Ojo: uno por curso (0 = Infantil 5 años). */
   steps: 7,
+  /** Días de una vuelta: las doce versiones. */
+  round: 12,
 } as const;
 
 /** Las versiones de cada juego, en el orden en que salen. */
@@ -91,7 +93,7 @@ export interface AtticState {
   readonly marks: Readonly<Record<string, number>>;
   /** Escalones de más o de menos sobre los de su curso. */
   readonly shift: AtticShift;
-  /** Votos de los intentos de hoy para subir (+1) o bajar (−1) de escalón. Se aplica mañana: hoy no se mueve, para que la marca del día sea justa. */
+  /** Votos de los intentos para subir (+1) o bajar (−1) de escalón. Bajar se aplica mañana; subir, al acabar la vuelta de doce días. */
   readonly drift: AtticShift;
 }
 
@@ -99,11 +101,23 @@ export const NEW_ATTIC: AtticState = { day: '', tries: 0, opened: [], marks: {},
 
 const clampShift = (n: number): number => Math.max(-ATTIC.steps, Math.min(ATTIC.steps, n));
 
-/** Lo guardado visto hoy: si es de otro día, tres intentos nuevos y el escalón que tocaba. */
+const roundOf = (day: string): number => Math.floor(dayNumber(day) / ATTIC.round);
+
+/**
+ * Lo guardado visto hoy: si es de otro día, tres intentos nuevos. El escalón
+ * baja al día siguiente (quien se atasca no espera), pero solo sube al empezar
+ * otra vuelta: así cada versión se reencuentra con su marca de la vuelta.
+ */
 export function atticOn(state: AtticState, today: string): AtticState {
   if (state.day === today) return state;
-  const shift = { path: clampShift(state.shift.path + Math.sign(state.drift.path)), eye: clampShift(state.shift.eye + Math.sign(state.drift.eye)) };
-  return { ...state, day: today, tries: 0, shift, drift: { path: 0, eye: 0 } };
+  const newRound = roundOf(state.day) !== roundOf(today);
+  const move = (game: 'path' | 'eye'): { shift: number; drift: number } => {
+    const votes = state.drift[game];
+    if (votes < 0 || newRound) return { shift: clampShift(state.shift[game] + Math.sign(votes)), drift: 0 };
+    return { shift: state.shift[game], drift: votes };
+  };
+  const [path, eye] = [move('path'), move('eye')];
+  return { ...state, day: today, tries: 0, shift: { path: path.shift, eye: eye.shift }, drift: { path: path.drift, eye: eye.drift } };
 }
 
 /** Escalón (0–6) de El Camino Justo o A Ojo: el de su curso, movido por cómo le va. Sin curso, según la edad de la historia. */
@@ -139,9 +153,9 @@ export function noteScore(state: AtticState, pick: AtticPick, step: number, scor
   return { ...state, marks: { ...state.marks, [key]: Math.floor(score) } };
 }
 
-/** Un intento terminado vota subir, seguir o bajar un escalón: mañana manda lo que más se repita hoy. */
+/** Un intento vota subir, seguir o bajar un escalón: manda lo que más se repita. */
 export function noteDrift(state: AtticState, game: 'path' | 'eye', vote: -1 | 0 | 1): AtticState {
-  return { ...state, drift: { ...state.drift, [game]: Math.max(-ATTIC.tries, Math.min(ATTIC.tries, state.drift[game] + vote)) } };
+  return { ...state, drift: { ...state.drift, [game]: Math.max(-ATTIC.round, Math.min(ATTIC.round, state.drift[game] + vote)) } };
 }
 
 const MARK_KEY = /^(?:ghost:(?:same|back|pair|sorted)|path:(?:free|shore|zero|truffle):[0-6]|eye:(?:place|read|far|sum):[0-6])$/;
@@ -166,6 +180,6 @@ export function parseAttic(raw: unknown): AtticState {
     opened: ATTIC_GAMES.filter((g) => Array.isArray(r.opened) && r.opened.includes(g)),
     marks,
     shift: { path: int(shift.path, -ATTIC.steps, ATTIC.steps) ?? 0, eye: int(shift.eye, -ATTIC.steps, ATTIC.steps) ?? 0 },
-    drift: { path: int(drift.path, -ATTIC.tries, ATTIC.tries) ?? 0, eye: int(drift.eye, -ATTIC.tries, ATTIC.tries) ?? 0 },
+    drift: { path: int(drift.path, -ATTIC.round, ATTIC.round) ?? 0, eye: int(drift.eye, -ATTIC.round, ATTIC.round) ?? 0 },
   };
 }

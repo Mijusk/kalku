@@ -167,14 +167,16 @@ export function checkPath(board: PathBoard, path: readonly number[]): PathResult
 
 /**
  * Tocar una casilla: la añade si es vecina de la última, vuelve atrás si ya
- * estaba en el camino (la última, tocada otra vez, se quita) y, si no toca con
- * nada, empieza un camino nuevo ahí.
+ * estaba en el camino (la última, tocada otra vez, se quita). Si no toca con la
+ * última, no cambia nada (el camino hecho no se pierde por un toque), salvo que
+ * solo haya una casilla: entonces se empieza ahí.
  */
 export function tapPath(size: number, path: readonly number[], cell: number): number[] {
   const at = path.indexOf(cell);
   if (at >= 0) return at === path.length - 1 ? path.slice(0, -1) : path.slice(0, at + 1);
   const last = path[path.length - 1];
-  return last === undefined || !pathNeighbors(size, last, cell) ? [cell] : [...path, cell];
+  if (last !== undefined && pathNeighbors(size, last, cell)) return [...path, cell];
+  return path.length < 2 ? [cell] : [...path];
 }
 
 /** Lo que enseña cada pista: la primera casilla, la mitad y el camino entero. */
@@ -182,6 +184,12 @@ export function pathHint(board: PathBoard, level: 1 | 2 | 3): readonly number[] 
   if (level === 1) return board.short.slice(0, 1);
   if (level === 2) return board.short.slice(0, Math.max(2, Math.ceil(board.short.length / 2)));
   return board.short;
+}
+
+/** Lo más que se puede sacar en un intento: los tres caminos más largos. */
+export function pathTop(step: number): number {
+  const size = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, step))]?.size ?? 4;
+  return PATH.boards * (PATH.longest[size] ?? 0);
 }
 
 /** Cómo ha ido cada tablero de un intento. */

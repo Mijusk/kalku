@@ -23,6 +23,10 @@ export class PathPlay implements Play {
   private hints = 0;
   private marked: readonly number[] = [];
   private dragging = false;
+  /** Comprobaciones fallidas en este tablero: a la tercera, Uni ofrece una pista. */
+  private misses = 0;
+  /** Se ha apoyado en la última casilla: se quita al levantar el dedo, si no ha tirado de ella. */
+  private undo: number | undefined;
   private grid!: HTMLElement;
   private cells: HTMLButtonElement[] = [];
   private trail!: SVGPolylineElement;
@@ -31,6 +35,9 @@ export class PathPlay implements Play {
   private actions!: HTMLElement;
   private readonly onUp = (): void => {
     this.dragging = false;
+    const { undo } = this;
+    this.undo = undefined;
+    if (undo !== undefined) this.tap(undo);
   };
 
   constructor(
@@ -49,6 +56,10 @@ export class PathPlay implements Play {
     expectAttic(undefined);
   }
 
+  get struggling(): boolean {
+    return this.hints >= 2 || this.misses >= 3 || this.scores.some((s) => s.hints >= PATH.hints);
+  }
+
   private get board(): PathBoard {
     return this.boards[Math.min(this.scores.length, this.boards.length - 1)] as PathBoard;
   }
@@ -63,7 +74,9 @@ export class PathPlay implements Play {
     this.path = [];
     this.kept = 0;
     this.hints = 0;
+    this.misses = 0;
     this.marked = [];
+    const rule = tr(ruleKey({ game: 'path', twist }), locale);
     const goal = el('p', 'attic-goal');
     goal.append(el('span', '', tr(twist === 'zero' ? 'atticPathGoalZero' : 'atticPathGoal', locale)), el('strong', 'attic-target', this.num(board.target)));
     this.grid = el('div', twist === 'shore' ? 'attic-board has-shores' : 'attic-board');
@@ -75,10 +88,11 @@ export class PathPlay implements Play {
     this.sum = el('p', 'attic-sum');
     this.feedback = feedbackLine();
     this.actions = el('div', 'attic-actions');
-    ctx.root.replaceChildren(playHead(ctx, tr('atticPath', locale), this.scores.length, PATH.boards), el('p', 'attic-rule', tr(ruleKey({ game: 'path', twist }), locale)), goal, this.grid, this.sum, this.feedback, this.actions);
+    ctx.root.replaceChildren(playHead(ctx, tr('atticPath', locale), this.scores.length, PATH.boards, () => `${rule} ${goal.textContent ?? ''}`), el('p', 'attic-rule', rule), goal, this.grid, this.sum, this.feedback, this.actions);
     this.playing();
     this.paint();
-    if (this.scores.length === 0) ctx.say(tr(ruleKey({ game: 'path', twist }), locale));
+    ctx.settle();
+    if (this.scores.length === 0) ctx.say(rule);
     expectAttic({ game: 'path', path: board.short, longest: board.longest });
   }
 
@@ -104,7 +118,8 @@ export class PathPlay implements Play {
       // En táctil el dedo queda «atrapado» en la primera casilla: se suelta para poder arrastrar.
       if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId);
       this.dragging = true;
-      this.tap(i);
+      if (this.path[this.path.length - 1] === i) this.undo = i;
+      else this.tap(i);
     });
     // Con el teclado o el lector de pantalla no hay puntero: el clic llega sin `detail`.
     b.addEventListener('click', (e) => {
@@ -122,9 +137,21 @@ export class PathPlay implements Play {
 
   private tap(i: number): void {
     if (this.grid.dataset.locked === 'true') return;
-    this.path = tapPath(this.board.size, this.path, i);
+    const next = tapPath(this.board.size, this.path, i);
+    if (next.length === this.path.length && next.length > 1) {
+      tell(this.feedback, tr('atticPathFar', this.ctx.locale));
+      return;
+    }
+    this.path = next;
     sfx('step');
     this.changed();
+  }
+
+  /** La casilla que se ha saltado un gesto rápido, si iba en línea recta. */
+  private between(from: number, to: number): number | undefined {
+    const { size } = this.board;
+    const mid = (from + to) / 2;
+    return Number.isInteger(mid) && pathNeighbors(size, from, mid) && pathNeighbors(size, mid, to) && !this.path.includes(mid) ? mid : undefined;
   }
 
   /** Arrastrar: añade la vecina que pisa el dedo o, si vuelve sobre sus pasos, quita la última. */
@@ -133,9 +160,14 @@ export class PathPlay implements Play {
     const i = this.cells.indexOf(document.elementFromPoint(e.clientX, e.clientY)?.closest('.attic-cell') as HTMLButtonElement);
     const last = this.path[this.path.length - 1];
     if (i < 0 || i === last) return;
+    this.undo = undefined;
     if (i === this.path[this.path.length - 2]) this.path = this.path.slice(0, -1);
     else if (last !== undefined && !this.path.includes(i) && pathNeighbors(this.board.size, last, i)) this.path = [...this.path, i];
-    else return;
+    else {
+      const mid = last !== undefined && !this.path.includes(i) ? this.between(last, i) : undefined;
+      if (mid === undefined) return;
+      this.path = [...this.path, mid, i];
+    }
     sfx('step');
     this.changed();
   }
@@ -207,10 +239,12 @@ export class PathPlay implements Play {
       sfx('wrong');
       const zero = this.twist === 'zero';
       const sum = this.num(pathSum(board, path));
-      const text =
+      this.misses += 1;
+      const what =
         result.kind === 'rule'
           ? tr(this.twist === 'shore' ? 'atticPathNoShore' : 'atticPathNoTruffle', locale)
           : trf(result.kind === 'under' ? (zero ? 'atticPathUnderZero' : 'atticPathUnder') : zero ? 'atticPathOverZero' : 'atticPathOver', locale, { sum, by: this.num(result.by) });
+      const text = this.misses % 3 === 0 && this.kept === 0 && this.hints < PATH.hints ? `${what} ${tr('atticPathWantHint', locale)}` : what;
       tell(this.feedback, text, 'soft');
       ctx.say(text);
       return;
@@ -222,7 +256,10 @@ export class PathPlay implements Play {
     this.grid.dataset.locked = 'true';
     this.cells.forEach((c) => c.classList.toggle('is-exact', c.classList.contains('is-on')));
     const longest = path.length >= board.longest;
-    tell(this.feedback, `${trf('atticPathRight', locale, { n: path.length })} ${longest ? tr('atticPathLongest', locale) : trf('atticPathLonger', locale, { n: board.longest })}`, 'good');
+    const text = `${trf('atticPathRight', locale, { n: path.length })} ${longest ? tr('atticPathLongest', locale) : trf('atticPathLonger', locale, { n: board.longest })}`;
+    tell(this.feedback, text, 'good');
+    ctx.say(text);
+    ctx.settle();
     const last = this.scores.length === PATH.boards - 1;
     if (longest) {
       const next = btn(tr(last ? 'atticSee' : 'atticNext', locale), 'btn btn-primary attic-main', () => this.next());

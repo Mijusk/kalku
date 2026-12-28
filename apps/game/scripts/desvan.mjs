@@ -65,6 +65,14 @@ for (const name of wanted) {
     },
     [save, args.letra ?? ''],
   );
+  // Chromium sin pantalla no trae voces: se fingen para que se vea el altavoz.
+  await context.addInitScript(() => {
+    if (!('speechSynthesis' in window)) return;
+    const voices = ['es-ES', 'ca-ES'].map((lang) => ({ lang, localService: true, name: lang, voiceURI: lang, default: false }));
+    window.speechSynthesis.getVoices = () => voices;
+    window.speechSynthesis.speak = () => undefined;
+    window.SpeechSynthesisUtterance = class {};
+  });
   const page = await context.newPage();
   page.on('pageerror', (e) => warnings.push(`${name}: error de la página: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|net::/.test(m.text()) && warnings.push(`${name}: ${m.text()}`));
@@ -118,13 +126,16 @@ for (const name of wanted) {
     await page.evaluate((d) => localStorage.setItem('kalku:dev-desvan', String(d)), n);
     await page.goto(`${url}?desvan`);
     await page.waitForSelector('.attic-panel[data-view="lobby"]', { timeout: 20000 });
+    // El botón DEV no sale en las capturas (en la web publicada no existe).
+    await page.addStyleTag({ content: '.dev-toggle { display: none; }' });
     await page.waitForTimeout(1700);
     const id = String(n).padStart(2, '0');
     await shot(`${id}-0-sala`);
     await click('.attic-today .attic-main');
     let last = '';
     for (let step = 0; step < 40; step++) {
-      await page.waitForTimeout(120);
+      // Tras cambiar de pantalla, el botón grande no hace caso durante 400 ms.
+      await page.waitForTimeout(430);
       if (await page.locator('.attic-panel[data-view="result"]').count()) break;
       const h = await hint();
       if (!h) {

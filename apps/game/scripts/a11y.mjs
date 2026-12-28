@@ -219,6 +219,8 @@ async function startAttic(pick) {
   });
   await page.waitForSelector('.attic-today');
   if (pick) await page.evaluate((p) => /** @type {any} */ (window).kalkuGame.scene.getScene('attic').startPlay(p, false), pick);
+  // Tras cambiar de pantalla, el botón grande no hace caso durante 400 ms (doble toque).
+  await page.waitForTimeout(500);
 }
 
 /**

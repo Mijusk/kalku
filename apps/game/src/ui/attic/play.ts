@@ -24,10 +24,14 @@ export interface PlayContext {
   /** El intento ha terminado; `vote` mueve el escalón de mañana. */
   onDone(score: number, vote: -1 | 0 | 1): void;
   onLeave(): void;
+  /** Avisa de que la pantalla acaba de cambiar: un doble toque no se come lo que sale. */
+  settle(): void;
 }
 
 export interface Play {
   destroy(): void;
+  /** Si lo deja ahora, ¿se estaba atascando? Entonces mañana, un escalón más fácil. */
+  readonly struggling?: boolean;
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -44,14 +48,17 @@ export function btn(label: string, className: string, onClick: () => void): HTML
   return b;
 }
 
-/** Cabecera de un juego: su nombre, por qué ronda va y «Dejarlo». */
-export function playHead(ctx: PlayContext, title: string, round: number, rounds: number): HTMLElement {
+/** Cabecera de un juego: su nombre, por qué ronda va, «Escuchar» (lee lo que hay que hacer) y «Dejarlo». */
+export function playHead(ctx: PlayContext, title: string, round: number, rounds: number, read?: () => string): HTMLElement {
   const head = el('div', 'attic-head');
   const count = el('span', 'attic-round');
   count.setAttribute('role', 'img');
   count.setAttribute('aria-label', trf('atticRound', ctx.locale, { n: Math.min(round + 1, rounds), max: rounds }));
   count.append(...pips('pip', Math.min(round + 1, rounds), rounds, 24));
-  head.append(el('p', 'attic-title', title), count, iconButton('close', 'btn btn-small attic-leave', () => ctx.onLeave(), tr('atticLeave', ctx.locale), 24));
+  const { listen } = ctx;
+  head.append(el('p', 'attic-title', title), count);
+  if (listen && read) head.append(iconButton('sound', 'btn-speaker', () => listen(read()), tr('atticListen', ctx.locale), 24));
+  head.append(iconButton('close', 'btn btn-small attic-leave', () => ctx.onLeave(), tr('atticLeave', ctx.locale), 24));
   return head;
 }
 

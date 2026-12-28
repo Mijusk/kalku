@@ -147,14 +147,14 @@ function drawTileTable(g: Grid): void {
   for (const x of [3, 22]) shape(g, x, 24, 3, 4, () => true, () => tone(BEAM, 1), OUTLINE);
 }
 
-/** La vara de medir de Tecla, con una flecha que señala a ojo. */
+/** La vara de medir de Tecla, con sus marcas y la flecha morada que señala a ojo. */
 function drawRuler(g: Grid): void {
-  shape(g, 1, 14, 26, 8, () => true, (_x, y) => tone(FLOOR, y < 3 ? 0 : 1), OUTLINE);
-  for (const x of [4, 24]) for (let y = 15; y < 21; y++) setPx(g, x, y, OUTLINE);
-  // Pies de madera.
-  for (const x of [4, 21]) shape(g, x, 21, 3, 6, () => true, () => tone(BEAM, 1), OUTLINE);
-  // La flecha.
-  shape(g, 12, 2, 9, 12, (x, y) => (y < 7 ? Math.abs(x - 4.5) <= 1.6 : Math.abs(x - 4.5) <= 11.5 - y), (x) => tone(CREATURE_RAMPS.azul, x < 4 ? 1 : 2), OUTLINE);
+  const wood = [hex('#f6d79a'), hex('#e6bd74'), hex('#cf9f58')] as Ramp;
+  const violet = [hex('#a583d8'), hex('#8560bd'), hex('#6a4a9c')] as Ramp;
+  shape(g, 0, 15, 28, 10, () => true, (_x, y) => tone(wood, y < 3 ? 0 : y < 7 ? 1 : 2), OUTLINE);
+  // Una marca larga y una corta, como en las reglas.
+  for (let x = 3, n = 0; x < 27; x += 3, n++) for (let y = 16; y < (n % 2 === 0 ? 21 : 18); y++) setPx(g, x, y, OUTLINE);
+  shape(g, 8, 4, 13, 10, (x, y) => (y < 4 ? Math.abs(x - 6) <= 2.2 : Math.abs(x - 6) <= 9.5 - y), (x) => tone(violet, x < 5 ? 0 : x < 8 ? 1 : 2), OUTLINE);
 }
 
 /** Lado del dibujo de un fantasma. */
@@ -181,7 +181,8 @@ export function drawGhost(pose: 'hold' | 'idle' | 'happy' | 'hide', wear: GhostW
   );
   const arm = pose === 'hold' || pose === 'happy';
   for (const [x, dir] of [[2, 1], [23, -1]] as const) {
-    shape(g, x, arm ? 6 : 15, 5, 8, (u, v) => (u - 2.5) ** 2 / 5 + (v - 4) ** 2 / 14 <= 1, (u) => tone(GHOST, dir > 0 ? (u < 2.5 ? 0 : 1) : 2), OUTLINE);
+    // Con las manos arriba, el brazo se estira desde el cuerpo hasta el cartel.
+    shape(g, x, arm ? 0 : 15, 5, arm ? 17 : 8, (u, v) => (u - 2.5) ** 2 / 5 + (arm ? Math.min(0, v - 4) ** 2 : (v - 4) ** 2) / 14 <= (arm && v > 14 ? 0.5 : 1), (u) => tone(GHOST, dir > 0 ? (u < 2.5 ? 0 : 1) : 2), OUTLINE);
   }
   if (pose === 'happy') {
     for (const x of [10, 17]) for (const [dx, dy] of [[0, 1], [1, 0], [2, 1]] as const) setPx(g, x + dx, 13 + dy, OUTLINE);

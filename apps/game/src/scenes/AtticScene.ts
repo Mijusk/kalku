@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ATTIC, ATTIC_GAMES, atticMark, atticSeed, atticStep, atticToday, dayAfter, markKey, noteDrift, noteScore, startAttempt, triesLeft, type AtticGame, type AtticPick, type AtticState } from '@kalku/content';
+import { ATTIC, ATTIC_GAMES, EYE, pathTop, atticMark, atticSeed, atticStep, atticToday, dayAfter, markKey, noteDrift, noteScore, startAttempt, triesLeft, type AtticGame, type AtticPick, type AtticState } from '@kalku/content';
 import { randomSeed } from '@kalku/exercises';
 import { atticDay, atticNow, saveAttic } from '../atticStore';
 import { playMusic, sfx } from '../audio/sound';
@@ -18,6 +18,9 @@ import { atticGameSize, AtticStage } from './atticStage';
 import { ensureFxTextures } from './battleFx';
 import { fitGameView } from './battleLayout';
 
+/** Lo que dura el «espera»: más que un doble toque, menos de lo que se nota. */
+const SETTLE_MS = 400;
+
 /**
  * El Desván de Tecla / Les golfes de la Tecla: los minijuegos (debate del 28
  * dic 2026). Cada día Tecla destapa un trasto, el mismo para toda la clase, con
@@ -32,6 +35,8 @@ export class AtticScene extends Phaser.Scene {
   private root!: HTMLElement;
   private stage!: AtticStage;
   private play: Play | undefined;
+  /** Hasta cuándo se ignora el botón grande: la pantalla acaba de cambiar. */
+  private settleUntil = 0;
 
   constructor() {
     super('attic');
@@ -50,6 +55,16 @@ export class AtticScene extends Phaser.Scene {
     this.root.setAttribute('role', 'region');
     this.root.setAttribute('aria-label', tr('atticName', this.progress.locale));
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // Un doble toque en «Siguiente» no se salta la pantalla que sale.
+    this.root.addEventListener(
+      'click',
+      (e) => {
+        if (performance.now() >= this.settleUntil || !(e.target instanceof Element) || !e.target.closest('.attic-actions .btn, .attic-main')) return;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      true,
+    );
     ui.replaceChildren(this.root);
     this.stage = new AtticStage(this, this.progress.outfit);
     fitGameView(this, document.getElementById('game'), (size) => this.stage.layout(size), (w, h) => atticGameSize(w, h, window.innerWidth < window.innerHeight));
@@ -93,6 +108,15 @@ export class AtticScene extends Phaser.Scene {
     return atticToday(this.day);
   }
 
+  private settle(): void {
+    this.settleUntil = performance.now() + SETTLE_MS;
+  }
+
+  /** Lo más que se puede sacar (El Número Fantasma no tiene tope que enseñar). */
+  private top(pick: AtticPick, step: number): number | undefined {
+    return pick.game === 'path' ? pathTop(step) : pick.game === 'eye' ? EYE.shots * 5 : undefined;
+  }
+
   private units(game: AtticGame, n: number): string {
     return trf(GAME_UNIT[game], this.locale, { n });
   }
@@ -128,13 +152,13 @@ export class AtticScene extends Phaser.Scene {
     card.append(this.markLine(state, today));
     if (left > 0) {
       const tries = el('p', 'attic-tries');
-      tries.append(...pips('star', left, ATTIC.tries, 24), el('span', '', left === 1 ? tr('atticTriesOne', locale) : trf('atticTriesLeft', locale, { n: left })));
+      tries.append(...pips('pip', left, ATTIC.tries, 24), el('span', '', left === 1 ? tr('atticTriesOne', locale) : trf('atticTriesLeft', locale, { n: left })));
       card.append(tries, btn(tr('atticPlay', locale), 'btn btn-primary attic-main', () => this.startPlay(today, true)));
     } else {
       card.append(el('p', 'attic-tries', tr('atticTriesNone', locale)), btn(tr('atticPractice', locale), 'btn attic-main', () => this.startPlay(today, false)));
     }
     parts.push(card);
-    if (left === 0) parts.push(el('p', 'attic-tomorrow', trf('atticTomorrow', locale, { game: pickName(atticToday(dayAfter(this.day)), locale) })));
+    if (left === 0) parts.push(el('p', 'attic-tomorrow', tr('atticTomorrow', locale)));
 
     const others = el('ul', 'attic-others');
     for (const game of ATTIC_GAMES.filter((g) => g !== today.game)) {
@@ -167,7 +191,7 @@ export class AtticScene extends Phaser.Scene {
     const { locale } = this;
     const now = atticMark(state, pick, this.step(state, pick));
     const before = bestMark(state, pick);
-    const text = now !== undefined ? trf('atticMark', locale, { mark: this.units(pick.game, now) }) : before !== undefined ? trf('atticMarkStep', locale, { mark: this.units(pick.game, before) }) : tr('atticMarkNone', locale);
+    const text = now !== undefined ? trf(before !== undefined && before > now ? 'atticMarkHere' : 'atticMark', locale, { mark: this.units(pick.game, now) }) : before !== undefined ? trf('atticMarkStep', locale, { mark: this.units(pick.game, before) }) : tr('atticMarkNone', locale);
     return el('p', 'attic-mark', text);
   }
 
@@ -219,10 +243,11 @@ export class AtticScene extends Phaser.Scene {
       },
       onDone: (score, vote) => {
         if (real && pick.game !== 'ghost') saveAttic(noteDrift(atticNow(this.day), pick.game, vote));
-        this.result(pick, real, score, mark);
+        this.result(pick, step, real, score, mark);
       },
+      settle: () => this.settle(),
       onLeave: () => {
-        if (real) this.askLeave();
+        if (real) this.askLeave(pick);
         else this.lobby();
       },
     };
@@ -230,7 +255,7 @@ export class AtticScene extends Phaser.Scene {
   }
 
   /** «Dejarlo» en un intento que cuenta: lo dice antes, y lo hecho se queda. */
-  private askLeave(): void {
+  private askLeave(pick: AtticPick): void {
     if (this.root.querySelector('.attic-ask')) return;
     const { locale } = this;
     const from = document.activeElement;
@@ -244,7 +269,11 @@ export class AtticScene extends Phaser.Scene {
     };
     const stay = btn(tr('atticLeaveStay', locale), 'btn btn-primary attic-main', close);
     const box = el('div', 'attic-ask-box');
-    box.append(el('p', 'attic-question', tr('atticLeaveTitle', locale)), el('p', 'attic-note', tr('atticLeaveNote', locale)), stay, btn(tr('atticLeave', locale), 'btn', () => this.lobby()));
+    box.append(el('p', 'attic-question', tr('atticLeaveTitle', locale)), el('p', 'attic-note', tr('atticLeaveNote', locale)), stay, btn(tr('atticLeave', locale), 'btn', () => {
+      // Si lo deja porque se atasca, mañana le toca un escalón más fácil.
+      if (pick.game !== 'ghost' && this.play?.struggling) saveAttic(noteDrift(atticNow(this.day), pick.game, -1));
+      this.lobby();
+    }));
     ask.append(box);
     ask.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close();
@@ -255,7 +284,7 @@ export class AtticScene extends Phaser.Scene {
 
   // ——— Cómo ha ido ———
 
-  private result(pick: AtticPick, counted: boolean, score: number, before: number | undefined): void {
+  private result(pick: AtticPick, step: number, counted: boolean, score: number, before: number | undefined): void {
     this.endPlay();
     const { locale } = this;
     const { game } = pick;
@@ -263,23 +292,25 @@ export class AtticScene extends Phaser.Scene {
     const left = triesLeft(atticNow(this.day), this.day);
     const better = counted && score > (before ?? 0);
     const parts: HTMLElement[] = [el('p', 'panel-title attic-name', pickName(pick, locale))];
-    const verdict = !counted ? 'atticPracticeDone' : better ? (before === undefined ? 'atticMarkFirst' : 'atticMarkNew') : before !== undefined && score === before ? 'atticMarkSame' : 'atticTryDone';
-    parts.push(el('p', 'attic-verdict', tr(verdict, locale)), el('p', 'attic-score', trf(done[game], locale, { n: score })));
+    const top = this.top(pick, step);
+    const full = top !== undefined && score >= top;
+    const verdict = full ? 'atticMarkTop' : !counted ? 'atticPracticeDone' : better ? (before === undefined ? 'atticMarkFirst' : 'atticMarkNew') : before !== undefined && score === before ? 'atticMarkSame' : 'atticTryDone';
+    parts.push(el('p', 'attic-verdict', tr(verdict, locale)), el('p', 'attic-score', trf(done[game], locale, { n: score, max: top ?? 0 })));
     if (counted && !better && before !== undefined && score < before) parts.push(el('p', 'attic-note', trf('atticMarkKept', locale, { mark: this.units(game, before) })));
     const actions = el('div', 'attic-actions attic-end');
-    if (counted && left > 0) {
-      const tries = el('p', 'attic-tries');
-      tries.append(...pips('star', left, ATTIC.tries, 24), el('span', '', left === 1 ? tr('atticTriesOne', locale) : trf('atticTriesLeft', locale, { n: left })));
-      parts.push(tries);
+    // Con el máximo no se ofrece gastar otro intento: no hay nada más que ganar.
+    if (counted && left > 0 && !full) {
+      parts.push(el('p', 'attic-tries', left === 1 ? tr('atticTriesOne', locale) : trf('atticTriesLeft', locale, { n: left })));
       actions.append(btn(tr('atticAgain', locale), 'btn btn-primary attic-main', () => this.startPlay(pick, true)));
     } else {
-      if (counted) parts.push(el('p', 'attic-tries', tr('atticTriesNone', locale)), el('p', 'attic-tomorrow', trf('atticTomorrow', locale, { game: pickName(atticToday(dayAfter(this.day)), locale) })));
+      if (counted && left === 0) parts.push(el('p', 'attic-tries', tr('atticTriesNone', locale)), el('p', 'attic-tomorrow', tr('atticTomorrow', locale)));
       actions.append(btn(tr(counted ? 'atticPractice' : 'atticPracticeAgain', locale), 'btn attic-main', () => this.startPlay(pick, false)));
     }
     actions.append(btn(tr('atticBack', locale), 'btn', () => this.lobby()));
     parts.push(actions);
     this.root.replaceChildren(...parts);
     this.root.dataset.view = 'result';
+    this.settle();
     delete this.root.dataset.game;
     this.root.scrollTop = 0;
     if (game === 'ghost') this.stage.showGhosts([{ wear: 'none' }], 'happy');
@@ -288,7 +319,7 @@ export class AtticScene extends Phaser.Scene {
       sfx('win');
       confetti(50);
     } else sfx('quest');
-    this.say(`${tr(verdict, locale)} ${trf(done[game], locale, { n: score })}`);
+    this.say(`${tr(verdict, locale)} ${trf(done[game], locale, { n: score, max: top ?? 0 })}`);
     actions.querySelector<HTMLElement>('.btn')?.focus({ preventScroll: true });
   }
 

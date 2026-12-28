@@ -66,14 +66,19 @@ function isRun(text: string): boolean {
   return [...text].every((d, i) => i === 0 || Number(d) === Number(text[i - 1]) + 1);
 }
 
-/** El fantasma número `round` de un intento: con la misma semilla y el mismo largo, siempre el mismo. */
-export function ghostRound(run: Pick<GhostRun, 'twist' | 'seed' | 'round' | 'length'>): GhostRound {
+/**
+ * El fantasma número `round` de un intento: con la misma semilla y el mismo
+ * largo, siempre el mismo. Con dos fantasmas, en la segunda vez se vuelve a
+ * sortear por cuál se pregunta: si no, bastaría con mirar uno.
+ */
+export function ghostRound(run: Pick<GhostRun, 'twist' | 'seed' | 'round' | 'length'> & { readonly again?: boolean }): GhostRound {
   const { twist, length } = run;
   const rng = createRng((run.seed ^ Math.imul(run.round + 1, 0x9e3779b1) ^ Math.imul(length, 0x85ebca6b)) >>> 0);
   if (twist === 'pair') {
     const first = digits(rng, Math.ceil(length / 2), twist);
     let second = digits(rng, Math.floor(length / 2), twist);
     for (let i = 0; i < 20 && second === first; i++) second = digits(rng, Math.floor(length / 2), twist);
+    if (run.again) rng.next();
     const ask = rng.chance(0.5) ? 1 : 0;
     return { shown: [first, second], ask, answer: ask === 0 ? first : second, length };
   }
@@ -82,10 +87,10 @@ export function ghostRound(run: Pick<GhostRun, 'twist' | 'seed' | 'round' | 'len
   return { shown: [shown], ask: 0, answer, length };
 }
 
-/** Un intento nuevo: empieza algo por debajo de su marca, para que el primero salga bien. */
+/** Un intento nuevo: empieza algo por debajo de su marca (o, sin marca, por lo de su curso), para que el primero salga bien. */
 export function newGhostRun(twist: GhostTwist, seed: number, grade: number, mark: number | undefined): GhostRun {
   const base = (GHOST.start[Math.max(0, Math.min(6, grade))] ?? GHOST.min) - (twist === 'same' ? 0 : 1);
-  const length = Math.max(GHOST.min, base, Math.min(GHOST.max, (mark ?? 0) - GHOST.belowMark));
+  const length = Math.max(GHOST.min, Math.min(GHOST.max, mark === undefined ? base : mark - GHOST.belowMark));
   return { twist, seed, round: 0, length, again: false, best: 0 };
 }
 

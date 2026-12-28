@@ -107,6 +107,7 @@ kalku/
 │   │   │   ├── castlePortraits.ts Retratos de los Guardianes, Trufa, Nora y los Tachones para los diálogos
 │   │   │   ├── scholars.ts     Las sabias y sabios de los castillos: retrato de 16 px, su objeto de verdad y el cromo del álbum (en silueta si aún no se conoce)
 │   │   │   ├── reward.ts       Herramientas de la historia en grande para «¡Has conseguido…!» (tablón, Trufa, bloque, cuerda, botas, cesta)
+│   │   │   ├── attic.ts        Desván de Tecla: la buhardilla, los tres trastos con y sin sábana y los fantasmas (sombrero, bufanda)
 │   │   │   ├── gadgets.ts      Dibujos de los artilugios como filas de texto (12 × 12 los grandes, 9 × 9 los pequeños) y su silueta para lo que aún no se tiene
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
@@ -185,6 +186,7 @@ kalku/
 │       │   ├── castleMotifHint.ts Qué dibuja la pista en un castillo con su cosa contable (ramos, escalones, cajas de diez, bancales, canales; los panes del Molino no, porque las fracciones ya llevan dibujo) y desde qué pista sale según la edad
 │       │   ├── scholars.ts     Sabias y sabios de los castillos como datos: quién vive en cada sitio, lo que cuenta (es/ca, Brote y Aventura), el truco del Guardián, fuentes y pistas de combos; meetScholar y validateScholars
 │       │   ├── secrets.ts      Secretos de las regiones que se abren con una herramienta (botas, cesta o poder de un sello) y su tesoro
+│       │   ├── attic/          Desván de Tecla: el juego de cada día, intentos y marca (`attic.ts`), El Número Fantasma (`ghost.ts`), El Camino Justo (`path.ts`) y A Ojo (`eye.ts`)
 │       │   ├── shortcuts.ts    Atajos con sello (#237): la herramienta que abre cada uno (una de la región y otra de más adelante) y validateShortcuts
 │       │   ├── hiddenSecrets.ts Secretos escondidos (#238): nombres es/ca, las Cifras del cofre, la cuadrícula de la pantalla de mapa y la pista de la veleta
 │       │   ├── syllabus.ts     Temario de un centro: parseSyllabus (errores claros en castellano), preguntas propias como ejercicio
@@ -223,7 +225,7 @@ kalku/
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
-        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), las doce versiones del Desván jugadas solas (`desvan`), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -260,6 +262,7 @@ kalku/
             ├── gadgetNews.ts   Lo nuevo de la mochila: «¡Has conseguido…!» con cada artilugio (y la Bici de Bruno), entra solo si cabe, y el cartel de reluciente. En Brote, lo nuevo y las mejoras de los castillos se enseñan en casa (#260)
             ├── session.ts      Lo de esta sesión que nunca se guarda (#263): minutos de juego con la pestaña a la vista, lo hecho hoy, campana y caritas
             ├── ownPace.ts      «A mi ritmo» (#262): encendido por la familia o el docente (sí/no), voz siempre y lo que dice el servidor
+            ├── atticStore.ts   Desván de Tecla: intentos, marcas y escalón, guardados solo en este aparato
             ├── diplomas.ts     Textos de los diplomas de la clase (a quién salvó, qué practicó, clase y fecha); el nombre del niño, en blanco
             ├── pizarra.ts      Lo que el modo pizarra guarda en el aparato del aula (jefe a medias, lo último elegido, sin o con aparatos, la escena de clase), ?pizarra, ?directo=<clase> y ?escena=<castillo:sesión>
             ├── classSession.ts Rato de clase (#127): llamadas del docente (empezar, terminar, total) y, en el aparato del niño, la sesión en marcha en sessionStorage y si hay prueba de clase por hacer
@@ -290,6 +293,7 @@ kalku/
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
+            │   ├── AtticScene.ts   Desván de Tecla: la sala, los intentos y el final de cada minijuego; el dibujo en `atticStage.ts` y cada juego en `ui/attic/`
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
             │   ├── worldViewport.ts Tamaño del mapa según la pantalla (#253): el lado corto enseña 270 píxeles y el largo lo que quepa; las demás escenas vuelven a 480 × 270
             │   ├── battleLayout.ts  El combate y el prólogo llenan su hueco sin bandas (#265): tamaño del juego, dónde va cada luchador y lo que se ve del escenario del prólogo

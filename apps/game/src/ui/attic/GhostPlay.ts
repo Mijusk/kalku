@@ -3,7 +3,8 @@ import { sfx } from '../../audio/sound';
 import { tr, trf, type StringKey } from '../../i18n';
 import type { StageGhost } from '../../scenes/atticStage';
 import { expectAttic } from '../../testHook';
-import { iconButton, keypadKeys } from '../icons';
+import { stopSpeaking } from '../../speech';
+import { keypadKeys } from '../icons';
 import { btn, el, feedbackLine, playHead, ruleKey, tell, type Play, type PlayContext } from './play';
 
 /**
@@ -16,6 +17,7 @@ export class GhostPlay implements Play {
   private typed = '';
   private phase: 'look' | 'type' | 'end' = 'look';
   private boxes: HTMLElement | undefined;
+  private feedback: HTMLElement | undefined;
   private readonly onKey = (e: KeyboardEvent): void => this.key(e);
 
   constructor(
@@ -50,7 +52,7 @@ export class GhostPlay implements Play {
   }
 
   /** Se ve el número: sin reloj, hasta que él dice que lo tiene. */
-  private look(): void {
+  private look(why: StringKey = 'atticGhostLook'): void {
     const { ctx, twist, run } = this;
     const { locale } = ctx;
     const pair = twist === 'pair';
@@ -59,18 +61,14 @@ export class GhostPlay implements Play {
     ctx.stage.showGhosts(this.ghosts(true), 'hold');
     const rule = el('p', 'attic-rule', tr(ruleKey({ game: 'ghost', twist }), locale));
     const feedback = feedbackLine();
-    tell(feedback, run.again ? tr('atticGhostMiss', locale) : tr('atticGhostLook', locale), run.again ? 'soft' : 'info');
+    tell(feedback, tr(why, locale), run.again ? 'soft' : 'info');
     const go = btn(tr(pair ? 'atticGhostGotPair' : 'atticGhostGot', locale), 'btn btn-primary attic-main', () => this.write());
-    const actions = el('div', 'attic-actions');
-    actions.append(go);
-    const { listen } = ctx;
-    if (listen) {
-      const read = (): string => this.round.shown.map((n, i) => (pair ? `${tr(i === 0 ? 'atticGhostHat' : 'atticGhostScarf', locale)}: ${this.spoken(n)}` : this.spoken(n))).join('. ');
-      actions.append(iconButton('sound', 'btn-speaker', () => listen(read()), tr('atticListen', locale)));
-    }
-    ctx.root.replaceChildren(playHead(ctx, tr('atticGhost', locale), run.round, GHOST.rounds), rule, feedback, actions);
+    const read = (): string => this.round.shown.map((n, i) => (pair ? `${tr(i === 0 ? 'atticGhostHat' : 'atticGhostScarf', locale)}: ${this.spoken(n)}` : this.spoken(n))).join('. ');
+    ctx.root.replaceChildren(playHead(ctx, tr('atticGhost', locale), run.round, GHOST.rounds, () => `${rule.textContent ?? ''} ${read()}`), rule, feedback, go);
+    ctx.settle();
     go.focus({ preventScroll: true });
-    if (run.round === 0 && !run.again) ctx.say(tr(ruleKey({ game: 'ghost', twist }), locale));
+    if (run.again) ctx.say(tr(why, locale));
+    else if (run.round === 0) ctx.say(tr(ruleKey({ game: 'ghost', twist }), locale));
     expectAttic({ game: 'ghost', phase: 'look' });
   }
 
@@ -85,6 +83,8 @@ export class GhostPlay implements Play {
     const { ctx } = this;
     const { locale } = ctx;
     this.phase = 'type';
+    // Si aún se estaba leyendo el número en voz alta, se calla: sería dictar la respuesta.
+    stopSpeaking();
     sfx('talk');
     ctx.stage.showGhosts(this.ghosts(false), 'hide');
     const question = tr(this.question(), locale);
@@ -92,7 +92,10 @@ export class GhostPlay implements Play {
     this.boxes.setAttribute('role', 'status');
     const keypad = el('div', 'keypad attic-keypad');
     keypad.append(...keypadKeys((d) => this.type(d), () => this.erase(), () => this.check(), { erase: tr('erase', locale), ok: tr('check', locale) }));
-    ctx.root.replaceChildren(playHead(ctx, tr('atticGhost', locale), this.run.round, GHOST.rounds), el('p', 'attic-question', question), this.boxes, keypad);
+    this.feedback = feedbackLine();
+    const forgot = btn(tr('atticGhostForgot', locale), 'btn btn-small attic-forgot', () => this.settleRound(false, true));
+    ctx.root.replaceChildren(playHead(ctx, tr('atticGhost', locale), this.run.round, GHOST.rounds, () => question), el('p', 'attic-question', question), this.boxes, this.feedback, keypad, forgot);
+    ctx.settle();
     this.paint();
     ctx.say(question);
     expectAttic({ game: 'ghost', phase: 'type', answer: this.round.answer });
@@ -110,6 +113,7 @@ export class GhostPlay implements Play {
     if (this.phase !== 'type' || this.typed.length >= this.round.answer.length) return;
     sfx('tap');
     this.typed += digit;
+    if (this.feedback) tell(this.feedback, '');
     this.paint();
   }
 
@@ -123,7 +127,7 @@ export class GhostPlay implements Play {
     if (this.phase !== 'type' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.attic-ask')) return;
     if (/^\d$/.test(e.key)) this.type(e.key);
     else if (e.key === 'Backspace') this.erase();
-    else if (e.key === 'Enter') this.check();
+    else if (e.key === 'Enter' && !document.activeElement?.matches('button:focus-visible')) this.check();
     else return;
     e.preventDefault();
   }
@@ -136,15 +140,22 @@ export class GhostPlay implements Play {
       this.boxes?.classList.remove('is-short');
       void this.boxes?.offsetWidth;
       this.boxes?.classList.add('is-short');
+      if (this.feedback) tell(this.feedback, tr('atticGhostMissing', this.ctx.locale));
       return;
     }
-    const right = this.typed === answer;
+    this.settleRound(this.typed === answer, false);
+  }
+
+  /** Lo que pasa tras escribir o tras «No me acuerdo» (que vale como un fallo, pero sin tener que inventarse nada). */
+  private settleRound(right: boolean, forgot: boolean): void {
+    if (this.phase !== 'type') return;
+    const { answer } = this.round;
     const before = this.run;
     const wears = this.ghosts(false);
     this.run = ghostAnswer(this.run, right);
     if (!right && !before.again) {
-      sfx('wrong');
-      this.look();
+      sfx(forgot ? 'talk' : 'wrong');
+      this.look(forgot ? 'atticGhostAgain' : 'atticGhostMiss');
       return;
     }
     this.phase = 'end';
@@ -153,16 +164,18 @@ export class GhostPlay implements Play {
     if (right) {
       sfx('correct');
       ctx.onScore(this.run.best);
-    } else sfx('wrong');
+    } else sfx(forgot ? 'talk' : 'wrong');
     const signs = ghostRound(before).shown;
     ctx.stage.showGhosts(wears.map((w, i) => ({ ...w, sign: signs[i], label: trf('atticGhostSign', locale, { n: this.spoken(signs[i] ?? '') }) })), right ? 'happy' : 'idle');
     if (right) ctx.stage.cheer();
     this.boxes?.classList.add(right ? 'is-right' : 'is-other');
     const feedback = feedbackLine();
-    tell(feedback, right ? tr('atticGhostRight', locale) : trf(this.run.length < before.length && !ghostDone(this.run) ? 'atticGhostWas' : 'atticGhostWasSame', locale, { n: answer }), right ? 'good' : 'soft');
+    tell(feedback, right ? tr('atticGhostRight', locale) : trf('atticGhostWas', locale, { n: answer }), right ? 'good' : 'soft');
+    ctx.say(right ? tr('atticGhostRight', locale) : trf('atticGhostWas', locale, { n: this.spoken(answer) }));
     const done = ghostDone(this.run);
     const next = btn(tr(done ? 'atticSee' : 'atticNext', locale), 'btn btn-primary attic-main', () => (done ? ctx.onDone(this.run.best, 0) : this.look()));
     ctx.root.replaceChildren(playHead(ctx, tr('atticGhost', locale), before.round, GHOST.rounds), ...(this.boxes ? [this.boxes] : []), feedback, next);
+    ctx.settle();
     next.focus({ preventScroll: true });
     expectAttic(undefined);
   }
