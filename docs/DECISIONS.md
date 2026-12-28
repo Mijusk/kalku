@@ -16,6 +16,13 @@ Registro de decisiones del proyecto: qué se decidió, por qué y qué alternati
 - **Se abre** tras el primer rescate, desde la Mochila o hablando con la abuela Tecla. En un rato de clase, al final, como el armario.
 - **Pendiente:** probarlo con niños y ver si 18 huellas en El Camino Justo se quedan cortas (es el máximo, y buscando sin prisa se llega).
 
+## 2026-12-28 · En el Corro se ve el golpe, y las reglas se quedan como están
+
+- **Contexto:** a Luis el duelo le pareció «un poco cutre», una especie de piedra, papel o tijera. La estrategia está (los gestos se gastan y se ve qué le queda al otro), pero en pantalla solo salían dos dibujos quietos encima de las cabezas.
+- **Decisión:** los gestos chocan de verdad (`corroClash.ts`). Las Cartas vuelan y rebotan en el Escudo o cortan la Cadena; la Cadena se estira y parte el Escudo; con el mismo gesto, chocan en medio y vuelve cada uno a su mano. **Se rompe lo que se lanza, nunca se pega a nadie.**
+- **Se sigue enseñando igual:** primero los dos gestos (medio segundo), luego el golpe, y quién gana sale en el panel justo al chocar. «Siguiente ronda» se puede tocar desde el principio. Con «Menos movimiento» no vuela nada: salen los dos dibujos, como antes.
+- **Las reglas no se tocan** hasta ver a niños jugar. Descartado, de momento, añadir gestos o poderes.
+
 ## 2026-12-28 · El Corro entre dos aparatos: la sala lleva el duelo y nadie sabe cómo le va al otro
 
 - **Contexto:** Luis probó la sala con sus móviles («parece que está funcionando, sigamos para adelante, con pruebas y todo»). Siguiente paso del acta del online: el Corro en red. Las reglas (`corro.ts`) no cambian.

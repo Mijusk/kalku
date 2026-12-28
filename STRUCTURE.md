@@ -300,7 +300,8 @@ kalku/
             │   ├── CorroScene.ts   El Corro: sala, reglas, duelo contra Nora o de dos en un aparato, Lupa y entrenamiento
             │   ├── corroPanel.ts   El panel del Corro y la cuenta de cada ronda (pistas, Uni, ver cómo se hace); lo usan el duelo en un aparato y el de dos por la red
             │   ├── corroStage.ts   El dibujo del Corro: losas que se pintan, los dos jugadores, el público y el marcador
-            │   ├── corroLayout.ts  Dónde va cada cosa del Corro según la pantalla (función pura)
+            │   ├── corroClash.ts   El choque de los dos gestos: cartas que vuelan, escudo que para, cadena que rompe
+            │   ├── corroLayout.ts  Dónde va cada cosa del Corro según la pantalla (función pura) y los tiempos del choque
             │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── AtticScene.ts   Desván de Tecla: la sala, los intentos y el final de cada minijuego; el dibujo en `atticStage.ts` y cada juego en `ui/attic/`

@@ -1,7 +1,9 @@
-import { bestGear, CREATURES, outfitArt, shinyLook, shinySprite, type FurniturePiece, type Outfit, type OutfitArtOptions } from '@kalku/content';
+import { bestGear, CREATURES, outfitArt, shinyLook, shinySprite, type CorroGesture, type FurniturePiece, type Outfit, type OutfitArtOptions } from '@kalku/content';
 import {
   CHARACTER_FRAMES,
+  drawChainLink,
   drawCorroRing,
+  drawIcon,
   drawSlab,
   type SlabKind,
   drawBuilding,
@@ -60,6 +62,7 @@ import {
   type AtticThing,
   type GhostWear,
 } from '@kalku/art';
+import { lidGrid } from '../ui/lidIcon';
 import type Phaser from 'phaser';
 import { loadProgress } from '../progress';
 
@@ -131,6 +134,20 @@ export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: rea
 export function slabTexture(scene: Phaser.Scene, kind: SlabKind): string {
   const key = `slab-${kind}`;
   if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawSlab(kind)]));
+  return key;
+}
+
+/** Lo que cada uno lleva en la mano en el Corro: la tapa de Tecla, una carta o la cadena. */
+export function gestureTexture(scene: Phaser.Scene, g: CorroGesture): string {
+  const key = `corro-${g}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([g === 'shield' ? lidGrid('blue') : drawIcon(g === 'card' ? 'card' : 'link')]));
+  return key;
+}
+
+/** Un eslabón de la cadena lanzada. */
+export function chainLinkTexture(scene: Phaser.Scene, edge: boolean): string {
+  const key = `corro-link-${edge ? 'edge' : 'front'}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawChainLink(edge)]));
   return key;
 }
 
