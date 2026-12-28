@@ -1595,3 +1595,10 @@ Comprobado con niños simulados (20.000 por fila; no son niños de verdad). Nive
 - **Quien lo acierta todo o lo falla todo** acaba donde antes (en 4.º, acertándolo todo, un escalón más).
 - **Donde más cambia es 4.º:** los de su curso que salen a más de 3 escalones de lo suyo pasan del 3 al 7 %, casi siempre por abajo, y quien acierta una y falla otra baja del 15 al 11. A cambio, los flojos salen mejor medidos y aciertan el 62 % de las tres primeras (antes, el 22 %). Empezar bajo se corrige jugando; el dominio nunca baja.
 - `placementDirect.test.ts` lo vigila: las ocho maneras de acertar o fallar en cada curso, y que el error no suba más de 0,1.
+
+## Uni no habla de una carta que no está (2026-12-25)
+
+- **En el primer combate, de 3.º a 6.º,** Uni decía siempre «La carta «Fuerte» le hace más efecto», hubiera o no una. Ahora la nombra solo si está en pantalla (`firstHitScene`); si no, «¡Le vuelve el color!» y a seguir. Si el niño acaba el turno con el globo abierto, el globo se cierra: vienen cartas nuevas.
+- **Cada cuánto sobraba** (10.000 repartos simulados por curso, acertando 3 de cada 4 cuentas; no son niños de verdad), si el primer turno es parar con el Escudo: 40 % en 3.º, 56 % en 4.º, 83 % en 5.º y 84 % en 6.º.
+- **Cambia algo del 13 de diciembre:** la debilidad se contaba siempre en ese globo. Si la «Fuerte» sale más tarde, Uni ya no la explica: quedan su etiqueta, el borde dorado y el «¡Fuerte!» al golpear.
+- **En Brote** no cambia nada: Uni nunca la nombraba.

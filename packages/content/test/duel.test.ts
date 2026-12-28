@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile, createRng, currentSkill, generateExercise, SKILLS, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
+import { createProfile, createRng, currentSkill, generateExercise, nextPlacementSkill, placementLengthFor, placementStartFor, recordPlacement, SKILLS, startPlacement, type MasteryProfile, type SkillId, type Slot } from '@kalku/exercises';
 import {
   BASE_KIT,
   canIdle,
@@ -17,6 +17,11 @@ import {
   duelButtons,
   EMPTY_METER,
   FAMILIES,
+  firstHitScene,
+  getCreature,
+  sceneLines,
+  makeCard,
+  weakOperator,
   gestureGain,
   guardableOperators,
   helpState,
@@ -164,6 +169,50 @@ describe('duelo de tres gestos: las cartas', () => {
     expect(rescuableDamage(20, 20, 20)).toBe(19);
     expect(rescuableDamage(5, 20, 10)).toBe(5);
     expect(rescuableDamage(0, 20, 10)).toBe(0);
+  });
+});
+
+describe('el primer golpe del primer combate: Uni no habla de una carta que no está (25 dic 2026)', () => {
+  // El primer combate es siempre contra un Sumus Brote, que ataca y descansa por turnos.
+  const weakTo = weakOperator(getCreature('sumus-brote'));
+  // Las tres cuentas de Tecla, acertadas o no: de ahí sale la primera carta (la escalera de nivel sigue en ella).
+  const TECLA = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => [(n & 1) > 0, (n & 2) > 0, (n & 4) > 0]);
+
+  /** Como se reparte en ese combate: sin dominio todavía, y en la primera carta, lo que toca en la escalera. */
+  const deal = (grade: number, tecla: readonly boolean[], seed: number): ReturnType<typeof dealCards> => {
+    const state = tecla.reduce(recordPlacement, startPlacement(placementStartFor(grade), placementLengthFor(grade), tecla.length));
+    const ladder = nextPlacementSkill(state);
+    const cards = dealCards(createProfile(), createRng(seed));
+    return ladder ? [makeCard(ladder, 'current', seed), ...cards.slice(1)] : cards;
+  };
+
+  it('de 3.º a 6.º, en los dos idiomas, nombra la carta «Fuerte» si hay una en pantalla y se calla si no', () => {
+    for (const grade of [3, 4, 5, 6]) {
+      const seen = { strong: 0, none: 0 };
+      for (let seed = 0; seed < 800; seed += 1) {
+        const cards = deal(grade, TECLA[seed % TECLA.length] ?? [], seed);
+        for (const intent of ['attack', 'rest'] as const) {
+          const ctx = { weakTo, intent, guard: undefined };
+          const strong = cards.some((card) => cardEffect(card, ctx).weak);
+          const said = sceneLines(firstHitScene(cards, ctx), 'older');
+          expect(said.some((l) => l.text.es.includes('«Fuerte»')), `${grade}.º, semilla ${seed}, es`).toBe(strong);
+          expect(said.some((l) => l.text.ca.includes('«Forta»')), `${grade}.º, semilla ${seed}, ca`).toBe(strong);
+          seen[strong ? 'strong' : 'none'] += 1;
+        }
+      }
+      // Los dos casos salen de verdad en el reparto: la prueba no se queda vacía.
+      expect(seen.strong, `${grade}.º`).toBeGreaterThan(0);
+      expect(seen.none, `${grade}.º`).toBeGreaterThan(0);
+    }
+  });
+
+  it('siempre cuenta que vuelve el color, haya o no carta «Fuerte»', () => {
+    for (const band of ['young', 'older'] as const) {
+      for (const id of ['first-battle-hit', 'first-battle-hit-strong'] as const) {
+        expect(sceneLines(id, band)[0]?.text.es, `${band} ${id}`).toMatch(/le vuelve el color/i);
+        expect(sceneLines(id, band)[0]?.text.ca, `${band} ${id}`).toMatch(/li torna el color/i);
+      }
+    }
   });
 });
 

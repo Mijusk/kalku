@@ -122,7 +122,7 @@ describe('las escenas de las misiones', () => {
     const entry: readonly SceneId[] = [
       'prologue', 'cold-open-wake', 'cold-open-hit', 'cold-open-eaten', 'cold-open-erase', 'cold-open-flee', 'cold-open-praise', 'cold-open-praise-helped',
       'uni-hello', 'tecla-training', 'tecla-training-done', 'first-battle-tip', 'first-battle-shield', 'shield-remind', 'color-back', 'first-battle-miss', 'first-battle-chain',
-      'first-battle-hit', 'first-battle-rescue', 'first-rescue-done', 'bruno-bridge', 'bridge-tachon', 'bridge-twist', 'bruno-fixes',
+      'first-battle-hit', 'first-battle-hit-strong', 'first-battle-rescue', 'first-rescue-done', 'bruno-bridge', 'bridge-tachon', 'bridge-twist', 'bruno-fixes',
     ];
     for (const { name, scenes, max } of [{ name: 'Brote', scenes: SCENES, max: 12 }, { name: 'Aventura', scenes: SCENES_OLDER, max: 14 }]) {
       for (const id of entry) {

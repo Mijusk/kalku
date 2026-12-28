@@ -15,7 +15,7 @@ import {
   type Slot,
 } from '@kalku/exercises';
 import type { CreatureFamily } from './creatures.js';
-import type { Band } from './story/scenes.js';
+import type { Band, SceneId } from './story/scenes.js';
 import { RESCUE_HP_RATIO } from './collection.js';
 import { WEAKNESS_MULTIPLIER } from './weakness.js';
 
@@ -257,6 +257,15 @@ export function cardEffect(card: Pick<Card, 'slot' | 'operator' | 'power'>, ctx:
   const weak = !guarded && card.operator !== undefined && card.operator === ctx.weakTo;
   const damage = guarded ? 0 : Math.round((card.power ?? cardDamage(card.slot, kit)) * (weak ? WEAKNESS_MULTIPLIER : 1));
   return { damage, guarded, weak };
+}
+
+/**
+ * Lo que dice Uni tras el primer golpe del primer combate: solo nombra la carta
+ * «Fuerte» si el niño tiene una delante (`cards`, las que se ven ahora). Usa la
+ * misma cuenta que pone la etiqueta, `cardEffect`.
+ */
+export function firstHitScene(cards: readonly Pick<Card, 'slot' | 'operator' | 'power'>[], ctx: EffectContext): SceneId {
+  return cards.some((card) => cardEffect(card, ctx).weak) ? 'first-battle-hit-strong' : 'first-battle-hit';
 }
 
 /**
