@@ -77,7 +77,7 @@ La columna «Risc que queda» compta que estigui fet tot el de l’apartat 7.
 | Que es dedueixi qui va pitjor en matemàtiques | Baixa | Mitjà | Ni el curs, ni el nivell, ni els encerts ni l’espera surten de l’aparell. La insígnia parla de castells oberts | Baix |
 | Que entri algú que no és de la classe | Baixa | Alt | Entrada amb la targeta de classe, comprovada al servidor; malnom tret de la llista de la classe; només des del web de Kalku | Baix |
 | Que un malnom sigui un nom real o un insult | Mitjana | Mitjà | El posa el docent, no l’infant; el tauler avisa si sembla nom i cognom | Baix |
-| Que l’avís d’un infant es perdi | Mitjana | Alt | L’avís surt al docent al moment i abans de tancar el mapa; el centre el tracta amb el seu protocol de convivència i la coordinació de benestar | Baix si està construït. **Avui l’avís no arriba a cap pantalla del docent** |
+| Que l’avís d’un infant es perdi | Mitjana | Alt | L’avís surt al docent al moment i abans de tancar el mapa; el centre el tracta amb el seu protocol de convivència i la coordinació de benestar | Baix si està construït. Ja arriba a un tauler de proves i el mapa es tanca sol si el tauler falta un minut; falta que el docent entri amb el seu compte |
 | Que es faci servir per vigilar la conducta | Baixa | Mitjà | El docent veu qui hi és i els avisos, no un historial; no es guarda res; prohibit a l’annex | Baix |
 | Transferència de dades fora de la UE | Baixa | Mitjà | Sala fixada a la UE, sense guardar al disc i sense noms reals; el que s’explica a l’apartat 3 | [PENDENT: ho valora l’advocat] |
 | Atac o caiguda de la sala | Baixa | Baix | Límits de missatges per aparell; connexió xifrada; si la sala cau, cada infant continua jugant sol i no perd res | Baix |
@@ -97,9 +97,9 @@ La columna «Risc que queda» compta que estigui fet tot el de l’apartat 7.
 
 1. Entrar amb la targeta de classe, no amb una clau de prova, i que la sala posi el malnom de la llista.
 2. Guardar quins alumnes tenen permís, per al mapa i per a la Rotllana per separat, i comprovar-ho al servidor, també quan es retira.
-3. Un tauler del docent per obrir i tancar, veure els avisos i separar dos alumnes. Avui, amb la sala de Cloudflare, només es pot obrir, aturar i apagar les frases o la Rotllana des d’un botó de proves.
+3. Un tauler del docent per obrir i tancar, veure els avisos i separar dos alumnes. N’hi ha un que funciona en les proves entre adults; falta que s’hi entri amb el compte del docent. Avui l’obre qualsevol que tingui la clau de prova.
 4. Que la sala comprovi el curs (la Rotllana és des de 3r) i torni a posar el límit de duels, que està tret per a les proves.
-5. Que el docent vegi qui no ha jugat amb ningú, i que el joc proposi la primera parella.
+5. Que el joc proposi la primera parella. Qui no ha jugat amb ningú ja es veu al tauler de proves.
 6. Una adreça pròpia en lloc de `workers.dev`, i comprovar quins registres guarda Cloudflare.
 
 **Per signar o canviar:**

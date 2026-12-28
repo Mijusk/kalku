@@ -7,11 +7,12 @@ import { BIKE_GIFT_SEEN, gadgetNews } from '../gadgetNews';
 import { tr } from '../i18n';
 import { loadProgress, saveProgress } from '../progress';
 import { nickname } from '../storyFlow';
-import { SimulatedClass, SocketLink, testNicks } from './link';
+import { PanelLink, SimulatedClass, SocketLink, testNicks } from './link';
 import { CorroLiveScene } from './CorroLiveScene';
 import { LiveClass, type ClassLink, type LinkStatus } from './liveClass';
 import { myLook } from './look';
 import { LIVE_CHANGED, LIVE_KEY } from './key';
+import { TeacherPanel } from './teacherPanel';
 import './live.css';
 
 /**
@@ -20,7 +21,8 @@ import './live.css';
  * descarga nada de esto. Se abre desde el panel de desarrollo o con
  * `?clase-viva=demo`. Con `?clase-viva=wss://…/sala/prueba&clave=…` entra en
  * una sala de verdad (`apps/class-room`) con otros aparatos; el que además
- * lleva `&maestra=1` puede dar las órdenes de la maestra.
+ * lleva `&maestra=1` puede dar las órdenes de la maestra desde el juego, y
+ * `&maestra=panel` abre solo su panel, sin personaje.
  */
 export interface LiveSession {
   readonly live: LiveClass;
@@ -93,6 +95,39 @@ export function stopLive(game: Phaser.Game): void {
   game.events.emit(LIVE_CHANGED);
 }
 
+/** El panel de la maestra de la clase simulada, encima del juego. */
+export function openSimulatedPanel(): void {
+  const simulated = session?.simulated;
+  if (!simulated) return;
+  const panel = new TeacherPanel({
+    locale: loadProgress().locale,
+    command: (c) => {
+      simulated.teacher(c);
+      show();
+    },
+    // La clase simulada cuenta desde que se abrió la página.
+    clock: (at) => performance.timeOrigin + at,
+    onClose: () => {
+      window.clearInterval(timer);
+      panel.destroy();
+    },
+  });
+  const show = (): void => panel.update(simulated.teacherView());
+  const timer = window.setInterval(show, 500);
+  panel.setStatus('on');
+  show();
+  document.body.append(panel.root);
+}
+
+/** El panel de la maestra de una sala en un servidor: ocupa la página entera y el juego se queda parado detrás. */
+function openPanel(game: Phaser.Game, server: { url: string; key: string }): void {
+  game.loop.sleep();
+  const box: { link?: PanelLink } = {};
+  const panel = new TeacherPanel({ locale: loadProgress().locale, command: (c) => box.link?.teacher(c), invite: inviteUrl(server) });
+  document.body.append(panel.root);
+  box.link = new PanelLink(server, (view) => panel.update(view), (status) => panel.setStatus(status));
+}
+
 /** Se ha aceptado un duelo cuando ya se estaba en otra cosa (un combate, la casa): se suelta, para que el otro no espere. */
 function dropStray(game: Phaser.Game, live: LiveClass): void {
   const n = live.duel?.n;
@@ -103,7 +138,7 @@ function dropStray(game: Phaser.Game, live: LiveClass): void {
 }
 
 /** El enlace para otro aparato: la misma sala, sin las órdenes de la maestra. */
-function inviteUrl(server: LiveServer): string {
+function inviteUrl(server: { url: string; key: string }): string {
   const url = new URL(window.location.pathname, window.location.origin);
   url.searchParams.set('clase-viva', server.url);
   url.searchParams.set('clave', server.key);
@@ -158,10 +193,13 @@ export function autostart(game: Phaser.Game): void {
   const query = new URLSearchParams(window.location.search);
   const wanted = query.get('clase-viva');
   if (wanted === null) return;
+  const server = /^wss?:\/\//.test(wanted) ? { url: wanted, key: query.get('clave') ?? '' } : undefined;
+  const panel = query.get('maestra') === 'panel';
   const go = (): void => {
     const title = game.scene.getScene('title');
     if (!title?.scene.isActive()) return void window.setTimeout(go, 100);
     const progress = loadProgress();
+    if (server && panel) return openPanel(game, server);
     // En un aparato sin partida se empieza con la primera región ya en color, para ver la clase sin pasar el prólogo.
     if (!progress.placementDone && progress.story.step === 0) {
       progress.placementDone = true;
@@ -174,8 +212,9 @@ export function autostart(game: Phaser.Game): void {
       ready.gadgetsSeen = [...ready.gadgetsSeen, ...gadgetNews(ready).fresh, BIKE_GIFT_SEEN];
       saveProgress(ready);
     }
-    startLive(game, /^wss?:\/\//.test(wanted) ? { url: wanted, key: query.get('clave') ?? '', teacher: query.get('maestra') === '1' } : undefined);
+    startLive(game, server && { ...server, teacher: query.get('maestra') === '1' });
     title.scene.start('world');
+    if (panel) openSimulatedPanel();
   };
   go();
 }

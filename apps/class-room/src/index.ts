@@ -1,5 +1,5 @@
 import { randomSeed } from '@kalku/exercises';
-import { parseLook, Room, ROOM, type TeacherCommand } from '@kalku/online';
+import { parseLook, parseTeacherCommand, Room, ROOM, type TeacherMessage } from '@kalku/online';
 
 /**
  * La sala de una clase en un servidor: un Durable Object por sala, con la
@@ -60,6 +60,10 @@ export class ClassRoom {
   /** Quien se ha cortado en mitad de un duelo: su aparato y su sitio, por si vuelve. */
   private readonly waiting = new Map<string, number>();
   private readonly clients = new Map<number, Client>();
+  /** La última vez que hubo un niño dentro. */
+  private playedAt = 0;
+  /** Los paneles del docente (uno, o dos si lo abre también en el móvil), con lo último que se les ha mandado. */
+  private readonly panels = new Map<CfWebSocket, { heardAt: number; shown: string }>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(
@@ -76,6 +80,13 @@ export class ClassRoom {
     socket.addEventListener('message', (e) => {
       const message = read(e.data);
       if (message === undefined) return;
+      const panel = this.panels.get(socket);
+      if (panel) {
+        panel.heardAt = Date.now();
+        const command = message.t === 'maestra' ? parseTeacherCommand(message.orden) : undefined;
+        if (command) this.room.teacher(command);
+        return;
+      }
       if (id === undefined) {
         clearTimeout(late);
         id = this.hello(socket, message);
@@ -88,12 +99,13 @@ export class ClassRoom {
       if (message.t === 'vivo') return;
       client.playedAt = client.heardAt;
       if (message.t !== 'maestra') return void this.room.receive(id, message, client.heardAt);
-      const command = client.teacher ? teacherCommand(message) : undefined;
+      const command = client.teacher ? parseTeacherCommand(message.orden) : undefined;
       if (command) this.room.teacher(command);
     });
     const leave = (): void => {
       clearTimeout(late);
-      if (id !== undefined && this.clients.get(id)?.socket === socket) this.drop(id);
+      if (this.panels.has(socket)) this.dropPanel(socket);
+      else if (id !== undefined && this.clients.get(id)?.socket === socket) this.drop(id);
     };
     socket.addEventListener('close', leave);
     socket.addEventListener('error', leave);
@@ -102,6 +114,7 @@ export class ClassRoom {
 
   private hello(socket: CfWebSocket, m: Record<string, unknown>): number | undefined {
     if (m.t !== 'hello' || !this.env.CLAVE_PRUEBA || m.clave !== this.env.CLAVE_PRUEBA) return void socket.close(4003, 'clave');
+    if (m.panel === true && m.maestra === true) return void this.openPanel(socket);
     const device = typeof m.aparato === 'string' ? m.aparato.slice(0, 40) : '';
     for (const [other, c] of this.clients) if (device !== '' && c.device === device) this.drop(other, 4004, 'ha vuelto a entrar');
     const back = this.waiting.get(device);
@@ -110,15 +123,34 @@ export class ClassRoom {
     // Con la tarjeta de clase, el apodo lo pondrá la sala con la lista; de momento, el del aparato.
     const nick = typeof m.nick === 'string' ? m.nick.slice(0, 30) : '';
     const joined = this.room.join({ nick, look: parseLook(m.look) });
-    if (!('id' in joined)) return void socket.close(4000, joined.error);
+    if (!('id' in joined)) return void socket.close(joined.error === 'closed' ? 4006 : 4000, joined.error);
     return this.welcome(joined.id, socket, device, m.maestra === true);
   }
 
   private welcome(id: number, socket: CfWebSocket, device: string, teacher: boolean): number {
     const now = Date.now();
     this.clients.set(id, { socket, device, teacher, heardAt: now, playedAt: now });
-    this.timer ??= setInterval(() => this.beat(), ROOM.tickMs);
+    this.startBeat(now);
     return id;
+  }
+
+  private startBeat(now: number): void {
+    this.playedAt = now;
+    this.timer ??= setInterval(() => this.beat(), ROOM.tickMs);
+  }
+
+  private openPanel(socket: CfWebSocket): void {
+    const now = Date.now();
+    this.panels.set(socket, { heardAt: now, shown: '' });
+    this.room.attend(true, now);
+    this.startBeat(now);
+  }
+
+  private dropPanel(socket: CfWebSocket, code?: number, reason?: string): void {
+    this.panels.delete(socket);
+    if (this.panels.size === 0) this.room.attend(false, Date.now());
+    if (code !== undefined) socket.close(code, reason);
+    this.restIfEmpty();
   }
 
   private beat(): void {
@@ -128,7 +160,24 @@ export class ClassRoom {
       if (now - c.heardAt > GONE_MS) this.drop(id, 4005, 'sin noticias');
       else if (now - c.playedAt > IDLE_MS) this.drop(id, 4001, 'mucho rato quieto');
     }
+    if (this.clients.size > 0) this.playedAt = now;
+    this.showPanels(now);
     this.restIfEmpty();
+  }
+
+  /** A cada panel, la sala entera cuando algo ha cambiado. */
+  private showPanels(now: number): void {
+    if (this.panels.size === 0) return;
+    const text = JSON.stringify({ t: 'sala', view: this.room.teacherView() } satisfies TeacherMessage);
+    for (const [socket, p] of this.panels) {
+      if (now - p.heardAt > GONE_MS) this.dropPanel(socket, 4005, 'sin noticias');
+      // Un panel olvidado sin nadie en el mapa tampoco gasta sala todo el día.
+      else if (now - this.playedAt > IDLE_MS) this.dropPanel(socket, 4001, 'mucho rato sin nadie');
+      else if (p.shown !== text) {
+        p.shown = text;
+        socket.send(text);
+      }
+    }
   }
 
   private drop(id: number, code?: number, reason?: string): void {
@@ -142,7 +191,7 @@ export class ClassRoom {
 
   private restIfEmpty(): void {
     // En la sala también está quien se ha cortado en un duelo y puede volver.
-    if (this.clients.size > 0 || this.room.size > 0) return;
+    if (this.clients.size > 0 || this.panels.size > 0 || this.room.size > 0) return;
     // Sin nadie dentro no hay latido (ni gasto), y la sala vuelve a empezar de cero.
     clearInterval(this.timer);
     this.timer = undefined;
@@ -154,12 +203,6 @@ export class ClassRoom {
 /** Entre adultos, sin el tope de duelos al día: si no, a la quinta partida no se podría seguir probando. */
 function newRoom(): Room {
   return new Room({ open: true }, { seed: randomSeed(), duelLimits: false });
-}
-
-function teacherCommand(m: Record<string, unknown>): TeacherCommand | undefined {
-  const c = m.orden as { t?: unknown; on?: unknown } | undefined;
-  if (typeof c !== 'object' || c === null || typeof c.on !== 'boolean') return undefined;
-  return c.t === 'open' || c.t === 'freeze' || c.t === 'phrases' || c.t === 'corro' ? { t: c.t, on: c.on } : undefined;
 }
 
 function read(data: unknown): Record<string, unknown> | undefined {
