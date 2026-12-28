@@ -264,20 +264,25 @@ export function noraPick(state: CorroState, seat: CorroSeat, habit: NoraHabit, r
 
 // ---------------------------------------------------------------- entrenar, límites y lo guardado
 
-/** Lo del Corro que se guarda **solo en el aparato**. Ni derrotas ni marcadores: no hay dónde ponerlos. */
-export interface CorroSaved {
+/** Lo entrenado para la Lupa: es de cada jugador. */
+export interface CorroTraining {
   /** Cuentas de lo que aprende hechas para la próxima Lupa (0 a 4). */
   training: number;
   lens: boolean;
+}
+
+/** Lo del Corro que se guarda **solo en el aparato**. Ni derrotas ni marcadores: no hay dónde ponerlos. */
+export interface CorroSaved extends CorroTraining {
   /** Duelos empezados hoy con cada rival (`nora`, `invitado` o el id del compañero guardado). */
   day: string;
   duels: Readonly<Record<string, number>>;
 }
 
-export const NEW_CORRO: CorroSaved = { training: 0, lens: false, day: '', duels: {} };
+export const NEW_TRAINING: CorroTraining = { training: 0, lens: false };
+export const NEW_CORRO: CorroSaved = { ...NEW_TRAINING, day: '', duels: {} };
 
 /** Una cuenta de lo que aprende, bien hecha con o sin ayuda. Con la Lupa ya ganada no se acumula. */
-export function trainCorro(saved: CorroSaved): { saved: CorroSaved; earned: boolean } {
+export function trainCorro<T extends CorroTraining>(saved: T): { saved: T; earned: boolean } {
   if (saved.lens) return { saved, earned: false };
   const training = saved.training + 1;
   if (training < CORRO.lensAt) return { saved: { ...saved, training }, earned: false };
@@ -296,7 +301,7 @@ export function duelsLeft(saved: CorroSaved, day: string, rival: string): number
 }
 
 /** La Lupa se gasta al usarla, no al empezar: si no hace falta, se queda para otro duelo. */
-export function spendCorroLens(saved: CorroSaved): CorroSaved {
+export function spendCorroLens<T extends CorroTraining>(saved: T): T {
   return { ...saved, lens: false };
 }
 
@@ -304,6 +309,14 @@ export function spendCorroLens(saved: CorroSaved): CorroSaved {
 export function enterCorro(saved: CorroSaved, day: string, rival: string): CorroSaved {
   const today = duelsToday(saved, day);
   return { ...saved, day, duels: { ...today, [rival]: (today[rival] ?? 0) + 1 } };
+}
+
+/** Lee lo entrenado sin fiarse. */
+export function parseTraining(raw: unknown): CorroTraining {
+  if (typeof raw !== 'object' || raw === null) return NEW_TRAINING;
+  const { training, lens } = raw as Record<string, unknown>;
+  if (lens === true) return { training: 0, lens: true };
+  return { training: typeof training === 'number' && Number.isInteger(training) ? Math.min(CORRO.lensAt - 1, Math.max(0, training)) : 0, lens: false };
 }
 
 /** Lee lo guardado sin fiarse: lo raro se queda como nuevo. */
@@ -317,9 +330,7 @@ export function parseCorro(raw: unknown): CorroSaved {
       if (id.length > 0 && id.length <= 64 && typeof n === 'number' && Number.isInteger(n) && n > 0) duels[id] = Math.min(n, CORRO.perDay);
     }
   }
-  const lens = r.lens === true;
-  const training = !lens && typeof r.training === 'number' && Number.isInteger(r.training) ? Math.min(CORRO.lensAt - 1, Math.max(0, r.training)) : 0;
-  return { training, lens, day, duels };
+  return { ...parseTraining(raw), day, duels };
 }
 
 /** ¿Puede jugar al Corro? Desde 3.º (sin curso dicho, si la historia es la de 8 a 12). */
