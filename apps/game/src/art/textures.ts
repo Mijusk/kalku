@@ -142,6 +142,12 @@ export function characterTexture(scene: Phaser.Scene, key: string, art: readonly
   return key;
 }
 
+/** Un compañero de la clase en directo, con sus pasos; se dibuja una vez por aspecto. */
+export function mateTexture(scene: Phaser.Scene, key: string, art: readonly PieceArt[]): string {
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet(Array.from({ length: CHARACTER_FRAMES }, (_, f) => drawCharacter(art, f))));
+  return key;
+}
+
 /** Las capas del personaje: su atuendo y, encima, sus mejores bambas (se ven en los pies). */
 export function heroArt(outfit: Outfit, gear: readonly string[], options: OutfitArtOptions = {}): PieceArt[] {
   const feet = bestGear(gear, 'shoes')?.feet;

@@ -79,7 +79,11 @@ installTransitions(game);
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('prueba')) Object.assign(window, { kalkuGame: game, kalkuSession: { addPlayedMs } });
 
 // Panel de desarrollo para Luis: solo en local y en las vistas previas, nunca en la web publicada.
-if (__DEV_TOOLS__) void import('./dev/devTools').then((m) => m.mountDevTools(game));
+if (__DEV_TOOLS__) {
+  void import('./dev/devTools').then((m) => m.mountDevTools(game));
+  // «Mi clase en directo» de prueba: `?clase-viva=demo`.
+  void import('./online/start').then((m) => m.autostart(game));
+}
 
 // Web instalable: el service worker guarda el juego para jugar sin conexión.
 registerSW({ immediate: true });

@@ -28,6 +28,9 @@ import { openMissionsPanel } from '../ui/MissionsPanel';
 import { openBackpackPanel } from '../ui/BackpackPanel';
 import { banner, confetti, reducedMotion } from '../ui/fx';
 import { heartRow, withIcon } from '../ui/icons';
+import { LIVE_CHANGED, LIVE_KEY } from '../online/key';
+import type { LiveClass } from '../online/liveClass';
+import type { WorldMates } from '../online/worldMates';
 import { burst, ensureFxTextures } from './battleFx';
 import { createSky } from './worldSky';
 import { WorldRooms } from './worldRooms';
@@ -284,6 +287,8 @@ export class WorldScene extends Phaser.Scene {
   private handSoon = false;
   /** Brote o Aventura (para la carrera que entra poco a poco). */
   private band: 'young' | 'older' = 'young';
+  /** Los compañeros de «Mi clase en directo» (de momento, solo en desarrollo y vistas previas). */
+  private mates: WorldMates | undefined;
 
   constructor() {
     super('world');
@@ -403,6 +408,7 @@ export class WorldScene extends Phaser.Scene {
       },
     });
     this.setupHand();
+    if (__DEV_TOOLS__) this.setupMates();
     this.syncWild();
     this.refreshZones();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -433,6 +439,35 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.afterBattle();
+  }
+
+  /** «Mi clase en directo» encendida: los compañeros salen en el mapa. Se puede encender y apagar sin salir de él. */
+  private setupMates(): void {
+    let gone = false;
+    const show = async (): Promise<void> => {
+      this.mates?.destroy();
+      this.mates = undefined;
+      const live = this.registry.get(LIVE_KEY) as LiveClass | undefined;
+      if (!live) return;
+      // Dentro del `if` para que la web publicada ni siquiera lleve el fichero.
+      if (__DEV_TOOLS__) {
+        const { WorldMates } = await import('../online/worldMates');
+        if (gone || this.mates || this.registry.get(LIVE_KEY) !== live) return;
+        live.enter(this.spec.id, this.tile);
+        this.mates = new WorldMates({ scene: this, hero: this.hero, live, locale: loadProgress().locale, busy: () => this.encounterStarted || this.storyBusy || dialogOpen() });
+      }
+    };
+    const changed = (): void => void show();
+    this.game.events.on(LIVE_CHANGED, changed);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      gone = true;
+      this.game.events.off(LIVE_CHANGED, changed);
+      this.mates?.destroy();
+      this.mates = undefined;
+      // En un combate, en casa…: para los demás, sigue ahí con su cuaderno.
+      (this.registry.get(LIVE_KEY) as LiveClass | undefined)?.setBusy(true);
+    });
+    void show();
   }
 
   /**
@@ -1970,6 +2005,13 @@ export class WorldScene extends Phaser.Scene {
     this.story.healTarget = this.healDoor && !canFight(this.heartsLeft()) ? this.healDoor : undefined;
     this.story.update(this.tile, this.state.wildlife.wanderers);
     this.handCheck();
+    this.mates?.update(delta);
+    // «Ojos a la pizarra»: todo quieto hasta que la maestra lo quite.
+    if (this.mates?.frozen()) {
+      this.route = [];
+      this.queued = undefined;
+      return;
+    }
     // El encuentro se comprueba al llegar, para no cortar la animación del paso.
     if (this.moving || this.storyBusy || dialogOpen()) return;
     if (this.checkEncounter()) return;
@@ -2039,6 +2081,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Un toque (o un clic) en el mapa: ir a esa casilla, abrir un atajo cerrado o hablar con quien está al lado. */
   private tapAt(pointer: Phaser.Input.Pointer): void {
+    if (this.mates && !this.storyBusy && !dialogOpen() && this.mates.tap(pointer.worldX, pointer.worldY)) return;
     const target = { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
     this.hand?.hide();
     this.handSoon = false;
@@ -2192,6 +2235,7 @@ export class WorldScene extends Phaser.Scene {
     if (to.x === this.tile.x && to.y === this.tile.y) return;
 
     this.follow(this.tile, to);
+    if (__DEV_TOOLS__) (this.registry.get(LIVE_KEY) as LiveClass | undefined)?.step(this.tile, to, this.gear.stepMs(STEP_MS));
     this.tile = to;
     this.moving = true;
     // Dos pasos alternados; con «reducir movimiento» se queda el fotograma parado.

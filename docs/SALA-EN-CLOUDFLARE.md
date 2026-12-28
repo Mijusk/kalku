@@ -1,0 +1,55 @@
+# La sala de prueba en Cloudflare
+
+Cómo publicar la sala de «Mi clase en directo» (`apps/class-room`) para que varios móviles se vean en el mismo mapa. Es gratis y se hace una sola vez, en unos cinco minutos, desde la cuenta de Cloudflare donde ya está alojado Kalku.
+
+**Solo para adultos.** Antes de que entre un niño hacen falta la evaluación de impacto, el anexo del centro y el permiso de las familias.
+
+## 1. Publicar
+
+1. Fusiona en `main` el PR que trae la sala.
+2. En [Cloudflare](https://dash.cloudflare.com), entra en **Workers & Pages** y pulsa **Create application**.
+3. Elige **GitHub** y el repositorio **kalku**.
+4. Rellena:
+   - Nombre del proyecto: `kalku-class-room` (tiene que ser este, si no falla).
+   - Build command: `cd ../.. && npm ci`
+   - Deploy command: `npx wrangler deploy` (viene puesto).
+   - Root directory (puede estar en los ajustes avanzados): `apps/class-room`
+5. Pulsa **Save and Deploy**. Al acabar da una dirección como `https://kalku-class-room.TU-CUENTA.workers.dev`.
+
+Es un proyecto nuevo, aparte del de la web: no toca nada de lo que ya funciona.
+
+## 2. Poner la clave
+
+Hasta que tenga clave, la sala no deja entrar a nadie.
+
+1. En `kalku-class-room`, **Settings**, **Variables and Secrets**, **Add**.
+2. Tipo **Secret**, nombre `CLAVE_PRUEBA` y como valor una clave larga. Pulsa **Deploy**.
+
+Nunca se escribe en el repositorio, que es público.
+
+## 3. Entrar
+
+Con la dirección de una vista previa del juego (la web publicada no puede entrar):
+
+```
+https://RAMA.kalku-6ty.pages.dev/?clase-viva=wss://kalku-class-room.TU-CUENTA.workers.dev/sala/prueba&clave=LA-CLAVE
+```
+
+- Añade `&maestra=1` en un solo aparato: desde el botón DEV podrá cerrar el mapa, poner «¡Ojos a la pizarra!» y quitar las frases.
+- En el botón DEV, «Mi clase en directo», sale un QR: los demás móviles lo apuntan con la cámara y entran en la misma sala.
+- Abajo se lee cuántos hay en el mapa. Si un móvil se duerme, vuelve a entrar solo al encenderlo.
+
+## Coste
+
+El plan gratis da para unas 27 horas de sala al día. Si se pasa, la sala deja de funcionar hasta las 00:00 UTC, pero no cobra. Se para sola al salir el último, y echa a quien lleva 30 minutos sin hacer nada.
+
+## Apagarla
+
+En `kalku-class-room`, borra el secreto `CLAVE_PRUEBA` (no entra nadie más) o borra el proyecto entero.
+
+## Probarla en el ordenador
+
+```bash
+npm run dev -w @kalku/class-room            # la sala, en ws://localhost:8799/sala/prueba, con la clave «local»
+npm run medir -w @kalku/class-room          # 30 aparatos simulados: mensajes, retraso y coste
+```
