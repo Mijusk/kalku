@@ -34,6 +34,7 @@ kalku/
 │   ├── CURRICULO.md          Qué parte del currículo oficial trabaja Kalku (Decret 175/2022), la prueba del jefe y cómo añadir habilidades o currículos
 │   ├── SABIOS.md            Las sabias y sabios de los castillos para docentes: quiénes son, cómo salen, sus trucos, fuentes y lo que se dejó fuera
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
+│   ├── SALA-EN-CLOUDFLARE.md Cómo publicar la sala de prueba de «Mi clase en directo» y entrar con varios móviles
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
 │   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
 │   └── maquetas/
@@ -212,7 +213,7 @@ kalku/
 │       └── test/             Tests con vitest (storyWalk.ts: el jugador que sigue la flecha, para walking y el informe del mapa)
 │
 └── apps/
-    ├── class-room/           La sala de «Mi clase en directo» en un servidor (Durable Object de Cloudflare). Prototipo: NO publicado, solo se mide en local
+    ├── class-room/           La sala de «Mi clase en directo» en un servidor (Durable Object de Cloudflare). Para pruebas entre adultos, con clave (docs/SALA-EN-CLOUDFLARE.md)
     │   ├── src/index.ts        Conexiones y latido; las reglas son las de @kalku/online
     │   └── scripts/medir.mjs   30 aparatos simulados de verdad: mensajes, KB, retraso y coste (`npm run dev` y luego `npm run medir`)
     └── game/                 @kalku/game: el juego, web instalable (PWA)

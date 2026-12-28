@@ -2,7 +2,7 @@ import { BotClient, Room, ROOM, type BotKind, type ClientMessage, type MateLook,
 import { createRng, type Locale } from '@kalku/exercises';
 import { pathTo, regionSpec, type Point } from '@kalku/world';
 import { regionMap } from '../regionMaps';
-import type { ClassLink } from './liveClass';
+import type { ClassLink, LinkStatus } from './liveClass';
 import { randomLook } from './look';
 import { NICKNAMES } from '../nickname';
 
@@ -34,6 +34,9 @@ const MORE_NICKS: readonly Record<Locale, string>[] = [
   { es: 'Cactus', ca: 'Cactus' },
 ];
 
+/** Apodos para pruebas, sin ninguno de verdad. */
+export const testNicks = (locale: Locale): string[] => [...NICKNAMES, ...MORE_NICKS].map((n) => n[locale]);
+
 /** Cada cuánto piensan los compañeros simulados (ms). */
 const THINK_MS = 100;
 
@@ -60,7 +63,7 @@ export class SimulatedClass implements ClassLink {
     if (!('id' in mine)) throw new Error(`No se ha podido entrar: ${mine.error}`);
     this.me = mine.id;
     const rng = createRng(20261228);
-    const nicks = [...NICKNAMES, ...MORE_NICKS].map((n) => n[options.locale]).filter((n) => n !== options.nick);
+    const nicks = testNicks(options.locale).filter((n) => n !== options.nick);
     for (let i = 0; i < SIMULATED_MATES; i++) this.room.join({ nick: nicks[i % nicks.length] ?? '', look: randomLook(rng) });
     this.timer = window.setInterval(() => this.run(), THINK_MS);
   }
@@ -115,32 +118,94 @@ export class SimulatedClass implements ClassLink {
   }
 }
 
+/** Cada cuánto dice «sigo aquí» aunque el niño esté quieto (el servidor da por ido a quien calla 75 s). */
+const ALIVE_MS = 30_000;
+/** Códigos con los que el servidor dice que no hay que insistir: no cabe, mucho rato quieto, clave mala, abierto en otro sitio. */
+const DO_NOT_RETRY: ReadonlySet<number> = new Set([4000, 4001, 4003, 4004]);
+
+export interface SocketOptions {
+  url: string;
+  key: string;
+  nick: string;
+  look: MateLook;
+  /** Este aparato puede mandar las órdenes de la maestra. */
+  teacher: boolean;
+}
+
 /**
- * La sala en el servidor (`apps/class-room`), por WebSocket. De momento solo
- * se usa para medir en local: no hay ningún servidor publicado.
+ * La sala en el servidor (`apps/class-room`), por WebSocket. Si se corta (el
+ * móvil se duerme, cambia de wifi a datos), vuelve a entrar solo.
  */
 export class SocketLink implements ClassLink {
-  private readonly socket: WebSocket;
-  private readonly waiting: string[] = [];
+  private socket: WebSocket | undefined;
+  private closed = false;
+  private tries = 0;
+  private retry: number | undefined;
+  private readonly alive: number;
+  /** Distinto en cada pestaña: al volver, sustituye al que se quedó a medias. */
+  private readonly device = crypto.randomUUID();
 
-  constructor(url: string, deliver: (message: ServerMessage) => void, hello: { nick: string; look: MateLook }) {
-    this.socket = new WebSocket(url);
-    this.socket.addEventListener('open', () => {
-      this.socket.send(JSON.stringify({ t: 'hello', ...hello }));
-      for (const m of this.waiting.splice(0)) this.socket.send(m);
+  constructor(
+    private readonly o: SocketOptions,
+    private readonly deliver: (message: ServerMessage) => void,
+    private readonly status: (status: LinkStatus) => void,
+  ) {
+    this.connect();
+    this.alive = window.setInterval(() => this.write({ t: 'vivo' }), ALIVE_MS);
+    document.addEventListener('visibilitychange', this.wake);
+  }
+
+  /** Al volver a la pestaña no espera a que toque: entra ya. */
+  private readonly wake = (): void => {
+    if (document.visibilityState !== 'visible' || this.retry === undefined) return;
+    window.clearTimeout(this.retry);
+    this.connect();
+  };
+
+  private connect(): void {
+    this.retry = undefined;
+    this.status('connecting');
+    const socket = new WebSocket(this.o.url);
+    this.socket = socket;
+    socket.addEventListener('open', () => {
+      const { nick, look, key, teacher } = this.o;
+      this.write({ t: 'hello', clave: key, aparato: this.device, nick, look, maestra: teacher });
     });
-    this.socket.addEventListener('message', (e) => {
-      if (typeof e.data === 'string') deliver(JSON.parse(e.data) as ServerMessage);
+    socket.addEventListener('message', (e) => {
+      if (this.socket !== socket || typeof e.data !== 'string') return;
+      const message = JSON.parse(e.data) as ServerMessage;
+      if (message.t === 'welcome') {
+        this.tries = 0;
+        this.status('on');
+      }
+      this.deliver(message);
+    });
+    socket.addEventListener('close', (e) => {
+      if (this.closed || this.socket !== socket) return;
+      if (DO_NOT_RETRY.has(e.code)) return void this.status('refused');
+      this.status('connecting');
+      this.retry = window.setTimeout(() => this.connect(), Math.min(15_000, 1000 * 2 ** this.tries++));
     });
   }
 
+  private write(message: object): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+  }
+
+  /** Sin conexión no se guarda nada para luego: al volver, `LiveClass` dice dónde está. */
   send(message: ClientMessage): void {
-    const text = JSON.stringify(message);
-    if (this.socket.readyState === WebSocket.OPEN) this.socket.send(text);
-    else if (this.socket.readyState === WebSocket.CONNECTING) this.waiting.push(text);
+    this.write(message);
+  }
+
+  teacher(command: TeacherCommand): void {
+    this.write({ t: 'maestra', orden: command });
   }
 
   close(): void {
-    this.socket.close();
+    this.closed = true;
+    window.clearInterval(this.alive);
+    window.clearTimeout(this.retry);
+    document.removeEventListener('visibilitychange', this.wake);
+    this.socket?.close();
   }
 }

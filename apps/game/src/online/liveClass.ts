@@ -27,6 +27,9 @@ export interface ClassLink {
   close(): void;
 }
 
+/** Cómo va la conexión: dentro, entrando (o volviendo a entrar) o la sala ha dicho que no. */
+export type LinkStatus = 'on' | 'connecting' | 'refused';
+
 /** Lo que se ve encima de alguien: una frase o una carita. */
 export interface Speech {
   readonly phrase?: PhraseId;
@@ -48,6 +51,7 @@ export const SPEECH_MS = 2500;
 export const SEND_MS = 600;
 
 export type LiveEvent =
+  /** Han cambiado los permisos o la conexión. */
   | { t: 'flags' }
   | { t: 'said'; id: number; phrase: PhraseId; toYou: boolean }
   /** La sala no ha dejado pasar una frase. */
@@ -62,7 +66,10 @@ export class LiveClass {
   readonly mates = new Map<number, LiveMate>();
   /** Lo que he dicho yo (se ve encima de mi personaje). */
   speech: Speech | undefined;
+  status: LinkStatus = 'on';
   private region: string | undefined;
+  /** Dónde estoy, para volver a entrar si se corta la conexión. */
+  private at: Point = { x: 0, y: 0 };
   private walk: { from: Point; path: Point[]; ms: number; since: number } | undefined;
   private busy = false;
   private readonly listeners = new Set<(event: LiveEvent) => void>();
@@ -70,6 +77,8 @@ export class LiveClass {
   constructor(
     private readonly link: ClassLink,
     private readonly now: () => number,
+    /** Los compañeros son inventados: se dice en pantalla. */
+    readonly simulated = true,
   ) {}
 
   on(listener: (event: LiveEvent) => void): () => void {
@@ -93,6 +102,11 @@ export class LiveClass {
         this.nick = message.nick;
         this.banner = message.banner;
         this.setFlags(message.flags);
+        // Ya estaba en el mapa (acaba de conectar, o se cortó y ha vuelto): la sala no sabe dónde.
+        if (this.region !== undefined) {
+          this.link.send({ t: 'enter', region: this.region, x: this.at.x, y: this.at.y });
+          if (this.busy) this.link.send({ t: 'busy', on: true });
+        }
         return;
       case 'flags':
         this.setFlags(message.flags);
@@ -146,6 +160,17 @@ export class LiveClass {
     this.emit({ t: 'flags' });
   }
 
+  /** Cambia la conexión. Sin ella no se ve a nadie: mejor que ver muñecos parados. */
+  setStatus(status: LinkStatus): void {
+    this.status = status;
+    if (status !== 'on') {
+      this.walk = undefined;
+      this.mates.clear();
+      this.flags = { open: false, frozen: false, phrases: false };
+    }
+    this.emit({ t: 'flags' });
+  }
+
   private emit(event: LiveEvent): void {
     for (const l of [...this.listeners]) l(event);
   }
@@ -155,6 +180,7 @@ export class LiveClass {
   /** Entra en el mapa de una región (o vuelve a él). */
   enter(region: string, at: Point): void {
     this.region = region;
+    this.at = { ...at };
     this.walk = undefined;
     this.mates.clear();
     this.link.send({ t: 'enter', region, x: at.x, y: at.y });
@@ -168,6 +194,7 @@ export class LiveClass {
     if (w && last && (last.x !== from.x || last.y !== from.y || Math.abs(w.ms - ms) > 15)) this.flush();
     this.walk ??= { from: { ...from }, path: [], ms, since: this.now() };
     this.walk.path.push({ ...to });
+    this.at = { ...to };
   }
 
   private flush(): void {

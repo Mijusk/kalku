@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Locale } from '@kalku/exercises';
 import type { Point } from '@kalku/world';
 import { creatureStageTexture, heroArt, mateTexture } from '../art/textures';
-import { tr } from '../i18n';
+import { tr, trf } from '../i18n';
 import { reducedMotion } from '../ui/fx';
 import { glyph, withIcon } from '../ui/icons';
 import { LiveSheet, bannerGlyph, faceGlyph, faceText, phraseText } from './livePanels';
@@ -16,6 +16,13 @@ const SHOWN = { small: { tags: 6, bubbles: 3 }, big: { tags: 12, bubbles: 6 } } 
 const BUSY_AFTER_MS = 700;
 /** Media anchura de un globo (px), para que no se salga de la pantalla. */
 const BUBBLE_HALF = 88;
+
+/**
+ * Cada compañero anda un poco a un lado de su casilla: todos entran por el
+ * mismo sitio y, si no, quedarían unos encima de otros y no se vería a nadie.
+ */
+const ASIDE: readonly (readonly [number, number])[] = [[6, 1], [-6, 1], [3, -4], [-3, 5], [-4, -4], [5, 5], [0, -6]];
+const asideOf = (id: number): readonly [number, number] => ASIDE[id % ASIDE.length] ?? [0, 0];
 
 interface MateSprite {
   body: Phaser.GameObjects.Image;
@@ -55,6 +62,7 @@ export class WorldMates {
   private readonly sprites = new Map<number, MateSprite>();
   private readonly tags = new Map<string, Tag>();
   private readonly layer = document.createElement('div');
+  private readonly label = document.createElement('p');
   private readonly sheet = new LiveSheet(() => document.getElementById('game'));
   private readonly talk: HTMLButtonElement;
   private readonly halo: Phaser.GameObjects.Image[];
@@ -87,10 +95,9 @@ export class WorldMates {
     });
     (document.querySelector('#ui .world-move') ?? document.getElementById('ui'))?.prepend(this.talk);
 
-    const label = document.createElement('p');
-    label.className = 'live-simulated';
-    label.textContent = tr('liveSimulated', locale);
-    this.layer.append(label);
+    this.label.className = 'live-simulated';
+    this.label.setAttribute('role', 'status');
+    this.layer.append(this.label);
 
     this.off = live.on((e) => {
       if (e.t === 'flags') this.refresh();
@@ -156,8 +163,9 @@ export class WorldMates {
     live.update(dt, (m, at) => {
       alive.add(m.mate.id);
       const s = this.spriteOf(m);
-      const x = at.x * TILE + TILE / 2;
-      const y = at.y * TILE + TILE / 2;
+      const [dx, dy] = asideOf(m.mate.id);
+      const x = at.x * TILE + TILE / 2 + dx;
+      const y = at.y * TILE + TILE / 2 + dy;
       s.x = x;
       s.y = y;
       const seen = x > view.x - 24 && x < view.right + 24 && y > view.y - 24 && y < view.bottom + 32;
@@ -194,7 +202,19 @@ export class WorldMates {
     if (now - this.picked > 200) {
       this.picked = now;
       this.pickTags(now);
+      this.describe();
     }
+  }
+
+  /** El aviso de abajo: compañeros simulados, cuántos hay en este mapa o cómo va la conexión. */
+  private describe(): void {
+    const { live, locale } = this.o;
+    const text =
+      live.status === 'refused' ? tr('liveRefused', locale)
+      : live.status === 'connecting' ? tr('liveConnecting', locale)
+      : live.simulated ? tr('liveSimulated', locale)
+      : trf('liveTestRoom', locale, { n: live.mates.size + 1 });
+    if (this.label.textContent !== text) this.label.textContent = text;
   }
 
   // -------------------------------------------------------------- por dentro

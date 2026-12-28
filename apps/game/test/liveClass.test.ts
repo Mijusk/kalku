@@ -86,6 +86,21 @@ describe('la clase en directo en el aparato', () => {
     expect(sent).toEqual([{ t: 'rest', id: 2 }]);
   });
 
+  it('si se corta la conexión no se ve a nadie, y al volver dice dónde está', () => {
+    const { live, sent, clock } = setup();
+    live.step({ x: 5, y: 5 }, { x: 6, y: 5 }, 150);
+    clock.now = SEND_MS;
+    live.update(16, () => undefined);
+    live.setStatus('connecting');
+    expect(live.mates.size).toBe(0);
+    expect(live.canTalk()).toBe(false);
+    sent.length = 0;
+    live.setStatus('on');
+    live.receive({ t: 'welcome', you: 7, banner: 3, nick: 'Zorro', flags: OPEN });
+    expect(sent).toEqual([{ t: 'enter', region: 'pradera-uno', x: 6, y: 5 }]);
+    expect(live.canTalk()).toBe(true);
+  });
+
   it('una lista de otra región llega tarde y no se usa', () => {
     const { live } = setup();
     live.enter('bosque-decenas', { x: 1, y: 1 });

@@ -1886,6 +1886,9 @@ export const STRINGS = {
   liveWaitAsk: { es: 'Ya se lo has preguntado. Ahora le toca decidir.', ca: 'Ja li ho has preguntat. Ara li toca decidir.' },
   liveFrozen: { es: '¡Ojos a la pizarra!', ca: 'Ulls a la pissarra!' },
   liveFrozenHint: { es: 'El juego te espera. No se pierde nada.', ca: 'El joc t’espera. No es perd res.' },
+  liveTestRoom: { es: 'Sala de prueba: {n} en este mapa', ca: 'Sala de prova: {n} en aquest mapa' },
+  liveConnecting: { es: 'Entrando en la clase…', ca: 'Entrant a la classe…' },
+  liveRefused: { es: 'No has entrado en la clase. Sigues jugando por tu cuenta.', ca: 'No has entrat a la classe. Continues jugant pel teu compte.' },
   liveSimulated: { es: 'Clase de prueba: compañeros simulados', ca: 'Classe de prova: companys simulats' },
 } as const satisfies Record<string, Record<Locale, string>>;
 

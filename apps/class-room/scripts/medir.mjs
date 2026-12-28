@@ -29,7 +29,7 @@ for (let r = 0; r < rooms; r++) {
       total.sentBytes += text.length;
       socket.send(text);
     };
-    socket.addEventListener('open', () => send({ t: 'hello', nick: `Sim ${i + 1}`, look: { outfit: { body: 'piel-1', hair: 'corto', clothes: 'camiseta' }, badge: i % 6 } }));
+    socket.addEventListener('open', () => send({ t: 'hello', clave: 'local', aparato: `${r}-${i}`, nick: `Sim ${i + 1}`, look: { outfit: { body: 'piel-1', hair: 'corto', clothes: 'camiseta' }, badge: i % 6 } }));
     socket.addEventListener('close', () => (total.closed += 1));
     socket.addEventListener('message', (e) => {
       const now = performance.now();
