@@ -3,6 +3,13 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-28 · Papeles del mapa de clase en directo: borradores, y lo que falta antes de un niño
+
+- **Qué hay:** evaluación de impacto, anexo 2 para el centro y permiso de las familias (con texto para leer a los niños), en castellano y catalán, en `docs/legal/*-clase-en-directo.*`. Son borradores para un abogado. No se enlazan desde la página de docentes: la función no existe aún para centros.
+- **Cloudflare cambia de papel.** Hoy los papeles dicen que solo entrega ficheros. Con la sala trataría datos del alumnado en memoria, así que habrá que cambiar contrato, ficha, carta, registro, ENS y política **cuando se encienda, no antes**. Fijar la sala en la UE no garantiza que la conexión entre siempre por la UE; eso es de un plan Enterprise. Lo decide el abogado.
+- **Permiso además de la función educativa**, propuesto y pendiente del abogado. Quien no lo tenga juega igual y gana lo mismo.
+- **Hueco encontrado:** con la sala de Cloudflare, «Avisar a mi maestra» llega a la sala pero a ninguna pantalla del docente. Va en la lista de lo que hay que construir antes de un niño (apartado 7 de la evaluación).
+
 ## 2026-12-28 · En el Corro se ve el golpe, y las reglas se quedan como están
 
 - **Contexto:** a Luis el duelo le pareció «un poco cutre», una especie de piedra, papel o tijera. La estrategia está (los gestos se gastan y se ve qué le queda al otro), pero en pantalla solo salían dos dibujos quietos encima de las cabezas.

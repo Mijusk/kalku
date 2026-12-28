@@ -2,7 +2,7 @@
 
 Cómo publicar la sala de «Mi clase en directo» (`apps/class-room`) para que varios móviles se vean en el mismo mapa. Es gratis y se hace una sola vez, en unos cinco minutos, desde la cuenta de Cloudflare donde ya está alojado Kalku.
 
-**Solo para adultos.** Antes de que entre un niño hacen falta la evaluación de impacto, el anexo del centro y el permiso de las familias.
+**Solo para adultos.** Antes de que entre un niño hacen falta la evaluación de impacto, el anexo del centro y el permiso de las familias. Los borradores y la lista de lo que falta están en `docs/legal/eipd-clase-en-directo.es.md` (apartado 7).
 
 ## 1. Publicar
 

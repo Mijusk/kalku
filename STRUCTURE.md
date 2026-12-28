@@ -36,7 +36,7 @@ kalku/
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
 │   ├── SALA-EN-CLOUDFLARE.md Cómo publicar la sala de prueba de «Mi clase en directo» y entrar con varios móviles
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
-│   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
+│   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones; lo del mapa de clase en directo (EIPD, anexo 2 y permiso de las familias) acaba en `-clase-en-directo` (es/ca, borradores)
 │   └── maquetas/
 │       └── dibujos-por-codigo.html  Maqueta del generador de dibujos (mapa por reglas y semilla, criaturas por piezas)
 │
