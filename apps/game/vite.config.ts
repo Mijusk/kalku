@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -49,6 +50,16 @@ export default defineConfig(({ mode }) => ({
     {
       name: 'kalku-url',
       transformIndexHtml: (html: string) => html.replaceAll('%KALKU_URL%', siteUrl(mode)),
+    },
+    {
+      name: 'kalku-sala-de-prueba',
+      // Solo en las vistas previas: que el navegador deje conectar con la sala de prueba (apps/class-room).
+      // La web publicada sigue sin poder hablar con nadie más que Supabase.
+      closeBundle() {
+        const file = 'dist/_headers';
+        if (!devTools(mode) || !existsSync(file)) return;
+        writeFileSync(file, readFileSync(file, 'utf8').replace('wss://*.supabase.co;', 'wss://*.supabase.co wss://*.workers.dev;'));
+      },
     },
     VitePWA({
       registerType: 'autoUpdate',

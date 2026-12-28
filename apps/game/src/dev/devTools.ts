@@ -13,6 +13,8 @@ import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/ite
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
 import { currentSpeed, SPEED_KEY, SPEEDS } from './speed';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
+import { liveSession, startLive, stopLive } from '../online/start';
+import { qrSvg } from '../ui/cards';
 
 /**
  * Panel de desarrollo para Luis: pasar la historia, saltar de región, ganar
@@ -32,6 +34,8 @@ const CSS = `
 .dev-panel h3 { margin: 4px 0 0; font-size: 12px; text-transform: uppercase; opacity: .7; }
 .dev-panel button { min-height: 40px; border-radius: 8px; border: 0; background: #f3ecd6; color: #1b2a1f; font: inherit; cursor: pointer; text-align: left; padding: 0 10px; }
 .dev-panel button.dev-danger { background: #e8a0a0; }
+.dev-panel .dev-qr { padding: 8px; background: #fff; border-radius: 8px; }
+.dev-panel .dev-qr svg { display: block; width: 100%; height: auto; }
 .dev-panel .dev-state { font-weight: 400; opacity: .85; }
 `;
 
@@ -90,6 +94,49 @@ export function mountDevTools(game: Phaser.Game): void {
         url.searchParams.delete('velocidad');
         window.location.href = url.toString();
       });
+    }
+
+    section('Mi clase en directo');
+    const session = liveSession();
+    if (!session) {
+      add('Entrar con 29 compañeros simulados', () => {
+        startLive(game);
+        if (!active('world')) game.scene.getScenes(true)[0]?.scene.start('world');
+        render();
+      });
+    } else {
+      add('Salir de la clase', () => {
+        stopLive(game);
+        render();
+      });
+      const { flags } = session.live;
+      const order = session.teacher;
+      if (order) {
+        const command = (label: string, t: 'open' | 'freeze' | 'phrases', on: boolean): void => {
+          add(label, () => {
+            order({ t, on });
+            window.setTimeout(render, 900);
+          });
+        };
+        command(flags.open ? 'Maestra: cerrar el mapa' : 'Maestra: abrir el mapa', 'open', !flags.open);
+        command(flags.frozen ? 'Maestra: seguir jugando' : 'Maestra: ojos a la pizarra', 'freeze', !flags.frozen);
+        command(flags.phrases ? 'Maestra: quitar las frases' : 'Maestra: dejar las frases', 'phrases', !flags.phrases);
+      }
+      if (session.invite) {
+        // Se apunta con la cámara de otro móvil y entra en la misma sala.
+        const qr = document.createElement('div');
+        qr.className = 'dev-qr';
+        qr.append(qrSvg(session.invite));
+        panel.append(qr);
+      }
+      if (session.simulated) {
+        const { told, apart, present } = session.simulated.teacherView();
+        const nick = (id: number): string => present.find((x) => x.id === id)?.nick ?? '?';
+        const list = document.createElement('div');
+        list.className = 'dev-state';
+        list.textContent = `Avisos: ${told.map((x) => `${nick(x.from)} avisa de ${nick(x.about)}`).join('; ') || 'ninguno'}. No se ven: ${apart.map(([a, b]) => `${nick(a)} y ${nick(b)}`).join('; ') || 'nadie'}.`;
+        panel.append(list);
+      }
     }
 
     section('Combate');

@@ -1,0 +1,21 @@
+{
+  "name": "@kalku/online",
+  "version": "0.1.0",
+  "private": true,
+  "description": "La sala de «Mi clase en directo»: mensajes, reglas y compañeros simulados. Código puro, sin navegador ni Phaser: vale igual en el servidor y en el juego.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@kalku/exercises": "0.1.0",
+    "@kalku/world": "0.1.0"
+  }
+}

@@ -34,6 +34,7 @@ kalku/
 │   ├── CURRICULO.md          Qué parte del currículo oficial trabaja Kalku (Decret 175/2022), la prueba del jefe y cómo añadir habilidades o currículos
 │   ├── SABIOS.md            Las sabias y sabios de los castillos para docentes: quiénes son, cómo salen, sus trucos, fuentes y lo que se dejó fuera
 │   ├── DECISIONS.md          Registro de decisiones (qué y por qué), la más reciente arriba
+│   ├── SALA-EN-CLOUDFLARE.md Cómo publicar la sala de prueba de «Mi clase en directo» y entrar con varios móviles
 │   ├── ROADMAP.md            Fases y tareas hasta septiembre de 2027
 │   ├── legal/                Plantillas del contrato de encargo para centros, su anexo de funciones de clase en línea y la EIPD de esas funciones (es/ca, borradores)
 │   └── maquetas/
@@ -117,7 +118,17 @@ kalku/
 │   │   │   ├── icons.ts        Los 39 iconos de 12 px que sustituyen a los emojis (`drawIcon(id, { off, tint, dir })`), siluetas en texto con contorno y luz automáticos
 │   │   │   ├── animals.ts      Los 6 animales secretos del login de clase, 16 px (`drawSecretAnimal`)
 │   │   │   ├── npcs.ts         Personajes y objetos de la historia en el mapa: Tecla, Bruno, Lina, Pedrolo, Uni, el Gran Borrón, cristales, tablones y puente
+│   │   │   ├── banner.ts       Los 42 banderines de la clase en directo (`drawBanner`) y los 6 faroles de aventurero (`drawLantern`), 16 px
 │   │   │   └── title.ts        Portada: atardecer de Pradera Uno para cualquier tamaño (cielo con tramado, sol, montañas, lago, colinas), nubes, isla flotante y cifras de adorno
+│   │   └── test/             Tests con vitest
+│   ├── online/               @kalku/online: «Mi clase en directo», TypeScript puro (vale en el juego y en el servidor)
+│   │   ├── src/
+│   │   │   ├── protocol.ts     Todos los mensajes: lo único que un niño puede ver de otro. Seis frases, tres caritas, sin texto libre
+│   │   │   ├── room.ts         La sala: quién ve a quién, latidos, límites para que nadie moleste y las órdenes de la maestra
+│   │   │   ├── track.ts        Mover a un compañero suave entre latidos
+│   │   │   ├── bots.ts         Compañeros simulados (normal, solo, pesado) para probar y medir sin niños
+│   │   │   ├── banner.ts       Un banderín distinto para cada niño de la clase
+│   │   │   └── badge.ts        Insignia de aventurero (nunca del nivel de mates)
 │   │   └── test/             Tests con vitest
 │   └── content/              @kalku/content: contenido del juego como datos, TypeScript puro
 │       ├── src/
@@ -202,6 +213,9 @@ kalku/
 │       └── test/             Tests con vitest (storyWalk.ts: el jugador que sigue la flecha, para walking y el informe del mapa)
 │
 └── apps/
+    ├── class-room/           La sala de «Mi clase en directo» en un servidor (Durable Object de Cloudflare). Para pruebas entre adultos, con clave (docs/SALA-EN-CLOUDFLARE.md)
+    │   ├── src/index.ts        Conexiones y latido; las reglas son las de @kalku/online
+    │   └── scripts/medir.mjs   30 aparatos simulados de verdad: mensajes, KB, retraso y coste (`npm run dev` y luego `npm run medir`)
     └── game/                 @kalku/game: el juego, web instalable (PWA)
         ├── index.html          Contenedores #game (canvas) y #ui (HTML)
         ├── privacidad.html     Página /privacidad (entrada aparte de Vite, sin Phaser)
@@ -252,6 +266,7 @@ kalku/
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
+            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, start (`?clase-viva=demo`)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
             │   ├── devTools.ts   El panel y «ganar de un toque» en combates y acertijos
