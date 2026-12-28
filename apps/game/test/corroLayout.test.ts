@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { CORRO_MAX_TILES, type CorroRound } from '@kalku/content';
 import { CORRO_ROWS, SLAB } from '@kalku/art';
 import { describe, expect, it } from 'vitest';
-import { corroLayout, paintedSlabs } from '../src/scenes/corroLayout';
+import { corroLayout, HIT_MS, paintedSlabs } from '../src/scenes/corroLayout';
 
 const SIZES = [
   [480, 270], [480, 384], [480, 403], [640, 270], [270, 340], [270, 300], [270, 254], [270, 480], [360, 270], [648, 270],
@@ -44,5 +45,11 @@ describe('la pantalla del Corro', () => {
     const before = paintedSlabs(slabs, history.slice(0, 2));
     const after = paintedSlabs(slabs, history);
     before.forEach((o, i) => o !== undefined && expect(after[i]).toBe(o));
+  });
+
+  it('el panel dice quién gana justo cuando chocan los gestos', () => {
+    const css = readFileSync(new URL('../src/ui/corro.css', import.meta.url), 'utf8');
+    const delay = (name: string): number => Number(new RegExp(`${name} [\\d.]+s ease-out ([\\d.]+)s both`).exec(css)?.[1]) * 1000;
+    expect([delay('corro-win'), delay('corro-late')]).toEqual([HIT_MS, HIT_MS]);
   });
 });

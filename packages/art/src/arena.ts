@@ -45,6 +45,21 @@ export function drawSlab(kind: SlabKind): Grid {
   return g;
 }
 
+/** Un eslabón de la Cadena que se lanza: de frente (el aro) o de canto (la barra). Se ponen alternos. */
+export function drawChainLink(edge: boolean): Grid {
+  const rows = edge ? ['.oooooo.', 'ollmmmdo', '.oooooo.'] : ['.oooooo.', 'ollllmmo', 'olo..omo', 'olo..odo', 'ommmmddo', '.oooooo.'];
+  const paint: Readonly<Record<string, string>> = { l: '#e4e7ee', m: '#aab0be', d: '#747b8c' };
+  const g = newGrid(rows[0]?.length ?? 0, rows.length);
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      const color = paint[c];
+      if (c === 'o') setPx(g, x, y, OUTLINE);
+      else if (color) setPx(g, x, y, hex(color));
+    }),
+  );
+  return g;
+}
+
 /** Filas del suelo: 36 losas en un corro (caben de sobra las 30 que se pueden pintar). */
 export const CORRO_ROWS: readonly number[] = [6, 8, 8, 8, 6];
 

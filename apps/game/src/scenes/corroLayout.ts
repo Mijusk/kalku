@@ -64,6 +64,13 @@ export function corroLayout(size: { width: number; height: number }): CorroLayou
   };
 }
 
+/** Los dos gestos se quedan a la vista este rato antes de lanzarse (ms). */
+export const HOLD_MS = 500;
+/** Lo que tardan en chocar (ms). */
+export const FLIGHT_MS = 450;
+/** Cuándo se sabe quién gana la ronda, desde que se enseñan los gestos (ms; también en `corro.css`). */
+export const HIT_MS = HOLD_MS + FLIGHT_MS;
+
 /** Las losas en el orden en que las pinta cada uno: el 0 desde la izquierda y el 1 desde la derecha, hasta encontrarse. */
 export function paintOrder(slabs: readonly { x: number; y: number }[], seat: CorroSeat): number[] {
   const middle = slabs.reduce((sum, s) => sum + s.y, 0) / Math.max(1, slabs.length);

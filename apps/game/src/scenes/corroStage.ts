@@ -9,14 +9,13 @@ import { gestureGlyph, SEAT_SLAB } from '../ui/corroViews';
 import { glyph, pips } from '../ui/icons';
 import { burst, drawBattleBackground, ensureFxTextures } from './battleFx';
 import { battleGameSize, fitGameView } from './battleLayout';
-import { corroLayout, paintedSlabs, paintOrder, type CorroLayout } from './corroLayout';
+import { CorroClash } from './corroClash';
+import { corroLayout, HIT_MS, HOLD_MS, paintedSlabs, paintOrder, type CorroLayout } from './corroLayout';
 
 /** Los vecinos que miran desde detrás del suelo (los de Pradera Uno, que ya se conocen). */
 const CROWD = ['bruno', 'lina', 'olma', 'pedrolo', 'mia'] as const;
 /** Lo que tarda cada losa en pintarse (ms). */
 const PAINT_MS = 110;
-/** Lo que se quedan a la vista los dos gestos antes de decir quién gana (ms; también en `corro.css`). */
-export const REVEAL_MS = 500;
 
 /** El dibujo del Corro: el suelo de losas, los dos jugadores, los vecinos y el marcador de arriba. */
 export class CorroStage {
@@ -28,6 +27,7 @@ export class CorroStage {
   private readonly score: HTMLElement;
   private history: readonly CorroRound[] = [];
   private mood: 'day' | 'dusk' = 'day';
+  private clash: CorroClash | undefined;
 
   constructor(private readonly scene: Phaser.Scene, private readonly locale: Locale, heroKey: string) {
     ensureFxTextures(scene);
@@ -51,6 +51,7 @@ export class CorroStage {
   }
 
   private relayout(): void {
+    this.endClash();
     const { width, height } = this.scene.scale;
     this.layout = corroLayout({ width, height });
     const l = this.layout;
@@ -90,6 +91,7 @@ export class CorroStage {
 
   /** El suelo limpio y los nombres arriba. Sin `names`, sin marcador (antes de jugar). */
   reset(names?: readonly [string, string]): void {
+    this.endClash();
     this.history = [];
     this.setMood('day');
     this.slabs.forEach((s) => s.setTexture(slabTexture(this.scene, 'stone'), 0));
@@ -130,6 +132,7 @@ export class CorroStage {
   }
 
   round(names: readonly [string, string], tiles: readonly [number, number], round: number): void {
+    this.endClash();
     this.renderScore(names, tiles, round);
   }
 
@@ -161,9 +164,10 @@ export class CorroStage {
     const after = paintedSlabs(this.layout.slabs, history);
     this.history = history;
     this.focus(undefined);
-    // Primero, los dos gestos; medio segundo después, quién gana; y luego, las losas y el marcador.
-    ([0, 1] as const).forEach((seat) => this.show(seat, round.picks[seat]));
-    const wait = reducedMotion() ? 0 : REVEAL_MS;
+    // Primero, los dos gestos; luego chocan y se ve quién gana; y al final, las losas y el marcador.
+    const wait = reducedMotion() ? 0 : HIT_MS;
+    if (reducedMotion()) ([0, 1] as const).forEach((seat) => this.show(seat, round.picks[seat]));
+    else this.fight(round);
     this.scene.time.delayedCall(wait, () => {
       sfx(round.winner === undefined ? 'bells' : 'spark');
       if (round.winner !== undefined) {
@@ -173,12 +177,38 @@ export class CorroStage {
     });
     for (const seat of [0, 1] as const) {
       const fresh = paintOrder(this.layout.slabs, seat).filter((i) => after[i] === seat && before[i] !== seat);
-      fresh.forEach((i, n) => this.paint(i, seat, reducedMotion() ? 0 : REVEAL_MS + 200 + n * PAINT_MS));
+      fresh.forEach((i, n) => this.paint(i, seat, reducedMotion() ? 0 : HIT_MS + 200 + n * PAINT_MS));
     }
-    this.scene.time.delayedCall(wait * 2, () => {
+    this.scene.time.delayedCall(wait === 0 ? 0 : wait + 500, () => {
       // Si ya han pasado a otra cosa, el marcador ya está puesto.
       if (this.history === history) this.renderScore(names, tiles, history.length - 1);
     });
+  }
+
+  /** Los dos lanzan lo suyo. Quien pierde la ronda solo se echa un poco atrás. */
+  private fight(round: CorroRound): void {
+    const { heroes: feet, heroScale: scale } = this.layout;
+    this.clash = new CorroClash(this.scene, { feet, scale, picks: round.picks, winner: round.winner });
+    const { clash } = this;
+    const lean = (seat: CorroSeat, dx: number, ms: number): void => {
+      const h = this.heroes[seat];
+      const { x } = this.layout.heroes[seat];
+      this.scene.tweens.add({ targets: h, x: x + (seat === 0 ? dx : -dx) * scale, duration: ms, yoyo: true, ease: 'Quad.easeOut', onComplete: () => h.setX(x) });
+    };
+    this.scene.time.delayedCall(HOLD_MS, () => {
+      if (this.clash !== clash) return;
+      lean(0, 3, 110);
+      lean(1, 3, 110);
+    });
+    this.scene.time.delayedCall(HIT_MS, () => {
+      const { winner } = round;
+      if (this.clash === clash && winner !== undefined) lean(winner === 0 ? 1 : 0, -3, 90);
+    });
+  }
+
+  private endClash(): void {
+    this.clash?.stop();
+    this.clash = undefined;
   }
 
   private show(seat: CorroSeat, gesture: CorroGesture): void {

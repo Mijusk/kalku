@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORRO_RING, CORRO_ROWS, drawCorroRing, drawSlab, EMPTY, SLAB, type SlabKind } from '../src/index.js';
+import { CORRO_RING, CORRO_ROWS, drawChainLink, drawCorroRing, drawSlab, EMPTY, SLAB, type SlabKind } from '../src/index.js';
 
 const lum = (c: number): number => 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
 
@@ -26,5 +26,13 @@ describe('El suelo del Corro', () => {
     expect([g.width, g.height]).toEqual([CORRO_RING.width, CORRO_RING.height]);
     expect(g.px[0]).toBe(EMPTY);
     expect(g.px[g.px.length - 1]).toBe(EMPTY);
+  });
+
+  it('los eslabones encajan: el de frente tiene agujero y el de canto cabe dentro', () => {
+    const front = drawChainLink(false);
+    const edge = drawChainLink(true);
+    expect(front.width).toBe(edge.width);
+    expect(edge.height).toBeLessThan(front.height);
+    expect(front.px[Math.floor(front.height / 2) * front.width + front.width / 2]).toBe(EMPTY);
   });
 });
