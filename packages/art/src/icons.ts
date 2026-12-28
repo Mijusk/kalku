@@ -781,6 +781,58 @@ const DEFS = {
       '............',
     ],
   },
+  /** Las tres caritas con las que se contesta a «¿Cómo vas?». */
+  faceHappy: {
+    main: AMARILLO,
+    rows: [
+      '............',
+      '...xxxxxx...',
+      '..xxxxxxxx..',
+      '.xxoxxxxoxx.',
+      '.xxoxxxxoxx.',
+      '.xxxxxxxxxx.',
+      '.xoxxxxxxox.',
+      '.xxooooooxx.',
+      '..xxwwwwxx..',
+      '...xxxxxx...',
+      '............',
+      '............',
+    ],
+  },
+  faceFocused: {
+    main: NARANJA,
+    rows: [
+      '............',
+      '...xxxxxx...',
+      '..xxxxxxxx..',
+      '.xooxxxxoox.',
+      '.xxxoxxoxxx.',
+      '.xxoxxxxoxx.',
+      '.xxxxxxxxxx.',
+      '.xxxxxxxxxx.',
+      '..xxooooxx..',
+      '...xxxxxx...',
+      '............',
+      '............',
+    ],
+  },
+  faceTired: {
+    main: AZUL,
+    rows: [
+      '............',
+      '...xxxxxx...',
+      '..xxxxxxxx..',
+      '.xxxxxxxxxx.',
+      '.xoooxxooox.',
+      '.xxxxxxxxxx.',
+      '.xxxxxxxxxx.',
+      '.xxxxooxxxx.',
+      '..xxxooxxx..',
+      '...xxxxxx...',
+      '............',
+      '............',
+    ],
+  },
 } satisfies Record<string, IconDef>;
 
 export type IconId = keyof typeof DEFS;

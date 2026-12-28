@@ -13,6 +13,7 @@ import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/ite
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
 import { currentSpeed, SPEED_KEY, SPEEDS } from './speed';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
+import { liveSession, startLive, stopLive } from '../online/start';
 
 /**
  * Panel de desarrollo para Luis: pasar la historia, saltar de región, ganar
@@ -90,6 +91,39 @@ export function mountDevTools(game: Phaser.Game): void {
         url.searchParams.delete('velocidad');
         window.location.href = url.toString();
       });
+    }
+
+    section('Mi clase en directo');
+    const session = liveSession();
+    if (!session) {
+      add('Entrar con 29 compañeros simulados', () => {
+        startLive(game);
+        if (!active('world')) game.scene.getScenes(true)[0]?.scene.start('world');
+        render();
+      });
+    } else {
+      add('Salir de la clase simulada', () => {
+        stopLive(game);
+        render();
+      });
+      const sim = session.simulated;
+      if (sim) {
+        const { flags, told, apart, present } = sim.teacherView();
+        const nick = (id: number): string => present.find((x) => x.id === id)?.nick ?? '?';
+        const command = (label: string, t: 'open' | 'freeze' | 'phrases', on: boolean): void => {
+          add(label, () => {
+            sim.teacher({ t, on });
+            window.setTimeout(render, 700);
+          });
+        };
+        command(flags.open ? 'Maestra: cerrar el mapa' : 'Maestra: abrir el mapa', 'open', !flags.open);
+        command(flags.frozen ? 'Maestra: seguir jugando' : 'Maestra: ojos a la pizarra', 'freeze', !flags.frozen);
+        command(flags.phrases ? 'Maestra: quitar las frases' : 'Maestra: dejar las frases', 'phrases', !flags.phrases);
+        const list = document.createElement('div');
+        list.className = 'dev-state';
+        list.textContent = `Avisos: ${told.map((x) => `${nick(x.from)} avisa de ${nick(x.about)}`).join('; ') || 'ninguno'}. No se ven: ${apart.map(([a, b]) => `${nick(a)} y ${nick(b)}`).join('; ') || 'nadie'}.`;
+        panel.append(list);
+      }
     }
 
     section('Combate');

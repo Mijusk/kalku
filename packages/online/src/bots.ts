@@ -26,8 +26,8 @@ export interface BotOptions {
   target?: number;
 }
 
-/** Pasos de cada mensaje: el camino se manda a trozos, como hace el juego. */
-const CHUNK = 12;
+/** Pasos de cada mensaje: el camino se manda a trozos de unos 600 ms, como hace el juego (`LiveClass`). */
+const CHUNK = 4;
 
 export class BotClient {
   readonly kind: BotKind;
@@ -85,7 +85,7 @@ export class BotClient {
   private hear(from: number, phrase: PhraseId, toMe: boolean, now: number): void {
     const later = now + this.rng.int(900, 2600);
     if (phrase === 'jugamos' && toMe) this.answers.push({ at: later, message: { t: 'say', p: 'ahora-no', to: from } });
-    else if (phrase === 'como-vas' && this.rng.chance(0.6)) this.answers.push({ at: later, message: { t: 'face', f: this.rng.pick(['happy', 'happy', 'meh', 'tired'] as const) } });
+    else if (phrase === 'como-vas' && this.rng.chance(0.6)) this.answers.push({ at: later, message: { t: 'face', f: this.rng.pick(['happy', 'happy', 'focused', 'tired'] as const) } });
     else if (phrase === 'hola' && this.rng.chance(0.4)) this.answers.push({ at: later, message: { t: 'say', p: 'hola' } });
   }
 
@@ -123,7 +123,8 @@ export class BotClient {
       const at = target === undefined ? undefined : this.mates.get(target);
       if (target !== undefined && at) {
         out.push({ t: 'say', p: 'jugamos', to: target });
-        this.route = pathTo(this.options.map, this.at, at).slice(0, -1);
+        // Va detrás de donde está ahora, no de donde estaba.
+        this.route = pathTo(this.options.map, this.at, at).slice(0, -1).slice(0, CHUNK);
         this.until = now + 700;
         return this.route.length > 0;
       }

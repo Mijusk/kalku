@@ -42,7 +42,7 @@ export const ROOM = {
   /** A cuántas casillas se oyen las frases que son para todos. */
   hearTiles: 9,
   /** Seguir a quien ha dicho «Ahora no»: a cuántas casillas y cuánto rato para dejar de verse. */
-  follow: { tiles: 2, ms: 20_000 },
+  follow: { tiles: 4, ms: 20_000 },
   /** Mensajes por segundo de un aparato; los de más no se leen. */
   messagesPerSecond: 12,
 } as const;
@@ -166,9 +166,9 @@ export class Room {
     this.outbox = this.outbox.filter((o) => o.to !== id);
   }
 
-  /** ¿Se pueden ver estos dos ahora? Misma región y nadie los ha separado. */
+  /** ¿Se pueden ver estos dos ahora? Sala abierta, misma región y nadie los ha separado. */
   private sees(a: Member, b: Member): boolean {
-    return a.id !== b.id && a.region !== undefined && a.region === b.region && !this.apart.has(pairKey(a.id, b.id));
+    return this.flags.open && a.id !== b.id && a.region !== undefined && a.region === b.region && !this.apart.has(pairKey(a.id, b.id));
   }
 
   /** Llega un mensaje de un aparato. Lo que no vale o pasa de los límites no hace nada. */
@@ -262,8 +262,9 @@ export class Room {
 
   /**
    * El que se pasa 20 s detrás de quien le ha dicho «Ahora no» deja de verle,
-   * y al revés, toda la sesión. El rato sube mientras se mueve pegado a él,
-   * se queda igual si los dos están quietos y baja al irse. Solo cuenta tras
+   * y al revés, toda la sesión. El rato sube mientras van juntos y alguno de
+   * los dos anda, se queda igual si están quietos (los dos hacen una cuenta en
+   * la misma plaza) y baja despacio al irse: el que siempre vuelve no se libra. Solo cuenta tras
    * un «Ahora no»: dos amigos que corren juntos no se separan.
    */
   private watchFollowers(now: number): void {
@@ -274,7 +275,8 @@ export class Room {
         const other = this.members.get(otherId);
         if (!other || !this.sees(me, other)) continue;
         const close = near(me.at, other.at, ROOM.follow.tiles);
-        const change = !close ? -dt / 2 : now - me.movedAt < 3000 ? dt : 0;
+        const walking = now - Math.max(me.movedAt, other.movedAt) < 3000;
+        const change = !close ? -dt / 4 : walking ? dt : 0;
         const total = Math.max(0, (me.following.get(otherId) ?? 0) + change);
         me.following.set(otherId, total);
         if (total >= ROOM.follow.ms) this.apart.add(pairKey(me.id, otherId));

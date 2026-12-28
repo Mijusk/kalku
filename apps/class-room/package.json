@@ -1,0 +1,14 @@
+{
+  "name": "@kalku/class-room",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "La sala de «Mi clase en directo» en un servidor de Cloudflare (Durable Object). Prototipo: solo se lanza en local.",
+  "scripts": {
+    "dev": "npx --yes wrangler@4 dev --port 8799 --var PRUEBA_LOCAL:si",
+    "medir": "npx --yes tsx@4 scripts/medir.mjs"
+  },
+  "dependencies": {
+    "@kalku/online": "*"
+  }
+}

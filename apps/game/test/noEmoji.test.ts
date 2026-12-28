@@ -17,7 +17,7 @@ const FORBIDDEN = /[\p{So}\p{Extended_Pictographic}]\u{FE0F}?|[\u{FE0F}\u{20E3}]
 const ALLOWED = /[▢\u{2500}-\u{257F}]/u;
 
 const ROOT = join(__dirname, '..', '..', '..');
-const DIRS = ['apps/game/src', 'packages/content/src', 'packages/exercises/src', 'packages/art/src', 'packages/world/src', 'supabase/functions'];
+const DIRS = ['apps/game/src', 'packages/content/src', 'packages/exercises/src', 'packages/art/src', 'packages/world/src', 'packages/online/src', 'supabase/functions'];
 const EXT = /\.(ts|css|html)$/;
 
 

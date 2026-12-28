@@ -179,3 +179,19 @@ describe('la sala de la clase', () => {
     expect(PRADERA.width).toBeGreaterThan(40);
   });
 });
+
+describe('cerrar y volver a abrir', () => {
+  it('al cerrar dejan de verse todos y al abrir vuelven', () => {
+    const r = room();
+    const a = joined(r, 'Zorro', 1, 1);
+    const b = joined(r, 'Luna', 2, 1);
+    ticks(r, 0);
+    r.teacher({ t: 'open', on: false });
+    const closed = r.tick(2000).filter((o) => o.to === a).map((o) => o.message);
+    expect(closed).toContainEqual({ t: 'flags', flags: { open: false, frozen: false, phrases: true } });
+    expect(closed).toContainEqual({ t: 'tick', left: [b] });
+    r.teacher({ t: 'open', on: true });
+    const back = r.tick(2500).filter((o) => o.to === a).map((o) => o.message);
+    expect(back.some((m) => m.t === 'tick' && m.join?.some((x) => x.id === b))).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@
     { "path": "packages/art" },
     { "path": "packages/content" },
     { "path": "packages/online" },
-    { "path": "apps/game" }
+    { "path": "apps/game" },
+    { "path": "apps/class-room" }
   ]
 }

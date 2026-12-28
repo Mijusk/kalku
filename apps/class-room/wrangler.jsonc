@@ -1,0 +1,9 @@
+{
+  // Prototipo: NO está publicado. Publicarlo es un servicio nuevo y lo decide Luis (docs/DECISIONS.md, 28 dic 2026).
+  "name": "kalku-class-room",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ClassRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClassRoom"] }]
+}

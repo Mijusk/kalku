@@ -13,8 +13,8 @@ export type PhraseId = (typeof PHRASES)[number];
 /** Las que se le dicen a alguien concreto: solo las ve esa persona. */
 export const DIRECT_PHRASES: ReadonlySet<PhraseId> = new Set<PhraseId>(['jugamos', 'ahora-no']);
 
-/** La carita con la que se contesta, si se quiere, a «¿Cómo vas?». */
-export const FACES = ['happy', 'meh', 'tired'] as const;
+/** La carita con la que se contesta, si se quiere, a «¿Cómo vas?»: contenta, concentrada o cansada. */
+export const FACES = ['happy', 'focused', 'tired'] as const;
 export type Face = (typeof FACES)[number];
 
 /** Un paso por letra, para que un camino entero quepa en un mensaje corto. */
@@ -71,6 +71,8 @@ export interface MateLook {
   readonly shoes?: string;
   /** La criatura que le acompaña y su forma. */
   readonly companion?: { readonly id: string; readonly stage: 1 | 2 | 3; readonly shiny?: boolean };
+  /** El artilugio que enseña en su ficha (el último grande que ha ganado), si tiene. */
+  readonly gadget?: string;
   /** Insignia de aventurero, de 0 a 5 (ver `badge.ts`). */
   readonly badge: number;
 }
@@ -189,6 +191,7 @@ export function parseLook(raw: unknown): MateLook {
   }
   const badge = typeof o.badge === 'number' && Number.isInteger(o.badge) ? Math.min(5, Math.max(0, o.badge)) : 0;
   const shoes = id(o.shoes);
+  const gadget = id(o.gadget);
   const c = isObject(o.companion) ? o.companion : undefined;
   const cid = c ? id(c.id) : undefined;
   const stage = c?.stage === 2 || c?.stage === 3 ? c.stage : 1;
@@ -196,6 +199,7 @@ export function parseLook(raw: unknown): MateLook {
     outfit,
     badge,
     ...(shoes ? { shoes } : {}),
+    ...(gadget ? { gadget } : {}),
     ...(cid ? { companion: { id: cid, stage, ...(c?.shiny === true ? { shiny: true } : {}) } } : {}),
   };
 }
