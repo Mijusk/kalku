@@ -126,6 +126,7 @@ kalku/
 │   │   ├── src/
 │   │   │   ├── protocol.ts     Todos los mensajes: lo único que un niño puede ver de otro. Seis frases, tres caritas, sin texto libre
 │   │   │   ├── room.ts         La sala: quién ve a quién, latidos, límites para que nadie moleste y las órdenes de la maestra
+│   │   │   ├── duel.ts         Un duelo del Corro entre dos aparatos: qué le toca a cada uno y qué puede saber del otro
 │   │   │   ├── track.ts        Mover a un compañero suave entre latidos
 │   │   │   ├── bots.ts         Compañeros simulados (normal, solo, pesado) para probar y medir sin niños
 │   │   │   ├── banner.ts       Un banderín distinto para cada niño de la clase
@@ -226,7 +227,7 @@ kalku/
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
-        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, partidas enteras del Corro (`corro`), capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, partidas enteras del Corro (`corro`) y entre tres aparatos con la sala (`corro-en-red`), capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -271,7 +272,7 @@ kalku/
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
-            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, start (`?clase-viva=demo`)
+            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, CorroLiveScene (el Corro con otro aparato), start (`?clase-viva=demo`)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
             │   ├── devTools.ts   El panel y «ganar de un toque» en combates y acertijos
@@ -294,6 +295,7 @@ kalku/
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
             │   ├── CorroScene.ts   El Corro: sala, reglas, duelo contra Nora o de dos en un aparato, Lupa y entrenamiento
+            │   ├── corroPanel.ts   El panel del Corro y la cuenta de cada ronda (pistas, Uni, ver cómo se hace); lo usan el duelo en un aparato y el de dos por la red
             │   ├── corroStage.ts   El dibujo del Corro: losas que se pintan, los dos jugadores, el público y el marcador
             │   ├── corroLayout.ts  Dónde va cada cosa del Corro según la pantalla (función pura)
             │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos

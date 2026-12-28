@@ -8,5 +8,5 @@
     "types": []
   },
   "include": ["src"],
-  "references": [{ "path": "../exercises" }, { "path": "../world" }]
+  "references": [{ "path": "../exercises" }, { "path": "../world" }, { "path": "../content" }]
 }

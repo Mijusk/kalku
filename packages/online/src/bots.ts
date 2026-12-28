@@ -1,6 +1,7 @@
 import { createRng, type Rng } from '@kalku/exercises';
 import { pathTo, type Point, type WorldMap } from '@kalku/world';
-import { encodeSteps, endOf, type ClientMessage, type Mate, type PhraseId, type ServerMessage } from './protocol.js';
+import { corroOptions } from '@kalku/content/corro';
+import { encodeSteps, endOf, type ClientMessage, type DuelView, type Mate, type PhraseId, type ServerMessage } from './protocol.js';
 
 /**
  * Compañeros simulados, para ver la clase llena sin datos de ningún niño.
@@ -24,6 +25,8 @@ export interface BotOptions {
   start: Point;
   /** A quién persigue un `pesado` (si no, al primero que ve). */
   target?: number;
+  /** Juega al Corro si se lo piden (si no, contesta «Ahora no»). */
+  plays?: boolean;
 }
 
 /** Pasos de cada mensaje: el camino se manda a trozos de unos 600 ms, como hace el juego (`LiveClass`). */
@@ -43,6 +46,7 @@ export class BotClient {
   private ms: number;
   private answers: { at: number; message: ClientMessage }[] = [];
   private entered = false;
+  private dueling = false;
 
   constructor(private readonly options: BotOptions) {
     this.kind = options.kind ?? 'normal';
@@ -72,6 +76,9 @@ export class BotClient {
         for (const [id, x, y, s] of message.move ?? []) this.mates.set(id, endOf({ x, y }, s));
         for (const [id, phrase, toMe] of message.say ?? []) this.hear(id, phrase, toMe === 1, now);
         return;
+      case 'duel':
+        this.duel(message, now);
+        return;
       case 'wait':
         return;
     }
@@ -81,10 +88,24 @@ export class BotClient {
     this.mates.set(m.id, { x: m.x, y: m.y });
   }
 
+  /** Juega como un niño que se lo piensa un poco: gesto al azar, un rato para su cuenta y, a veces, la revancha. */
+  private duel(view: DuelView, now: number): void {
+    this.dueling = true;
+    this.route = [];
+    this.busy = false;
+    const later = (min: number, max: number, message: ClientMessage): void => {
+      // Cada vista es entera: lo que pensaba hacer con la anterior ya no vale.
+      this.answers = [{ at: now + this.rng.int(min, max), message }];
+    };
+    if (view.turn === 'choose') later(1500, 5000, { t: 'pick', r: view.round, g: this.rng.pick(corroOptions(view.hands[0])), again: view.crossed !== undefined });
+    else if (view.turn === 'sum') later(3000, 9000, { t: 'ready', r: view.round });
+    else if (view.turn === 'end') later(3000, 9000, view.over === 'done' && view.left > 0 && !view.gone && !view.again?.[0] && this.rng.chance(0.7) ? { t: 'rematch' } : { t: 'quit' });
+  }
+
   /** Contesta al cabo de un rato, como una persona (y no siempre). */
   private hear(from: number, phrase: PhraseId, toMe: boolean, now: number): void {
     const later = now + this.rng.int(900, 2600);
-    if (phrase === 'jugamos' && toMe) this.answers.push({ at: later, message: { t: 'say', p: 'ahora-no', to: from } });
+    if (phrase === 'jugamos' && toMe) this.answers.push({ at: later, message: this.options.plays && !this.dueling ? { t: 'play', id: from } : { t: 'say', p: 'ahora-no', to: from } });
     else if (phrase === 'como-vas' && this.rng.chance(0.6)) this.answers.push({ at: later, message: { t: 'face', f: this.rng.pick(['happy', 'happy', 'focused', 'tired'] as const) } });
     else if (phrase === 'hola' && this.rng.chance(0.4)) this.answers.push({ at: later, message: { t: 'say', p: 'hola' } });
   }
@@ -99,7 +120,8 @@ export class BotClient {
     }
     for (const a of this.answers.filter((x) => x.at <= now)) out.push(a.message);
     this.answers = this.answers.filter((x) => x.at > now);
-    if (this.frozen || now < this.until) return out;
+    if (out.some((m) => m.t === 'quit')) this.dueling = false;
+    if (this.frozen || this.dueling || now < this.until) return out;
     if (this.busy) {
       this.busy = false;
       out.push({ t: 'busy', on: false });

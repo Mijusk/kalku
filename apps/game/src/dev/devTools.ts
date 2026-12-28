@@ -113,7 +113,7 @@ export function mountDevTools(game: Phaser.Game): void {
       const { flags } = session.live;
       const order = session.teacher;
       if (order) {
-        const command = (label: string, t: 'open' | 'freeze' | 'phrases', on: boolean): void => {
+        const command = (label: string, t: 'open' | 'freeze' | 'phrases' | 'corro', on: boolean): void => {
           add(label, () => {
             order({ t, on });
             window.setTimeout(render, 900);
@@ -122,6 +122,7 @@ export function mountDevTools(game: Phaser.Game): void {
         command(flags.open ? 'Maestra: cerrar el mapa' : 'Maestra: abrir el mapa', 'open', !flags.open);
         command(flags.frozen ? 'Maestra: seguir jugando' : 'Maestra: ojos a la pizarra', 'freeze', !flags.frozen);
         command(flags.phrases ? 'Maestra: quitar las frases' : 'Maestra: dejar las frases', 'phrases', !flags.phrases);
+        command(flags.corro ? 'Maestra: cerrar el Corro' : 'Maestra: abrir el Corro', 'corro', !flags.corro);
       }
       if (session.invite) {
         // Se apunta con la cámara de otro móvil y entra en la misma sala.

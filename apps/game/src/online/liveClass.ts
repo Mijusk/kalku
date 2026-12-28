@@ -4,6 +4,7 @@ import {
   encodeSteps,
   pushMove,
   type ClientMessage,
+  type DuelView,
   type Face,
   type Mate,
   type PhraseId,
@@ -12,6 +13,7 @@ import {
   type Track,
   type TrackView,
 } from '@kalku/online';
+import type { CorroGesture } from '@kalku/content';
 import type { Point } from '@kalku/world';
 
 /**
@@ -55,18 +57,24 @@ export type LiveEvent =
   | { t: 'flags' }
   | { t: 'said'; id: number; phrase: PhraseId; toYou: boolean }
   /** La sala no ha dejado pasar una frase. */
-  | { t: 'wait'; what: 'say' | 'ask' };
+  | { t: 'wait'; what: 'say' | 'ask' | 'play' }
+  /** Ha cambiado el duelo del Corro (o acaba de empezar uno). */
+  | { t: 'duel' };
 
 export class LiveClass {
   you = 0;
   nick = '';
   /** Número de mi banderín. */
   banner = 0;
-  flags: RoomFlags = { open: false, frozen: false, phrases: false };
+  flags: RoomFlags = { open: false, frozen: false, phrases: false, corro: false };
   readonly mates = new Map<number, LiveMate>();
   /** Lo que he dicho yo (se ve encima de mi personaje). */
   speech: Speech | undefined;
   status: LinkStatus = 'on';
+  /** El duelo en el que estoy, como lo ve la sala. */
+  duel: DuelView | undefined;
+  /** El último duelo del que he salido: si la sala aún me lo manda, es que no se enteró. */
+  private quitted: number | undefined;
   private region: string | undefined;
   /** Dónde estoy, para volver a entrar si se corta la conexión. */
   private at: Point = { x: 0, y: 0 };
@@ -87,6 +95,7 @@ export class LiveClass {
   }
 
   close(): void {
+    this.quit();
     this.listeners.clear();
     this.mates.clear();
     this.link.close();
@@ -102,6 +111,8 @@ export class LiveClass {
         this.nick = message.nick;
         this.banner = message.banner;
         this.setFlags(message.flags);
+        // La sala no se acuerda de mi duelo (tardé demasiado en volver, o ha empezado de cero).
+        if (message.resumed !== true) this.cutDuel();
         // Ya estaba en el mapa (acaba de conectar, o se cortó y ha vuelto): la sala no sabe dónde.
         if (this.region !== undefined) {
           this.link.send({ t: 'enter', region: this.region, x: this.at.x, y: this.at.y });
@@ -116,6 +127,10 @@ export class LiveClass {
         if (message.region !== this.region) return;
         this.mates.clear();
         for (const m of message.mates) this.see(m);
+        return;
+      case 'duel':
+        if (message.n === this.quitted) this.link.send({ t: 'quit' });
+        else this.setDuel(message);
         return;
       case 'wait':
         this.emit({ t: 'wait', what: message.what });
@@ -145,6 +160,16 @@ export class LiveClass {
     }
   }
 
+  /** El duelo ya no puede seguir. Si había acabado, se queda como estaba, sin revancha. */
+  private cutDuel(): void {
+    if (this.duel) this.setDuel({ ...this.duel, turn: 'end', over: this.duel.over ?? 'cut', left: 0, gone: true });
+  }
+
+  private setDuel(duel: DuelView): void {
+    this.duel = duel;
+    this.emit({ t: 'duel' });
+  }
+
   private see(m: Mate): void {
     // Quien vuelve a entrar (o ya estaba) se coloca donde dice la sala.
     this.mates.set(m.id, { mate: m, track: createTrack({ x: m.x, y: m.y }), busy: m.busy === true, speech: undefined });
@@ -166,9 +191,10 @@ export class LiveClass {
     if (status !== 'on') {
       this.walk = undefined;
       this.mates.clear();
-      this.flags = { open: false, frozen: false, phrases: false };
+      this.flags = { open: false, frozen: false, phrases: false, corro: false };
     }
     this.emit({ t: 'flags' });
+    if (status === 'refused') this.cutDuel();
   }
 
   private emit(event: LiveEvent): void {
@@ -245,6 +271,34 @@ export class LiveClass {
   rest(id: number): void {
     this.link.send({ t: 'rest', id });
     this.mates.delete(id);
+  }
+
+  // ------------------------------------------------------------ el Corro
+
+  /** «¡Vale!» a quien ha preguntado «¿Jugamos?». */
+  play(id: number): void {
+    this.link.send({ t: 'play', id });
+  }
+
+  pick(round: number, gesture: CorroGesture, o: { lens: boolean; again: boolean }): void {
+    this.link.send({ t: 'pick', r: round, g: gesture, ...o });
+  }
+
+  /** La cuenta de esta ronda ya está hecha. No se dice cómo ha ido. */
+  ready(round: number): void {
+    this.link.send({ t: 'ready', r: round });
+  }
+
+  rematch(): void {
+    this.link.send({ t: 'rematch' });
+  }
+
+  /** Sale del duelo. */
+  quit(): void {
+    if (!this.duel) return;
+    this.quitted = this.duel.n;
+    this.duel = undefined;
+    this.link.send({ t: 'quit' });
   }
 
   /** «Avisar a mi maestra». */

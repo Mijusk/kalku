@@ -1,5 +1,8 @@
+import { CORRO } from '@kalku/content/corro';
+import { createRng, type Rng } from '@kalku/exercises';
 import type { Point } from '@kalku/world';
 import { freeBanner } from './banner.js';
+import { Duel, type Duelist } from './duel.js';
 import {
   DIRECT_PHRASES,
   endOf,
@@ -45,6 +48,10 @@ export const ROOM = {
   follow: { tiles: 4, ms: 20_000 },
   /** Mensajes por segundo de un aparato; los de más no se leen. */
   messagesPerSecond: 12,
+  /** Cuánto vale un «¿Jugamos?»: pasado este rato, «¡Vale!» ya no empieza un duelo. */
+  askLivesMs: 60_000,
+  /** Cuánto se espera a quien se le corta la conexión en un duelo. */
+  graceMs: 45_000,
 } as const;
 
 interface Member {
@@ -66,6 +73,12 @@ interface Member {
   refusedBy: Set<number>;
   /** Cuánto rato (ms) lleva pegado a alguien que le ha dicho «Ahora no». */
   following: Map<number, number>;
+  /** El duelo en el que está, hasta que vuelve al mapa. */
+  duel: Duel | undefined;
+  /** Su última vista del duelo, para no mandarla otra vez si no ha cambiado (y que nadie note que el otro ha hecho algo). */
+  shown: string;
+  /** Desde cuándo se le ha cortado la conexión en mitad de un duelo. */
+  awaySince: number | undefined;
   /** Mensajes leídos en el segundo en marcha. */
   window: { from: number; count: number };
 }
@@ -96,7 +109,15 @@ export type TeacherCommand =
   | { t: 'open'; on: boolean }
   | { t: 'freeze'; on: boolean }
   | { t: 'phrases'; on: boolean }
+  | { t: 'corro'; on: boolean }
   | { t: 'apart'; a: number; b: number; on: boolean };
+
+export interface RoomOptions {
+  /** Para lo que se decide al azar (quién mira primero con la Lupa…). */
+  seed?: number;
+  /** Duelos al día, como en el Corro sin red. `false`, solo para pruebas entre adultos. */
+  duelLimits?: boolean;
+}
 
 interface Pending {
   move: Map<number, MoveEntry>;
@@ -106,6 +127,8 @@ interface Pending {
 }
 
 const pairKey = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
+/** Una pareja de apodos, dé igual quién pregunte. */
+const nickPair = (a: Member, b: Member): string => JSON.stringify([a.nick, b.nick].sort());
 const near = (a: Point, b: Point, tiles: number): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= tiles;
 
 export class Room {
@@ -119,9 +142,15 @@ export class Room {
   private readonly seen = new Map<number, Set<number>>();
   private outbox: Outgoing[] = [];
   private watchedAt = 0;
+  private readonly rng: Rng;
+  private readonly duelLimits: boolean;
+  /** Duelos empezados: de cada uno y de cada pareja. Por apodo, para que salir y volver a entrar no los borre. */
+  private readonly duels = new Map<string, number>();
 
-  constructor(flags: Partial<RoomFlags> = {}) {
-    this.flags = { open: false, frozen: false, phrases: true, ...flags };
+  constructor(flags: Partial<RoomFlags> = {}, options: RoomOptions = {}) {
+    this.flags = { open: false, frozen: false, phrases: true, corro: true, ...flags };
+    this.rng = createRng(options.seed ?? 1);
+    this.duelLimits = options.duelLimits ?? true;
   }
 
   get size(): number {
@@ -149,6 +178,9 @@ export class Room {
       asked: new Map(),
       refusedBy: new Set(),
       following: new Map(),
+      duel: undefined,
+      shown: '',
+      awaySince: undefined,
       window: { from: -Infinity, count: 0 },
     });
     this.seen.set(id, new Set());
@@ -156,7 +188,37 @@ export class Room {
     return { id };
   }
 
+  /**
+   * Se le ha cortado la conexión. En mitad de un duelo se le guarda el sitio
+   * un rato (`ROOM.graceMs`) y devuelve true: puede volver con `resume`. Si
+   * no, sale de la sala.
+   */
+  disconnect(id: number, now: number): boolean {
+    const me = this.members.get(id);
+    if (me?.duel && me.duel.over === undefined) {
+      me.awaySince = now;
+      this.show(me.duel);
+      return true;
+    }
+    this.leave(id);
+    return false;
+  }
+
+  /** Vuelve quien se había cortado, con su sitio, su banderín y su duelo. */
+  resume(id: number): boolean {
+    const me = this.members.get(id);
+    if (!me || me.awaySince === undefined || !me.duel) return false;
+    me.awaySince = undefined;
+    me.shown = '';
+    this.outbox = this.outbox.filter((o) => o.to !== id);
+    this.outbox.push({ to: id, message: { t: 'welcome', you: id, banner: me.banner, nick: me.nick, flags: this.flags, resumed: true } });
+    this.show(me.duel);
+    return true;
+  }
+
   leave(id: number): void {
+    const me = this.members.get(id);
+    if (me?.duel) this.quit(me, me.awaySince === undefined ? 'left' : 'cut');
     this.members.delete(id);
     this.seen.delete(id);
     this.pending.move.delete(id);
@@ -210,15 +272,28 @@ export class Room {
         if (this.flags.phrases && !this.flags.frozen) this.pending.face.set(me.id, m.f);
         return;
       case 'busy':
-        if (me.busy === m.on) return;
-        me.busy = m.on;
-        this.pending.busy.set(me.id, m.on);
+        this.setBusy(me, m.on || me.duel !== undefined);
         return;
       case 'rest':
         if (this.members.has(m.id) && m.id !== me.id) this.apart.add(pairKey(me.id, m.id));
         return;
       case 'tell':
         if (this.members.has(m.id) && m.id !== me.id && !this.told.some((t) => t.from === me.id && t.about === m.id)) this.told.push({ from: me.id, about: m.id });
+        return;
+      case 'play':
+        this.play(me, m.id, now);
+        return;
+      case 'pick':
+        if (me.duel?.pick(me.duel.seatOf(me.id), { round: m.r, gesture: m.g, lens: m.lens === true, again: m.again === true })) this.show(me.duel);
+        return;
+      case 'ready':
+        if (me.duel?.ready(me.duel.seatOf(me.id), m.r)) this.show(me.duel);
+        return;
+      case 'rematch':
+        this.rematch(me);
+        return;
+      case 'quit':
+        this.quit(me, 'left');
         return;
     }
   }
@@ -244,6 +319,88 @@ export class Room {
     }
     if (phrase === 'ahora-no' && target) target.refusedBy.add(me.id);
     this.pending.say.push({ from: me.id, phrase, ...(target ? { to: target.id } : {}) });
+  }
+
+  // ------------------------------------------------------------ el Corro
+
+  private duelsLeft(a: Member, b: Member): number {
+    if (!this.duelLimits) return CORRO.perRival;
+    const total = (m: Member): number => CORRO.perDay - (this.duels.get(m.nick) ?? 0);
+    return Math.max(0, Math.min(CORRO.perRival - (this.duels.get(nickPair(a, b)) ?? 0), total(a), total(b)));
+  }
+
+  /** «¡Vale!»: solo a quien se lo ha preguntado hace poco, y si los dos siguen a la vista y libres. */
+  private play(me: Member, id: number, now: number): void {
+    const other = this.members.get(id);
+    const asked = now - (other?.asked.get(me.id) ?? -Infinity) <= ROOM.askLivesMs;
+    const free = other !== undefined && !me.duel && !other.duel && !other.busy;
+    if (!other || !asked || !free || !this.canDuel(me, other)) {
+      if (!me.duel) this.outbox.push({ to: me.id, message: { t: 'wait', what: 'play', id } });
+      return;
+    }
+    // Ha dicho que sí: no era una molestia, así que puede volver a preguntárselo cuando quiera.
+    other.asked.delete(me.id);
+    this.start(other, me);
+  }
+
+  private canDuel(a: Member, b: Member): boolean {
+    return this.flags.corro && !this.flags.frozen && this.sees(a, b) && this.duelsLeft(a, b) > 0;
+  }
+
+  private start(a: Member, b: Member): void {
+    const duel = new Duel(this.rng.int(1, 2 ** 31 - 1), [a, b].map(({ id, nick, banner, look }) => ({ id, nick, banner, look })) as [Duelist, Duelist], this.rng);
+    for (const key of [a.nick, b.nick, nickPair(a, b)]) this.duels.set(key, (this.duels.get(key) ?? 0) + 1);
+    for (const m of [a, b]) {
+      m.duel = duel;
+      this.setBusy(m, true);
+    }
+    this.show(duel);
+  }
+
+  private rematch(me: Member): void {
+    const duel = me.duel;
+    const other = duel && this.members.get(duel.rivalOf(me.id));
+    if (!duel || duel.over !== 'done' || !other || other.duel !== duel || !this.canDuel(me, other)) return;
+    duel.again[duel.seatOf(me.id)] = true;
+    if (duel.again.includes(false)) this.show(duel);
+    else this.start(me, other);
+  }
+
+  /** Vuelve al mapa. A medias, el duelo se acaba para los dos sin que nadie pierda. */
+  private quit(me: Member, why: 'left' | 'cut'): void {
+    const duel = me.duel;
+    if (!duel) return;
+    me.duel = undefined;
+    me.awaySince = undefined;
+    this.setBusy(me, false);
+    duel.over ??= why;
+    this.show(duel);
+  }
+
+  /** Manda a cada uno su vista. Va entera: de las que aún no han salido, vale la última. */
+  private show(duel: Duel): void {
+    for (const { id } of duel.players) {
+      const me = this.members.get(id);
+      const other = this.members.get(duel.rivalOf(id));
+      if (me?.duel !== duel || me.awaySince !== undefined) continue;
+      const here = other?.duel === duel;
+      const message = duel.view(id, {
+        left: here ? this.duelsLeft(me, other) : 0,
+        ...(here && other.awaySince !== undefined ? { away: true } : {}),
+        ...(here ? {} : { gone: true }),
+      });
+      const text = JSON.stringify(message);
+      if (text === me.shown) continue;
+      me.shown = text;
+      this.outbox = this.outbox.filter((o) => !(o.to === me.id && o.message.t === 'duel'));
+      this.outbox.push({ to: me.id, message });
+    }
+  }
+
+  private setBusy(me: Member, on: boolean): void {
+    if (me.busy === on) return;
+    me.busy = on;
+    this.pending.busy.set(me.id, on);
   }
 
   /** Al llegar a una región, ve de golpe a quien ya está; los demás le ven en el siguiente latido. */
@@ -287,6 +444,7 @@ export class Room {
   /** Un latido: lo que hay que mandar a cada uno. Con todo quieto no manda nada. */
   tick(now: number): Outgoing[] {
     this.watchFollowers(now);
+    for (const m of [...this.members.values()]) if (m.awaySince !== undefined && now - m.awaySince > ROOM.graceMs) this.leave(m.id);
     const { move, say, face, busy } = this.pending;
     this.pending = { move: new Map(), say: [], face: new Map(), busy: new Map() };
     const out = this.outbox;
@@ -351,6 +509,8 @@ export class Room {
     switch (command.t) {
       case 'open':
         this.flags = { ...before, open: command.on };
+        // Cerrar el mapa es cerrar también los duelos.
+        if (!command.on) this.closeDuels();
         break;
       case 'freeze':
         this.flags = { ...before, frozen: command.on };
@@ -360,13 +520,24 @@ export class Room {
         this.flags = { ...before, phrases: command.on };
         if (!command.on) this.pending = { ...this.pending, say: [], face: new Map() };
         break;
+      case 'corro':
+        // Los que están jugando acaban su duelo.
+        this.flags = { ...before, corro: command.on };
+        break;
       case 'apart':
         if (command.on) this.apart.add(pairKey(command.a, command.b));
         else this.apart.delete(pairKey(command.a, command.b));
         return;
     }
-    if (before.open === this.flags.open && before.frozen === this.flags.frozen && before.phrases === this.flags.phrases) return;
+    if (before.open === this.flags.open && before.frozen === this.flags.frozen && before.phrases === this.flags.phrases && before.corro === this.flags.corro) return;
     for (const id of this.members.keys()) this.outbox.push({ to: id, message: { t: 'flags', flags: this.flags } });
+  }
+
+  private closeDuels(): void {
+    for (const duel of new Set([...this.members.values()].flatMap((m) => (m.duel ? [m.duel] : [])))) {
+      duel.over ??= 'closed';
+      this.show(duel);
+    }
   }
 
   teacherView(): TeacherView {

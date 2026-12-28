@@ -164,8 +164,16 @@ export class LiveSheet {
       live.say('ahora-no', m.mate.id);
       this.close();
     });
-    this.show('ask', text, false, title, el('p', 'live-hint', tr('liveArenaSoon', locale)), no);
-    this.fade(10_000);
+    const { corro } = live.flags;
+    const yes = button(tr('liveCorroYes', locale), 'btn-primary live-phrase live-yes', () => {
+      sfx('tap');
+      live.play(m.mate.id);
+      this.close();
+    });
+    const row = el('div', 'live-phrases');
+    row.append(...(corro ? [yes] : []), no);
+    this.show('ask', text, false, title, el('p', 'live-hint', tr(corro ? 'liveCorroAsk' : 'liveCorroOff', locale)), row);
+    this.fade(20_000);
   }
 
   /** Alguien cerca pregunta «¿Cómo vas?»: tres caritas, si se quiere. */

@@ -199,7 +199,7 @@ export function corroView(state: CorroState, seat: CorroSeat): CorroRivalView {
 }
 
 /** La ronda que más separó las losas (si hay varias iguales, la última). Sin dato si nadie ganó un gesto. */
-export function corroKeyRound(state: CorroState, seat?: CorroSeat): CorroRound | undefined {
+export function corroKeyRound(state: Pick<CorroState, 'history'>, seat?: CorroSeat): CorroRound | undefined {
   let best: CorroRound | undefined;
   const gap = (r: CorroRound): number => Math.abs(r.tiles[0] - r.tiles[1]);
   for (const r of state.history) {

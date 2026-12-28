@@ -3,6 +3,19 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-28 · El Corro entre dos aparatos: la sala lleva el duelo y nadie sabe cómo le va al otro
+
+- **Contexto:** Luis probó la sala con sus móviles («parece que está funcionando, sigamos para adelante, con pruebas y todo»). Siguiente paso del acta del online: el Corro en red. Las reglas (`corro.ts`) no cambian.
+- **Cómo se empieza:** «¿Jugamos?» y el otro contesta «¡Vale!» antes de un minuto. A quien está con otra cosa no se le saca de ella.
+- **La sala lleva el duelo** (`packages/online/src/duel.ts`), no los aparatos: ninguno recibe el gesto del otro hasta que se enseñan los dos a la vez. A la sala solo llegan el gesto y «ya está»; **la cuenta, si ha salido bien y las ayudas se quedan en el aparato**.
+- **No se nota quién tarda ni quién falla:** cuando el otro elige o acaba, a este aparato no le llega nada. La pantalla de espera dice «Tu gesto está listo», nunca a quién se espera.
+- **La Lupa por la red** se pide junto con el gesto y mira cuando los dos han elegido; entonces se puede cambiar el propio. Si esperase a que el otro eligiera primero, dos Lupas a la vez se quedarían esperándose. Si la piden los dos, mira una y la otra se guarda.
+- **Cortes:** a quien se le va la conexión se le guarda el sitio 45 s; al volver (o al recargar) sigue donde estaba. Salir, un corte largo o que la maestra cierre el mapa acaban el duelo **sin que nadie pierda**. «Ojos a la pizarra» lo para sin acabarlo, y cerrar solo el Corro deja terminar los que están en marcha.
+- **Topes:** los mismos (3 al día con el mismo, 5 en total), ahora también en la sala y por apodo, para que salir y volver a entrar no los borre. En la sala de prueba están quitados para poder probar sin parar.
+- **No se guarda con quién se ha jugado ni quién ganó.** La sala cuenta los duelos de cada pareja solo en memoria, para los topes, y lo olvida al vaciarse.
+- **Pendiente antes de niños de verdad:** comprobar en la sala el curso (desde 3.º) y si se tiene Lupa, que hoy lo dice el aparato. Llegará con la tarjeta de clase, junto a la evaluación de impacto, el anexo y los permisos.
+- **De paso:** «Sin conexión · se guardará al volver» salía en aparatos sin apodo aunque hubiera conexión, y tapaba cuántos hay en la sala.
+
 ## 2026-12-28 · El Corro / La Rotllana: una arena donde gana quien piensa mejor su gesto, primero sin red
 
 - **Contexto:** Luis quiere batallas entre compañeros («voy a entrenar más para poder ganar a mi compañero»). Debate de cuatro (maestra, videojuegos, diseño visual, psicóloga) en `/mnt/project-files/debate-online-clase/debate.md`; Luis aprobó el planteamiento. Esta es la primera versión: contra Nora o dos en el mismo aparato, **sin red, sin servidor y sin datos nuevos de niños**.

@@ -97,6 +97,15 @@ export class CorroStage {
     else this.clearScore();
   }
 
+  /** Las losas y el marcador de un duelo ya empezado, sin animar. */
+  resume(names: readonly [string, string], history: readonly CorroRound[], tiles: readonly [number, number]): void {
+    this.history = history;
+    paintedSlabs(this.layout.slabs, history).forEach((seat, i) => {
+      if (seat !== undefined) this.paint(i, seat, 0);
+    });
+    this.renderScore(names, tiles, history.length);
+  }
+
   private renderScore(names: readonly [string, string], tiles: readonly [number, number], round: number): void {
     const side = (seat: CorroSeat): HTMLElement => {
       const e = document.createElement('span');

@@ -171,8 +171,8 @@ export interface ChooseView {
   /** Línea de encima: «Nora ya ha elegido el suyo», «Última ronda: vale doble». */
   note?: string;
   last: boolean;
-  /** La Lupa: se puede usar, o por qué ahora no. Sin dato: no la tiene. */
-  lens?: { use: () => void } | { note: string };
+  /** La Lupa: se puede usar (`use`), y lo que hay que saber de ella ahora (`note`). Sin dato: no la tiene. */
+  lens?: { use?: () => void; label?: string; note?: string };
   onPick(g: CorroGesture): void;
   onLeave(): void;
 }
@@ -199,9 +199,9 @@ export function chooseView(v: ChooseView, locale: Locale): HTMLElement[] {
   if (v.crossed !== undefined) out.push(withIcon(el('p', 'corro-lens-says', trf('corroLensSays', locale, { name: v.rival, gesture: gestureName(v.crossed, locale) })), LENS_GLYPH, 24));
   else if (v.note !== undefined) out.push(el('p', 'corro-text corro-small corro-ready', v.note));
   out.push(grid);
-  if (v.lens && 'note' in v.lens) out.push(withIcon(el('p', 'corro-text corro-small corro-lens-wait', v.lens.note), LENS_GLYPH, 24));
+  if (v.lens?.note !== undefined) out.push(withIcon(el('p', 'corro-text corro-small corro-lens-wait', v.lens.note), LENS_GLYPH, 24));
   const foot = el('div', 'corro-foot');
-  if (v.lens && 'use' in v.lens) foot.append(withIcon(button(tr('corroLensUse', locale), 'btn corro-lens-use', v.lens.use), LENS_GLYPH, 24));
+  if (v.lens?.use) foot.append(withIcon(button(v.lens.label ?? tr('corroLensUse', locale), 'btn corro-lens-use', v.lens.use), LENS_GLYPH, 24));
   foot.append(button(tr('corroLeave', locale), 'btn btn-small btn-quiet', v.onLeave));
   out.push(foot);
   return out;
@@ -274,4 +274,11 @@ export function askView(title: string, note: string, options: readonly { label: 
   const actions = el('div', 'corro-actions');
   options.forEach((o, i) => actions.append(button(o.label, i === 0 ? 'btn btn-primary' : 'btn', o.onPick)));
   return [el('p', 'panel-title', title), ...(note ? [el('p', 'corro-text', note)] : []), actions];
+}
+
+/** Con otro aparato: hay que esperar. Nunca dice a quién se espera ni por qué. */
+export function waitView(o: { title: string; note: string; glyph: Glyph; onLeave(): void }, locale: Locale): HTMLElement[] {
+  const img = glyph(o.glyph, 48);
+  img.classList.add('corro-wait-glyph');
+  return [img, el('p', 'panel-title', o.title), el('p', 'corro-text', o.note), button(tr('corroLeave', locale), 'btn btn-small btn-quiet', o.onLeave)];
 }

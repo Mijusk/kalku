@@ -9,7 +9,6 @@ import {
   corroView,
   corroWinner,
   dateKey,
-  DUEL,
   duelsLeft,
   duelsToday,
   enterCorro,
@@ -30,12 +29,11 @@ import {
   type CorroGesture,
   type CorroSeat,
   type CorroState,
-  type CorroSum,
   type CorroTraining,
   type NoraHabit,
   type PairPlayer,
 } from '@kalku/content';
-import { checkAnswer, createRng, currentSkill, generateExercise, getHint, randomSeed, uniGuide, type Exercise, type Rng } from '@kalku/exercises';
+import { createRng, currentSkill, randomSeed, type Rng } from '@kalku/exercises';
 import { characterTexture, HERO_KEY, mapSpriteKey } from '../art/textures';
 import { playMusic, sfx } from '../audio/sound';
 import { loadCorro, partnerTraining, saveCorro, type CorroStore } from '../corroStore';
@@ -45,31 +43,18 @@ import { closeClassPartner, ownGrade, ownNick, PARTNER_KEY, PARTNER_OUTFIT, part
 import { applySettings, loadProgress, type PlayerProgress } from '../progress';
 import type { ServerSkills } from '../sync';
 import { askView, chooseView, endView, LENS_GLYPH, lobbyView, noraTrick, passView, revealView, roundPhrase, rulesView } from '../ui/corroViews';
-import { ExercisePanel, type ExerciseChrome } from '../ui/ExercisePanel';
+import type { ExerciseChrome } from '../ui/ExercisePanel';
 import { banner, clearFx, confetti } from '../ui/fx';
+import { CorroPanel } from './corroPanel';
 import { CorroStage } from './corroStage';
-import '../ui/corro.css';
 
 export interface CorroSceneData {
   /** Con quién se juega en este aparato (ya elegido en `PairScene`). Sin dato, la entrada del Corro. */
   partner?: Partner;
   /** Adónde se vuelve al salir. */
   from?: 'world' | 'home';
-}
-
-/** Una cuenta en curso: cuántos fallos, pistas y si la hace Uni. */
-interface SumTurn {
-  seat: CorroSeat;
-  sum: CorroSum;
-  exercise: Exercise;
-  tries: number;
-  hintLevel: 0 | 1 | 2;
-  uni: boolean;
-  uniMisses: number;
-  given?: number;
-  chrome?: ExerciseChrome;
-  /** `solved`: la ha resuelto (con ayuda o sin ella). */
-  onEnd(solved: boolean): void;
+  /** Entra directamente a «Entrenar 5» (viene de un duelo con otro aparato). */
+  train?: boolean;
 }
 
 /** Derrotas seguidas con el mismo rival. Solo en memoria: no se guarda ni se enseña. */
@@ -101,8 +86,7 @@ export class CorroScene extends Phaser.Scene {
   private saved!: CorroStore;
   /** Lo entrenado por un invitado o un compañero de clase: solo mientras dura la partida. */
   private guestTraining: CorroTraining = NEW_TRAINING;
-  private turn: SumTurn | undefined;
-  private panel!: ExercisePanel;
+  private panel!: CorroPanel;
   private stage!: CorroStage;
   private from: 'world' | 'home' = 'home';
   /** Se va a otra escena con el compañero: su sesión de clase no se cierra aquí. */
@@ -120,28 +104,23 @@ export class CorroScene extends Phaser.Scene {
     this.partner = data.partner;
     this.from = data.from ?? 'home';
     this.handedOver = false;
-    this.turn = undefined;
     this.guestTraining = NEW_TRAINING;
     this.saved = loadCorro();
     this.rng = createRng(randomSeed());
     this.habit = noraHabit(textSeed(`nora:${this.day}`));
     this.players = [{ grade: ownGrade(this.progress), profile: this.progress.profile }, gradeStartProfile3()];
-    const ui = document.getElementById('ui');
-    if (!ui) throw new Error('Falta el contenedor #ui');
-    ui.replaceChildren();
-    this.panel = new ExercisePanel(ui, {
-      onAction: () => undefined,
-      onSubmit: (answer) => this.submit(answer),
-      onHint: () => this.nextHint(),
-      onNext: () => undefined,
-      onOpenSettings: () => undefined,
-      onUni: () => this.callUni(),
-      onShowHow: () => this.showHow(),
-      onHowDone: () => this.endSum(false),
+    this.panel = new CorroPanel({
+      locale: () => this.locale,
+      // Dos en un aparato: nada suena distinto ni se lee solo, para que quien espera no sepa cómo va la cuenta (entrenando, sí).
+      voice: (training) => voiceOn(this.progress) && (training || this.partner === undefined),
+      secret: (training) => !training && this.partner !== undefined,
+      record: (seat, answer) => {
+        const out = recordAnswer({ progress: this.progress, players: this.players, partner: this.partner }, seat, answer, (skills) => this.serverSkills(skills));
+        this.progress = out.progress;
+        this.players = out.players;
+        this.partner = out.partner;
+      },
     });
-    this.panel.setLocale(this.locale);
-    this.panel.setAutoVoice(voiceOn(this.progress));
-    ui.querySelector('.panel')?.classList.add('corro-panel');
     this.stage = new CorroStage(this, this.locale, HERO_KEY);
     watchPartner(this, { partner: () => this.partner, onSkills: (skills) => this.serverSkills(skills), onIdle: () => this.idle() });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -152,7 +131,7 @@ export class CorroScene extends Phaser.Scene {
     });
     playMusic('battle');
     const { partner } = this;
-    const play = (): void => (partner ? this.startPairDuel(partner) : this.lobby());
+    const play = (): void => (partner ? this.startPairDuel(partner) : data.train ? this.train(0) : this.lobby());
     // La primera vez en este aparato, antes que nada, cómo se juega.
     if (this.saved.mine.day === '') this.show('corro-rules', rulesView(play, this.locale));
     else play();
@@ -177,7 +156,7 @@ export class CorroScene extends Phaser.Scene {
 
   private lobby(): void {
     this.partner = undefined;
-    this.turn = undefined;
+    this.panel.cancel();
     this.stage.setRival(mapSpriteKey('nora'));
     this.stage.reset();
     this.stage.focus(undefined);
@@ -208,16 +187,7 @@ export class CorroScene extends Phaser.Scene {
   }
 
   private show(state: string, nodes: HTMLElement[]): void {
-    this.panel.showNodes(state, ...nodes);
-    // Solo se enfoca un botón si no hay nada que decidir; al elegir gesto o al acabar, el título: un Intro de más
-    // sacaba el Escudo o empezaba la revancha. En el fotograma siguiente, para que el Intro de la cuenta no lo pulse.
-    requestAnimationFrame(() => {
-      const panel = document.querySelector<HTMLElement>('#ui .panel');
-      const one = ['corro-pass', 'corro-rules', 'corro-reveal-state'].includes(state) ? panel?.querySelector<HTMLElement>('.btn-primary') : undefined;
-      const title = panel?.querySelector<HTMLElement>('.panel-title');
-      if (title) title.tabIndex = -1;
-      (one ?? title)?.focus({ preventScroll: true });
-    });
+    this.panel.show(state, nodes);
   }
 
   private leave(): void {
@@ -348,11 +318,11 @@ export class CorroScene extends Phaser.Scene {
 
   private pick(seat: CorroSeat, gesture: CorroGesture): void {
     this.state = pickCorro(this.state, seat, gesture);
-    this.startSum(seat, corroSum(this.players[seat].profile, this.rng), () => {
+    this.panel.startSum(seat, corroSum(this.players[seat].profile, this.rng), () => {
       this.state = readyCorro(this.state, seat);
       const other = corroOther(seat);
       if (!this.state.ready[other]) return this.pass(other);
-      this.panel.showCasting(tr('corroTogether', this.locale), 'info');
+      this.panel.say(tr('corroTogether', this.locale), 'info');
       this.time.delayedCall(PACE, () => this.reveal());
     });
   }
@@ -490,11 +460,11 @@ export class CorroScene extends Phaser.Scene {
       progress: done / CORRO.lensAt,
       skipLabel: tr('corroTrainStop', locale),
       onSkip: () => {
-        this.turn = undefined;
+        this.panel.cancel();
         this.afterTrain();
       },
     };
-    this.startSum(
+    this.panel.startSum(
       seat,
       { skill, slot: 'current', seed: randomSeed() },
       (solved) => {
@@ -502,7 +472,7 @@ export class CorroScene extends Phaser.Scene {
         this.setTraining(seat, trainCorro(this.trainingOf(seat)).saved);
         this.stage.hop(this.stage.hero(seat));
         if (done + 1 >= CORRO.lensAt) return this.trainStep(seat, done + 1, hadLens);
-        this.panel.showCasting(tr('corroTrainGood', locale));
+        this.panel.say(tr('corroTrainGood', locale));
         this.time.delayedCall(PACE, () => this.trainStep(seat, done + 1, hadLens));
       },
       chrome,
@@ -527,80 +497,6 @@ export class CorroScene extends Phaser.Scene {
     const left = duelsLeft(this.saved.mine, this.day, this.rivalId);
     const play = left > 0 ? [{ label: tr(this.partner ? 'corroRematch' : 'corroPlayNora', locale), onPick: () => this.rematch() }] : [];
     this.show('corro-ask', askView(title, note, [...play, this.partner ? { label: tr(this.from === 'world' ? 'backToMap' : 'pairHome', locale), onPick: () => this.leave() } : { label: tr('corroBack', locale), onPick: () => this.lobby() }]));
-  }
-
-  // ——— La cuenta ———
-
-  /** En un duelo de dos, cómo le va la cuenta al otro es secreto (entrenando, no). */
-  private get secret(): boolean {
-    return this.partner !== undefined && !this.turn?.chrome;
-  }
-
-  private startSum(seat: CorroSeat, sum: CorroSum, onEnd: (solved: boolean) => void, chrome?: ExerciseChrome): void {
-    const exercise = generateExercise(sum.skill, createRng(sum.seed));
-    this.turn = { seat, sum, exercise, tries: 0, hintLevel: 0, uni: false, uniMisses: 0, onEnd, ...(chrome ? { chrome } : {}) };
-    // Dos en un aparato: nada suena distinto ni se lee solo, para que quien espera no sepa cómo va la cuenta.
-    this.panel.setAutoVoice(voiceOn(this.progress) && !this.secret);
-    this.panel.showExercise(exercise, chrome ? undefined : tr('corroSumTag', this.locale), chrome);
-  }
-
-  private submit(answer: string): void {
-    const turn = this.turn;
-    if (!turn) return;
-    const result = checkAnswer(turn.exercise, answer);
-    if (result.status === 'invalid') return this.panel.showFeedback(tr('invalid', this.locale), 'info');
-    turn.given = result.value;
-    if (result.status === 'correct') return this.endSum(true);
-    turn.tries += 1;
-    sfx(this.secret ? 'tap' : 'wrong');
-    this.panel.clearAnswer();
-    if (turn.uni) {
-      turn.uniMisses += 1;
-      return turn.uniMisses >= DUEL.uniMisses ? this.showHow() : this.panel.showFeedback(tr('uniMiss', this.locale), 'bad');
-    }
-    // Uni siempre puede: aquí ayudar no cambia el duelo, así que no hay comodines que contar.
-    if (turn.tries >= DUEL.freeTries) return this.panel.showStuck(turn.exercise, { left: 0, max: 0 }, undefined, turn.chrome ? undefined : `${tr('uniStuck', this.locale)} ${tr('corroHowDuel', this.locale)}`);
-    this.nextHint(tr('wrong', this.locale));
-  }
-
-  private nextHint(prefix?: string): void {
-    const turn = this.turn;
-    if (!turn || turn.uni) return;
-    turn.hintLevel = turn.hintLevel === 0 ? 1 : 2;
-    const hint = getHint(turn.exercise, turn.hintLevel, this.locale).text;
-    this.panel.showFeedback(prefix ? `${prefix} ${hint}` : hint, prefix ? 'bad' : 'info');
-  }
-
-  private callUni(): void {
-    const turn = this.turn;
-    if (!turn) return;
-    turn.uni = true;
-    sfx(this.secret ? 'tap' : 'quest');
-    this.panel.showUni(turn.exercise, uniGuide(turn.exercise, this.locale));
-  }
-
-  private showHow(): void {
-    const turn = this.turn;
-    if (turn) this.panel.showHow(turn.exercise, uniGuide(turn.exercise, this.locale), undefined, tr(turn.chrome ? 'corroHowTrain' : 'corroHowDuel', this.locale));
-  }
-
-  /** Acaba la cuenta: cuenta para el dominio y la XP de quien la ha hecho, y nada más. El gesto sale igual. */
-  private endSum(correct: boolean): void {
-    const turn = this.turn;
-    if (!turn) return;
-    this.turn = undefined;
-    const quiet = this.secret;
-    const out = recordAnswer(
-      { progress: this.progress, players: this.players, partner: this.partner },
-      turn.seat,
-      { exercise: turn.exercise, seed: turn.sum.seed, slot: turn.sum.slot, given: turn.given, hintsUsed: turn.uni ? 3 : turn.hintLevel, correct, helped: turn.tries > 0 || turn.hintLevel > 0 || turn.uni },
-      (skills) => this.serverSkills(skills),
-    );
-    this.progress = out.progress;
-    this.players = out.players;
-    this.partner = out.partner;
-    sfx(correct && !quiet ? 'correct' : 'tap');
-    turn.onEnd(correct);
   }
 }
 
