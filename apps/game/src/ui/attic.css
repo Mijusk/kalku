@@ -1,0 +1,819 @@
+/* El Desván de Tecla: minijuegos con números grandes en letra clara. Nunca rojo: fallar no es un error. */
+.attic-panel {
+  position: relative;
+  gap: 10px;
+}
+
+.attic-panel p,
+.attic-panel h2 {
+  margin: 0;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.attic-panel .btn {
+  min-height: 48px;
+}
+
+.attic-main {
+  min-width: 180px;
+  font-size: 1.25rem;
+}
+
+/* ——— Cartel del fantasma, encima del canvas ——— */
+.attic-sign {
+  position: absolute;
+  z-index: 2;
+  padding: 0.15em 0.4em;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: #fffdf4;
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+/* ——— La sala ——— */
+.attic-name {
+  flex: 1;
+}
+
+.attic-panel .attic-back {
+  flex: none;
+}
+
+/* En vertical la sala se ve siempre: la lista, si es larga, se desliza por dentro. */
+@media (orientation: portrait) {
+  /* Con «texto grande» en un móvil bajito, se desliza el panel antes que tapar el dibujo entero. */
+  #ui > .attic-panel {
+    max-height: calc(var(--app-height, 100dvh) - 84px);
+    justify-content: safe center;
+  }
+
+  #ui > .attic-panel[data-view='lobby'] {
+    max-height: calc(var(--app-height, 100dvh) * 0.66);
+    justify-content: flex-start;
+  }
+}
+
+.attic-today {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 3px #ffd84d;
+}
+
+.attic-tag {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #ffe9a8;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.attic-today-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.attic-today-twist {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #6a4a9c;
+}
+
+.attic-mark,
+.attic-tomorrow {
+  font-weight: 700;
+}
+
+.attic-tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.attic-tries span {
+  margin-left: 4px;
+}
+
+.attic-others,
+.attic-marks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attic-other {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 6px 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.attic-other-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.attic-note {
+  font-size: 1rem;
+  color: #465248;
+}
+
+.attic-marks {
+  width: 100%;
+  max-width: 420px;
+}
+
+.attic-marks summary {
+  min-height: 48px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attic-marks .attic-note {
+  padding: 8px 0;
+}
+
+.attic-marks-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* ——— Dentro de un juego ——— */
+.attic-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.attic-title {
+  flex: 1;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.attic-panel .attic-title {
+  text-align: left;
+}
+
+.attic-round {
+  display: inline-flex;
+}
+
+.attic-round img {
+  width: 18px;
+  height: 18px;
+}
+
+.attic-leave {
+  min-width: 48px;
+  padding: 4px;
+}
+
+.attic-question {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.attic-feedback {
+  font-size: 1.125rem;
+}
+
+.attic-feedback[data-kind='soft'] {
+  color: #2e2a24;
+  background: #fff3d1;
+  border-left: 4px solid #f2b833;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+.attic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Las casillas donde se escribe el número recordado. */
+.attic-boxes {
+  display: flex;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 6px);
+  width: 100%;
+}
+
+.attic-box {
+  display: grid;
+  place-items: center;
+  flex: 0 1 46px;
+  min-width: 0;
+  height: 54px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  font-size: clamp(1.25rem, calc(15rem / var(--n, 5)), 2.125rem);
+  font-weight: 800;
+}
+
+.attic-box.is-next {
+  border-color: var(--info);
+  box-shadow: 0 0 0 2px #bcd4f2;
+}
+
+.attic-boxes.is-right .attic-box {
+  background: #dff3d8;
+}
+
+.attic-boxes.is-other .attic-box {
+  background: #fff3d1;
+}
+
+.attic-boxes.is-short {
+  animation: attic-short 0.3s ease-in-out 2;
+}
+
+@keyframes attic-short {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+:root[data-motion='less'] .attic-boxes.is-short {
+  animation: none;
+}
+
+/* ——— El Camino Justo ——— */
+.attic-goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.attic-target {
+  padding: 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #ffe066;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.attic-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--size), 1fr);
+  width: min(100%, calc(var(--size) * 74px));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Las dos orillas: hierba a los lados y agua entre medias. */
+.attic-board.has-shores {
+  padding-inline: 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #6fae4e 0 14px, #8fc7e8 14px calc(100% - 14px), #6fae4e calc(100% - 14px));
+}
+
+.attic-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 3px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.attic-cell > span {
+  position: relative;
+  z-index: 2;
+}
+
+.attic-cell.has-truffle {
+  background: #f1e2cf;
+}
+
+.attic-cell.has-truffle > span {
+  transform: translate(-5px, -5px);
+}
+
+.attic-cell.is-on {
+  background: #ffe066;
+}
+
+.attic-cell.is-last {
+  box-shadow: 0 0 0 3px #f2a33a;
+}
+
+.attic-cell.is-exact {
+  background: #bfe6b0;
+}
+
+.attic-cell.is-hint {
+  border-style: dashed;
+  border-color: var(--info);
+  background: #e4eefb;
+}
+
+.attic-cell:focus-visible,
+.attic-line:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+}
+
+.attic-truffle {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+
+.attic-trail {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.has-shores .attic-trail {
+  inset: 0 14px;
+  width: calc(100% - 28px);
+}
+
+.attic-trail polyline {
+  fill: none;
+  stroke: #f2a33a;
+  stroke-opacity: 0.75;
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.attic-sum {
+  min-height: 1.4em;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.attic-sum[data-empty='true'] {
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+/* ——— A Ojo ——— */
+.attic-eye-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+.attic-eye-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 2rem;
+  font-weight: 800;
+  white-space: pre;
+}
+
+.attic-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.8em;
+  line-height: 1.1;
+}
+
+.attic-frac > span:first-child {
+  padding: 0 0.2em;
+  border-bottom: 0.09em solid currentColor;
+}
+
+.attic-typed {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.2em;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 3px solid var(--info);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 1.75rem;
+}
+
+.attic-line {
+  width: 100%;
+  max-width: 620px;
+  padding: 44px 30px 46px;
+  border-radius: 12px;
+  background: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.attic-line.is-live {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.attic-line.is-shown {
+  padding-bottom: 82px;
+}
+
+.attic-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.attic-tick {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.attic-tick::before {
+  content: '';
+  width: 4px;
+  height: 22px;
+  margin-top: -7px;
+  margin-bottom: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.attic-tick.is-guide {
+  color: var(--info);
+  font-size: 1rem;
+}
+
+.attic-tick.is-guide::before {
+  background: var(--info);
+}
+
+/* La bandera de «estaba aquí», por debajo de los números de la recta. */
+.attic-tick.is-truth {
+  z-index: 2;
+  color: #1f6b2d;
+}
+
+.attic-tick.is-truth::before {
+  height: 52px;
+  background: #2f8a3e;
+}
+
+.attic-tick.is-truth > :last-child {
+  padding: 2px 8px;
+  border: 3px solid #2f8a3e;
+  border-radius: 8px;
+  background: #e8f7e2;
+}
+
+.attic-arrow {
+  position: absolute;
+  bottom: 12px;
+  z-index: 1;
+  width: 26px;
+  height: 30px;
+  background: #6a4a9c;
+  clip-path: polygon(34% 0, 66% 0, 66% 45%, 100% 45%, 50% 100%, 0 45%, 34% 45%);
+  transform: translateX(-50%);
+}
+
+.attic-arrow[hidden] {
+  display: none;
+}
+
+.attic-rings {
+  display: flex;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.attic-ring {
+  width: 26px;
+  height: 26px;
+  border: 5px solid #c9cfc6;
+  border-radius: 50%;
+}
+
+.attic-ring.is-on {
+  border-color: #e0a21b;
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1px var(--ink);
+}
+
+/* ——— Final ——— */
+.attic-verdict {
+  font-size: 1.625rem;
+  font-weight: 800;
+  color: #1f6b2d;
+}
+
+.attic-score {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.attic-end {
+  flex-direction: column;
+}
+
+.attic-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(27 42 31 / 0.6);
+}
+
+.attic-ask-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 380px;
+  padding: 20px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+/* ——— Móvil en vertical ——— (`.panel.attic-panel`: manda sobre el teclado al lado de styles.css) */
+@media (orientation: portrait) and (max-width: 600px) {
+  .attic-actions .attic-main {
+    min-width: 124px;
+  }
+
+  .attic-board {
+    width: min(100%, calc(var(--size) * 62px));
+  }
+}
+
+@media (orientation: portrait) and (max-height: 760px) and (max-width: 600px) {
+  /* Las casillas necesitan todo el ancho: el teclado, debajo y no al lado. */
+  .panel.attic-panel:has(> .attic-boxes) {
+    display: flex;
+  }
+
+  /* Leer la flecha: cabecera y recta a todo lo ancho; debajo, la pregunta a la izquierda y el teclado a la derecha. */
+  .panel.attic-panel:has(> .keypad) > .attic-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .panel.attic-panel:has(> .keypad) > .attic-line {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .panel.attic-panel:has(> .keypad) > .keypad {
+    grid-row: 3 / span 4;
+  }
+
+  .attic-line {
+    padding-block: 38px 36px;
+  }
+}
+
+/* Los más bajitos (iPhone SE con las barras del navegador): que quede sitio para ver el desván. */
+@media (orientation: portrait) and (max-height: 620px) and (max-width: 600px) {
+  .attic-board {
+    width: calc(var(--size) * 52px);
+  }
+
+  .attic-cell {
+    margin: 2px;
+    font-size: 1.375rem;
+  }
+
+  .attic-target {
+    font-size: 1.5rem;
+  }
+
+  .panel.attic-panel[data-game] {
+    gap: 3px;
+  }
+}
+
+/* ——— Móvil girado ———: el panel, más ancho, y lo que va junto, en dos columnas. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #ui:has(> .attic-panel[data-game='path']),
+  #ui:has(> .attic-panel[data-game='eye']) {
+    width: min(560px, 70vw);
+  }
+
+  .panel.attic-panel {
+    gap: 4px;
+    padding-block: 8px;
+  }
+
+  .attic-actions .attic-main {
+    min-width: 120px;
+  }
+
+  .panel.attic-panel[data-game='path'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    column-gap: 12px;
+  }
+
+  .attic-panel[data-game='path'] > * {
+    grid-column: 2;
+  }
+
+  .panel.attic-panel[data-game='path'] > .attic-board {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: center;
+    width: calc(var(--size) * min(64px, (var(--app-height, 100dvh) - 24px) / var(--size), 58px));
+  }
+
+  .attic-cell {
+    margin: 2px;
+  }
+
+  .attic-target {
+    font-size: 1.5rem;
+  }
+
+  .attic-actions {
+    gap: 5px;
+  }
+
+  .attic-actions .btn-small {
+    padding-inline: 9px;
+    font-size: 0.9375rem;
+  }
+
+  .attic-panel .attic-feedback {
+    padding-block: 3px;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  /* Cuando ya hay algo que decirle, la regla le deja el sitio. */
+  .attic-rule:has(~ .attic-feedback:not(:empty)) {
+    display: none;
+  }
+
+  /* El número que hay que sumar, en la misma línea que «Dejarlo». */
+  .attic-panel[data-game='path'] :is(.attic-round, .attic-title) {
+    display: none;
+  }
+
+  .attic-panel[data-game='path'] > .attic-head {
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  .attic-panel[data-game='path'] > .attic-goal {
+    grid-row: 1;
+    align-self: center;
+    justify-self: start;
+    max-width: calc(100% - 56px);
+    line-height: 1.1;
+  }
+
+  /* A Ojo: lo que dice y las anillas, a la izquierda; el botón, a la derecha. */
+  .panel.attic-panel[data-game='eye']:not(:has(> .keypad)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    justify-items: center;
+    column-gap: 12px;
+  }
+
+  .attic-panel[data-game='eye']:not(:has(> .keypad)) > * {
+    grid-column: 1 / -1;
+  }
+
+  .attic-panel[data-game='eye']:not(:has(> .keypad)) > :is(.attic-rings, .attic-feedback) {
+    grid-column: 1;
+  }
+
+  .attic-panel[data-game='eye']:not(:has(> .keypad)) > .attic-rings {
+    grid-row: 5;
+  }
+
+  .attic-panel[data-game='eye']:not(:has(> .keypad)) > .attic-feedback {
+    grid-row: 6;
+  }
+
+  .attic-panel[data-game='eye']:not(:has(> .keypad)) > .attic-main {
+    grid-column: 2;
+    grid-row: 5 / span 2;
+  }
+
+  .attic-line {
+    padding-block: 36px 34px;
+  }
+
+  .attic-line.is-shown {
+    padding-bottom: 70px;
+  }
+
+  .attic-rings {
+    min-height: 0;
+  }
+
+  .panel.attic-panel[data-game='eye']:has(> .keypad),
+  .panel.attic-panel[data-game='ghost']:has(> .keypad) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    justify-items: center;
+    column-gap: 12px;
+  }
+
+  .panel.attic-panel[data-game]:has(> .keypad) > * {
+    grid-column: 1;
+  }
+
+  .panel.attic-panel[data-game='eye']:has(> .keypad) > .keypad {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: center;
+  }
+
+  .panel.attic-panel[data-game='ghost']:has(> .keypad) > .attic-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .panel.attic-panel[data-game='ghost']:has(> .keypad) > .keypad {
+    grid-column: 2;
+    grid-row: 2 / span 5;
+  }
+}

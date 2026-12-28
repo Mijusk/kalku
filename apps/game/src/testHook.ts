@@ -31,3 +31,15 @@ export function expectLogic(hint: LogicHint | undefined): void {
   if (!import.meta.env.DEV) return;
   Object.assign(window, { kalkuLogica: hint });
 }
+
+/** La jugada buena de los juegos del Desván (`AtticScene`), para `scripts/desvan.mjs`. Solo en desarrollo. */
+export type AtticHint =
+  | { readonly game: 'ghost'; readonly phase: 'look' }
+  | { readonly game: 'ghost'; readonly phase: 'type'; readonly answer: string }
+  | { readonly game: 'path'; readonly path: readonly number[]; readonly longest: number }
+  | { readonly game: 'eye'; readonly at: number; readonly answer: number; readonly read: boolean };
+
+export function expectAttic(hint: AtticHint | undefined): void {
+  if (!import.meta.env.DEV) return;
+  Object.assign(window, { kalkuDesvan: hint });
+}

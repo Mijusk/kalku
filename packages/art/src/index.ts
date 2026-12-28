@@ -28,3 +28,4 @@ export * from './stick.js';
 export * from './towerBells.js';
 export * from './maze.js';
 export * from './banner.js';
+export * from './attic.js';

@@ -69,6 +69,8 @@ const HOME_HINT_KEY = 'homeHinted';
 const HEAL_HINT_KEY = 'healHinted';
 /** Uni ya ha presentado la Torre del día en esta sesión (#181). */
 const TOWER_HINT_KEY = 'towerHinted';
+/** Uni ya ha contado en esta visita que el Desván de Tecla está abierto. */
+const ATTIC_HINT_KEY = 'atticHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
 
@@ -110,6 +112,7 @@ import { voiceOn } from '../ownPace';
 import { markMoodAsked, snoozeBell, today } from '../session';
 import { careOpen, showBye, showRegionSaved } from '../ui/UniCare';
 import { activeWeekFocus, itemsWaitForClassEnd } from '../classSession';
+import { atticOpen, loadAttic } from '../atticStore';
 import { TouchMove } from '../input/touchMove';
 import { HandHint, handStillTeaching, loadHandLessons, saveHandLessons, touchFirst } from '../input/handHint';
 import { autoRun, runRamp, sideOf, tapStreak, type TapMark } from '../input/stick';
@@ -319,6 +322,7 @@ export class WorldScene extends Phaser.Scene {
     this.createSurprise();
     this.createMerchant();
     this.createTower();
+    this.presentAttic();
     this.createBrinco();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
@@ -980,6 +984,15 @@ export class WorldScene extends Phaser.Scene {
       void this.openMap();
     });
     list.append(gadgets, collection, missions, wardrobe, home, map);
+    // El Desván de Tecla: el punto dorado, solo hasta que entra la primera vez (nada de «vuelve cada día»).
+    if (atticOpen(loadProgress())) {
+      const attic = item('world-button-attic', tr('atticButton', locale), () => this.enterAttic());
+      if (loadAttic().opened.length === 0) {
+        attic.classList.add('world-bag-new');
+        bag.classList.add('world-bag-has-new');
+      }
+      list.append(attic);
+    }
     // Corazones que le quedan (se guardan entre combates): se llenan en casa.
     const progress = loadProgress();
     const max = maxHearts(progress.band, extraHearts(heartPieces(progress.roomsDone)));
@@ -1439,13 +1452,19 @@ export class WorldScene extends Phaser.Scene {
     const ui = document.getElementById('ui');
     if (!ui) return;
     sfx('talk');
+    let goUp = false;
     await this.tell(() =>
-      openTeclaPanel(ui, (outfit) => {
-        createHeroTexture(this, outfit);
-        this.gear.refresh();
-      }),
+      openTeclaPanel(
+        ui,
+        (outfit) => {
+          createHeroTexture(this, outfit);
+          this.gear.refresh();
+        },
+        atticOpen(loadProgress()) ? () => (goUp = true) : undefined,
+      ),
     );
     this.refreshTeclaMark();
+    if (goUp) this.enterAttic();
   }
 
   /**
@@ -1673,6 +1692,23 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     sfx('door');
     this.scene.start('home');
+  }
+
+  /** Uni cuenta que el desván está abierto: una vez por visita, hasta que entra la primera vez. Nunca en clase. */
+  private presentAttic(): void {
+    if (this.registry.get(ATTIC_HINT_KEY) || !atticOpen(loadProgress()) || loadAttic().opened.length > 0 || readMySession() !== null) return;
+    this.registry.set(ATTIC_HINT_KEY, true);
+    this.time.delayedCall(5200, () => {
+      if (!this.storyBusy && !this.encounterStarted) this.showMessage(tr('atticAppears', loadProgress().locale));
+    });
+  }
+
+  /** Sube al Desván de Tecla (los minijuegos). En un rato de clase, al final, como el armario. */
+  private enterAttic(): void {
+    if (this.storyBusy || this.encounterStarted || dialogOpen()) return;
+    if (itemsWaitForClassEnd()) return this.showMessage(tr('atticLater', loadProgress().locale));
+    sfx('door');
+    this.leaveFor('attic', {});
   }
 
   /** La casa del corazón: la enfermera le pide una cuenta y le cura (`RestScene`). */

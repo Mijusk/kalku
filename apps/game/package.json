@@ -11,6 +11,7 @@
     "test": "vitest run",
     "a11y": "node scripts/a11y.mjs",
     "pantallas": "node scripts/revision-pantallas.mjs",
+    "desvan": "node scripts/desvan.mjs",
     "jugador": "node scripts/jugador-simulado.mjs",
     "entrada": "node scripts/entrada.mjs",
     "personaje": "node scripts/personaje.mjs",

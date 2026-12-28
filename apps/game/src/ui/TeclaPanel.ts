@@ -11,9 +11,10 @@ import { leave } from './transitions';
 /**
  * El cambio de la abuela Tecla (#119): las chispitas perdidas por objetos que
  * se llevan puestos (1, 2, 3, 5 y 8 chispitas). Nada se compra con Cifras ni
- * con dinero (regla 1). Al cambiar, se lo pone y se ve en el mapa.
+ * con dinero (regla 1). Al cambiar, se lo pone y se ve en el mapa. Con
+ * `onAttic`, también se sube desde aquí a su desván (los minijuegos).
  */
-export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit) => void): Promise<void> {
+export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit) => void, onAttic?: () => void): Promise<void> {
   return new Promise((resolve) => {
     const root = document.createElement('div');
     root.className = 'settings tecla-panel';
@@ -86,7 +87,20 @@ export function openTeclaPanel(container: HTMLElement, onOutfit: (outfit: Outfit
         leave(root);
         resolve();
       });
-      root.replaceChildren(el('p', 'panel-title', tr('teclaTitle', locale)), hello, have, found, items, bye);
+      const parts = [el('p', 'panel-title', tr('teclaTitle', locale)), hello, have, found, items];
+      if (onAttic) {
+        const attic = document.createElement('button');
+        attic.type = 'button';
+        attic.className = 'btn tecla-attic';
+        attic.textContent = tr('atticGoUp', locale);
+        attic.addEventListener('click', () => {
+          onAttic();
+          leave(root);
+          resolve();
+        });
+        parts.push(attic);
+      }
+      root.replaceChildren(...parts, bye);
       bye.focus();
     };
 

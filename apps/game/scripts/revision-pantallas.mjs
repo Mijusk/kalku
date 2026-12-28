@@ -214,6 +214,9 @@ const VISTAS = [
   { id: 'pick', go: startScene('pick', { kind: 'secret', id: 'secreto-pradera' }), wait: 2500 },
   { id: 'castle', go: startScene('castle', { castle: 'castillo-sumas' }), wait: 3000 },
   { id: 'tower', go: startScene('tower'), wait: 2500 },
+  // El Desván de Tecla: la sala y el juego de hoy (las doce versiones, en `npm run desvan`).
+  { id: 'desvan', go: startScene('attic'), wait: 2500 },
+  { id: 'desvan-juego', go: async (p) => (await startScene('attic')(p), await p.waitForTimeout(1500), await tap('Jugar')(p)) },
   { id: 'pair', go: startScene('pair'), wait: 2500 },
   { id: 'classLogin', go: startScene('classLogin'), wait: 2000 },
 ];

@@ -201,7 +201,25 @@ const screens = [
     },
     ready: '.keypad',
   },
+  { name: 'Desván de Tecla: la sala', go: () => startAttic(), ready: '.attic-today' },
+  { name: 'Desván: El Número Fantasma, escribir', go: async () => (await startAttic({ game: 'ghost', twist: 'pair' }), await page.locator('.attic-main').click({ force: true })), ready: '.attic-boxes' },
+  { name: 'Desván: El Camino Justo', go: () => startAttic({ game: 'path', twist: 'truffle' }), ready: '.attic-board' },
+  { name: 'Desván: A Ojo, colocar', go: () => startAttic({ game: 'eye', twist: 'place' }), ready: '.attic-line' },
+  { name: 'Desván: A Ojo, leer', go: () => startAttic({ game: 'eye', twist: 'read' }), ready: '.attic-keypad' },
 ];
+
+/** Abre el Desván de Tecla y, si se pide, una versión concreta en modo práctica. */
+async function startAttic(pick) {
+  await page.goto(`${base}/?prueba`);
+  await page.waitForFunction(() => 'kalkuGame' in window);
+  await page.evaluate(() => {
+    const game = /** @type {any} */ (window).kalkuGame;
+    for (const s of game.scene.getScenes(true)) s.scene.stop();
+    game.scene.start('attic');
+  });
+  await page.waitForSelector('.attic-today');
+  if (pick) await page.evaluate((p) => /** @type {any} */ (window).kalkuGame.scene.getScene('attic').startPlay(p, false), pick);
+}
 
 /**
  * Abre el Castillo de las Sumas con el trono abierto, 2 corazones y una derrota con Aina (`result`: lo que pasó al volver).
