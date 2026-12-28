@@ -1,0 +1,554 @@
+/* ---------- El Corro / La Rotllana ----------
+   El de la izquierda es ámbar con rombos; el de la derecha, azul con rayas.
+   Los colores de los gestos son los mismos en todas partes. */
+
+.corro-score {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.corro-score[hidden] {
+  display: none;
+}
+
+.corro-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 800 1.05rem/1.2 system-ui, sans-serif;
+}
+
+.corro-side-0 {
+  background: #ffd98a;
+}
+
+.corro-side-1 {
+  flex-direction: row-reverse;
+  background: #cfe4ff;
+}
+
+.corro-side-name {
+  overflow: hidden;
+  max-width: 7.5em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corro-side b {
+  flex: 0 0 auto;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.corro-rounds {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(27 42 31 / 0.8);
+}
+
+/* ---------- Panel ---------- */
+
+.corro-text,
+.corro-note,
+.corro-phrase,
+.corro-last,
+.corro-lens-says,
+.corro-lens-line {
+  margin: 0;
+  max-width: 36ch;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.corro-text {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.corro-small {
+  color: #46554a;
+  font-size: 0.9375rem;
+}
+
+.corro-note,
+.corro-lens-says {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff1d6;
+  font-weight: 700;
+}
+
+.corro-text.has-icon,
+.corro-lens-says.has-icon,
+.corro-lens-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.corro-lens-line {
+  font-weight: 800;
+}
+
+.corro-lens-pips {
+  display: flex;
+}
+
+.corro-last {
+  padding: 4px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #f4c542;
+  font-weight: 800;
+}
+
+.corro-face-shield,
+.btn.corro-face-shield {
+  background: #143f66;
+  color: #fff;
+}
+
+.corro-face-card,
+.btn.corro-face-card {
+  background: #7a3f99;
+  color: #fff;
+}
+
+.corro-face-chain,
+.btn.corro-face-chain {
+  background: #ffc94d;
+  color: var(--ink);
+}
+
+.corro-beats {
+  display: grid;
+  gap: 6px;
+  width: min(320px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corro-beat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.corro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+  width: min(380px, 100%);
+}
+
+.corro-actions .btn {
+  flex: 1 1 100%;
+  min-height: 56px;
+}
+
+/* Nora, a lo ancho; los otros dos, en la misma fila. */
+.corro-lobby-actions .btn:not(.corro-nora) {
+  flex: 1 1 calc(50% - 10px);
+  padding-inline: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.15;
+}
+
+.corro-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* Revancha y Entrenar 5: iguales de grandes, del mismo color y en la misma fila. */
+.corro-end-actions .btn {
+  flex: 1 1 calc(50% - 10px);
+  padding-inline: 10px;
+}
+
+.corro-end-actions .corro-boss {
+  flex-basis: 100%;
+}
+
+.corro-actions .btn.has-icon,
+.corro-lens-use {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.corro-lens-use {
+  background: #fff1b8;
+}
+
+/* Lo que le queda al otro: siempre a la vista. */
+.corro-rival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.corro-hand {
+  display: flex;
+  gap: 10px;
+}
+
+.corro-hand-group {
+  position: relative;
+  display: flex;
+}
+
+.corro-crossed::after {
+  content: '';
+  position: absolute;
+  inset: 45% -3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--danger);
+  rotate: -18deg;
+}
+
+.corro-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(400px, 100%);
+}
+
+.corro-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 8px 4px;
+  font-size: 1.125rem;
+  line-height: 1.15;
+}
+
+.corro-pick-beats {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.corro-pick .px-icon {
+  flex: 0 0 auto;
+}
+
+.corro-pick-left {
+  display: flex;
+  min-height: 36px;
+}
+
+.corro-pick:disabled {
+  opacity: 0.45;
+}
+
+.corro-pass-title {
+  font-size: 1.75rem;
+}
+
+.corro-pass {
+  min-width: 60%;
+  min-height: 64px;
+}
+
+/* Los dos gestos a la vez. */
+.corro-reveal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(340px, 100%);
+}
+
+.corro-shown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  font-size: 1.125rem;
+  animation: corro-flip 0.28s ease-out;
+}
+
+.corro-shown[data-won] {
+  box-shadow: 0 0 0 4px #ffd84d, 0 0 0 7px var(--ink);
+}
+
+.corro-shown-name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.corro-shown-tiles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+@keyframes corro-flip {
+  from {
+    transform: scaleX(0.05);
+  }
+}
+
+.corro-phrase {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.corro-end-actions + .btn,
+.corro-lens-use {
+  margin-top: 4px;
+}
+
+.corro-next {
+  margin-top: 4px;
+  min-width: 60%;
+  min-height: 56px;
+}
+
+.corro-end-title {
+  font-size: 1.5rem;
+}
+
+.corro-end-score {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.corro-end-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.corro-end-side b {
+  font-size: 1.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corro-shown {
+    animation: none;
+  }
+}
+
+:root[data-motion='less'] .corro-shown {
+  animation: none;
+}
+
+/* Móvil en vertical: el suelo de losas se tiene que ver; el panel se aprieta. */
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Siempre igual de alto: si no, el suelo crecía y encogía a cada paso. */
+  .corro-panel {
+    gap: 8px;
+    min-height: min(57dvh, 350px);
+    justify-content: safe center;
+  }
+
+  .corro-beats {
+    gap: 4px;
+  }
+
+  .corro-pick {
+    min-height: 104px;
+  }
+
+  .corro-side {
+    padding: 3px 8px;
+    font-size: 0.9375rem;
+  }
+
+  .corro-side-name {
+    max-width: 5.5em;
+  }
+}
+
+/* Móvil girado: todo el turno sin desplazar. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .corro-panel {
+    gap: 6px;
+  }
+
+  .corro-beats {
+    gap: 3px;
+  }
+
+  .corro-beat {
+    padding: 2px 10px;
+    font-size: 0.9375rem;
+  }
+
+  .corro-text {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+
+  .corro-small {
+    font-size: 0.875rem;
+  }
+
+  .corro-actions {
+    gap: 8px;
+  }
+
+  .corro-actions .btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 48px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+
+  .corro-pick {
+    min-height: 96px;
+    gap: 2px;
+    padding-block: 4px;
+    font-size: 1rem;
+  }
+
+  .corro-pick-left .px-icon {
+    max-width: 48%;
+    height: auto;
+  }
+
+  /* No cabe todo: el panel se queda con lo que hace falta para elegir. */
+  .corro-ready {
+    display: none;
+  }
+
+  .corro-rival {
+    flex-wrap: nowrap;
+    padding: 4px 8px;
+    font-size: 0.9375rem;
+  }
+
+  .corro-hand {
+    gap: 5px;
+  }
+
+  .corro-hand .px-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .corro-foot {
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
+
+  .corro-lens-use {
+    margin-top: 0;
+    min-height: 48px;
+    padding-inline: 12px;
+    font-size: 1rem;
+  }
+
+  .corro-pick-beats {
+    font-size: 0.8125rem;
+  }
+
+  .corro-shown {
+    padding: 6px;
+    font-size: 1rem;
+  }
+
+  .corro-phrase {
+    font-size: 1.0625rem;
+  }
+
+  .corro-side {
+    padding: 2px 8px;
+    font-size: 0.9375rem;
+  }
+}
+
+/* El móvil más pequeño girado (256 px de alto). */
+@media (orientation: landscape) and (max-height: 300px) {
+  .corro-panel {
+    gap: 4px;
+  }
+
+  .corro-last ~ .panel-title,
+  .corro-panel[data-state='corro-rules'] .corro-small,
+  .corro-panel[data-state='corro-lobby'] .corro-small {
+    display: none;
+  }
+
+  .corro-last {
+    padding: 1px 12px;
+    font-size: 0.9375rem;
+  }
+
+  .corro-beat {
+    padding: 0 10px;
+  }
+
+  .corro-pick {
+    min-height: 84px;
+  }
+
+  /* El dibujo es estrechito: solo la losa y el número de cada uno. */
+  .corro-side-name {
+    display: none;
+  }
+
+  .corro-rounds .px-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .corro-lens-says {
+    max-width: none;
+    padding: 2px 8px;
+    font-size: 0.875rem;
+  }
+
+  .corro-pass-slab {
+    display: none;
+  }
+}

@@ -1,6 +1,9 @@
 import { bestGear, CREATURES, outfitArt, shinyLook, shinySprite, type FurniturePiece, type Outfit, type OutfitArtOptions } from '@kalku/content';
 import {
   CHARACTER_FRAMES,
+  drawCorroRing,
+  drawSlab,
+  type SlabKind,
   drawBuilding,
   drawLandmark,
   drawCastle,
@@ -117,6 +120,20 @@ export function createHeroTexture(scene: Phaser.Scene, outfit: Outfit, gear: rea
   if (scene.textures.exists(HERO_KEY)) scene.textures.remove(HERO_KEY);
   addSheet(scene, HERO_KEY, sheet);
   createRiderTexture(scene, art, gear);
+}
+
+/** Una losa del Corro, sin pintar o del color de cada jugador; se crea la primera vez que se pide. */
+export function slabTexture(scene: Phaser.Scene, kind: SlabKind): string {
+  const key = `slab-${kind}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawSlab(kind)]));
+  return key;
+}
+
+/** El redondel del Corro en el mapa. */
+export function corroRingTexture(scene: Phaser.Scene): string {
+  const key = 'corro-ring';
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawCorroRing()]));
+  return key;
 }
 
 /** Un personaje quieto hecho con piezas de atuendo (por ejemplo, la enfermera); se crea una vez. */
