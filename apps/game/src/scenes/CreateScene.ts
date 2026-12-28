@@ -99,7 +99,8 @@ export class CreateScene extends Phaser.Scene {
     this.talking = !this.fromSettings;
     // El cielo llena su hueco, sin bandas oscuras arriba y abajo, como el prólogo (#265).
     fitGameView(this, document.getElementById('game'), (size) => this.fitView(size), (w, h) => (w < h ? worldGameSize(w, h) : { width: Math.round((w / h) * GAME_HEIGHT), height: GAME_HEIGHT }));
-    this.redrawHero();
+    // Phaser reutiliza la escena: aquí `this.hero` puede ser aún el dibujo, ya destruido, de la vez anterior.
+    this.heroTexture();
     this.hero = this.add.image(GAME_WIDTH / 2, 140, HERO_KEY, 0).setScale(9);
     if (!reducedMotion()) {
       let frame = 0;
@@ -123,9 +124,13 @@ export class CreateScene extends Phaser.Scene {
     g.fillStyle(0xa8e284).fillEllipse(GAME_WIDTH / 2 - 20, 224, 120, 20);
   }
 
-  private redrawHero(): void {
+  private heroTexture(): void {
     createHeroTexture(this, this.progress.outfit, this.progress.gear, { gray: this.gray });
-    this.hero?.setTexture(HERO_KEY, 0);
+  }
+
+  private redrawHero(): void {
+    this.heroTexture();
+    this.hero.setTexture(HERO_KEY, 0);
   }
 
   /** Cambia el atuendo y devuelve el color a las capas tocadas, con un pincelazo. */
