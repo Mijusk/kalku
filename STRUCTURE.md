@@ -111,6 +111,7 @@ kalku/
 │   │   │   ├── creatures.ts    CreatureLook (piezas como datos) y drawCreature: 8 fotogramas de 32 px
 │   │   │   ├── gems.ts         drawGem: gema de 16 px por operación, encendida o apagada
 │   │   │   ├── objects.ts      drawGate (puerta de piedra de una zona) y drawChest (cofre cerrado y abierto)
+│   │   │   ├── arena.ts        El suelo del Corro: losa de 16 px por pintar o pintada (tablón o rayas, se distinguen sin color) y el redondel del mapa
 │   │   │   ├── gear.ts         La bici de lado (24×11, ruedas que giran, mejoras como detalles) y el personaje montado en ella
 │   │   │   ├── furniture.ts    Muebles de la casa (drawFurniture) y la habitación vacía (drawRoom)
 │   │   │   ├── character.ts    El personaje del niño por capas (espalda, piel, pelo, ropa, accesorio, sombrero)
@@ -125,6 +126,7 @@ kalku/
 │   │   ├── src/
 │   │   │   ├── protocol.ts     Todos los mensajes: lo único que un niño puede ver de otro. Seis frases, tres caritas, sin texto libre
 │   │   │   ├── room.ts         La sala: quién ve a quién, latidos, límites para que nadie moleste y las órdenes de la maestra
+│   │   │   ├── duel.ts         Un duelo del Corro entre dos aparatos: qué le toca a cada uno y qué puede saber del otro
 │   │   │   ├── track.ts        Mover a un compañero suave entre latidos
 │   │   │   ├── bots.ts         Compañeros simulados (normal, solo, pesado) para probar y medir sin niños
 │   │   │   ├── banner.ts       Un banderín distinto para cada niño de la clase
@@ -155,6 +157,8 @@ kalku/
 │       │   ├── legal.ts        Textos legales como datos: política es/ca, versión para niños, datos del servidor, subencargados, edad de consentimiento (CONSENT_AGE) y LEGAL_DRAFT
 │       │   ├── weakness.ts     Debilidad por operación inversa (damageMultiplier ×1,5; los problemus no tienen) y contador de encuentros para el cartel
 │       │   ├── duel.ts         Duelo de tres gestos: Escudo (elegir entre 3), dos cartas del motor (10/8/14), Chispómetro y Cadena (6, 8, 16), lo que anuncia la criatura (también su manía, que es su golpe del turno), los botones que caben (3 o 5), dos intentos gratis y los comodines de Uni por combate
+│       │   ├── corro.ts        El Corro (arena, sin red): gestos, rondas, losas, Lupa, costumbres de Nora y topes del día (funciones puras con semilla)
+│       │   ├── corroSpot.ts    Dónde está el Corro en cada mapa (redondel cerca del pueblo) y las casillas fijas que lo demás no puede tapar
 │       │   ├── manias.ts       Manías de cada familia (#216): la recta de Sumus, la nube de Restus, la serie de Multiplus, los trozos de Repartus, la historia de Problemus y el orden de los Tachones, con números del nivel del niño y semilla
 │       │   ├── rescueSpark.ts  Rescate exacto (#215): la chispa justa, las piedras (4 o 5), las formas buenas y la pista de cuánto falta o sobra
 │       │   ├── guardianDuel.ts El Guardián ataca con su prueba (#217): pregunta, turno libre cada dos, remate y fin de fase; la campana de la parada perfecta
@@ -223,7 +227,7 @@ kalku/
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
-        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, partidas enteras del Corro (`corro`) y entre tres aparatos con la sala (`corro-en-red`), capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -250,6 +254,8 @@ kalku/
             ├── privacyLocale.ts Elige el idioma de /privacidad: ?lang=, ajuste guardado o navegador
             ├── nickname.ts     Apodos propuestos (es/ca) y validación (1–30 caracteres; avisa si parece nombre y apellido)
             ├── worldState.ts   Estado del mapa que sobrevive al combate (posición y criaturas) y resultado de la historia al volver
+            ├── corroStore.ts   Lo del Corro que se guarda solo en este aparato (`kalku:corro`): cuentas para la Lupa y duelos de hoy
+            ├── pairTable.ts    Lo común a dos en un aparato (jefe y Corro): curso, apodo y atuendo de cada uno, y apuntar cada respuesta a quien toca
             ├── regionMaps.ts   Mapa de cada región generado una vez por sesión (#227), con los fotogramas del suelo; una versión por cada juego de atajos abiertos y disguised (los escondidos se ven como lo que tapan)
             ├── storyFlow.ts    Avanzar la historia y guardarla, reproducir diálogos, ir a la escena que toca
             ├── scholarVisit.ts La sabia o el sabio del castillo habla (globos con voz y «Saltar») y, la primera vez, da su cromo
@@ -266,7 +272,7 @@ kalku/
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
-            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, start (`?clase-viva=demo`)
+            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, CorroLiveScene (el Corro con otro aparato), start (`?clase-viva=demo`)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
             │   ├── devTools.ts   El panel y «ganar de un toque» en combates y acertijos
@@ -288,6 +294,10 @@ kalku/
             │   ├── PuzzleScene.ts  Puzles de números: el dibujo en el canvas, los números en HTML; resuelto suma dominio como acierto con ayuda (también las salas de un castillo)
             │   ├── PickScene.ts    Puzle de elegir piezas (#197): huecos del puente, zarzas de Trufa, sacos, bloques y cuerda; varias respuestas buenas
             │   ├── CastleScene.ts  Un castillo por dentro que se anda (manta del Borrón, cada llave abre su sección en un solo momento, cosas contables que despiertan, «Ir», vuelta al principio de la sección, público del trono): su sabia o sabio (presentación y tarjeta), plano con salas y candados, llaves, salón del trono (con el truco de la sabia o el sabio, con lo que quita el golpe fuerte y el consejo de Uni tras perder), Guardián, revancha y nota de Nora; el portero cura en `RestScene` antes de cada duelo
+            │   ├── CorroScene.ts   El Corro: sala, reglas, duelo contra Nora o de dos en un aparato, Lupa y entrenamiento
+            │   ├── corroPanel.ts   El panel del Corro y la cuenta de cada ronda (pistas, Uni, ver cómo se hace); lo usan el duelo en un aparato y el de dos por la red
+            │   ├── corroStage.ts   El dibujo del Corro: losas que se pintan, los dos jugadores, el público y el marcador
+            │   ├── corroLayout.ts  Dónde va cada cosa del Corro según la pantalla (función pura)
             │   ├── FinaleScene.ts  El final de 3.º tras la Torre del Reloj: el niño pone tres ceros, el Cero toca la décima campana y Tecla le nombra Trotamundos
             │   ├── HomeScene.ts    Casa del niño: decorar la habitación con muebles
             │   ├── worldSky.ts     Cielo del mapa: velo de luz, nubes, lluvia, nieve, hojas, pétalos y luciérnagas
@@ -320,6 +330,7 @@ kalku/
                 ├── dataFigure.ts   El dibujo de datos en SVG (palitos, tabla, pictograma, gráfico de barras, dados y el tarro del azar)
                 ├── timeFigure.ts   La hora en SVG: reloj de agujas (números encima de las agujas), reloj digital, dos relojes con flecha y tiras de semana y meses
                 ├── lidIcon.ts      La tapa de Tecla en el botón Escudo (azul lisa, roja con franja, dorada con remaches; vacía en la entrada)
+                ├── corroViews.ts   Las pantallas del Corro en HTML (sala, reglas, elegir gesto, pasar el aparato, enseñar y final); estilos en corro.css
                 ├── PuzzlePanel.ts    Panel de los puzles: la cuenta, las piezas, quitar, empezar de nuevo, pista
                 ├── SparkPanel.ts     Acertijo de una chispita (contar, piedra distinta, serie, ordenar, platos), con pistas y sin tiempo
                 ├── TeclaPanel.ts     El cambio de la abuela Tecla: chispitas por ropa, sin Cifras ni dinero

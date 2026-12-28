@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Locale } from '@kalku/exercises';
 import type { Point } from '@kalku/world';
 import { creatureStageTexture, heroArt, mateTexture } from '../art/textures';
+import { sfx } from '../audio/sound';
 import { tr, trf } from '../i18n';
 import { reducedMotion } from '../ui/fx';
 import { glyph, withIcon } from '../ui/icons';
@@ -68,6 +69,8 @@ export class WorldMates {
   private readonly halo: Phaser.GameObjects.Image[];
   private readonly off: () => void;
   private busySince: number | undefined;
+  /** Se va al Corro: el mapa ya no hace caso. */
+  private leaving = false;
   private picked = -Infinity;
   private rect: DOMRect | undefined;
   private rectAt = -Infinity;
@@ -101,8 +104,12 @@ export class WorldMates {
 
     this.off = live.on((e) => {
       if (e.t === 'flags') this.refresh();
-      else if (e.t === 'wait') this.sheet.note(tr(e.what === 'ask' ? 'liveWaitAsk' : 'liveWaitSay', locale));
-      else {
+      else if (e.t === 'wait') this.sheet.note(tr(e.what === 'ask' ? 'liveWaitAsk' : e.what === 'play' ? 'liveWaitPlay' : 'liveWaitSay', locale));
+      else if (e.t === 'duel') {
+        // Justo ahora ha empezado otra cosa (una criatura, la historia): el duelo, para luego.
+        if (this.o.busy() && !this.leaving) live.quit();
+        else this.toCorro();
+      } else {
         const m = live.mates.get(e.id);
         // Con otra cosa abierta no se interrumpe; el globo se ve igual en el mapa.
         if (!m || this.o.busy() || this.sheet.open) return;
@@ -111,6 +118,8 @@ export class WorldMates {
       }
     });
     this.refresh();
+    // Ha vuelto a cargar el juego en mitad de un duelo.
+    if (live.duel) this.toCorro();
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.place, this);
   }
 
@@ -125,8 +134,16 @@ export class WorldMates {
     for (const h of this.halo) h.destroy();
   }
 
+  private toCorro(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.sheet.close();
+    sfx('door');
+    this.o.scene.scene.start('corro-live');
+  }
+
   frozen(): boolean {
-    return this.o.live.flags.open && this.o.live.flags.frozen;
+    return this.leaving || (this.o.live.flags.open && this.o.live.flags.frozen);
   }
 
   /** Un toque en el mapa: si cae encima de un compañero, su ficha. Devuelve true si se ha usado. */

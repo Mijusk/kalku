@@ -188,7 +188,7 @@ describe('cerrar y volver a abrir', () => {
     ticks(r, 0);
     r.teacher({ t: 'open', on: false });
     const closed = r.tick(2000).filter((o) => o.to === a).map((o) => o.message);
-    expect(closed).toContainEqual({ t: 'flags', flags: { open: false, frozen: false, phrases: true } });
+    expect(closed).toContainEqual({ t: 'flags', flags: { open: false, frozen: false, phrases: true, corro: true } });
     expect(closed).toContainEqual({ t: 'tick', left: [b] });
     r.teacher({ t: 'open', on: true });
     const back = r.tick(2500).filter((o) => o.to === a).map((o) => o.message);

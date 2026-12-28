@@ -9,5 +9,5 @@
     "types": []
   },
   "include": ["src"],
-  "references": [{ "path": "../../packages/online" }]
+  "references": [{ "path": "../../packages/exercises" }, { "path": "../../packages/online" }]
 }

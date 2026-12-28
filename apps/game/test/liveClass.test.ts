@@ -1,4 +1,4 @@
-import type { ClientMessage, Mate, RoomFlags } from '@kalku/online';
+import type { ClientMessage, DuelView, Mate, RoomFlags } from '@kalku/online';
 import { createRng } from '@kalku/exercises';
 import { parseLook } from '@kalku/online';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import { LiveClass, nearest, SEND_MS, SPEECH_MS, type LiveEvent } from '../src/o
 import { lookKey, mateOutfit, myLook, randomLook } from '../src/online/look';
 import { defaultProgress } from '../src/progress';
 
-const OPEN: RoomFlags = { open: true, frozen: false, phrases: true };
+const OPEN: RoomFlags = { open: true, frozen: false, phrases: true, corro: true };
 const mate = (id: number, x: number, y: number): Mate => ({ id, nick: `Sim ${id}`, banner: id, outfit: {}, badge: 0, x, y });
 
 function setup() {
@@ -126,5 +126,57 @@ describe('lo que se ve de un niño', () => {
       expect(parseLook(JSON.parse(JSON.stringify(look)))).toEqual(look);
       expect(lookKey(look)).toContain(mateOutfit(look).body);
     }
+  });
+});
+
+describe('un duelo del Corro en el aparato', () => {
+  const HAND = { shield: 2, card: 2, chain: 2 };
+  const duel = (n: number, more: Partial<DuelView> = {}): DuelView => ({
+    t: 'duel', n, rival: { nick: 'Nutria', banner: 2, look: { outfit: {}, badge: 0 } }, turn: 'choose', round: 0, hands: [HAND, HAND], tiles: [0, 0], history: [], lens: true, left: 2, ...more,
+  });
+  const welcome = (resumed?: boolean) => ({ t: 'welcome', you: 1, banner: 0, nick: 'Zorro', flags: OPEN, ...(resumed ? { resumed } : {}) }) as const;
+
+  it('guarda la última vista y avisa', () => {
+    const { live, events } = setup();
+    live.receive(duel(7));
+    expect(live.duel?.n).toBe(7);
+    expect(events.at(-1)).toEqual({ t: 'duel' });
+  });
+
+  it('de la cuenta solo dice que ya está hecha', () => {
+    const { live, sent } = setup();
+    live.receive(duel(7));
+    live.pick(0, 'shield', { lens: false, again: false });
+    live.ready(0);
+    expect(sent).toEqual([{ t: 'pick', r: 0, g: 'shield', lens: false, again: false }, { t: 'ready', r: 0 }]);
+  });
+
+  it('si salgo sin conexión y la sala no se entera, se lo vuelve a decir', () => {
+    const { live, sent } = setup();
+    live.receive(duel(7));
+    live.quit();
+    live.receive(duel(7));
+    expect(live.duel).toBeUndefined();
+    expect(sent).toEqual([{ t: 'quit' }, { t: 'quit' }]);
+    // Un duelo nuevo con el mismo, sí.
+    live.receive(duel(8));
+    expect(live.duel?.n).toBe(8);
+  });
+
+  it('al volver de un corte, el duelo sigue si la sala lo guarda y se acaba si no', () => {
+    const { live } = setup();
+    live.receive(duel(7));
+    live.setStatus('connecting');
+    live.receive(welcome(true));
+    expect(live.duel?.turn).toBe('choose');
+    live.receive(welcome());
+    expect(live.duel).toMatchObject({ turn: 'end', over: 'cut', left: 0 });
+  });
+
+  it('un duelo ya acabado sigue acabado, sin revancha', () => {
+    const { live } = setup();
+    live.receive(duel(7, { turn: 'end', over: 'done' }));
+    live.setStatus('refused');
+    expect(live.duel).toMatchObject({ over: 'done', left: 0, gone: true });
   });
 });

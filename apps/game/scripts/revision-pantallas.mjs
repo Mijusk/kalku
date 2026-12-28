@@ -141,6 +141,9 @@ const VISTAS = [
   { id: 'medallas', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Medallas')(p)) },
   { id: 'collection', go: startScene('collection'), wait: 2000 },
   { id: 'gemas', go: async (p) => (await startScene('collection')(p), await p.waitForTimeout(2000), await tap('Mis gemas')(p)) },
+  { id: 'corro-reglas', go: startScene('corro'), wait: 1500 },
+  { id: 'corro', go: async (p) => (await startScene('corro')(p), await p.waitForTimeout(1500), await tap('¡Entendido!')(p)) },
+  { id: 'corro-gesto', go: async (p) => (await startScene('corro')(p), await p.waitForTimeout(1500), await tap('¡Entendido!')(p), await p.waitForTimeout(600), await tap('Jugar con Nora')(p)), wait: 1200 },
   { id: 'battle', go: startScene('battle'), wait: 3000 },
   {
     id: 'battle-ejercicio',

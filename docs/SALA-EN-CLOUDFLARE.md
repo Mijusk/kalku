@@ -35,9 +35,19 @@ Con la dirección de una vista previa del juego (la web publicada no puede entra
 https://RAMA.kalku-6ty.pages.dev/?clase-viva=wss://kalku-class-room.TU-CUENTA.workers.dev/sala/prueba&clave=LA-CLAVE
 ```
 
-- Añade `&maestra=1` en un solo aparato: desde el botón DEV podrá cerrar el mapa, poner «¡Ojos a la pizarra!» y quitar las frases.
+- Añade `&maestra=1` en un solo aparato: desde el botón DEV podrá cerrar el mapa, poner «¡Ojos a la pizarra!», quitar las frases y cerrar el Corro.
 - En el botón DEV, «Mi clase en directo», sale un QR: los demás móviles lo apuntan con la cámara y entran en la misma sala.
 - Abajo se lee cuántos hay en el mapa. Si un móvil se duerme, vuelve a entrar solo al encenderlo.
+
+## Jugar al Corro entre dos móviles
+
+1. Acércate a otro, toca **Hablar** y **¿Jugamos?** (o toca su muñeco).
+2. En el otro móvil sale la pregunta: **¡Vale!**
+3. Son cuatro rondas. Cada uno saca un gesto en secreto y hace una cuenta de su nivel.
+
+Cosas que merece la pena probar: apagar el wifi a mitad de una cuenta, recargar la página, salir del duelo y, desde el móvil de la maestra, «cerrar el mapa» y «cerrar el Corro». En esta sala no hay tope de duelos al día.
+
+La sala de Cloudflare se vuelve a publicar sola cuando algo entra en `main`; las vistas previas del juego, con cada cambio de su rama. Si el juego es más nuevo que la sala, al preguntar «¿Jugamos?» dirá que el Corro está cerrado.
 
 ## Coste
 
@@ -52,4 +62,5 @@ En `kalku-class-room`, borra el secreto `CLAVE_PRUEBA` (no entra nadie más) o b
 ```bash
 npm run dev -w @kalku/class-room            # la sala, en ws://localhost:8799/sala/prueba, con la clave «local»
 npm run medir -w @kalku/class-room          # 30 aparatos simulados: mensajes, retraso y coste
+node apps/game/scripts/corro-en-red.mjs     # tres móviles simulados: duelos enteros, cortes, recargas y abandonos
 ```

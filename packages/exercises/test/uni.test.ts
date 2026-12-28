@@ -56,7 +56,7 @@ describe('Uni la hace contigo: pasos de cada habilidad', () => {
     expect(uniGuide(share, 'es').picture).toEqual({ kind: 'groups', groups: 3, each: 4 });
     const table: Exercise = { ...share, skill: 'div-tables', a: 24, b: 6, c: 4 };
     expect(uniGuide(table, 'es').picture).toEqual({ kind: 'line', stops: [0, 6, 12, 18, 24], jumps: ['+6', '+6', '+6', '+6'] });
-    expect(uniGuide(table, 'es').ask).toBe('Saltos de 6 hasta 24: ?');
+    expect(uniGuide(table, 'es').ask).toBe('Número de saltos: ?');
   });
 
   it('todas las habilidades tienen pasos en castellano y en catalán, y el último deja un hueco', () => {

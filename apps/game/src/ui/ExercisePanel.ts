@@ -406,7 +406,7 @@ export class ExercisePanel {
 
   /** El botón de Uni: su cara, el nombre y un punto por comodín (los gastados, vacíos). */
   private uniButton(uni: UniView, label: string, className: string): HTMLButtonElement {
-    const node = button('', className, () => this.callbacks.onUni?.(), trf('uniAria', this.locale, { n: uni.left, max: uni.max }));
+    const node = button('', className, () => this.callbacks.onUni?.(), uni.max > 0 ? trf('uniAria', this.locale, { n: uni.left, max: uni.max }) : label);
     const dots = el('span', 'uni-dots');
     dots.append(...pips('pip', uni.left, uni.max, 24));
     dots.setAttribute('aria-hidden', 'true');
@@ -418,13 +418,14 @@ export class ExercisePanel {
 
   /**
    * Tras el segundo fallo con comodines: «Con Uni» o «Ver cómo se hace».
-   * Sin teclado: o se llama a Uni o se mira cómo se hace.
+   * Sin teclado: o se llama a Uni o se mira cómo se hace. Con `max: 0`, Uni no
+   * gasta comodín (el Corro) y no se pinta ninguno.
    */
-  showStuck(exercise: Exercise, uni: UniView, tag?: string): void {
+  showStuck(exercise: Exercise, uni: UniView, tag?: string, noteText = tr('uniStuck', this.locale)): void {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'stuck';
-    const feedback = el('p', 'panel-feedback', tr('uniStuck', this.locale));
+    const feedback = el('p', 'panel-feedback', noteText);
     feedback.dataset.kind = 'info';
     this.root.replaceChildren(
       tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
@@ -457,15 +458,15 @@ export class ExercisePanel {
 
   /**
    * «Ver cómo se hace»: Uni enseña los pasos y el número. El turno acaba sin
-   * efecto, pero no se pierde nada.
+   * efecto, pero no se pierde nada (`noteText`, si en esa pantalla pasa otra cosa).
    */
-  showHow(exercise: Exercise, guide: UniGuide, tag?: string): void {
+  showHow(exercise: Exercise, guide: UniGuide, tag?: string, noteText = tr('howNote', this.locale)): void {
     this.stopWatchingVoices?.();
     stopSpeaking();
     this.root.dataset.state = 'how';
     expectAnswer(undefined);
     const done = el('p', 'uni-ask uni-done', guide.done);
-    const note = el('p', 'panel-feedback', tr('howNote', this.locale));
+    const note = el('p', 'panel-feedback', noteText);
     note.dataset.kind = 'info';
     this.root.replaceChildren(
       tag ? richText(el('p', 'panel-tag'), tag, this.locale) : el('span'),
@@ -475,6 +476,9 @@ export class ExercisePanel {
       note,
       button(tr('howNext', this.locale), 'btn btn-primary', () => this.callbacks.onHowDone?.()),
     );
+    // La cuenta de arriba, ya con su número: si no, nadie decía cuánto da.
+    const blank = this.root.querySelector('.eq-blank');
+    if (blank) blank.textContent = String(exercise.answer);
     if (this.autoVoice && hasVoice(this.locale)) speak([...guide.steps, guide.done].join(' '), this.locale);
   }
 
@@ -650,6 +654,16 @@ export class ExercisePanel {
     options.forEach((o, i) => row.append(button(o.label, i === 0 ? 'btn btn-primary' : 'btn', () => o.onPick())));
     this.root.replaceChildren(el('p', 'panel-title', title), ...(note ? [el('p', 'panel-feedback', note)] : []), row);
     if (this.autoVoice && hasVoice(this.locale)) speak(`${title}. ${note}`, this.locale);
+  }
+
+  /** Contenido propio de una escena en el mismo panel (elegir gesto y enseñarlo en el Corro). `state` cambia el estilo. */
+  showNodes(state: string, ...nodes: HTMLElement[]): void {
+    this.stopWatchingVoices?.();
+    stopSpeaking();
+    expectAnswer(undefined);
+    this.root.dataset.state = state;
+    this.root.replaceChildren(...nodes);
+    this.root.scrollTop = 0;
   }
 
   private type(digit: string): void {

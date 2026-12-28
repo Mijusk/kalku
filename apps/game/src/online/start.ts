@@ -8,6 +8,7 @@ import { tr } from '../i18n';
 import { loadProgress, saveProgress } from '../progress';
 import { nickname } from '../storyFlow';
 import { SimulatedClass, SocketLink, testNicks } from './link';
+import { CorroLiveScene } from './CorroLiveScene';
 import { LiveClass, type ClassLink, type LinkStatus } from './liveClass';
 import { myLook } from './look';
 import { LIVE_CHANGED, LIVE_KEY } from './key';
@@ -47,6 +48,7 @@ export interface LiveServer {
 
 export function startLive(game: Phaser.Game, server?: LiveServer): LiveSession {
   stopLive(game);
+  if (!game.scene.getScene('corro-live')) game.scene.add('corro-live', CorroLiveScene);
   const progress = loadProgress();
   const hello = { nick: nickname() ?? testNick(progress.locale), look: myLook(progress) };
   const clock = (): number => performance.now();
@@ -74,6 +76,7 @@ export function startLive(game: Phaser.Game, server?: LiveServer): LiveSession {
   };
   live.on((e) => {
     if (e.t === 'flags') showVeil(live);
+    if (e.t === 'duel') dropStray(game, live);
   });
   game.registry.set(LIVE_KEY, live);
   game.events.emit(LIVE_CHANGED);
@@ -88,6 +91,15 @@ export function stopLive(game: Phaser.Game): void {
   veil = undefined;
   game.registry.remove(LIVE_KEY);
   game.events.emit(LIVE_CHANGED);
+}
+
+/** Se ha aceptado un duelo cuando ya se estaba en otra cosa (un combate, la casa): se suelta, para que el otro no espere. */
+function dropStray(game: Phaser.Game, live: LiveClass): void {
+  const n = live.duel?.n;
+  window.setTimeout(() => {
+    const here = game.scene.getScenes(true).some((s) => ['boot', 'title', 'world', 'corro-live'].includes(s.scene.key));
+    if (live.duel?.n === n && !here) live.quit();
+  }, 3000);
 }
 
 /** El enlace para otro aparato: la misma sala, sin las órdenes de la maestra. */

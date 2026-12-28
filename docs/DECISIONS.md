@@ -3,6 +3,34 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-28 · El Corro entre dos aparatos: la sala lleva el duelo y nadie sabe cómo le va al otro
+
+- **Contexto:** Luis probó la sala con sus móviles («parece que está funcionando, sigamos para adelante, con pruebas y todo»). Siguiente paso del acta del online: el Corro en red. Las reglas (`corro.ts`) no cambian.
+- **Cómo se empieza:** «¿Jugamos?» y el otro contesta «¡Vale!» antes de un minuto. A quien está con otra cosa no se le saca de ella.
+- **La sala lleva el duelo** (`packages/online/src/duel.ts`), no los aparatos: ninguno recibe el gesto del otro hasta que se enseñan los dos a la vez. A la sala solo llegan el gesto y «ya está»; **la cuenta, si ha salido bien y las ayudas se quedan en el aparato**.
+- **No se nota quién tarda ni quién falla:** cuando el otro elige o acaba, a este aparato no le llega nada. La pantalla de espera dice «Tu gesto está listo», nunca a quién se espera.
+- **La Lupa por la red** se pide junto con el gesto y mira cuando los dos han elegido; entonces se puede cambiar el propio. Si esperase a que el otro eligiera primero, dos Lupas a la vez se quedarían esperándose. Si la piden los dos, mira una y la otra se guarda.
+- **Cortes:** a quien se le va la conexión se le guarda el sitio 45 s; al volver (o al recargar) sigue donde estaba. Salir, un corte largo o que la maestra cierre el mapa acaban el duelo **sin que nadie pierda**. «Ojos a la pizarra» lo para sin acabarlo, y cerrar solo el Corro deja terminar los que están en marcha.
+- **Topes:** los mismos (3 al día con el mismo, 5 en total), ahora también en la sala y por apodo, para que salir y volver a entrar no los borre. En la sala de prueba están quitados para poder probar sin parar.
+- **No se guarda con quién se ha jugado ni quién ganó.** La sala cuenta los duelos de cada pareja solo en memoria, para los topes, y lo olvida al vaciarse.
+- **Pendiente antes de niños de verdad:** comprobar en la sala el curso (desde 3.º) y si se tiene Lupa, que hoy lo dice el aparato. Llegará con la tarjeta de clase, junto a la evaluación de impacto, el anexo y los permisos.
+- **De paso:** «Sin conexión · se guardará al volver» salía en aparatos sin apodo aunque hubiera conexión, y tapaba cuántos hay en la sala.
+
+## 2026-12-28 · El Corro / La Rotllana: una arena donde gana quien piensa mejor su gesto, primero sin red
+
+- **Contexto:** Luis quiere batallas entre compañeros («voy a entrenar más para poder ganar a mi compañero»). Debate de cuatro (maestra, videojuegos, diseño visual, psicóloga) en `/mnt/project-files/debate-online-clase/debate.md`; Luis aprobó el planteamiento. Esta es la primera versión: contra Nora o dos en el mismo aparato, **sin red, sin servidor y sin datos nuevos de niños**.
+- **Reglas** (`packages/content/src/corro.ts`): 4 rondas; cada uno tiene 2 Escudos, 2 Cartas y 2 Cadenas, y lo que le queda al otro se ve siempre. Se elige en secreto, cada uno hace una cuenta de su nivel (mezcla 60/25/15) y los gestos se enseñan a la vez. Se pintan **siempre** 2 losas y 2 más si tu gesto gana; la última ronda vale doble. Sin reloj. Artilugios, castillos y nivel no cuentan.
+- **Fallar no se nota:** la cuenta no cambia el duelo y nadie ve si el otro ha fallado (tampoco se oye: en un duelo de dos suena siempre lo mismo). Al 2.º fallo, Uni la hace contigo sin gastar comodín; si tampoco, enseña cómo se hace y el gesto sale igual.
+- **Entrenar se nota: la Lupa.** 5 cuentas de lo que aprendes, con ayuda o sin ella (en «Entrenar 5» o en los combates del mapa; las del propio duelo no cuentan), dan una: tacha un gesto que el rival no ha sacado. Nunca en la última ronda; no caduca ni se acumula.
+- **Equilibrio comprobado con jugadores simulados** (`packages/content/test/corroSim.ts`): dos que juegan al azar, uno con el 70 % de aciertos y otro con el 85 %, ganan lo mismo (42 / 15 tablas / 42); fijarse en lo que le queda al otro, 53 / 13 / 34; con la Lupa, 50 / 17 / 33. La duda del debate (muchas tablas si los dos leen muy bien) solo pasa entre dos robots idénticos (34 %); con lectores normales, 14–21 %.
+- **Nora** no ve lo que saca el niño ni calcula mejor: cada día tiene una costumbre que sigue 8 de cada 10 veces. Se avisa de que tiene un truco y, tras dos derrotas seguidas, lo cuenta. Entre dos niños, tras dos seguidas del mismo se propone jugar juntos contra un jefe. Descartadas las costumbres que castigaban a quien razonaba («abre siempre con Escudo», «saca dos iguales»).
+- **Topes:** 3 duelos al día con el mismo rival y 5 en total; irse no es perder, pero gasta uno. **Desde 3.º**; en 1.º y 2.º, juntos contra un jefe. Los dos se llevan lo mismo: su dominio y su experiencia; ni Cifras, ni clasificación, ni marcador guardado.
+- **Lo que se guarda** (`kalku:corro`, solo en el aparato): cuentas para la Lupa, si se tiene, y duelos de hoy. No se envía, no dice quién ganó, y se borra con la cuenta y al salir de un aparato de clase (en clase, de momento, la Lupa no pasa de un día a otro).
+- **Dónde:** un redondel de losas con Nora en cada mapa, tras el primer rescate y nunca en un rato de clase, y en «Jugar con alguien» de la casa.
+- **Revisión de cuatro perfiles simulados con la pantalla hecha:** sin confeti ni música de ganar cuando gana Nora; los gestos gastados casi borrados (la Cadena disponible ya es gris); primero los dos gestos y medio segundo después quién gana; última ronda al atardecer; ningún gesto enfocado de antemano (un Intro de más lo sacaba); el Escudo es la tapa de Tecla, como en el combate.
+- **De paso, en todo el juego:** «Uni la hace contigo» en las divisiones pedía «Saltos de 3 hasta 15: __ · Escribe el último número» y el niño escribía 15 en vez de 5: ahora «Número de saltos: __ · Escribe el número que falta». Y «Ver cómo se hace» rellena la cuenta de arriba con su número.
+- **Después:** cartas y losas para imprimir en `/papel`, y el Corro en red dentro de la clase (con los papeles de protección de datos antes).
+
 ## 2026-12-28 · «Mi clase en directo»: prototipo de la clase entera en el mismo mapa
 
 - **Contexto:** Luis cree que sin online el juego no se venderá y pidió ver a toda la clase (30–40) en el mapa, frases fijas, batallas entre compañeros y más minijuegos. El 28 de diciembre aprobó el planteamiento. Debate de cuatro (maestra, diseñador, creativa visual, psicóloga infantil) en `/mnt/project-files/debate-online-clase/debate.md`. Cambia lo que se había aplazado el 2 y el 10 de diciembre.

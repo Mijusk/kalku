@@ -18,6 +18,7 @@ import { SurpriseScene } from './scenes/SurpriseScene';
 import { RestScene } from './scenes/RestScene';
 import { HomeScene } from './scenes/HomeScene';
 import { PairScene } from './scenes/PairScene';
+import { CorroScene } from './scenes/CorroScene';
 import { TowerScene } from './scenes/TowerScene';
 import { FinaleScene } from './scenes/FinaleScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -69,7 +70,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, TitleScene, GradeScene, PrologueScene, CreateScene, ClassLoginScene, NicknameScene, PlacementScene, WorldScene, BattleScene, RiddleScene, SurpriseScene, RestScene, PuzzleScene, PickScene, CastleScene, HomeScene, CollectionScene, PizarraScene, PairScene, TowerScene, FinaleScene],
+  scene: [BootScene, TitleScene, GradeScene, PrologueScene, CreateScene, ClassLoginScene, NicknameScene, PlacementScene, WorldScene, BattleScene, RiddleScene, SurpriseScene, RestScene, PuzzleScene, PickScene, CastleScene, HomeScene, CollectionScene, PizarraScene, PairScene, TowerScene, CorroScene, FinaleScene],
 });
 // Cortina entre escenas y ventanas que entran y salen deslizándose (ui/transitions.ts).
 installTransitions(game);

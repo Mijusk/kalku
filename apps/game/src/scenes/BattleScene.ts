@@ -191,6 +191,8 @@ import { makeCard, exerciseSeed } from '@kalku/content';
 import { notePlacement, placementCardSkill } from '../placementRest';
 import { climbFloor, EMPTY_METER, loseFloor, summitPrize, TOWER, towerCards, towerHp, towerIntent, towerToday, towerWildcards } from '@kalku/content';
 import { TOWER_RULE_ICON, towerRuleText } from '../towerText';
+import { corroOpen, trainMine } from '../corroStore';
+import { LENS_GLYPH } from '../ui/corroViews';
 import { currentDayTime, currentWeather } from '../sky';
 import { endEncounter, regionSpec } from '@kalku/world';
 import { ANIMATION_MS, creatureStageTexture } from '../art/textures';
@@ -1767,6 +1769,8 @@ export class BattleScene extends Phaser.Scene {
       const answer = turn.given === undefined ? undefined : { skill, seed: String(turn.seed), given: turn.given, exercise: exerciseView(turn.exercise), helped, hintsUsed: turn.hintLevel };
       notePlacement(this.progress, answer, correct && !helped);
     }
+    // Las cuentas de lo que aprende, con ayuda o sin ella, también entrenan para la Lupa del Corro.
+    if (correct && turn.slot === 'current' && corroOpen(this.progress) && trainMine()) banner(tr('corroLensBattle', this.progress.locale), 'tip', 1600, 'normal', LENS_GLYPH);
     // Saber guarda la mejor marca de habilidades dominadas: nunca baja y sube el golpe del reto (#223).
     this.progress.knowledge = knowledgeLevel(this.progress.knowledge, this.progress.profile);
     this.kit = { ...this.kit, challenge: challengeDamage(this.progress.knowledge) };

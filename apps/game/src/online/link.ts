@@ -1,5 +1,5 @@
 import { BotClient, Room, ROOM, type BotKind, type ClientMessage, type MateLook, type ServerMessage, type TeacherCommand, type TeacherView } from '@kalku/online';
-import { createRng, type Locale } from '@kalku/exercises';
+import { createRng, randomSeed, type Locale } from '@kalku/exercises';
 import { pathTo, regionSpec, type Point } from '@kalku/world';
 import { regionMap } from '../regionMaps';
 import type { ClassLink, LinkStatus } from './liveClass';
@@ -47,7 +47,7 @@ const THINK_MS = 100;
  * es un pesado, para ver cómo le frenan los límites.
  */
 export class SimulatedClass implements ClassLink {
-  private readonly room = new Room({ open: true });
+  private readonly room = new Room({ open: true }, { seed: randomSeed() });
   private bots = new Map<number, BotClient>();
   private readonly me: number;
   private readonly timer: number;
@@ -101,7 +101,7 @@ export class SimulatedClass implements ClassLink {
       const mine = i % 2 === 0 ? close : spots;
       const goal = rng.pick(mine);
       const start = pathTo(map, at, { x: goal.x + rng.int(-3, 3), y: goal.y + rng.int(-3, 3) }).at(-1) ?? at;
-      this.bots.set(id, new BotClient({ seed: 1000 + i, kind, region, map, spots: mine, start }));
+      this.bots.set(id, new BotClient({ seed: 1000 + i, kind, region, map, spots: mine, start, plays: true }));
     });
   }
 
@@ -142,8 +142,8 @@ export class SocketLink implements ClassLink {
   private tries = 0;
   private retry: number | undefined;
   private readonly alive: number;
-  /** Distinto en cada pestaña: al volver, sustituye al que se quedó a medias. */
-  private readonly device = crypto.randomUUID();
+  /** Distinto en cada pestaña, y el mismo al recargarla: al volver, sigue en su sitio (y en su duelo). */
+  private readonly device = deviceId();
 
   constructor(
     private readonly o: SocketOptions,
@@ -207,5 +207,18 @@ export class SocketLink implements ClassLink {
     window.clearTimeout(this.retry);
     document.removeEventListener('visibilitychange', this.wake);
     this.socket?.close();
+  }
+}
+
+const DEVICE_KEY = 'kalku:clase-viva-aparato';
+
+/** Un número al azar que se borra al cerrar la pestaña: no dice nada de quién es. */
+function deviceId(): string {
+  try {
+    const id = sessionStorage.getItem(DEVICE_KEY) ?? crypto.randomUUID();
+    sessionStorage.setItem(DEVICE_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
   }
 }

@@ -9,6 +9,7 @@
     "medir": "npx --yes tsx@4 scripts/medir.mjs"
   },
   "dependencies": {
+    "@kalku/exercises": "*",
     "@kalku/online": "*"
   }
 }
