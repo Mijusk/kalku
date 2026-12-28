@@ -6,6 +6,7 @@ import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
 import { DEV_BRINCO_KEY, DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_TOWER_KEY, DEV_WEATHER_KEY } from '../sky';
 import { climbFloor, dateKey, towerToday } from '@kalku/content';
+import { loadCorro, saveCorro } from '../corroStore';
 import { loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { applyQuestEvent } from '../storyFlow';
 import { banner } from '../ui/fx';
@@ -113,7 +114,7 @@ export function mountDevTools(game: Phaser.Game): void {
       const { flags } = session.live;
       const order = session.teacher;
       if (order) {
-        const command = (label: string, t: 'open' | 'freeze' | 'phrases', on: boolean): void => {
+        const command = (label: string, t: 'open' | 'freeze' | 'phrases' | 'corro', on: boolean): void => {
           add(label, () => {
             order({ t, on });
             window.setTimeout(render, 900);
@@ -122,6 +123,7 @@ export function mountDevTools(game: Phaser.Game): void {
         command(flags.open ? 'Maestra: cerrar el mapa' : 'Maestra: abrir el mapa', 'open', !flags.open);
         command(flags.frozen ? 'Maestra: seguir jugando' : 'Maestra: ojos a la pizarra', 'freeze', !flags.frozen);
         command(flags.phrases ? 'Maestra: quitar las frases' : 'Maestra: dejar las frases', 'phrases', !flags.phrases);
+        command(flags.corro ? 'Maestra: cerrar el Corro' : 'Maestra: abrir el Corro', 'corro', !flags.corro);
       }
       if (session.invite) {
         // Se apunta con la cámara de otro móvil y entra en la misma sala.
@@ -151,6 +153,22 @@ export function mountDevTools(game: Phaser.Game): void {
       else if (surprise?.devSolve) surprise.devSolve();
       else if (puzzle?.devSolve) puzzle.devSolve();
       else banner('No hay combate ni acertijo', 'info');
+    });
+
+    section('El Corro (arena)');
+    add('Ir al Corro', () => {
+      const scene = game.scene.getScenes(true)[0];
+      if (scene) scene.scene.start('corro', { from: 'world' });
+    });
+    add('Duelos de hoy a cero', () => {
+      const saved = loadCorro();
+      saveCorro({ ...saved, mine: { ...saved.mine, duels: {} } });
+      banner('Duelos a cero: vuelve a entrar en el Corro', 'info');
+    });
+    add('Tener una Lupa', () => {
+      const saved = loadCorro();
+      saveCorro({ ...saved, mine: { ...saved.mine, training: 0, lens: true } });
+      banner('Lupa dada: vuelve a entrar en el Corro', 'info');
     });
 
     section('Puzles');

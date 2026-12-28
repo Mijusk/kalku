@@ -267,7 +267,7 @@ export function summitPrize(owned: readonly string[]): SummitPrize {
 // ——— Dónde está ———
 
 /** Sitio principal de cada región, junto al que está la torre. */
-const TOWER_PLACE: Readonly<Record<string, string>> = {
+export const TOWER_PLACE: Readonly<Record<string, string>> = {
   'pradera-uno': 'pueblo-pradera',
   'bosque-decenas': 'campamento-bosque',
   'montes-tablas': 'refugio-montes',

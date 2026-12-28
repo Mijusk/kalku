@@ -1,3 +1,4 @@
+import { CORRO, CORRO_GESTURES, type CorroGesture, type CorroHand, type CorroRound } from '@kalku/content/corro';
 import type { Direction, Point } from '@kalku/world';
 
 /**
@@ -101,7 +102,17 @@ export type ClientMessage =
   /** «Descansar de este compañero»: dejan de verse. */
   | { readonly t: 'rest'; readonly id: number }
   /** «Avisar a mi maestra». */
-  | { readonly t: 'tell'; readonly id: number };
+  | { readonly t: 'tell'; readonly id: number }
+  /** «¡Vale!» a quien ha preguntado «¿Jugamos?»: empieza un duelo del Corro. */
+  | { readonly t: 'play'; readonly id: number }
+  /** Su gesto en esta ronda. `lens`: con la Lupa. `again`: el cambio tras mirar con ella. */
+  | { readonly t: 'pick'; readonly r: number; readonly g: CorroGesture; readonly lens?: boolean; readonly again?: boolean }
+  /** Ha acabado su cuenta de esta ronda. No dice cómo: la sala no lo sabe. */
+  | { readonly t: 'ready'; readonly r: number }
+  /** Quiere la revancha. */
+  | { readonly t: 'rematch' }
+  /** Sale del duelo (a medias o ya acabado). */
+  | { readonly t: 'quit' };
 
 // ---------------------------------------------------------------- de la sala al aparato
 
@@ -111,6 +122,47 @@ export interface RoomFlags {
   /** «Ojos a la pizarra»: todo quieto. */
   readonly frozen: boolean;
   readonly phrases: boolean;
+  /** Se pueden empezar duelos del Corro. */
+  readonly corro: boolean;
+}
+
+/** Lo que le toca ahora: elegir, esperar a la Lupa, su cuenta, esperar a enseñar los gestos o el final. */
+export type DuelTurn = 'choose' | 'look' | 'sum' | 'wait' | 'end';
+/** Cómo ha acabado: las cuatro rondas, el otro ha salido, se le ha cortado la conexión o la maestra ha cerrado el mapa. */
+export type DuelOver = 'done' | 'left' | 'cut' | 'closed';
+
+/**
+ * El duelo como lo ve uno de los dos: él es siempre el primero de cada pareja.
+ * Llega entero cada vez, así que al volver de un corte basta con el último. Del
+ * otro solo sale lo que está a la vista de los dos (`duel.ts`).
+ */
+export interface DuelView {
+  readonly t: 'duel';
+  /** Distinto en cada duelo. */
+  readonly n: number;
+  readonly rival: { readonly nick: string; readonly banner: number; readonly look: MateLook };
+  readonly turn: DuelTurn;
+  readonly round: number;
+  readonly hands: readonly [CorroHand, CorroHand];
+  readonly tiles: readonly [number, number];
+  readonly history: readonly CorroRound[];
+  /** Aún puede usar una Lupa en este duelo. */
+  readonly lens: boolean;
+  /** Mi gesto de esta ronda. */
+  readonly pick?: CorroGesture;
+  /** El gesto que mi Lupa le ha tachado. */
+  readonly crossed?: CorroGesture;
+  /** Mi Lupa no ha podido mirar en esta ronda: me la guardo. */
+  readonly kept?: boolean;
+  readonly over?: DuelOver;
+  /** Duelos que quedan hoy con este compañero. */
+  readonly left: number;
+  /** Quién ha pedido ya la revancha. */
+  readonly again?: readonly [boolean, boolean];
+  /** Al otro se le ha cortado la conexión: se le espera un poco. */
+  readonly away?: boolean;
+  /** Acabado el duelo, el otro ya ha vuelto al mapa. */
+  readonly gone?: boolean;
 }
 
 export type MoveEntry = readonly [id: number, x: number, y: number, steps: string, ms: number];
@@ -128,18 +180,20 @@ export interface TickMessage {
 }
 
 export type ServerMessage =
-  | { readonly t: 'welcome'; readonly you: number; readonly banner: number; readonly nick: string; readonly flags: RoomFlags }
+  | { readonly t: 'welcome'; readonly you: number; readonly banner: number; readonly nick: string; readonly flags: RoomFlags; /** Vuelve de un corte y su duelo sigue. */ readonly resumed?: boolean }
   /** Los que hay ahora en esta región (al entrar en ella). */
   | { readonly t: 'here'; readonly region: string; readonly mates: readonly Mate[] }
   | { readonly t: 'flags'; readonly flags: RoomFlags }
   /** Una petición que la sala no ha dejado pasar (para que el botón se apague un rato). */
-  | { readonly t: 'wait'; readonly what: 'say' | 'ask'; readonly id?: number }
+  | { readonly t: 'wait'; readonly what: 'say' | 'ask' | 'play'; readonly id?: number }
+  | DuelView
   | TickMessage;
 
 // ---------------------------------------------------------------- leer lo que llega
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCoord = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= LIMITS.coord;
+const isRound = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < CORRO.rounds;
 const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
 
 /** Un mensaje del aparato, comprobado campo a campo, o `undefined` si no vale. Nunca se copia nada que no esté aquí. */
@@ -171,7 +225,17 @@ export function parseClientMessage(raw: unknown): ClientMessage | undefined {
       return typeof raw.on === 'boolean' ? { t: 'busy', on: raw.on } : undefined;
     case 'rest':
     case 'tell':
+    case 'play':
       return isId(raw.id) ? { t: raw.t, id: raw.id } : undefined;
+    case 'pick': {
+      const g = CORRO_GESTURES.find((x) => x === raw.g);
+      return g && isRound(raw.r) ? { t: 'pick', r: raw.r, g, lens: raw.lens === true, again: raw.again === true } : undefined;
+    }
+    case 'ready':
+      return isRound(raw.r) ? { t: 'ready', r: raw.r } : undefined;
+    case 'rematch':
+    case 'quit':
+      return { t: raw.t };
     default:
       return undefined;
   }

@@ -1,5 +1,6 @@
 import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { ATTIC_KEY } from './atticStore';
+import { CORRO_KEY } from './corroStore';
 import { PAIR_KEY } from './pairProfiles';
 import { SKILL_IDS, type ExamTag, type Exercise, type PlacementAnswer, type SkillId, type SkillProgress, type Slot } from '@kalku/exercises';
 import {
@@ -424,7 +425,7 @@ export async function needsNickname(backend: Backend | null, store: KeyValueStor
 }
 
 /** Claves de localStorage que son del niño: se borran con la cuenta. */
-export const LOCAL_KEYS = ['kalku:progress', NICKNAME_KEY, MIGRATED_KEY, PENDING_KEY, OWNER_KEY, CLASS_DEVICE_KEY, QUEUE_LS_KEY, 'kalku:mano', ATTIC_KEY] as const;
+export const LOCAL_KEYS = ['kalku:progress', NICKNAME_KEY, MIGRATED_KEY, PENDING_KEY, OWNER_KEY, CLASS_DEVICE_KEY, QUEUE_LS_KEY, 'kalku:mano', CORRO_KEY, ATTIC_KEY] as const;
 
 /**
  * Marca la copia local como del niño `userId`. Si era de otro niño, la borra antes:

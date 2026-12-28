@@ -49,6 +49,11 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('battle');
       return;
     }
+    // Entrar directo al Corro, para probarlo (solo en local y en las vistas previas de cada PR).
+    if (__DEV_TOOLS__ && params.has('corro')) {
+      this.scene.start('corro', { from: 'world' });
+      return;
+    }
     // Un alumno que ya está dentro en esta pestaña sigue jugando; si no, la pantalla de inicio.
     if (activeClassId(sessionStorage) !== null) {
       await goToStory(this);

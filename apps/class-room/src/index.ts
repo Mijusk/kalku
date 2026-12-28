@@ -1,3 +1,4 @@
+import { randomSeed } from '@kalku/exercises';
 import { parseLook, Room, ROOM, type TeacherCommand } from '@kalku/online';
 
 /**
@@ -55,7 +56,9 @@ interface Client {
 }
 
 export class ClassRoom {
-  private room = new Room({ open: true });
+  private room = newRoom();
+  /** Quien se ha cortado en mitad de un duelo: su aparato y su sitio, por si vuelve. */
+  private readonly waiting = new Map<string, number>();
   private readonly clients = new Map<number, Client>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -79,7 +82,8 @@ export class ClassRoom {
         return;
       }
       const client = this.clients.get(id);
-      if (!client) return;
+      // Si ha vuelto a entrar por otra conexión, esta ya no cuenta.
+      if (client?.socket !== socket) return;
       client.heardAt = Date.now();
       if (message.t === 'vivo') return;
       client.playedAt = client.heardAt;
@@ -89,7 +93,7 @@ export class ClassRoom {
     });
     const leave = (): void => {
       clearTimeout(late);
-      if (id !== undefined) this.drop(id);
+      if (id !== undefined && this.clients.get(id)?.socket === socket) this.drop(id);
     };
     socket.addEventListener('close', leave);
     socket.addEventListener('error', leave);
@@ -100,14 +104,21 @@ export class ClassRoom {
     if (m.t !== 'hello' || !this.env.CLAVE_PRUEBA || m.clave !== this.env.CLAVE_PRUEBA) return void socket.close(4003, 'clave');
     const device = typeof m.aparato === 'string' ? m.aparato.slice(0, 40) : '';
     for (const [other, c] of this.clients) if (device !== '' && c.device === device) this.drop(other, 4004, 'ha vuelto a entrar');
+    const back = this.waiting.get(device);
+    this.waiting.delete(device);
+    if (back !== undefined && this.room.resume(back)) return this.welcome(back, socket, device, m.maestra === true);
     // Con la tarjeta de clase, el apodo lo pondrá la sala con la lista; de momento, el del aparato.
     const nick = typeof m.nick === 'string' ? m.nick.slice(0, 30) : '';
     const joined = this.room.join({ nick, look: parseLook(m.look) });
     if (!('id' in joined)) return void socket.close(4000, joined.error);
+    return this.welcome(joined.id, socket, device, m.maestra === true);
+  }
+
+  private welcome(id: number, socket: CfWebSocket, device: string, teacher: boolean): number {
     const now = Date.now();
-    this.clients.set(joined.id, { socket, device, teacher: m.maestra === true, heardAt: now, playedAt: now });
+    this.clients.set(id, { socket, device, teacher, heardAt: now, playedAt: now });
     this.timer ??= setInterval(() => this.beat(), ROOM.tickMs);
-    return joined.id;
+    return id;
   }
 
   private beat(): void {
@@ -117,26 +128,38 @@ export class ClassRoom {
       if (now - c.heardAt > GONE_MS) this.drop(id, 4005, 'sin noticias');
       else if (now - c.playedAt > IDLE_MS) this.drop(id, 4001, 'mucho rato quieto');
     }
+    this.restIfEmpty();
   }
 
   private drop(id: number, code?: number, reason?: string): void {
     const client = this.clients.get(id);
     if (!client) return;
     this.clients.delete(id);
-    this.room.leave(id);
+    if (this.room.disconnect(id, Date.now()) && client.device !== '') this.waiting.set(client.device, id);
     if (code !== undefined) client.socket.close(code, reason);
-    if (this.clients.size > 0) return;
+    this.restIfEmpty();
+  }
+
+  private restIfEmpty(): void {
+    // En la sala también está quien se ha cortado en un duelo y puede volver.
+    if (this.clients.size > 0 || this.room.size > 0) return;
     // Sin nadie dentro no hay latido (ni gasto), y la sala vuelve a empezar de cero.
     clearInterval(this.timer);
     this.timer = undefined;
-    this.room = new Room({ open: true });
+    this.room = newRoom();
+    this.waiting.clear();
   }
+}
+
+/** Entre adultos, sin el tope de duelos al día: si no, a la quinta partida no se podría seguir probando. */
+function newRoom(): Room {
+  return new Room({ open: true }, { seed: randomSeed(), duelLimits: false });
 }
 
 function teacherCommand(m: Record<string, unknown>): TeacherCommand | undefined {
   const c = m.orden as { t?: unknown; on?: unknown } | undefined;
   if (typeof c !== 'object' || c === null || typeof c.on !== 'boolean') return undefined;
-  return c.t === 'open' || c.t === 'freeze' || c.t === 'phrases' ? { t: c.t, on: c.on } : undefined;
+  return c.t === 'open' || c.t === 'freeze' || c.t === 'phrases' || c.t === 'corro' ? { t: c.t, on: c.on } : undefined;
 }
 
 function read(data: unknown): Record<string, unknown> | undefined {

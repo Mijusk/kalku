@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { loadProgress } from '../progress';
+import { nickname } from '../storyFlow';
 import { onPendingChange, pendingAnswers } from '../sync';
 
 /**
@@ -15,7 +16,8 @@ export function mountOfflineNotice(): void {
 
   const update = (): void => {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    el.hidden = !(offline || pendingAnswers() > 0);
+    // Sin apodo aún no hay cuenta a la que mandar nada: esas respuestas esperan sin que falte conexión.
+    el.hidden = !(offline || (pendingAnswers() > 0 && nickname() !== undefined));
     if (!el.hidden) el.textContent = tr('offlineNotice', loadProgress().locale);
   };
   window.addEventListener('online', update);

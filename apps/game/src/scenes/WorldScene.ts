@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, finalCastle, regionDone, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type RegionStory, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
+import { coldOpenMemoryLines, hasTool, mapGrid, TOOLS, veletaClue, districtLabelSpot, districtName, bellsBack, castleProgress, finalCastle, regionDone, getCastle, canFight, extraHearts, maxHearts, answerFavor, favorAnswer, FAVORS_TREASURE, type FavorLink, clueText, COUNT_GROUPS_FROM, claimMedal, halvesInBag, MEDAL_CHEST_COINS, pickHalf, type MedalDefinition, creaturesForSkill, dateKey, getRoom, heartPieces, sparkSpots, sparksFoundIn, sparksIn, type MapCell, sparkBalance, sparkPieces, sparkPuzzle, sparkTier, type SparkSpot, FIRST_REGION, getCreature, growthOf, growthStage, surpriseAvailable, surpriseSpot, GUEST_CHANCE, treasureToday, type TreasureToday, BRINCO, BRINCO_ID, brincoAvailable, brincoTrail, brincoVisits, corroSpot, merchantSpot, merchantVisits, towerOpen, towerSpot, towerToday, shinyDue, shinySprite, getZone, ITEMS, questTemplate, questText, regionStory, SCENES, storyIn, travel, type CharacterId, type RegionStory, type SceneId, type StoryOutcome, type ToolId, type ZoneDefinition } from '@kalku/content';
 import { currentSkill, challengeSkill, createRng, pickSkill, randomSeed, type Rng } from '@kalku/exercises';
 import {
   createWildlife,
@@ -49,6 +49,7 @@ import { WorldShortcuts, type ShortcutSpot } from './worldShortcuts';
 import { openTeclaPanel } from '../ui/TeclaPanel';
 import { openMerchantPanel } from '../ui/MerchantPanel';
 import { readMySession } from '../classSession';
+import { corroOpen, loadCorro } from '../corroStore';
 import { openMapPanel, type MapView } from '../ui/MapPanel';
 import { fitWorldView } from './worldViewport';
 import { brincoForced, currentDayTime, currentWeather, merchantDay, towerForced } from '../sky';
@@ -71,6 +72,7 @@ const HEAL_HINT_KEY = 'healHinted';
 const TOWER_HINT_KEY = 'towerHinted';
 /** Uni ya ha contado en esta visita que el Desván de Tecla está abierto. */
 const ATTIC_HINT_KEY = 'atticHinted';
+const CORRO_HINT_KEY = 'corroHinted';
 /** Registro: ya se ha dicho, al pasar junto al gran hito, que existe el mapa. */
 const MAP_HINT_KEY = 'mapHinted';
 
@@ -100,7 +102,7 @@ import { CREATURE_FRAMES, findBuildings, GROUND_TILESET_SIZE, isLandmarkKind, ty
 import { activeClassId } from '../classDevice';
 import { appClassLoginBackend, leaveSharedDevice } from '../classLogin';
 import { flushGrowthNews } from '../growthNews';
-import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, moundTexture, towerTexture, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
+import { ANIMATION_MS, HOME_MARK_TEXTURE, buildingTexture, creatureStageTexture, castleTexture, corroRingTexture, landmarkTexture, CHEST_TEXTURES, createHeroTexture, GATE_TEXTURE, HERO_KEY, mapSpriteKey, moundTexture, towerTexture, TILE_SIZE, GROUND_TILESET_KEY, WATER_TILESET_KEYS } from '../art/textures';
 import { disguised, regionMap } from '../regionMaps';
 import { WorldExits } from './worldExits';
 import { earnedSince, wardrobeOf } from '../items';
@@ -237,6 +239,8 @@ export class WorldScene extends Phaser.Scene {
   /** El tesoro de hoy (#180): la pista del mapa y, de 5 a 8 años, los montones que no son. */
   private treasure: TreasureToday | undefined;
   /** Bartola, la viajera, los días que viene (#180): se habla con ella pisando la casilla de delante. */
+  /** La casilla que se pisa para jugar al Corro. */
+  private corroDoor: Point | undefined;
   private merchant: { talk: Point; day: string } | undefined;
   /** La Torre del día (#181): las casillas delante de su puerta. */
   private towerDoors: Point[] = [];
@@ -321,8 +325,12 @@ export class WorldScene extends Phaser.Scene {
     this.createZones();
     this.createSurprise();
     this.createMerchant();
+    const towerHinted = this.registry.get(TOWER_HINT_KEY) === true;
     this.createTower();
-    this.presentAttic();
+    const towerNews = !towerHinted && this.registry.get(TOWER_HINT_KEY) === true;
+    const corroHinted = this.registry.get(CORRO_HINT_KEY) === true;
+    this.createCorro(towerNews);
+    this.presentAttic(towerNews || (!corroHinted && this.registry.get(CORRO_HINT_KEY) === true));
     this.createBrinco();
     this.rooms = new WorldRooms(this, this.region);
     this.sparks = new WorldSparks(this, this.region, this.spec.id);
@@ -1185,6 +1193,16 @@ export class WorldScene extends Phaser.Scene {
       this.scene.start('tower', { day: dateKey(new Date()) });
       return true;
     }
+    const corro = this.corroDoor;
+    if (corro && this.route.length === 0 && corro.x === this.tile.x && corro.y === this.tile.y && !dialogOpen()) {
+      // Al volver, aparece justo debajo (no encima, para no entrar otra vez sin querer).
+      this.state.tile = { x: corro.x, y: corro.y + 1 };
+      this.registry.set(WORLD_STATE_KEY, this.state);
+      this.encounterStarted = true;
+      sfx('door');
+      this.scene.start('corro', { from: 'world' });
+      return true;
+    }
     const merchant = this.merchant;
     if (merchant && this.route.length === 0 && merchant.talk.x === this.tile.x && merchant.talk.y === this.tile.y && !dialogOpen()) {
       void this.openMerchant(merchant.day);
@@ -1507,6 +1525,28 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
+   * El Corro (la arena de batallas): un redondel de losas donde espera Nora.
+   * Desde 3.º, después del primer rescate y nunca en un rato de clase. Es
+   * suelo: se cruza andando y solo se entra al pararse en su casilla de abajo.
+   */
+  private createCorro(towerNews: boolean): void {
+    this.corroDoor = undefined;
+    const progress = loadProgress();
+    if (!corroOpen(progress) || progress.collection.length === 0 || readMySession() !== null) return;
+    const spot = corroSpot(this.region, this.spec.id);
+    if (!spot) return;
+    this.add.image(spot.at.x * TILE_SIZE, spot.at.y * TILE_SIZE, corroRingTexture(this)).setOrigin(0, 0).setDepth(0.5);
+    const nora = this.centerOf(spot.nora);
+    this.add.image(nora.x, nora.y, mapSpriteKey('nora')).setDepth(1);
+    this.corroDoor = { ...spot.door };
+    // Un aviso por visita: si acaba de salir el de la torre, el de Nora espera a la siguiente.
+    if (!towerNews && !this.registry.get(CORRO_HINT_KEY) && loadCorro().mine.day === '') {
+      this.registry.set(CORRO_HINT_KEY, true);
+      this.time.delayedCall(1200, () => this.showMessage(tr('corroAppears', progress.locale)));
+    }
+  }
+
+  /**
    * Brinco (#180): algunos días está en la región (igual para todos), después
    * del primer rescate y si hoy aún no se le ha alcanzado. Sin aviso.
    */
@@ -1695,10 +1735,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Uni cuenta que el desván está abierto: una vez por visita, hasta que entra la primera vez. Nunca en clase. */
-  private presentAttic(): void {
-    if (this.registry.get(ATTIC_HINT_KEY) || !atticOpen(loadProgress()) || loadAttic().opened.length > 0 || readMySession() !== null) return;
+  private presentAttic(otherNews: boolean): void {
+    // Un aviso por visita: si acaba de salir el de la torre o el de Nora, este espera a la siguiente.
+    if (otherNews || this.registry.get(ATTIC_HINT_KEY) || !atticOpen(loadProgress()) || loadAttic().opened.length > 0 || readMySession() !== null) return;
     this.registry.set(ATTIC_HINT_KEY, true);
-    this.time.delayedCall(5200, () => {
+    this.time.delayedCall(1200, () => {
       if (!this.storyBusy && !this.encounterStarted) this.showMessage(tr('atticAppears', loadProgress().locale));
     });
   }

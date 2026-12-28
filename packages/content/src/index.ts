@@ -71,3 +71,5 @@ export * from './homeLetters.js';
 export * from './classRoute.js';
 export * from './pairDuel.js';
 export * from './attic/index.js';
+export * from './corro.js';
+export * from './corroSpot.js';

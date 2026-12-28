@@ -43,9 +43,24 @@ async function stuckInBattle() {
   await page.waitForSelector('.btn-uni');
 }
 
+/** El Corro (arena): desde la sala, con las reglas ya leídas, se pulsa cada botón de `buttons`. */
+async function startCorro(...buttons) {
+  await page.goto(`${base}/?prueba`);
+  await page.waitForFunction(() => 'kalkuGame' in window);
+  await page.evaluate(() => {
+    const game = /** @type {any} */ (window).kalkuGame;
+    for (const s of game.scene.getScenes(true)) s.scene.stop();
+    game.scene.start('corro');
+  });
+  for (const name of buttons) await page.getByRole('button', { name }).first().click({ force: true });
+}
+
 /** Las pantallas que se auditan y cómo llegar a cada una. */
 const screens = [
   { name: 'Título', go: () => page.goto(`${base}/?prueba`), ready: '.btn-play' },
+  { name: 'Corro: cómo se juega', go: () => startCorro(), ready: '.corro-panel' },
+  { name: 'Corro: la sala', go: () => startCorro('¡Entendido!'), ready: ".corro-panel[data-state='corro-lobby']" },
+  { name: 'Corro: elegir gesto', go: () => startCorro('¡Entendido!', 'Jugar con Nora'), ready: '.corro-pick' },
   { name: 'Combate: elegir ataque', go: startBattle, ready: '.btn-spell' },
   {
     name: 'Combate: ejercicio y teclado',
