@@ -5,6 +5,7 @@
     { "path": "packages/world" },
     { "path": "packages/art" },
     { "path": "packages/content" },
+    { "path": "packages/online" },
     { "path": "apps/game" }
   ]
 }

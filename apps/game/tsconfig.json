@@ -13,6 +13,7 @@
     { "path": "../../packages/exercises" },
     { "path": "../../packages/art" },
     { "path": "../../packages/world" },
-    { "path": "../../packages/content" }
+    { "path": "../../packages/content" },
+    { "path": "../../packages/online" }
   ]
 }

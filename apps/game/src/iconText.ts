@@ -52,6 +52,7 @@ export const ICON_WORDS: Record<IconId, Record<Locale, string>> = {
   pair: { es: 'pareja', ca: 'parella' },
   hand: { es: 'mano', ca: 'mà' },
   gear: { es: 'ajustes', ca: 'ajustos' },
+  talk: { es: 'hablar', ca: 'parlar' },
 };
 
 export type IconTextPart = { text: string } | { icon: IconId; off?: true };

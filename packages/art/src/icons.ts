@@ -763,6 +763,24 @@ const DEFS = {
       '............',
     ],
   },
+  /** Globo de hablar: las seis frases de la clase en directo. */
+  talk: {
+    main: MATERIAL.pared,
+    rows: [
+      '............',
+      '..11111111..',
+      '.1111111111.',
+      '.1111111111.',
+      '.1o11oo11o1.',
+      '.1111111111.',
+      '.1111111111.',
+      '..11111111..',
+      '...111......',
+      '...11.......',
+      '...1........',
+      '............',
+    ],
+  },
 } satisfies Record<string, IconDef>;
 
 export type IconId = keyof typeof DEFS;
