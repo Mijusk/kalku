@@ -159,6 +159,9 @@ describe('aviso de borrador', () => {
     'ficha-para-centros',
     'texto-pga-y-familias',
     'ens-categoria-basica',
+    'eipd-clase-en-directo',
+    'anexo-clase-en-directo',
+    'permiso-familias-clase-en-directo',
   ] as const;
 
   it('todos los documentos del dosier llevan el aviso mientras LEGAL_DRAFT sea true', () => {
