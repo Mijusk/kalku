@@ -132,6 +132,8 @@ export class PairScene extends Phaser.Scene {
   }
 
   create(data: PairSceneData = {}): void {
+    // Phaser guarda los datos para la próxima vez que se abra sin ellos: aquí se usan una vez, para no repetir compañero.
+    this.sys.settings.data = {};
     this.progress = loadProgress();
     applySettings(this.progress.settings);
     this.partner = undefined;

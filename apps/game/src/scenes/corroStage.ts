@@ -15,6 +15,8 @@ import { corroLayout, paintedSlabs, paintOrder, type CorroLayout } from './corro
 const CROWD = ['bruno', 'lina', 'olma', 'pedrolo', 'mia'] as const;
 /** Lo que tarda cada losa en pintarse (ms). */
 const PAINT_MS = 110;
+/** Lo que se quedan a la vista los dos gestos antes de decir quién gana (ms; también en `corro.css`). */
+export const REVEAL_MS = 500;
 
 /** El dibujo del Corro: el suelo de losas, los dos jugadores, los vecinos y el marcador de arriba. */
 export class CorroStage {
@@ -25,6 +27,7 @@ export class CorroStage {
   private backdrop: Phaser.GameObjects.Graphics | undefined;
   private readonly score: HTMLElement;
   private history: readonly CorroRound[] = [];
+  private mood: 'day' | 'dusk' = 'day';
 
   constructor(private readonly scene: Phaser.Scene, private readonly locale: Locale, heroKey: string) {
     ensureFxTextures(scene);
@@ -51,8 +54,7 @@ export class CorroStage {
     const { width, height } = this.scene.scale;
     this.layout = corroLayout({ width, height });
     const l = this.layout;
-    this.backdrop?.destroy();
-    this.backdrop = drawBattleBackground(this.scene, width, height, 'day', l.horizon);
+    this.drawBackdrop();
     this.slabs.forEach((s, i) => {
       this.scene.tweens.killTweensOf(s);
       s.setPosition(l.slabs[i]?.x ?? 0, l.slabs[i]?.y ?? 0).setScale(l.scale);
@@ -68,6 +70,19 @@ export class CorroStage {
     });
   }
 
+  private drawBackdrop(): void {
+    const { width, height } = this.scene.scale;
+    this.backdrop?.destroy();
+    this.backdrop = drawBattleBackground(this.scene, width, height, this.mood, this.layout.horizon);
+  }
+
+  /** La última ronda se juega al atardecer: se nota que es la que vale doble. */
+  setMood(mood: 'day' | 'dusk'): void {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.drawBackdrop();
+  }
+
   private clearScore(): void {
     this.score.replaceChildren();
     this.score.hidden = true;
@@ -76,6 +91,7 @@ export class CorroStage {
   /** El suelo limpio y los nombres arriba. Sin `names`, sin marcador (antes de jugar). */
   reset(names?: readonly [string, string]): void {
     this.history = [];
+    this.setMood('day');
     this.slabs.forEach((s) => s.setTexture(slabTexture(this.scene, 'stone'), 0));
     if (names) this.renderScore(names, [0, 0], 0);
     else this.clearScore();
@@ -136,14 +152,24 @@ export class CorroStage {
     const after = paintedSlabs(this.layout.slabs, history);
     this.history = history;
     this.focus(undefined);
+    // Primero, los dos gestos; medio segundo después, quién gana; y luego, las losas y el marcador.
     ([0, 1] as const).forEach((seat) => this.show(seat, round.picks[seat]));
-    if (round.winner !== undefined) this.hop(this.heroes[round.winner], 16);
+    const wait = reducedMotion() ? 0 : REVEAL_MS;
+    this.scene.time.delayedCall(wait, () => {
+      sfx(round.winner === undefined ? 'bells' : 'spark');
+      if (round.winner !== undefined) {
+        this.hop(this.heroes[round.winner], 16);
+        this.cheer();
+      }
+    });
     for (const seat of [0, 1] as const) {
       const fresh = paintOrder(this.layout.slabs, seat).filter((i) => after[i] === seat && before[i] !== seat);
-      fresh.forEach((i, n) => this.paint(i, seat, reducedMotion() ? 0 : 250 + n * PAINT_MS));
+      fresh.forEach((i, n) => this.paint(i, seat, reducedMotion() ? 0 : REVEAL_MS + 200 + n * PAINT_MS));
     }
-    this.renderScore(names, tiles, history.length - 1);
-    if (round.winner !== undefined) this.cheer();
+    this.scene.time.delayedCall(wait * 2, () => {
+      // Si ya han pasado a otra cosa, el marcador ya está puesto.
+      if (this.history === history) this.renderScore(names, tiles, history.length - 1);
+    });
   }
 
   private show(seat: CorroSeat, gesture: CorroGesture): void {
@@ -171,10 +197,14 @@ export class CorroStage {
     this.crowd.forEach((c, i) => this.scene.time.delayedCall(i * 60, () => this.hop(c, 6)));
   }
 
-  /** El final: una ola recorre el suelo y saltan los que celebran (en tablas, los dos). */
-  finale(winner: CorroSeat | 'tie'): void {
+  /** El final: una ola recorre el suelo y saltan los que celebran (en un empate, los dos). `quiet`: ha ganado Nora, solo un saltito. */
+  finale(winner: CorroSeat | 'tie', quiet = false): void {
     this.focus(undefined);
     if (reducedMotion()) return;
+    if (quiet) {
+      if (winner !== 'tie') this.hop(this.heroes[winner]);
+      return;
+    }
     const happy = winner === 'tie' ? ([0, 1] as const) : [winner];
     for (const seat of happy) {
       const h = this.heroes[seat];

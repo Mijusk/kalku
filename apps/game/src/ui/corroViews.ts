@@ -33,7 +33,11 @@ function gestureImage(g: CorroGesture, size: 24 | 36 | 48, spent = false): HTMLI
 
 /** Lo que queda de un gesto: los gastados, en gris. */
 function gestureRow(g: CorroGesture, left: number, size: 24 | 36): HTMLImageElement[] {
-  return Array.from({ length: CORRO.each }, (_, i) => gestureImage(g, size, i >= left));
+  return Array.from({ length: CORRO.each }, (_, i) => {
+    const img = gestureImage(g, size, i >= left);
+    if (i >= left) img.classList.add('corro-spent');
+    return img;
+  });
 }
 
 const NAME: Readonly<Record<CorroGesture, StringKey>> = { shield: 'corroGestureShield', card: 'corroGestureCard', chain: 'corroGestureChain' };

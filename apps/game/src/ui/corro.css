@@ -227,6 +227,12 @@
 .corro-hand-group {
   position: relative;
   display: flex;
+  gap: 4px;
+}
+
+/* Los gastados, casi borrados: la Cadena ya es gris y no se distinguía de la que queda. */
+.corro-spent {
+  opacity: 0.28;
 }
 
 .corro-crossed::after {
@@ -270,6 +276,7 @@
 
 .corro-pick-left {
   display: flex;
+  gap: 4px;
   min-height: 36px;
 }
 
@@ -307,7 +314,26 @@
 }
 
 .corro-shown[data-won] {
-  box-shadow: 0 0 0 4px #ffd84d, 0 0 0 7px var(--ink);
+  animation: corro-flip 0.28s ease-out, corro-win 0.25s ease-out 0.5s both;
+}
+
+@keyframes corro-win {
+  to {
+    box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink);
+    transform: translateY(-6px);
+  }
+}
+
+/* Primero los gestos; a los 500 ms, la frase y lo que pinta cada uno. */
+.corro-reveal .corro-shown-tiles,
+.corro-reveal + .corro-phrase {
+  animation: corro-late 0.2s ease-out 0.5s both;
+}
+
+@keyframes corro-late {
+  from {
+    opacity: 0;
+  }
 }
 
 .corro-shown-name {
@@ -373,13 +399,57 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .corro-shown {
+  .corro-shown,
+  .corro-shown[data-won],
+  .corro-reveal .corro-shown-tiles,
+  .corro-reveal + .corro-phrase {
     animation: none;
+  }
+
+  .corro-shown[data-won] {
+    box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink);
   }
 }
 
-:root[data-motion='less'] .corro-shown {
+:root[data-motion='less'] :is(.corro-shown, .corro-reveal .corro-shown-tiles, .corro-reveal + .corro-phrase) {
   animation: none;
+}
+
+:root[data-motion='less'] .corro-shown[data-won] {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink);
+}
+
+.corro-panel .panel-title:focus {
+  outline: none;
+}
+
+/* Tableta en vertical: el panel siempre igual de alto, para que el suelo no cambie de tamaño. */
+@media (orientation: portrait) and (min-width: 601px) {
+  .corro-panel {
+    min-height: 40dvh;
+    justify-content: safe center;
+  }
+
+  .corro-picks,
+  .corro-actions {
+    width: min(540px, 100%);
+  }
+
+  .corro-pick {
+    min-height: 140px;
+  }
+}
+
+/* «Tu gesto está listo»: en tinta suave, no en rojo de aviso ni en mayúsculas. */
+.corro-panel > .panel-tag {
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #dfeedd;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-align: center;
+  text-transform: none;
+  text-wrap: balance;
 }
 
 /* Móvil en vertical: el suelo de losas se tiene que ver; el panel se aprieta. */
@@ -406,6 +476,12 @@
 
   .corro-side-name {
     max-width: 5.5em;
+  }
+
+  /* Con dos cifras y un nombre largo a cada lado, el nombre se cortaba. */
+  .corro-rounds .px-icon {
+    width: 12px;
+    height: 12px;
   }
 }
 
@@ -442,6 +518,10 @@
     min-height: 48px;
     padding-inline: 8px;
     font-size: 1rem;
+  }
+
+  .corro-lobby-actions .corro-nora {
+    flex-basis: 100%;
   }
 
   .corro-pick {
@@ -513,6 +593,7 @@
     gap: 4px;
   }
 
+  .corro-panel[data-state='corro-rules'] > .panel-title,
   .corro-last ~ .panel-title,
   .corro-panel[data-state='corro-rules'] .corro-small,
   .corro-panel[data-state='corro-lobby'] .corro-small {
@@ -550,5 +631,33 @@
 
   .corro-pass-slab {
     display: none;
+  }
+
+  .corro-text {
+    max-width: none;
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .corro-note {
+    padding: 3px 10px;
+    font-size: 0.875rem;
+  }
+
+  .corro-panel[data-state='corro-lobby'] > .panel-title,
+  .corro-panel[data-state='exercise'] > .panel-tag,
+  .corro-panel[data-state='choice'] > .panel-tag,
+  .corro-panel[data-state='how'] .uni-done {
+    display: none;
+  }
+
+  .corro-panel .panel-feedback {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .corro-lobby-actions .btn:not(.corro-nora) {
+    font-size: 0.9375rem;
+    line-height: 1.1;
   }
 }

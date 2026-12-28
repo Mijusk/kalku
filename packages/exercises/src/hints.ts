@@ -696,7 +696,7 @@ function multGuide(a: number, b: number, answer: number, locale: Locale): UniGui
 /** Cuántos saltos de `by` hasta `to` (tablas con hueco y dividir): la recta enseña los saltos y el niño los cuenta. */
 function hopsGuide(by: number, to: number, answer: number, locale: Locale): UniGuide {
   return withPicture(
-    { steps: [t(locale, `Saltamos de ${by} en ${by} hasta llegar a ${to}.`, `Saltem de ${by} en ${by} fins a arribar a ${to}.`)], ...lastStep(t(locale, `Saltos de ${by} hasta ${to}: `, `Salts de ${by} fins a ${to}: `), answer) },
+    { steps: [t(locale, `Saltamos de ${by} en ${by} hasta llegar a ${to}.`, `Saltem de ${by} en ${by} fins a arribar a ${to}.`)], ...lastStep(t(locale, 'Número de saltos: ', 'Nombre de salts: '), answer) },
     hopsPicture(by, to),
   );
 }

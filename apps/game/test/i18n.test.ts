@@ -204,6 +204,22 @@ describe('nadie te echa de menos con pena (#263)', () => {
     }
   });
 
+  it('el Corro: en los dos idiomas, con las mismas marcas y sin culpas, prisas ni «has perdido»', async () => {
+    const { STRINGS } = await import('../src/i18n');
+    const { blames } = await import('@kalku/content');
+    const marks = (t: string): string[] => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '').sort();
+    const corro = Object.entries(STRINGS).filter(([key]) => key.startsWith('corro'));
+    expect(corro.length).toBeGreaterThan(50);
+    for (const [key, value] of corro) {
+      expect(marks(value.ca), key).toEqual(marks(value.es));
+      for (const text of [value.es, value.ca]) {
+        expect(text.trim().length, key).toBeGreaterThan(0);
+        expect(blames(text), `${key}: ${text}`).toBe(false);
+        expect(/perdido|perdut|derrota|rápid|ràpid/i.test(text), `${key}: ${text}`).toBe(false);
+      }
+    }
+  });
+
   it('el compañero que crece nunca compara, nunca echa de menos y no dice «evolucionar» (#177)', async () => {
     const { STRINGS } = await import('../src/i18n');
     const { COMPARES, missesYouSadly } = await import('@kalku/content');

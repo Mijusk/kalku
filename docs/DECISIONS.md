@@ -3,6 +3,21 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-28 · El Corro / La Rotllana: una arena donde gana quien piensa mejor su gesto, primero sin red
+
+- **Contexto:** Luis quiere batallas entre compañeros («voy a entrenar más para poder ganar a mi compañero»). Debate de cuatro (maestra, videojuegos, diseño visual, psicóloga) en `/mnt/project-files/debate-online-clase/debate.md`; Luis aprobó el planteamiento. Esta es la primera versión: contra Nora o dos en el mismo aparato, **sin red, sin servidor y sin datos nuevos de niños**.
+- **Reglas** (`packages/content/src/corro.ts`): 4 rondas; cada uno tiene 2 Escudos, 2 Cartas y 2 Cadenas, y lo que le queda al otro se ve siempre. Se elige en secreto, cada uno hace una cuenta de su nivel (mezcla 60/25/15) y los gestos se enseñan a la vez. Se pintan **siempre** 2 losas y 2 más si tu gesto gana; la última ronda vale doble. Sin reloj. Artilugios, castillos y nivel no cuentan.
+- **Fallar no se nota:** la cuenta no cambia el duelo y nadie ve si el otro ha fallado (tampoco se oye: en un duelo de dos suena siempre lo mismo). Al 2.º fallo, Uni la hace contigo sin gastar comodín; si tampoco, enseña cómo se hace y el gesto sale igual.
+- **Entrenar se nota: la Lupa.** 5 cuentas de lo que aprendes, con ayuda o sin ella (en «Entrenar 5» o en los combates del mapa; las del propio duelo no cuentan), dan una: tacha un gesto que el rival no ha sacado. Nunca en la última ronda; no caduca ni se acumula.
+- **Equilibrio comprobado con jugadores simulados** (`packages/content/test/corroSim.ts`): dos que juegan al azar, uno con el 70 % de aciertos y otro con el 85 %, ganan lo mismo (42 / 15 tablas / 42); fijarse en lo que le queda al otro, 53 / 13 / 34; con la Lupa, 50 / 17 / 33. La duda del debate (muchas tablas si los dos leen muy bien) solo pasa entre dos robots idénticos (34 %); con lectores normales, 14–21 %.
+- **Nora** no ve lo que saca el niño ni calcula mejor: cada día tiene una costumbre que sigue 8 de cada 10 veces. Se avisa de que tiene un truco y, tras dos derrotas seguidas, lo cuenta. Entre dos niños, tras dos seguidas del mismo se propone jugar juntos contra un jefe. Descartadas las costumbres que castigaban a quien razonaba («abre siempre con Escudo», «saca dos iguales»).
+- **Topes:** 3 duelos al día con el mismo rival y 5 en total; irse no es perder, pero gasta uno. **Desde 3.º**; en 1.º y 2.º, juntos contra un jefe. Los dos se llevan lo mismo: su dominio y su experiencia; ni Cifras, ni clasificación, ni marcador guardado.
+- **Lo que se guarda** (`kalku:corro`, solo en el aparato): cuentas para la Lupa, si se tiene, y duelos de hoy. No se envía, no dice quién ganó, y se borra con la cuenta y al salir de un aparato de clase (en clase, de momento, la Lupa no pasa de un día a otro).
+- **Dónde:** un redondel de losas con Nora en cada mapa, tras el primer rescate y nunca en un rato de clase, y en «Jugar con alguien» de la casa.
+- **Revisión de cuatro perfiles simulados con la pantalla hecha:** sin confeti ni música de ganar cuando gana Nora; los gestos gastados casi borrados (la Cadena disponible ya es gris); primero los dos gestos y medio segundo después quién gana; última ronda al atardecer; ningún gesto enfocado de antemano (un Intro de más lo sacaba); el Escudo es la tapa de Tecla, como en el combate.
+- **De paso, en todo el juego:** «Uni la hace contigo» en las divisiones pedía «Saltos de 3 hasta 15: __ · Escribe el último número» y el niño escribía 15 en vez de 5: ahora «Número de saltos: __ · Escribe el número que falta». Y «Ver cómo se hace» rellena la cuenta de arriba con su número.
+- **Después:** cartas y losas para imprimir en `/papel`, y el Corro en red dentro de la clase (con los papeles de protección de datos antes).
+
 ## 2026-12-23 · Docentes: lo de cada día arriba, preguntar antes de quitar y un informe que se puede imprimir
 
 - **Contexto:** Luis pidió probar la parte de docentes como si diéramos clase. Ensayo simulado en local con dos docentes inventados (2.º con 24 alumnos, 5.º con 26 en catalán); no sustituye a probarlo con docentes de verdad.
