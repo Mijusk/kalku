@@ -314,7 +314,7 @@
 }
 
 .corro-shown[data-won] {
-  animation: corro-flip 0.28s ease-out, corro-win 0.25s ease-out 0.5s both;
+  animation: corro-flip 0.28s ease-out, corro-win 0.25s ease-out 0.95s both;
 }
 
 @keyframes corro-win {
@@ -324,10 +324,10 @@
   }
 }
 
-/* Primero los gestos; a los 500 ms, la frase y lo que pinta cada uno. */
+/* Primero los gestos; cuando chocan (`HIT_MS` en corroLayout.ts), la frase y lo que pinta cada uno. */
 .corro-reveal .corro-shown-tiles,
 .corro-reveal + .corro-phrase {
-  animation: corro-late 0.2s ease-out 0.5s both;
+  animation: corro-late 0.2s ease-out 0.95s both;
 }
 
 @keyframes corro-late {
