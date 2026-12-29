@@ -2,13 +2,22 @@
 
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
+## 2026-12-28 · El panel de la maestra: los avisos llegan, y lo delicado no sale en la pizarra
+
+- **Contexto:** «Avisar a mi maestra» llegaba a la sala, pero a ninguna pantalla. Es lo primero que faltaba de la lista de la evaluación de impacto. Solo se prueba con compañeros simulados y adultos.
+- **El ordenador de la maestra suele estar proyectado.** A la vista solo hay botones, quién está y *cuántos* avisos hay. Quién avisa de quién, a quién se ha separado y quién no ha jugado con nadie van en «Solo para ti», plegado. Si parpadease un nombre en la pizarra, avisar dejaría de ser seguro.
+- **Un aviso no se pierde:** se queda aunque los dos salgan o se cierre el mapa, hasta que salen todos y se cierra el panel. Al cerrar con uno sin mirar, pregunta. Repetir el mismo aviso no lo duplica hasta que la maestra lo ha mirado.
+- **Separar** hace que dos dejen de verse, y si estaban jugando acaba el duelo como si el otro hubiera salido. A ninguno se le dice por qué. Va por apodo, igual que «Ahora no» y «Descansar de este compañero»: salir y volver a entrar no lo deshace.
+- **Sin maestra no hay mapa:** si el panel falta más de un minuto, se cierra solo. Vuelve a abrirlo ella. Si nunca se ha abierto un panel (prueba entre móviles), sigue abierto.
+- **El panel no da puntos, tiempos ni aciertos**, y no guarda nada: no es para vigilar.
+- **Pendiente antes de niños de verdad:** entrar con la cuenta del docente. Hoy lo abre quien tenga la clave de prueba.
 
 ## 2026-12-28 · Papeles del mapa de clase en directo: borradores, y lo que falta antes de un niño
 
 - **Qué hay:** evaluación de impacto, anexo 2 para el centro y permiso de las familias (con texto para leer a los niños), en castellano y catalán, en `docs/legal/*-clase-en-directo.*`. Son borradores para un abogado. No se enlazan desde la página de docentes: la función no existe aún para centros.
 - **Cloudflare cambia de papel.** Hoy los papeles dicen que solo entrega ficheros. Con la sala trataría datos del alumnado en memoria, así que habrá que cambiar contrato, ficha, carta, registro, ENS y política **cuando se encienda, no antes**. Fijar la sala en la UE no garantiza que la conexión entre siempre por la UE; eso es de un plan Enterprise. Lo decide el abogado.
 - **Permiso además de la función educativa**, propuesto y pendiente del abogado. Quien no lo tenga juega igual y gana lo mismo.
-- **Hueco encontrado:** con la sala de Cloudflare, «Avisar a mi maestra» llega a la sala pero a ninguna pantalla del docente. Va en la lista de lo que hay que construir antes de un niño (apartado 7 de la evaluación).
+- **Hueco encontrado** (resuelto en la entrada de arriba, para pruebas): con la sala de Cloudflare, «Avisar a mi maestra» llega a la sala pero a ninguna pantalla del docente. Va en la lista de lo que hay que construir antes de un niño (apartado 7 de la evaluación).
 
 ## 2026-12-28 · En el Corro se ve el golpe, y las reglas se quedan como están
 

@@ -114,7 +114,7 @@ describe('la sala de la clase', () => {
   });
 
   it('seguir 20 s a quien ha dicho «Ahora no» hace que dejen de verse; dos amigos que corren juntos, no', () => {
-    const follow = (refused: boolean): number[] => {
+    const follow = (refused: boolean): string[][] => {
       const r = room();
       const a = joined(r, 'A', 5, 5);
       const b = joined(r, 'B', 6, 5);
@@ -125,9 +125,9 @@ describe('la sala de la clase', () => {
         r.receive(a, { t: 'go', x: 5 + s, y: 5, s: 'r', ms: 150 }, s * 1000);
         ticks(r, s * 1000);
       }
-      return r.teacherView().apart.flat();
+      return r.teacherView().apart.map((p) => [p.a.nick, p.b.nick, p.why]);
     };
-    expect(follow(true)).toEqual([1, 2]);
+    expect(follow(true)).toEqual([['A', 'B', 'follow']]);
     expect(follow(false)).toEqual([]);
   });
 
@@ -155,15 +155,24 @@ describe('la sala de la clase', () => {
     expect(out.filter((o) => o.message.t === 'flags').map((o) => o.to)).toEqual([a, b]);
   });
 
-  it('el aviso a la maestra le llega solo a ella y una vez', () => {
+  it('el aviso a la maestra le llega solo a ella, una vez, y otra si se repite cuando ya lo ha mirado', () => {
     const r = room();
     const a = joined(r, 'A', 5, 5);
     const b = joined(r, 'B', 6, 5);
     r.tick(0);
     r.receive(a, { t: 'tell', id: b }, 100);
     r.receive(a, { t: 'tell', id: b }, 200);
-    expect(r.teacherView().told).toEqual([{ from: a, about: b }]);
+    const notice = { from: { nick: 'A', banner: 0 }, about: { nick: 'B', banner: 1 } };
+    expect(r.teacherView().told).toEqual([{ ...notice, n: 1, at: 100, seen: false }]);
     expect(r.tick(500)).toEqual([]);
+    r.teacher({ t: 'seen', n: 1 });
+    r.receive(a, { t: 'tell', id: b }, 1500);
+    expect(r.teacherView().told.map((t) => t.seen)).toEqual([true, false]);
+    // Sigue ahí aunque los dos salgan y ella cierre el mapa.
+    r.teacher({ t: 'open', on: false });
+    r.leave(a);
+    r.leave(b);
+    expect(r.teacherView().told).toHaveLength(2);
   });
 
   it('un aparato que manda sin parar no se come la sala', () => {
@@ -177,6 +186,94 @@ describe('la sala de la clase', () => {
 
   it('usa el mapa de verdad', () => {
     expect(PRADERA.width).toBeGreaterThan(40);
+  });
+});
+
+describe('el panel de la maestra', () => {
+  const pair = (r = room()): { r: ReturnType<typeof room>; a: number; b: number } => {
+    const a = joined(r, 'A', 5, 5);
+    const b = joined(r, 'B', 6, 5);
+    r.tick(0);
+    return { r, a, b };
+  };
+  const startDuel = (r: ReturnType<typeof room>, a: number, b: number): void => {
+    r.receive(a, { t: 'say', p: 'jugamos', to: b }, 1000);
+    r.receive(b, { t: 'play', id: a }, 2000);
+    r.tick(2500);
+  };
+
+  it('con dos apodos iguales, separar a uno no toca al otro', () => {
+    const { r, a, b } = pair();
+    const same = joined(r, 'A', 7, 5);
+    r.tick(500);
+    expect(r.teacherView().present.map((p) => p.nick)).toEqual(['A', 'B', 'A 2']);
+    r.teacher({ t: 'apart', a: 'A 2', b: 'B', on: true });
+    const out = r.tick(1000);
+    expect(tickOf(out, b)?.left).toEqual([same]);
+    expect(tickOf(out, a)?.left).toBeUndefined();
+  });
+
+  it('separar a dos les quita de la vista, y salir y volver a entrar no lo deshace', () => {
+    const { r, a, b } = pair();
+    r.teacher({ t: 'apart', a: 'B', b: 'A', on: true });
+    expect(tickOf(r.tick(500), a)?.left).toEqual([b]);
+    r.leave(a);
+    const again = joined(r, 'A', 5, 5);
+    expect(tickOf(r.tick(1000), b)?.join).toBeUndefined();
+    r.teacher({ t: 'apart', a: 'A', b: 'B', on: false });
+    expect(tickOf(r.tick(1500), b)?.join?.map((m) => m.id)).toEqual([again]);
+    expect(r.teacherView().apart).toEqual([]);
+  });
+
+  it('separar a dos que están jugando acaba el duelo como si el otro hubiera salido: a ninguno se le dice por qué', () => {
+    const { r, a, b } = pair();
+    startDuel(r, a, b);
+    expect(r.teacherView().present.map((p) => [p.state, p.played])).toEqual([['duel', true], ['duel', true]]);
+    r.teacher({ t: 'apart', a: 'A', b: 'B', on: true });
+    const out = r.tick(3000);
+    for (const id of [a, b]) expect(out.find((o) => o.to === id && o.message.t === 'duel')?.message).toMatchObject({ turn: 'end', over: 'left' });
+  });
+
+  it('si los junta otra vez, la cuenta de seguirse empieza de cero', () => {
+    const { r, a, b } = pair();
+    const walk = (from: number, seconds: number): void => {
+      for (let s = from; s < from + seconds; s++) {
+        r.receive(b, { t: 'go', x: 6, y: 5, s: s % 2 ? 'l' : 'r', ms: 150 }, s * 1000);
+        ticks(r, s * 1000);
+      }
+    };
+    r.receive(b, { t: 'say', p: 'ahora-no', to: a }, 0);
+    walk(0, 25);
+    expect(r.teacherView().apart).toHaveLength(1);
+    r.teacher({ t: 'apart', a: 'A', b: 'B', on: false });
+    walk(30, 5);
+    expect(r.teacherView().apart).toHaveLength(0);
+  });
+
+  it('«Ahora no» también vale si el otro sale y vuelve a entrar', () => {
+    const { r, a, b } = pair();
+    r.receive(b, { t: 'say', p: 'ahora-no', to: a }, 100);
+    r.leave(a);
+    const again = joined(r, 'A', 5, 5);
+    r.tick(1000);
+    r.receive(again, { t: 'say', p: 'jugamos', to: b }, 5000);
+    expect(tickOf(r.tick(5500), b)?.say).toBeUndefined();
+  });
+
+  it('sin el panel, el mapa se cierra al minuto; si vuelve antes, no', () => {
+    const { r } = pair();
+    r.tick(10 * 60_000);
+    // Nadie ha abierto un panel (prueba solo con móviles): no se cierra.
+    expect(r.teacherView().flags.open).toBe(true);
+    const t = 11 * 60_000;
+    r.attend(true, t);
+    r.attend(false, t + 1000);
+    r.attend(true, t + 30_000);
+    r.tick(t + 5 * 60_000);
+    expect(r.teacherView().flags.open).toBe(true);
+    r.attend(false, t + 6 * 60_000);
+    r.tick(t + 6 * 60_000 + ROOM.teacherGraceMs + 1);
+    expect(r.teacherView().flags.open).toBe(false);
   });
 });
 

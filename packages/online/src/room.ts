@@ -11,12 +11,18 @@ import {
   type ClientMessage,
   type Face,
   type Mate,
+  type ApartWhy,
   type MateLook,
+  type MateState,
   type MoveEntry,
+  type Named,
+  type Notice,
   type PhraseId,
   type RoomFlags,
   type SayEntry,
   type ServerMessage,
+  type TeacherCommand,
+  type TeacherView,
   type TickMessage,
 } from './protocol.js';
 
@@ -52,6 +58,8 @@ export const ROOM = {
   askLivesMs: 60_000,
   /** Cuánto se espera a quien se le corta la conexión en un duelo. */
   graceMs: 45_000,
+  /** Cuánto sigue abierto el mapa sin el panel del docente, si lo ha habido (se le corta la conexión, cierra el portátil). */
+  teacherGraceMs: 60_000,
 } as const;
 
 interface Member {
@@ -69,10 +77,12 @@ interface Member {
   heard: number[];
   /** A quién ha pedido jugar y cuándo. */
   asked: Map<number, number>;
-  /** Quién le ha dicho «Ahora no»: ya no puede volver a pedírselo en esta sesión. */
-  refusedBy: Set<number>;
+  /** Quién le ha dicho «Ahora no» (apodos): ya no puede volver a pedírselo en esta sesión. */
+  refusedBy: Set<string>;
+  /** A quién no ve, ni le ve (apodos). */
+  hidden: Set<string>;
   /** Cuánto rato (ms) lleva pegado a alguien que le ha dicho «Ahora no». */
-  following: Map<number, number>;
+  following: Map<string, number>;
   /** El duelo en el que está, hasta que vuelve al mapa. */
   duel: Duel | undefined;
   /** Su última vista del duelo, para no mandarla otra vez si no ha cambiado (y que nadie note que el otro ha hecho algo). */
@@ -95,23 +105,6 @@ export interface Outgoing {
   message: ServerMessage;
 }
 
-/** Lo que ve el docente. No se guarda y no dice nada de mates. */
-export interface TeacherView {
-  flags: RoomFlags;
-  present: { id: number; nick: string; banner: number; region: string | undefined }[];
-  /** Avisos de los niños: quién avisa y de quién. */
-  told: { from: number; about: number }[];
-  /** Parejas que ahora no se ven. */
-  apart: [number, number][];
-}
-
-export type TeacherCommand =
-  | { t: 'open'; on: boolean }
-  | { t: 'freeze'; on: boolean }
-  | { t: 'phrases'; on: boolean }
-  | { t: 'corro'; on: boolean }
-  | { t: 'apart'; a: number; b: number; on: boolean };
-
 export interface RoomOptions {
   /** Para lo que se decide al azar (quién mira primero con la Lupa…). */
   seed?: number;
@@ -126,17 +119,27 @@ interface Pending {
   busy: Map<number, boolean>;
 }
 
-const pairKey = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
-/** Una pareja de apodos, dé igual quién pregunte. */
-const nickPair = (a: Member, b: Member): string => JSON.stringify([a.nick, b.nick].sort());
+/** Una pareja de apodos, dé igual el orden. */
+const nickPair = (a: { nick: string }, b: { nick: string }): string => JSON.stringify([a.nick, b.nick].sort());
+const setOf = (sets: Map<string, Set<string>>, nick: string): Set<string> => {
+  const set = sets.get(nick) ?? new Set<string>();
+  sets.set(nick, set);
+  return set;
+};
 const near = (a: Point, b: Point, tiles: number): boolean => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= tiles;
 
 export class Room {
   private readonly members = new Map<number, Member>();
   private nextId = 1;
   private flags: RoomFlags;
-  private readonly apart = new Set<string>();
-  private told: { from: number; about: number }[] = [];
+  /** Parejas que no se ven, y por qué. Como los «Ahora no», van por apodo: salir y volver a entrar no los borra. */
+  private readonly apart = new Map<string, { a: Named; b: Named; why: ApartWhy }>();
+  private readonly hidden = new Map<string, Set<string>>();
+  private readonly refusals = new Map<string, Set<string>>();
+  private told: Notice[] = [];
+  private nextNotice = 1;
+  /** Desde cuándo falta el docente. Mientras no haya habido un panel, no se le echa en falta. */
+  private teacherGoneAt: number | undefined;
   private pending: Pending = { move: new Map(), say: [], face: new Map(), busy: new Map() };
   /** A quién ve ya cada uno, para mandar solo entradas y salidas. */
   private readonly seen = new Map<number, Set<number>>();
@@ -161,12 +164,13 @@ export class Room {
   join(request: JoinRequest): { id: number } | { error: 'closed' | 'full' } {
     if (!this.flags.open) return { error: 'closed' };
     if (this.members.size >= ROOM.max) return { error: 'full' };
+    const nick = this.freeNick(request.nick);
     const banner = freeBanner(new Set([...this.members.values()].map((m) => m.banner)), request.banner ?? this.nextId - 1);
     if (banner === undefined) return { error: 'full' };
     const id = this.nextId++;
     this.members.set(id, {
       id,
-      nick: request.nick,
+      nick,
       banner,
       look: request.look,
       region: undefined,
@@ -176,7 +180,8 @@ export class Room {
       saidAt: -Infinity,
       heard: [],
       asked: new Map(),
-      refusedBy: new Set(),
+      refusedBy: setOf(this.refusals, nick),
+      hidden: setOf(this.hidden, nick),
       following: new Map(),
       duel: undefined,
       shown: '',
@@ -184,8 +189,16 @@ export class Room {
       window: { from: -Infinity, count: 0 },
     });
     this.seen.set(id, new Set());
-    this.outbox.push({ to: id, message: { t: 'welcome', you: id, banner, nick: request.nick, flags: this.flags } });
+    this.outbox.push({ to: id, message: { t: 'welcome', you: id, banner, nick, flags: this.flags } });
     return { id };
+  }
+
+  /** Separar, avisar y «Ahora no» van por apodo: dos iguales a la vez se confundirían, así que al segundo se le pone un número. */
+  private freeNick(wanted: string): string {
+    const taken = new Set([...this.members.values()].map((m) => m.nick));
+    let nick = wanted;
+    for (let n = 2; taken.has(nick); n++) nick = `${wanted} ${n}`;
+    return nick;
   }
 
   /**
@@ -230,7 +243,7 @@ export class Room {
 
   /** ¿Se pueden ver estos dos ahora? Sala abierta, misma región y nadie los ha separado. */
   private sees(a: Member, b: Member): boolean {
-    return this.flags.open && a.id !== b.id && a.region !== undefined && a.region === b.region && !this.apart.has(pairKey(a.id, b.id));
+    return this.flags.open && a.id !== b.id && a.region !== undefined && a.region === b.region && !a.hidden.has(b.nick);
   }
 
   /** Llega un mensaje de un aparato. Lo que no vale o pasa de los límites no hace nada. */
@@ -275,10 +288,10 @@ export class Room {
         this.setBusy(me, m.on || me.duel !== undefined);
         return;
       case 'rest':
-        if (this.members.has(m.id) && m.id !== me.id) this.apart.add(pairKey(me.id, m.id));
+        this.separate(me, this.members.get(m.id), 'asked');
         return;
       case 'tell':
-        if (this.members.has(m.id) && m.id !== me.id && !this.told.some((t) => t.from === me.id && t.about === m.id)) this.told.push({ from: me.id, about: m.id });
+        this.tell(me, this.members.get(m.id), now);
         return;
       case 'play':
         this.play(me, m.id, now);
@@ -311,14 +324,41 @@ export class Room {
       me.saidAt = now;
     }
     if (phrase === 'jugamos' && target) {
-      if (me.refusedBy.has(target.id) || now - (me.asked.get(target.id) ?? -Infinity) < ROOM.askGapMs) {
+      if (me.refusedBy.has(target.nick) || now - (me.asked.get(target.id) ?? -Infinity) < ROOM.askGapMs) {
         this.outbox.push({ to: me.id, message: { t: 'wait', what: 'ask', id: target.id } });
         return;
       }
       me.asked.set(target.id, now);
     }
-    if (phrase === 'ahora-no' && target) target.refusedBy.add(me.id);
+    if (phrase === 'ahora-no' && target) target.refusedBy.add(me.nick);
     this.pending.say.push({ from: me.id, phrase, ...(target ? { to: target.id } : {}) });
+  }
+
+  /** Dejan de verse. Si estaban en un duelo, se acaba como si el otro hubiera tenido que salir: a ninguno se le dice por qué. */
+  private separate(a: Member, b: Member | undefined, why: ApartWhy): void {
+    if (!b || a === b || a.hidden.has(b.nick)) return;
+    const named = ({ nick, banner }: Member): Named => ({ nick, banner });
+    this.apart.set(nickPair(a, b), { a: named(a), b: named(b), why });
+    a.hidden.add(b.nick);
+    b.hidden.add(a.nick);
+    if (a.duel && a.duel === b.duel) {
+      a.duel.over ??= 'left';
+      this.show(a.duel);
+    }
+  }
+
+  /** Vuelven a verse, con la cuenta de seguirse a cero. */
+  private reunite(a: string, b: string): void {
+    this.apart.delete(nickPair({ nick: a }, { nick: b }));
+    this.hidden.get(a)?.delete(b);
+    this.hidden.get(b)?.delete(a);
+    for (const m of this.members.values()) m.following.delete(m.nick === a ? b : m.nick === b ? a : '');
+  }
+
+  /** «Avisar a mi maestra». Repetirlo no hace otro aviso hasta que ella mira el primero. */
+  private tell(me: Member, about: Member | undefined, now: number): void {
+    if (!about || about === me || this.told.some((t) => !t.seen && t.from.nick === me.nick && t.about.nick === about.nick)) return;
+    this.told.push({ n: this.nextNotice++, from: { nick: me.nick, banner: me.banner }, about: { nick: about.nick, banner: about.banner }, at: now, seen: false });
   }
 
   // ------------------------------------------------------------ el Corro
@@ -428,15 +468,15 @@ export class Room {
     const dt = Math.min(1000, Math.max(0, now - this.watchedAt));
     this.watchedAt = now;
     for (const me of this.members.values()) {
-      for (const otherId of me.refusedBy) {
-        const other = this.members.get(otherId);
-        if (!other || !this.sees(me, other)) continue;
+      if (me.refusedBy.size === 0) continue;
+      for (const other of this.members.values()) {
+        if (!me.refusedBy.has(other.nick) || !this.sees(me, other)) continue;
         const close = near(me.at, other.at, ROOM.follow.tiles);
         const walking = now - Math.max(me.movedAt, other.movedAt) < 3000;
         const change = !close ? -dt / 4 : walking ? dt : 0;
-        const total = Math.max(0, (me.following.get(otherId) ?? 0) + change);
-        me.following.set(otherId, total);
-        if (total >= ROOM.follow.ms) this.apart.add(pairKey(me.id, otherId));
+        const total = Math.max(0, (me.following.get(other.nick) ?? 0) + change);
+        me.following.set(other.nick, total);
+        if (total >= ROOM.follow.ms) this.separate(me, other, 'follow');
       }
     }
   }
@@ -445,6 +485,10 @@ export class Room {
   tick(now: number): Outgoing[] {
     this.watchFollowers(now);
     for (const m of [...this.members.values()]) if (m.awaySince !== undefined && now - m.awaySince > ROOM.graceMs) this.leave(m.id);
+    if (this.teacherGoneAt !== undefined && now - this.teacherGoneAt > ROOM.teacherGraceMs) {
+      this.teacherGoneAt = undefined;
+      this.teacher({ t: 'open', on: false });
+    }
     const { move, say, face, busy } = this.pending;
     this.pending = { move: new Map(), say: [], face: new Map(), busy: new Map() };
     const out = this.outbox;
@@ -504,6 +548,14 @@ export class Room {
 
   // -------------------------------------------------------------- el docente
 
+  /**
+   * Entra o se va el panel del docente. El mapa no se queda abierto sin él: si
+   * no vuelve en `ROOM.teacherGraceMs`, se cierra, y lo abre otra vez él.
+   */
+  attend(here: boolean, now: number): void {
+    this.teacherGoneAt = here ? undefined : now;
+  }
+
   teacher(command: TeacherCommand): void {
     const before = this.flags;
     switch (command.t) {
@@ -525,8 +577,14 @@ export class Room {
         this.flags = { ...before, corro: command.on };
         break;
       case 'apart':
-        if (command.on) this.apart.add(pairKey(command.a, command.b));
-        else this.apart.delete(pairKey(command.a, command.b));
+        if (command.on) {
+          const find = (nick: string): Member | undefined => [...this.members.values()].find((m) => m.nick === nick);
+          const a = find(command.a);
+          if (a) this.separate(a, find(command.b), 'teacher');
+        } else this.reunite(command.a, command.b);
+        return;
+      case 'seen':
+        this.told = this.told.map((t) => (t.n === command.n ? { ...t, seen: true } : t));
         return;
     }
     if (before.open === this.flags.open && before.frozen === this.flags.frozen && before.phrases === this.flags.phrases && before.corro === this.flags.corro) return;
@@ -543,9 +601,15 @@ export class Room {
   teacherView(): TeacherView {
     return {
       flags: this.flags,
-      present: [...this.members.values()].map((m) => ({ id: m.id, nick: m.nick, banner: m.banner, region: m.region })),
-      told: [...this.told],
-      apart: [...this.apart].map((k) => k.split('-').map(Number) as [number, number]),
+      present: [...this.members.values()].map((m) => ({ id: m.id, nick: m.nick, banner: m.banner, state: this.stateOf(m), played: (this.duels.get(m.nick) ?? 0) > 0 })),
+      told: this.told,
+      apart: [...this.apart.values()],
     };
+  }
+
+  private stateOf(m: Member): MateState {
+    if (m.awaySince !== undefined) return 'away';
+    if (m.region === undefined) return 'out';
+    return m.duel ? 'duel' : m.busy ? 'busy' : 'map';
   }
 }

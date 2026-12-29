@@ -1,0 +1,189 @@
+/* El panel de la maestra de «Mi clase en directo»: una página de adulto encima del juego. */
+.room-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(16px + env(safe-area-inset-top)) max(16px, calc((100vw - 960px) / 2)) calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.room-panel p,
+.room-panel ul,
+.room-panel h1,
+.room-panel h2 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-panel > * {
+  flex: none;
+}
+
+.room-panel [hidden] {
+  display: none;
+}
+
+.room-head,
+.room-doors,
+.room-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.room-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.room-state {
+  flex: 1 1 240px;
+  font-weight: 700;
+}
+
+.room-state[data-kind='good'] {
+  color: var(--primary);
+}
+
+.room-state[data-kind='stop'] {
+  color: var(--danger);
+}
+
+.room-ask {
+  flex: 1 1 100%;
+  font-weight: 700;
+}
+
+.room-private-button {
+  align-self: flex-start;
+}
+
+.room-private-button[data-unseen='true'] {
+  background: #f4c542;
+}
+
+.room-private {
+  display: grid;
+  gap: 20px;
+  padding: 16px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.room-part {
+  display: grid;
+  gap: 10px;
+}
+
+.room-part:empty {
+  display: none;
+}
+
+.room-subtitle {
+  font-size: 1.1875rem;
+  font-weight: 800;
+}
+
+.room-hint,
+.room-done,
+.room-mate-state {
+  color: var(--muted);
+}
+
+.room-hint {
+  max-width: 65ch;
+  font-size: 1rem;
+}
+
+.room-notices {
+  display: grid;
+  gap: 8px;
+}
+
+.room-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-top: 2px solid rgb(27 42 31 / 15%);
+}
+
+.room-notice[data-seen='false'] .room-notice-who {
+  font-weight: 700;
+}
+
+.room-name {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.room-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.room-select {
+  flex: 1 1 160px;
+  max-width: 260px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.room-panel .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.room-mates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 20px;
+}
+
+.room-mate {
+  padding: 8px 0;
+  border-top: 2px solid rgb(27 42 31 / 15%);
+}
+
+.room-mate .room-name {
+  font-weight: 700;
+}
+
+.room-mate-state {
+  font-size: 0.9375rem;
+}
+
+.room-invite summary {
+  min-height: 48px;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.room-invite svg {
+  display: block;
+  width: min(280px, 100%);
+  background: #fff;
+}

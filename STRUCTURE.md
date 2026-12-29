@@ -227,7 +227,7 @@ kalku/
         ├── docentes.html       Página /docentes: alta de centro, unirse con código, clases y tarjetas (entrada aparte, sin Phaser)
         ├── papel.html          Página /papel: Guardián en papel, carta a casa y camino de clase para imprimir (entrada aparte, sin Phaser, sin cuenta)
         ├── vite.config.ts      Vite + PWA (manifest y service worker)
-        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, partidas enteras del Corro (`corro`) y entre tres aparatos con la sala (`corro-en-red`), capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
+        ├── scripts/            Scripts con Playwright: accesibilidad (a11y), jugadores simulados, partidas enteras del Corro (`corro`) y entre tres aparatos con la sala (`corro-en-red`), el panel de la maestra con dos móviles (`panel-maestra`), capturas del mapa (`capturas-mapa`) y rendimiento al andar con el procesador 4× más lento (`rendimiento-mapa`) y la entrada al juego paso a paso (`entrada`)
         ├── public/             Ficheros estáticos (icono, _headers de caché para Cloudflare Pages)
         └── src/
             ├── main.ts         Arranca Phaser y registra el service worker
@@ -272,7 +272,7 @@ kalku/
             ├── classSessionWatch.ts En el aparato de clase: pregunta cada 30 s si hay un rato en marcha y avisa al empezar y al acabar
             ├── weeklyChallenge.ts Reto de la semana (#128): encenderlo y ver el total (docente) y el total de su clase (niño)
             ├── events.ts       El evento de temporada de hoy (el panel DEV puede forzar uno en local y vistas previas)
-            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, CorroLiveScene (el Corro con otro aparato), start (`?clase-viva=demo`)
+            ├── online/         «Mi clase en directo» en el juego (prototipo, solo __DEV_TOOLS__): liveClass (estado), link (clase simulada o servidor), look, worldMates (dibujo), livePanels, CorroLiveScene (el Corro con otro aparato), teacherPanel (el panel de la maestra), start (`?clase-viva=demo`, `&maestra=panel`)
             ├── dev/            Panel de desarrollo (botón DEV): solo en local y en vistas previas, nunca en la web publicada (__DEV_TOOLS__)
             │   ├── devActions.ts Atajos sobre el progreso: pasar paso, terminar o saltar región, encargo, misiones, dominarlo todo
             │   ├── devTools.ts   El panel y «ganar de un toque» en combates y acertijos

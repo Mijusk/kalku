@@ -165,6 +165,52 @@ export interface DuelView {
   readonly gone?: boolean;
 }
 
+// ---------------------------------------------------------------- el panel del docente
+
+/** Un niño, como sale en el panel del docente. */
+export interface Named {
+  readonly nick: string;
+  readonly banner: number;
+}
+
+/** Qué hace: anda por el mapa, está con una cuenta o una ventana, juega al Corro, se le ha cortado la conexión o aún no ha llegado al mapa. */
+export type MateState = 'map' | 'busy' | 'duel' | 'away' | 'out';
+/** Por qué no se ven dos: uno de ellos lo ha pedido (no se dice cuál), uno seguía al otro tras un «Ahora no», o los ha separado el docente. */
+export type ApartWhy = 'asked' | 'follow' | 'teacher';
+
+/** Un «Avisar a mi maestra». Lleva los apodos, no los números: sigue ahí aunque alguno salga de la sala. */
+export interface Notice {
+  readonly n: number;
+  readonly from: Named;
+  readonly about: Named;
+  /** Cuándo (reloj de la sala, ms). */
+  readonly at: number;
+  /** El docente ya lo ha mirado. */
+  readonly seen: boolean;
+}
+
+/** Lo que ve el docente. No se guarda y no dice nada de mates. */
+export interface TeacherView {
+  readonly flags: RoomFlags;
+  readonly present: readonly (Named & { readonly id: number; readonly state: MateState; /** Ha jugado al Corro con alguien. */ readonly played: boolean })[];
+  readonly told: readonly Notice[];
+  /** Parejas que ahora no se ven. */
+  readonly apart: readonly { readonly a: Named; readonly b: Named; readonly why: ApartWhy }[];
+}
+
+export type TeacherCommand =
+  | { readonly t: 'open' | 'freeze' | 'phrases' | 'corro'; readonly on: boolean }
+  /** Separa a dos (o deja que se vean otra vez). Por apodo, para que valga aunque salgan y vuelvan. */
+  | { readonly t: 'apart'; readonly a: string; readonly b: string; readonly on: boolean }
+  /** Ha mirado ese aviso. */
+  | { readonly t: 'seen'; readonly n: number };
+
+/** De la sala al panel del docente. */
+export interface TeacherMessage {
+  readonly t: 'sala';
+  readonly view: TeacherView;
+}
+
 export type MoveEntry = readonly [id: number, x: number, y: number, steps: string, ms: number];
 export type SayEntry = readonly [id: number, phrase: PhraseId, toYou: 0 | 1];
 
@@ -239,6 +285,16 @@ export function parseClientMessage(raw: unknown): ClientMessage | undefined {
     default:
       return undefined;
   }
+}
+
+/** Una orden del docente, comprobada, o `undefined` si no vale. */
+export function parseTeacherCommand(raw: unknown): TeacherCommand | undefined {
+  if (!isObject(raw)) return undefined;
+  if (raw.t === 'seen') return isId(raw.n) ? { t: 'seen', n: raw.n } : undefined;
+  if (typeof raw.on !== 'boolean') return undefined;
+  if (raw.t === 'open' || raw.t === 'freeze' || raw.t === 'phrases' || raw.t === 'corro') return { t: raw.t, on: raw.on };
+  if (raw.t === 'apart' && typeof raw.a === 'string' && typeof raw.b === 'string') return { t: 'apart', a: raw.a, b: raw.b, on: raw.on };
+  return undefined;
 }
 
 /** El aspecto que manda un aparato, limpio: solo ids cortos y números conocidos. */

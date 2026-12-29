@@ -35,7 +35,10 @@ Con la dirección de una vista previa del juego (la web publicada no puede entra
 https://RAMA.kalku-6ty.pages.dev/?clase-viva=wss://kalku-class-room.TU-CUENTA.workers.dev/sala/prueba&clave=LA-CLAVE
 ```
 
-- Añade `&maestra=1` en un solo aparato: desde el botón DEV podrá cerrar el mapa, poner «¡Ojos a la pizarra!», quitar las frases y cerrar el Corro.
+- **El panel de la maestra:** la misma dirección con `&maestra=panel`, en el ordenador o en otro móvil. No sale en el mapa. Enseña quién está, los avisos, y sirve para separar a dos, poner «¡Ojos a la pizarra!», quitar las frases, cerrar el Corro y cerrar el mapa. Lo que lleva nombres delicados está plegado en «Solo para ti».
+- Si el panel se cierra o se queda sin conexión más de un minuto, el mapa se cierra solo. Al volver, se abre otra vez con «Abrir el mapa». Si nunca se abre un panel, el mapa sigue abierto, para probar solo con móviles.
+- También se puede jugar y mandar desde el mismo aparato: `&maestra=1` y el botón DEV.
+- Quien tenga la clave puede abrir el panel. Vale para probar entre adultos y no para una clase de verdad.
 - En el botón DEV, «Mi clase en directo», sale un QR: los demás móviles lo apuntan con la cámara y entran en la misma sala.
 - Abajo se lee cuántos hay en el mapa. Si un móvil se duerme, vuelve a entrar solo al encenderlo.
 

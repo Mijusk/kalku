@@ -77,7 +77,7 @@ La columna «Riesgo que queda» cuenta con que esté hecho todo lo del apartado 
 | Que se deduzca quién va peor en matemáticas | Baja | Medio | Ni el curso, ni el nivel, ni los aciertos ni la espera salen del aparato. La insignia habla de castillos abiertos | Bajo |
 | Que entre alguien que no es de la clase | Baja | Alto | Entrada con la tarjeta de clase, comprobada en el servidor; apodo sacado de la lista de la clase; solo desde la web de Kalku | Bajo |
 | Que un apodo sea un nombre real o un insulto | Media | Medio | Lo pone el docente, no el niño; el panel avisa si parece nombre y apellido | Bajo |
-| Que un aviso de un niño se pierda | Media | Alto | El aviso le sale al docente al momento y antes de cerrar el mapa; el centro lo trata con su protocolo de convivencia y la coordinación de bienestar | Bajo si está construido. **Hoy el aviso no llega a ninguna pantalla del docente** |
+| Que un aviso de un niño se pierda | Media | Alto | El aviso le sale al docente al momento y antes de cerrar el mapa; el centro lo trata con su protocolo de convivencia y la coordinación de bienestar | Bajo si está construido. Ya llega a un panel de pruebas y el mapa se cierra solo si el panel falta un minuto; falta que el docente entre con su cuenta |
 | Que se use para vigilar la conducta | Baja | Medio | El docente ve quién está y los avisos, no un historial; no se guarda nada; prohibido en el anexo | Bajo |
 | Transferencia de datos fuera de la UE | Baja | Medio | Sala fijada en la UE, sin guardar en disco y sin nombres reales; lo explicado en el apartado 3 | [PENDIENTE: lo valora el abogado] |
 | Ataque o caída de la sala | Baja | Bajo | Límites de mensajes por aparato; conexión cifrada; si la sala cae, cada niño sigue jugando solo y no pierde nada | Bajo |
@@ -97,9 +97,9 @@ La columna «Riesgo que queda» cuenta con que esté hecho todo lo del apartado 
 
 1. Entrar con la tarjeta de clase, no con una clave de prueba, y que la sala ponga el apodo de la lista.
 2. Guardar qué alumnos tienen permiso, para el mapa y para el Corro por separado, y comprobarlo en el servidor, también al retirarlo.
-3. Un panel del docente para abrir y cerrar, ver los avisos y separar a dos alumnos. Hoy, con la sala de Cloudflare, solo se puede abrir, parar y apagar las frases o el Corro desde un botón de pruebas.
+3. Un panel del docente para abrir y cerrar, ver los avisos y separar a dos alumnos. Hay uno que funciona en las pruebas entre adultos; falta que se entre con la cuenta del docente. Hoy lo abre cualquiera que tenga la clave de prueba.
 4. Que la sala compruebe el curso (el Corro es desde 3.º) y vuelva a poner el tope de duelos, que está quitado para las pruebas.
-5. Que el docente vea quién no ha jugado con nadie, y que el juego proponga la primera pareja.
+5. Que el juego proponga la primera pareja. Quién no ha jugado con nadie ya se ve en el panel de pruebas.
 6. Una dirección propia en lugar de `workers.dev`, y comprobar qué registros guarda Cloudflare.
 
 **Por firmar o cambiar:**

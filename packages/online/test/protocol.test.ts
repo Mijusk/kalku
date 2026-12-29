@@ -1,6 +1,15 @@
 import { createRng } from '@kalku/exercises';
 import { describe, expect, it } from 'vitest';
-import { advance, BADGE_STEPS, badgeFor, BANNER_COUNT, bannerAt, createTrack, decodeSteps, encodeSteps, footprints, freeBanner, LIMITS, parseClientMessage, parseLook, pushMove } from '../src/index';
+import { advance, BADGE_STEPS, badgeFor, BANNER_COUNT, bannerAt, createTrack, decodeSteps, encodeSteps, footprints, freeBanner, LIMITS, parseClientMessage, parseLook, parseTeacherCommand, pushMove } from '../src/index';
+
+describe('las órdenes de la maestra', () => {
+  it('solo pasa lo que se conoce, sin nada de más', () => {
+    expect(parseTeacherCommand({ t: 'open', on: true, extra: 1 })).toEqual({ t: 'open', on: true });
+    expect(parseTeacherCommand({ t: 'apart', a: 'Luna', b: 'Rayo', on: false })).toEqual({ t: 'apart', a: 'Luna', b: 'Rayo', on: false });
+    expect(parseTeacherCommand({ t: 'seen', n: 3 })).toEqual({ t: 'seen', n: 3 });
+    for (const bad of [undefined, 'open', {}, { t: 'open' }, { t: 'open', on: 1 }, { t: 'apart', a: 1, b: 'x', on: true }, { t: 'seen', n: -1 }, { t: 'echar', on: true }]) expect(parseTeacherCommand(bad)).toBeUndefined();
+  });
+});
 
 describe('los mensajes', () => {
   it('un camino va y vuelve igual', () => {

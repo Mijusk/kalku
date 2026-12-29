@@ -54,7 +54,8 @@ describe('la clase simulada', () => {
     const { r, heard, byId } = classOf(['solo', 'pesado'], 180);
     const [victim, pest] = [...byId.keys()];
     expect(heard.filter((h) => h.to === victim && h.say[1] === 'jugamos')).toHaveLength(1);
-    expect(r.teacherView().apart).toEqual([[victim, pest]]);
+    const nick = (id: number | undefined): string | undefined => r.teacherView().present.find((p) => p.id === id)?.nick;
+    expect(r.teacherView().apart.map((p) => [p.a.nick, p.b.nick].sort())).toEqual([[nick(victim), nick(pest)].sort()]);
   });
 
   it('con la misma semilla hacen lo mismo', () => {

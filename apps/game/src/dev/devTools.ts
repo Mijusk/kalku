@@ -14,7 +14,7 @@ import { gotFurniture, gotGear, gotPiece, gotTool, showItemGet } from '../ui/ite
 import { ARRIVAL_KEY, WORLD_STATE_KEY, type WorldState } from '../worldState';
 import { currentSpeed, SPEED_KEY, SPEEDS } from './speed';
 import { completeMissions, completeQuest, finishRegion, jumpToRegion, masterAll, skipStep } from './devActions';
-import { liveSession, startLive, stopLive } from '../online/start';
+import { liveSession, openSimulatedPanel, startLive, stopLive } from '../online/start';
 import { qrSvg } from '../ui/cards';
 
 /**
@@ -132,12 +132,12 @@ export function mountDevTools(game: Phaser.Game): void {
         panel.append(qr);
       }
       if (session.simulated) {
-        const { told, apart, present } = session.simulated.teacherView();
-        const nick = (id: number): string => present.find((x) => x.id === id)?.nick ?? '?';
-        const list = document.createElement('div');
-        list.className = 'dev-state';
-        list.textContent = `Avisos: ${told.map((x) => `${nick(x.from)} avisa de ${nick(x.about)}`).join('; ') || 'ninguno'}. No se ven: ${apart.map(([a, b]) => `${nick(a)} y ${nick(b)}`).join('; ') || 'nadie'}.`;
-        panel.append(list);
+        const { simulated } = session;
+        add('Panel de la maestra', openSimulatedPanel);
+        add('Un compañero avisa a la maestra', () => {
+          simulated.tellSomething();
+          banner('Aviso enviado: míralo en el panel de la maestra', 'info');
+        });
       }
     }
 

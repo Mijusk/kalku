@@ -1,4 +1,4 @@
-import { BotClient, Room, ROOM, type BotKind, type ClientMessage, type MateLook, type ServerMessage, type TeacherCommand, type TeacherView } from '@kalku/online';
+import { BotClient, Room, ROOM, type BotKind, type ClientMessage, type MateLook, type ServerMessage, type TeacherCommand, type TeacherMessage, type TeacherView } from '@kalku/online';
 import { createRng, randomSeed, type Locale } from '@kalku/exercises';
 import { pathTo, regionSpec, type Point } from '@kalku/world';
 import { regionMap } from '../regionMaps';
@@ -86,6 +86,15 @@ export class SimulatedClass implements ClassLink {
     return this.room.teacherView();
   }
 
+  /** Un compañero avisa de otro, para ver llegar el aviso al panel de la maestra. */
+  tellSomething(): void {
+    const others = this.room.teacherView().present.filter((p) => p.id !== this.me);
+    const rng = createRng(randomSeed());
+    const from = rng.pick(others);
+    const about = rng.pick(others.filter((p) => p !== from));
+    this.room.receive(from.id, { t: 'tell', id: about.id }, this.now());
+  }
+
   /** Reparte a los compañeros por el mapa: la mitad, cerca. */
   private gather(region: string, at: Point): void {
     this.region = region;
@@ -123,31 +132,22 @@ const ALIVE_MS = 30_000;
 /** Códigos con los que el servidor dice que no hay que insistir: no cabe, mucho rato quieto, clave mala, abierto en otro sitio. */
 const DO_NOT_RETRY: ReadonlySet<number> = new Set([4000, 4001, 4003, 4004]);
 
-export interface SocketOptions {
-  url: string;
-  key: string;
-  nick: string;
-  look: MateLook;
-  /** Este aparato puede mandar las órdenes de la maestra. */
-  teacher: boolean;
-}
-
 /**
- * La sala en el servidor (`apps/class-room`), por WebSocket. Si se corta (el
- * móvil se duerme, cambia de wifi a datos), vuelve a entrar solo.
+ * El cable hasta la sala del servidor (`apps/class-room`), por WebSocket. Si se
+ * corta (el móvil se duerme, cambia de wifi a datos), vuelve a entrar solo.
  */
-export class SocketLink implements ClassLink {
+class RoomSocket {
   private socket: WebSocket | undefined;
   private closed = false;
   private tries = 0;
   private retry: number | undefined;
   private readonly alive: number;
-  /** Distinto en cada pestaña, y el mismo al recargarla: al volver, sigue en su sitio (y en su duelo). */
-  private readonly device = deviceId();
 
   constructor(
-    private readonly o: SocketOptions,
-    private readonly deliver: (message: ServerMessage) => void,
+    private readonly url: string,
+    private readonly hello: object,
+    /** Llega un mensaje. El primero quiere decir que ya está dentro. */
+    private readonly deliver: (message: unknown) => void,
     private readonly status: (status: LinkStatus) => void,
   ) {
     this.connect();
@@ -165,20 +165,18 @@ export class SocketLink implements ClassLink {
   private connect(): void {
     this.retry = undefined;
     this.status('connecting');
-    const socket = new WebSocket(this.o.url);
+    const socket = new WebSocket(this.url);
+    let inside = false;
     this.socket = socket;
-    socket.addEventListener('open', () => {
-      const { nick, look, key, teacher } = this.o;
-      this.write({ t: 'hello', clave: key, aparato: this.device, nick, look, maestra: teacher });
-    });
+    socket.addEventListener('open', () => this.write(this.hello));
     socket.addEventListener('message', (e) => {
       if (this.socket !== socket || typeof e.data !== 'string') return;
-      const message = JSON.parse(e.data) as ServerMessage;
-      if (message.t === 'welcome') {
+      if (!inside) {
+        inside = true;
         this.tries = 0;
         this.status('on');
       }
-      this.deliver(message);
+      this.deliver(JSON.parse(e.data));
     });
     socket.addEventListener('close', (e) => {
       if (this.closed || this.socket !== socket) return;
@@ -188,17 +186,8 @@ export class SocketLink implements ClassLink {
     });
   }
 
-  private write(message: object): void {
+  write(message: object): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
-  }
-
-  /** Sin conexión no se guarda nada para luego: al volver, `LiveClass` dice dónde está. */
-  send(message: ClientMessage): void {
-    this.write(message);
-  }
-
-  teacher(command: TeacherCommand): void {
-    this.write({ t: 'maestra', orden: command });
   }
 
   close(): void {
@@ -207,6 +196,55 @@ export class SocketLink implements ClassLink {
     window.clearTimeout(this.retry);
     document.removeEventListener('visibilitychange', this.wake);
     this.socket?.close();
+  }
+}
+
+export interface SocketOptions {
+  url: string;
+  key: string;
+  nick: string;
+  look: MateLook;
+  /** Este aparato puede mandar las órdenes de la maestra. */
+  teacher: boolean;
+}
+
+/** El aparato de un niño en la sala del servidor. */
+export class SocketLink implements ClassLink {
+  private readonly socket: RoomSocket;
+
+  constructor({ url, key, nick, look, teacher }: SocketOptions, deliver: (message: ServerMessage) => void, status: (status: LinkStatus) => void) {
+    // El aparato es distinto en cada pestaña, y el mismo al recargarla: al volver, sigue en su sitio (y en su duelo).
+    this.socket = new RoomSocket(url, { t: 'hello', clave: key, aparato: deviceId(), nick, look, maestra: teacher }, (m) => deliver(m as ServerMessage), status);
+  }
+
+  /** Sin conexión no se guarda nada para luego: al volver, `LiveClass` dice dónde está. */
+  send(message: ClientMessage): void {
+    this.socket.write(message);
+  }
+
+  teacher(command: TeacherCommand): void {
+    this.socket.write({ t: 'maestra', orden: command });
+  }
+
+  close(): void {
+    this.socket.close();
+  }
+}
+
+/** El panel de la maestra en la sala del servidor: no es un niño más, solo mira y manda. */
+export class PanelLink {
+  private readonly socket: RoomSocket;
+
+  constructor(o: { url: string; key: string }, view: (view: TeacherView) => void, status: (status: LinkStatus) => void) {
+    this.socket = new RoomSocket(o.url, { t: 'hello', clave: o.key, maestra: true, panel: true }, (m) => view((m as TeacherMessage).view), status);
+  }
+
+  teacher(command: TeacherCommand): void {
+    this.socket.write({ t: 'maestra', orden: command });
+  }
+
+  close(): void {
+    this.socket.close();
   }
 }
 
