@@ -3,6 +3,19 @@
 Registro de decisiones del proyecto: qué se decidió, por qué y qué alternativas se descartaron. La más reciente arriba. Antes de cambiar algo de esta lista, habla con Luis y añade una entrada nueva en vez de borrar la vieja.
 
 
+## 2026-12-28 · El Desván de Tecla / Les golfes de la Tecla: los tres primeros minijuegos
+
+- **Contexto:** Luis pidió minijuegos que hagan trabajar la cabeza, no solo mates, y «no a ver quién hace el máximo». Reglas del debate de cuatro (`/mnt/project-files/debate-online-clase/debate.md`, apartado 3). Las pantallas acabadas se revisaron otra vez con cuatro profesionales simulados (maestra, diseñador, artista y psicóloga); no sustituye a verlo con niños.
+- **Tres juegos, cuatro versiones de cada uno:** El Número Fantasma (recordar cifras: tal cual, del revés, dos fantasmas, ordenadas), El Camino Justo (unir casillas que sumen justo: libre, cruzar el río, bajar a 0, la trufa) y A Ojo (la recta: colocar, leer la flecha, recta que no empieza en 0, colocar una cuenta). Doce días sin repetir, y tampoco se repite para una clase que juegue siempre el mismo día de la semana.
+- **Uno destacado al día, igual para todos, con tres intentos que cuentan.** El intento se gasta al empezar: salir a medias no regala otro, y se avisa. Lo hecho se guarda en cada ronda. Los juegos ya destapados se practican sin límite y sin marca.
+- **La marca es solo suya y nunca baja.** No hay tabla, ni premio, ni Cifras, ni dominio: no cuenta para nada más. No se envía: se guarda en el aparato y se borra al salir de un aparato de clase. Por eso, en otro aparato se empieza de cero.
+- **Sin reloj ni desapariciones:** el número está a la vista hasta que el niño dice «¡Ya lo tengo!». Si falla, lo ve otra vez en trozos. «No me acuerdo» vale para no tener que inventarse cifras.
+- **Dificultad:** El Número Fantasma se alarga y se acorta solo. Los otros dos tienen siete escalones, uno por curso; bajar se nota al día siguiente y subir solo al empezar otra vuelta de doce días, para que cada versión se reencuentre con su marca. Quien lo deja tras atascarse baja un escalón.
+- **Fallar aposta no compensa:** en A Ojo el segundo tiro, ya con marcas, da como mucho 3 anillas, lo mismo que quedarse cerca a la primera. Con dos fantasmas, tras fallar se vuelve a sortear por cuál se pregunta.
+- **Sin ganchos:** el punto dorado sale solo hasta la primera visita y al acabar no se anuncia el juego de mañana, ni hay rachas de días. Nunca se dice que «entrena el cerebro».
+- **Se abre** tras el primer rescate, desde la Mochila o hablando con la abuela Tecla. En un rato de clase, al final, como el armario.
+- **Pendiente:** probarlo con niños y ver si 18 huellas en El Camino Justo se quedan cortas (es el máximo, y buscando sin prisa se llega).
+
 ## 2026-12-28 · En el Corro se ve el golpe, y las reglas se quedan como están
 
 - **Contexto:** a Luis el duelo le pareció «un poco cutre», una especie de piedra, papel o tijera. La estrategia está (los gestos se gastan y se ve qué le queda al otro), pero en pantalla solo salían dos dibujos quietos encima de las cabezas.

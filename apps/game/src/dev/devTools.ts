@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { addToCollection, chooseCompanion, GROWTH, growthChange, growthOf, GEAR, EVENTS, FURNITURE, getPiece, giftPieces, REGION_STORIES, regionIndex, regionStory, ROOMS, roomsIn, sparksIn, type SparkSpot } from '@kalku/content';
 import type { Point, RegionMap } from '@kalku/world';
+import { ATTIC_KEY, DEV_ATTIC_KEY, loadAttic, saveAttic } from '../atticStore';
 import { DEV_EVENT_KEY } from '../events';
 import type { PuzzleSceneData } from '../scenes/PuzzleScene';
 import { DEV_BRINCO_KEY, DEV_DAYTIME_KEY, DEV_MERCHANT_KEY, DEV_TOWER_KEY, DEV_WEATHER_KEY } from '../sky';
@@ -310,6 +311,33 @@ export function mountDevTools(game: Phaser.Game): void {
       }
       (world ?? game.scene.getScenes(true)[0])?.scene.start('tower');
       panel.hidden = true;
+    });
+
+    section('El Desván de Tecla');
+    const goAttic = (): void => {
+      if (active('battle')) return void banner('Acaba el combate primero', 'info');
+      const world = active('world') as (Phaser.Scene & { state?: WorldState; tile?: Point }) | undefined;
+      if (world?.state && world.tile) {
+        world.state.tile = { ...world.tile };
+        game.registry.set(WORLD_STATE_KEY, world.state);
+      }
+      (world ?? game.scene.getScenes(true)[0])?.scene.start('attic');
+      panel.hidden = true;
+    };
+    add('Ir al desván', goAttic);
+    // Doce días, doce versiones: cada toque pasa al trasto del día siguiente.
+    add('Desván: el trasto de mañana', () => {
+      localStorage.setItem(DEV_ATTIC_KEY, String(Number(localStorage.getItem(DEV_ATTIC_KEY) ?? 0) + 1));
+      goAttic();
+    });
+    add('Desván: otros tres intentos', () => {
+      saveAttic({ ...loadAttic(), tries: 0 });
+      goAttic();
+    });
+    add('Desván: empezar de cero', () => {
+      localStorage.removeItem(ATTIC_KEY);
+      localStorage.removeItem(DEV_ATTIC_KEY);
+      goAttic();
     });
 
     section('Tiempo y hora');

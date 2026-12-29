@@ -29,6 +29,11 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('pizarra');
       return;
     }
+    // Probar el Desván de Tecla sin jugar la historia (`?desvan`): solo en local y vistas previas.
+    if (__DEV_TOOLS__ && params.has('desvan')) {
+      this.scene.start('attic');
+      return;
+    }
     // Aparato de clase (#53): si una pestaña anterior dejó datos de un alumno sin salir, se borran.
     if (wipeAbandonedClassData(localStorage, sessionStorage, LOCAL_KEYS)) void clearAnswerQueue();
     // Con el QR de la tarjeta (`?clase=<id>`) o «Entro con mi clase» (`?clase`), el niño elige quién es.

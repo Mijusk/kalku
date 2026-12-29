@@ -56,6 +56,11 @@ import {
   type Building,
   type Sheet,
   type CreatureStage,
+  drawAtticRoom,
+  drawAtticThing,
+  drawGhost,
+  type AtticThing,
+  type GhostWear,
 } from '@kalku/art';
 import { lidGrid } from '../ui/lidIcon';
 import type Phaser from 'phaser';
@@ -258,6 +263,34 @@ export function furnitureTexture(scene: Phaser.Scene, piece: Pick<FurniturePiece
 export function roomTexture(scene: Phaser.Scene, floorW: number, floorH: number, wallRows: number): string {
   const key = `room-${floorW}x${floorH}-${wallRows}`;
   if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawRoom(floorW, floorH, wallRows)]));
+  return key;
+}
+
+// ---------------------------------------------------------------- el Desván de Tecla
+
+/** La buhardilla vacía, del tamaño (en píxeles de dibujo) que pida su hueco. Solo se guarda la última: al girar el móvil se rehace. */
+export function atticRoomTexture(scene: Phaser.Scene, width: number, height: number): string {
+  const key = `attic-room-${width}x${height}`;
+  if (!scene.textures.exists(key)) {
+    for (const old of scene.textures.getTextureKeys()) if (old.startsWith('attic-room-')) scene.textures.remove(old);
+    addSheet(scene, key, toSheet([drawAtticRoom(width, height)]));
+  }
+  return key;
+}
+
+/** Un trasto del desván, con su sábana o sin ella. */
+export function atticThingTexture(scene: Phaser.Scene, id: AtticThing, covered: boolean): string {
+  const key = `attic-${id}${covered ? '-covered' : ''}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawAtticThing(id, covered)]));
+  return key;
+}
+
+export type GhostPose = Parameters<typeof drawGhost>[0];
+
+/** Un fantasma en una postura (dos fotogramas: flota). */
+export function ghostTexture(scene: Phaser.Scene, pose: GhostPose, wear: GhostWear): string {
+  const key = `attic-ghost-${pose}-${wear}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, toSheet([drawGhost(pose, wear, 0), drawGhost(pose, wear, 1)]));
   return key;
 }
 
