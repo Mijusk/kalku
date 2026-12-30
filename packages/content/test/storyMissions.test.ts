@@ -139,6 +139,36 @@ describe('las escenas de las misiones', () => {
     }
   });
 
+  it('toda Pradera Uno sigue igual de corta: 12 palabras por globo en Brote y 14 en Aventura, y dos globos (tres en el final)', () => {
+    const pradera = REGION_STORIES.find((r) => r.id === 'pradera-uno');
+    if (!pradera) throw new Error('falta Pradera Uno');
+    // Las escenas de los pasos salen de los datos: un paso nuevo entra solo. Las demás no cuelgan de ningún paso.
+    const ofSteps = pradera.steps.flatMap((s) => [s.intro, s.outro, s.why, ...(s.beats ?? []).map((b) => b.scene)]).filter((id): id is SceneId => id !== undefined);
+    const others: readonly SceneId[] = [
+      'pedrolo-riddles', 'aina-throne', 'aina-phase', 'quito-throne', 'quito-phase', 'borron-shrinks', 'defeat', 'after-ending', 'bruno-bike',
+      'idle-uni', 'idle-tecla', 'idle-bruno', 'idle-lina', 'idle-pedrolo', 'idle-trufa', 'idle-borroncito',
+    ];
+    expect(ofSteps).toContain('finale');
+    for (const { name, scenes, max } of [{ name: 'Brote', scenes: SCENES, max: 12 }, { name: 'Aventura', scenes: SCENES_OLDER, max: 14 }]) {
+      for (const id of new Set([...ofSteps, ...others])) {
+        expect(scenes[id].length, `${name} ${id}`).toBeLessThanOrEqual(id === 'prologue' || id === 'finale' ? 3 : 2);
+        for (const line of scenes[id]) {
+          for (const locale of ['es', 'ca'] as const) {
+            expect(words(line.text[locale]), `${name} ${id} ${locale}: ${line.text[locale]}`).toBeLessThanOrEqual(max);
+          }
+        }
+      }
+    }
+  });
+
+  it('en castellano los Tachones no se llaman «Ratllots», que es su nombre en catalán', () => {
+    for (const band of BANDS) {
+      for (const [id, lines] of Object.entries(band.scenes) as [SceneId, readonly DialogLine[]][]) {
+        for (const line of lines) expect(line.text.es, `${band.name} ${id}`).not.toMatch(/ratllot/i);
+      }
+    }
+  });
+
   it('escenas cortas: ninguna pasa de 5 globos y las que empiezan una misión, de 4', () => {
     for (const band of BANDS) {
       for (const [id, lines] of Object.entries(band.scenes) as [SceneId, readonly DialogLine[]][]) {
