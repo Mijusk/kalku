@@ -1661,3 +1661,12 @@ Comprobado con niños simulados (20.000 por fila; no son niños de verdad). Nive
 - **Cada cuánto sobraba** (10.000 repartos simulados por curso, acertando 3 de cada 4 cuentas; no son niños de verdad), si el primer turno es parar con el Escudo: 40 % en 3.º, 56 % en 4.º, 83 % en 5.º y 84 % en 6.º.
 - **Cambia algo del 13 de diciembre:** la debilidad se contaba siempre en ese globo. Si la «Fuerte» sale más tarde, Uni ya no la explica: quedan su etiqueta, el borde dorado y el «¡Fuerte!» al golpear.
 - **En Brote** no cambia nada: Uni nunca la nombraba.
+
+## La historia de Pradera Uno, toda igual de corta (2026-12-30)
+
+- **El tope de la entrada vale ya para toda la primera región:** 12 palabras por globo en Brote y 14 en Aventura, en los dos idiomas, y dos globos por escena (tres en el prólogo y en el final). Las otras regiones siguen con 20 y 22. Lo pide `storyMissions.test.ts`, que saca las escenas de los pasos de la región: un paso nuevo entra solo.
+- **Palabras de las 17 escenas que cambian en cada tono, en castellano:** Brote, de 440 a 332; Aventura, de 538 a 374.
+- **Se queda** lo que hace falta para jugar (el truco del Escudo de cada portero, el Sello, el artilugio y adónde ir) y el hilo (el cero que firma, Nora, «alguien muy redondo»).
+- **En las misiones de ayudar, el último globo se entiende solo y dice qué hacer:** al repetir una escena ya vista solo sale ese (`playScenes`).
+- **Se quita** la segunda pista del cero, la del papel del Capitán: sigue la de la nota del puente. Si más adelante se nombra ese papel, hay que volver a contarlo.
+- **Arreglo:** en Brote, en castellano, el Capitán gritaba «¡Ratllots, retirada!»; ahora, «¡Tachones, retirada!».

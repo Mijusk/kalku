@@ -64,7 +64,7 @@ Toda misión tiene que contestar, por escrito, a estas cuatro preguntas antes de
 La historia entera del curso, misión a misión y en los dos tonos, está en [MISIONES-3.md](MISIONES-3.md) (debate del 10 dic 2026). Lo que ya está en el juego:
 
 - **Cada misión de ayudar dice para quién es.** En los datos, `helps` (quién) y `why` (la escena que lo cuenta); la tarjeta de misión enseña «🙋 Olma · ¿por qué?» y, al tocarlo, se vuelve a oír. `validateStory` falla si una misión de puzle, objetos, luces o saltos no lo dice.
-- **Globos cortos** (20 palabras en Brote, 22 en Aventura, en los dos idiomas), escenas de 5 globos como mucho y 4 antes de una misión, una frase a mitad de cada misión. Lo comprueba `test/storyMissions.test.ts`.
+- **Globos cortos** (20 palabras en Brote y 22 en Aventura; en toda Pradera Uno, 12 y 14; en los dos idiomas), escenas de 5 globos como mucho y 4 antes de una misión, una frase a mitad de cada misión. Lo comprueba `test/storyMissions.test.ts`.
 - **El reloj parado.** Desde que el Borrón se llevó las campanas, el reloj de la plaza está parado en las doce; cuando suenen todas, volverá a andar. La última campana la tiene quien firma con un cero: **el Cero**, el único número que no está en el reloj (se descubre en la Torre del Reloj, al final del curso).
 
 ### Un castillo por dentro
@@ -155,7 +155,7 @@ La entrada no se puede saltar: es corta y es lo que engancha.
 
 - **Qué hay que hacer:** Lina abre su cueva; se encienden los **tres cristales** (cada uno lo apagó un Restus: se le devuelve la chispa) y, con luz, Lina y tú liberáis a Trufa. El Capitán Tachón huye. Trufa tiene hambre: en cada capa de la muralla necesita comer **justo** lo que dice su barriga, y hay que darle zarzas que sumen eso (varias soluciones). Tres capas; la última, con giro.
 - **Mates:** completar hasta un número («¿cuánto falta?»), que es restar sin decirlo, y sumas.
-- **Brote:** Trufa enseña la barriga con su número; cada zarza lleva el suyo bien grande. **Aventura:** el Capitán Tachón deja una nota en clave en la cueva (no hace falta leerla para seguir).
+- **Brote:** Trufa enseña la barriga con su número; cada zarza lleva el suyo bien grande. **Aventura:** el Capitán Tachón huye y avisa de que «el jefe se va a enterar».
 
 ### Capítulo 5 · La Torre de las Restas
 
@@ -168,7 +168,7 @@ La entrada no se puede saltar: es corta y es lo que engancha.
 
 - **Qué hay que hacer:** como en el castillo, con otras llaves (rescate, cuadro que pregunta, puerta-pregunta o duelo y vigía) y Quito en el trono.
 - **Mates:** restas del bloque, mezcladas con sumas.
-- **Brote:** Lina repite el punto débil de Quito con un dibujo. **Aventura:** Nora sale de la torre justo cuando llegas: «Te dejo la revancha a ti».
+- **Brote:** Lina repite el punto débil de Quito con un dibujo. **Aventura:** Nora sale de la torre justo cuando llegas: Quito no le ha dado la campana, por impaciente.
 
 ### Capítulo 6 · El Gran Borrón
 
