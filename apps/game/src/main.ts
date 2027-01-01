@@ -1,3 +1,5 @@
+// Lo primero: decide si es la partida de clase sin cuenta (`?aula=3`), antes de que nadie lea lo guardado.
+import './aulaStart';
 import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import { BattleScene, GAME_HEIGHT, GAME_WIDTH } from './scenes/BattleScene';
@@ -24,6 +26,7 @@ import { AtticScene } from './scenes/AtticScene';
 import { FinaleScene } from './scenes/FinaleScene';
 import { TitleScene } from './scenes/TitleScene';
 import { WorldScene } from './scenes/WorldScene';
+import { aula } from './aula';
 import { readSyllabusParam } from './syllabus';
 import { mountOfflineNotice } from './ui/OfflineNotice';
 import { startClassSessionWatch } from './classSessionWatch';
@@ -41,7 +44,8 @@ getAdultSupabase();
 
 // El alto de verdad de la pantalla (app instalada en Android, 22 dic).
 installAppHeight();
-mountOfflineNotice();
+// Sin cuenta no hay nada que «se guardará al volver».
+if (!aula()) mountOfflineNotice();
 // El rato de juego de hoy, solo en memoria: para la campana de parar y las caritas de Uni (#263).
 startPlayClock();
 // Aparato de clase (#127): mira si el docente ha empezado un rato de clase.
@@ -83,7 +87,8 @@ if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('prue
 if (__DEV_TOOLS__) {
   void import('./dev/devTools').then((m) => m.mountDevTools(game));
   // «Mi clase en directo» de prueba: `?clase-viva=demo`.
-  void import('./online/start').then((m) => m.autostart(game));
+  // Con el enlace de clase sin cuenta no se entra en ninguna sala.
+  if (!aula()) void import('./online/start').then((m) => m.autostart(game));
 }
 
 // Web instalable: el service worker guarda el juego para jugar sin conexión.

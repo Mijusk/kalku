@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createArtTextures, createHeroTexture } from '../art/textures';
+import { aula } from '../aula';
 import { activeClassId, classIdFromSearch, wipeAbandonedClassData } from '../classDevice';
 import { loadProgress } from '../progress';
 import { wantsPizarra } from '../pizarra';
@@ -38,7 +39,7 @@ export class BootScene extends Phaser.Scene {
     if (wipeAbandonedClassData(localStorage, sessionStorage, LOCAL_KEYS)) void clearAnswerQueue();
     // Con el QR de la tarjeta (`?clase=<id>`) o «Entro con mi clase» (`?clase`), el niño elige quién es.
     // Si ya hay un alumno dentro en esta pestaña, sigue jugando.
-    if (!battle && params.has('clase') && activeClassId(sessionStorage) === null) {
+    if (!aula() && !battle && params.has('clase') && activeClassId(sessionStorage) === null) {
       this.scene.start('classLogin', { classId: classIdFromSearch(window.location.search) });
       return;
     }

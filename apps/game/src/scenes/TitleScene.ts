@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { levelForXp } from '@kalku/exercises';
 import { playMusic } from '../audio/sound';
+import { aula } from '../aula';
 import { tr, trf } from '../i18n';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
 import { goToStory, nickname } from '../storyFlow';
@@ -70,7 +71,9 @@ export class TitleScene extends Phaser.Scene {
     }, 'arrow');
     // Entra como aparato de clase: la sesión vive solo en esta pestaña (#53).
     const classroom = button('btn btn-title', tr('classLoginMine', locale), () => window.location.assign(`${window.location.pathname}?clase`));
-    actions.append(play, classroom);
+    // En la partida de clase sin cuenta no hay tarjeta que enseñar, y quien reparte el enlace ve que está bien puesta.
+    if (aula()) actions.append(play, text('title-hello', tr('titleAula', locale)));
+    else actions.append(play, classroom);
 
     const footer = document.createElement('div');
     footer.className = 'title-footer';

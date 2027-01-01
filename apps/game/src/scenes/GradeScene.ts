@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bandForGrade, GRADES } from '@kalku/content';
 import type { Locale } from '@kalku/exercises';
+import { aula } from '../aula';
 import { tr } from '../i18n';
 import { button } from '../ui/dom';
 import { applySettings, loadProgress, saveProgress, type PlayerProgress } from '../progress';
@@ -34,7 +35,10 @@ export class GradeScene extends Phaser.Scene {
     root.className = 'settings grade-panel';
     ui.append(root);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => root.remove());
-    this.render(root, progress);
+    // El enlace de clase ya dice el curso: no se pregunta.
+    const grade = aula()?.grade ?? null;
+    if (grade === null) this.render(root, progress);
+    else this.choose(progress, grade);
   }
 
   private render(root: HTMLElement, progress: PlayerProgress): void {
