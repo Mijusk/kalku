@@ -1,4 +1,5 @@
 import type { Locale } from '@kalku/exercises';
+import { aula, leaveAula } from '../aula';
 import { tr as t, trf } from '../i18n';
 import { appBackend, deleteChildData, exportChildData, NICKNAME_KEY } from '../sync';
 import { appFamilyBackend } from '../family';
@@ -45,19 +46,24 @@ export class AdultsPanel {
     const nodes: HTMLElement[] = [
       text('panel-title', t('adultsHubTitle', locale)),
       text('panel-feedback', t('adultsHubIntro', locale)),
-      choiceCard(t('adultsFamilyCard', locale), t('adultsFamilyCardText', locale), () => this.showFamily()),
+      // Sin cuenta no hay familia que unir: en su sitio, qué hacer con la partida de clase.
+      aula()
+        ? choiceCard(t('adultsAulaCard', locale), t('adultsAulaCardText', locale), () => this.showAula())
+        : choiceCard(t('adultsFamilyCard', locale), t('adultsFamilyCardText', locale), () => this.showFamily()),
       choiceCard(t('adultsTeacherCard', locale), t('adultsTeacherCardText', locale), () => window.location.assign(`/docentes.html?lang=${locale}`), 'blue'),
     ];
+    // En la partida de clase, en la misma pestaña: una nueva no recuerda la clase y al volver abriría la de casa.
+    const tab = aula() ? '_self' : '_blank';
     const { onPizarra } = this.callbacks;
     if (onPizarra) nodes.push(choiceCard(t('adultsPizarraCard', locale), t('adultsPizarraCardText', locale), () => onPizarra(), 'blue'));
     if (nickname) nodes.push(choiceCard(t('adultsDataCard', locale), t('adultsDataCardText', locale), () => this.showData(nickname), 'gold'));
     // Carta a casa (#268): la misma página que imprime el docente, en otra pestaña.
-    nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, '_blank', 'noopener'), 'blue'));
+    nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, tab, 'noopener'), 'blue'));
     nodes.push(choiceCard(t('adultsOwnPaceCard', locale), t('adultsOwnPaceCardText', locale), () => this.showOwnPace(), 'gold'));
     // Compañeros de pareja guardados en este aparato (#182): solo sale si hay alguno.
     if (loadPairProfiles().length > 0) nodes.push(choiceCard(t('pairAdultsTitle', locale), t('pairAdultsCardText', locale), () => this.showPairProfiles(), 'gold'));
     nodes.push(
-      choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),
+      choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, tab, 'noopener'), 'grey'),
       button('btn btn-small', t('back', locale), () => this.callbacks.onClose()),
     );
     this.show(...nodes);
@@ -73,6 +79,18 @@ export class AdultsPanel {
     const del = button('btn btn-small btn-danger', t('adultsDelete', locale), () => this.showConfirm());
     const back = button('btn btn-small', t('back', locale), () => this.showMenu());
     this.show(text('panel-title', t('adultsDataCard', locale)), text('panel-feedback', trf('adultsDataIntro', locale, { name: nickname })), box(text('panel-note', t('adultsExpiry', locale))), download, del, feedback, back);
+  }
+
+  /** La partida de clase sin cuenta (`aula.ts`): borrarla para que empiece otro niño, o volver al juego de siempre. */
+  private showAula(): void {
+    const { locale } = this;
+    const del = button('btn btn-small btn-danger', t('adultsAulaDelete', locale), () => this.showConfirm());
+    const leave = button('btn btn-small', t('adultsAulaLeave', locale), () => {
+      leaveAula();
+      window.location.assign(window.location.pathname);
+    });
+    const back = button('btn btn-small', t('back', locale), () => this.showMenu());
+    this.show(text('panel-title', t('adultsAulaCard', locale)), text('panel-feedback', t('adultsAulaIntro', locale)), del, box(text('panel-note', t('adultsAulaLeaveNote', locale))), leave, back);
   }
 
   /**
@@ -127,9 +145,9 @@ export class AdultsPanel {
     feedback.setAttribute('role', 'alert');
     feedback.dataset.kind = 'bad';
     const yes = button('btn btn-small btn-danger', t('adultsConfirmYes', locale), () => void this.remove(yes, feedback));
-    const no = button('btn btn-primary', t('adultsConfirmNo', locale), () => this.showData(localStorage.getItem(NICKNAME_KEY) ?? ''));
+    const no = button('btn btn-primary', t('adultsConfirmNo', locale), () => (aula() ? this.showAula() : this.showData(localStorage.getItem(NICKNAME_KEY) ?? '')));
     // Lo seguro (volver) es lo que recibe el foco.
-    this.root.replaceChildren(text('panel-title', t('adultsConfirmTitle', locale)), text('panel-feedback', t('adultsConfirmText', locale)), feedback, yes, no);
+    this.root.replaceChildren(text('panel-title', t('adultsConfirmTitle', locale)), text('panel-feedback', t(aula() ? 'adultsAulaConfirmText' : 'adultsConfirmText', locale)), feedback, yes, no);
     no.focus();
   }
 
@@ -161,6 +179,12 @@ export class AdultsPanel {
     yes.disabled = true;
     feedback.textContent = t('adultsDeleting', this.locale);
     try {
+      if (aula()) {
+        // `localStorage` es aquí solo el cajón de la clase: lo de casa no se toca. Se recarga para no pedir apodo.
+        localStorage.clear();
+        window.location.reload();
+        return;
+      }
       const b = appBackend();
       if (b) await deleteChildData(b, localStorage);
       else for (const key of Object.keys(localStorage).filter((k) => k.startsWith('kalku:'))) localStorage.removeItem(key);

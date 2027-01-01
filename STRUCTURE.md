@@ -247,6 +247,7 @@ kalku/
             ├── classes.ts      Clases y tarjetas: alta de alumnos con código (hash sha-256), regenerar, ClassBackend falso en los tests
             ├── classProgress.ts ClassProgressBackend: lee `class_mastery` y `class_student_days` (solo totales); backend falso en los tests
             ├── classLogin.ts   Entrar en la clase: ClassLoginBackend (función class-session), enterClass y leaveSharedDevice (salir borra lo del alumno); backend falso en los tests
+            ├── aula.ts         Partida de clase sin cuenta (?aula=3): sin servidor y en su propio cajón del aparato. Arranca en aulaStart.ts, antes que nada
             ├── classDevice.ts  Aparato compartido: ?clase del QR, marcas en localStorage/sessionStorage y borrado de lo que dejó una pestaña cerrada
             ├── docentes.ts     Arranca la página /docentes (TeacherPanel)
             ├── papel.ts / papel.css Página /papel: elegir castillo, código de hoja, copias…; lo elegido va en el enlace

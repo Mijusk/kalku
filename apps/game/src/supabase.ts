@@ -1,17 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { aula } from './aula';
 import { CLASS_AUTH_KEY, isClassDevice } from './classDevice';
 
 /**
  * Cliente de Supabase (proyecto en Frankfurt). Solo usa la clave pública (anon);
  * la `service_role` no va nunca en el navegador. Los permisos los decide RLS.
  * Si faltan las variables, devuelve `null` y el juego sigue con el guardado local.
+ * En la partida de clase sin cuenta (`?aula`), también: todos los clientes del juego salen de aquí.
  */
 export function createSupabaseClient(
   url: string | undefined,
   anonKey: string | undefined,
   role: 'child' | 'adult' | 'class' | 'pair' = 'child',
 ): SupabaseClient | null {
-  if (!url || !anonKey) return null;
+  if (aula() || !url || !anonKey) return null;
   try {
     // El adulto (enlace de correo, #47) tiene su propia sesión, en otra clave de
     // localStorage: así entrar como adulto no pisa la sesión del niño de este aparato.
