@@ -380,7 +380,7 @@ export function mountDevTools(game: Phaser.Game): void {
         return;
       }
       // También la cuenta anónima (sb-…): si no, el servidor devolvería el progreso.
-      for (const key of Object.keys(localStorage)) if (key.startsWith('kalku') || key.startsWith('sb-')) localStorage.removeItem(key);
+      for (const key of Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '')) if (key.startsWith('kalku') || key.startsWith('sb-')) localStorage.removeItem(key);
       window.location.reload();
     });
     reset.classList.add('dev-danger');

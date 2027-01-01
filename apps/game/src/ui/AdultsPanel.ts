@@ -52,16 +52,18 @@ export class AdultsPanel {
         : choiceCard(t('adultsFamilyCard', locale), t('adultsFamilyCardText', locale), () => this.showFamily()),
       choiceCard(t('adultsTeacherCard', locale), t('adultsTeacherCardText', locale), () => window.location.assign(`/docentes.html?lang=${locale}`), 'blue'),
     ];
+    // En la partida de clase, en la misma pestaña: una nueva no recuerda la clase y al volver abriría la de casa.
+    const tab = aula() ? '_self' : '_blank';
     const { onPizarra } = this.callbacks;
     if (onPizarra) nodes.push(choiceCard(t('adultsPizarraCard', locale), t('adultsPizarraCardText', locale), () => onPizarra(), 'blue'));
     if (nickname) nodes.push(choiceCard(t('adultsDataCard', locale), t('adultsDataCardText', locale), () => this.showData(nickname), 'gold'));
     // Carta a casa (#268): la misma página que imprime el docente, en otra pestaña.
-    nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, '_blank', 'noopener'), 'blue'));
+    nodes.push(choiceCard(t('adultsLetterCard', locale), t('adultsLetterCardText', locale), () => window.open(`/papel.html?que=carta&desde=juego&lang=${locale}`, tab, 'noopener'), 'blue'));
     nodes.push(choiceCard(t('adultsOwnPaceCard', locale), t('adultsOwnPaceCardText', locale), () => this.showOwnPace(), 'gold'));
     // Compañeros de pareja guardados en este aparato (#182): solo sale si hay alguno.
     if (loadPairProfiles().length > 0) nodes.push(choiceCard(t('pairAdultsTitle', locale), t('pairAdultsCardText', locale), () => this.showPairProfiles(), 'gold'));
     nodes.push(
-      choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, '_blank', 'noopener'), 'grey'),
+      choiceCard(t('adultsPrivacyCard', locale), t('adultsPrivacyCardText', locale), () => window.open(`/privacidad.html?lang=${locale}`, tab, 'noopener'), 'grey'),
       button('btn btn-small', t('back', locale), () => this.callbacks.onClose()),
     );
     this.show(...nodes);

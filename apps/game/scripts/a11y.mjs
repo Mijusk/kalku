@@ -221,6 +221,20 @@ const screens = [
   { name: 'Desván: El Camino Justo', go: () => startAttic({ game: 'path', twist: 'truffle' }), ready: '.attic-board' },
   { name: 'Desván: A Ojo, colocar', go: () => startAttic({ game: 'eye', twist: 'place' }), ready: '.attic-line' },
   { name: 'Desván: A Ojo, leer', go: () => startAttic({ game: 'eye', twist: 'read' }), ready: '.attic-keypad' },
+  // Lo último: el aparato se acuerda de la partida de clase sin cuenta y ya no abre la de siempre.
+  { name: 'Partida de clase: portada', go: () => page.goto(`${base}/?aula=3&prueba`), ready: '.btn-play' },
+  {
+    name: 'Partida de clase: borrar o salir',
+    go: async () => {
+      await page.goto(`${base}/?aula=3&prueba`);
+      await page.getByRole('button', { name: 'Familias y docentes' }).click({ force: true });
+      const [, a, b] = (await page.locator('.settings').innerText()).match(/(\d+) × (\d+)/) ?? [];
+      await page.locator('.settings input').fill(String(Number(a) * Number(b)));
+      await page.locator('.settings .btn-primary').click({ force: true });
+      await page.locator('.choice-card').first().click({ force: true });
+    },
+    ready: '.settings .btn-danger',
+  },
 ];
 
 /** Abre el Desván de Tecla y, si se pide, una versión concreta en modo práctica. */

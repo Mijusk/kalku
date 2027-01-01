@@ -42,7 +42,7 @@ async function device(browser, viewport = { width: 360, height: 740 }) {
   await context.route((url) => url.origin !== base, (route) => route.abort());
   context.setDefaultTimeout(10_000);
   const page = await context.newPage();
-  page.on('pageerror', (e) => check(false, `error en la página: ${e}`));
+  context.on('weberror', (e) => check(false, `error en la página: ${e.error()}`));
   /** Lo que hay de verdad en el aparato, sin el cajón de la partida de clase por medio. */
   const stored = async () => Object.fromEntries(((await context.storageState()).origins[0]?.localStorage ?? []).map((i) => [i.name, i.value]));
   return { context, page, outside, stored };
@@ -104,17 +104,20 @@ const coins = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('kal
 
 /** Con el enlace: directo a 3.º, no sale nada, el aparato se acuerda y un adulto puede borrar o salir. */
 async function classDevice(browser, tag) {
-  const { context, page, outside } = await device(browser);
-  const got = await play(page, '?aula=3&prueba');
+  const { context, page: first, outside } = await device(browser);
+  const got = await play(first, '?aula=3&prueba');
   check(got.grade === 3 && !got.askedGrade && !got.askedNickname, `${tag}: con el enlace entra en 3.º sin preguntar curso ni apodo`);
   check(outside.length === 0, `${tag}: con el enlace no sale nada (${outside.length})`);
-  await page.screenshot({ path: `${out}/${tag}-mapa.png` });
-  const leaked = await page.evaluate(() => fetch('https://servidor-de-prueba.invalid/').then(() => 'sale', (e) => String(e)));
+  await first.screenshot({ path: `${out}/${tag}-mapa.png` });
+  const leaked = await first.evaluate(() => fetch('https://servidor-de-prueba.invalid/').then(() => 'sale', (e) => String(e)));
   check(outside.length === 0 && leaked !== 'sale', `${tag}: aunque algo lo intentara, el navegador lo corta`);
 
-  // Otro día, sin el enlace (la app instalada abre la raíz).
+  // Otro día, en otra pestaña y sin el enlace (la app instalada abre la raíz).
+  const page = await context.newPage();
+  await first.close();
   await page.goto(`${base}/`);
   await title(page);
+  check(page.url().endsWith('?aula=3') && (await page.locator('link[rel="manifest"]').count()) === 0, `${tag}: la dirección vuelve a llevar el enlace y no ofrece la app`);
   const text = await page.locator('.title-actions').innerText();
   check((await coins(page)) === 7 && text.includes('solo en este aparato'), `${tag}: sin el enlace, el aparato sigue en la partida de clase`);
   await page.waitForTimeout(SETTLE_MS);
@@ -150,11 +153,20 @@ async function homeDevice(browser, tag) {
   check((await coins(page)) === 0, `${tag}: en un aparato con partida de casa, la de clase empieza aparte`);
   await page.waitForTimeout(SETTLE_MS);
   check(outside.length === 0, `${tag}: y con el enlace no sale nada, aunque hubiera cuenta`);
+  // «Volver» desde la privacidad (Ajustes o zona de adultos) abre «/»: en esta pestaña sigue siendo la clase.
+  await adults(page);
+  await page.locator('.choice-card.choice-grey').click();
+  await page.waitForURL(/privacidad/);
+  await page.locator('a[href="/"]').first().click();
+  await title(page);
+  await page.waitForTimeout(SETTLE_MS);
+  check((await coins(page)) === 0 && outside.length === 0, `${tag}: volver a la portada no lleva a la partida de casa (${outside.length})`);
   const after = await stored();
   check(Object.keys(before).length > 0 && Object.entries(before).every(([k, v]) => after[k] === v), `${tag}: la partida de casa queda igual`);
-  await page.goto(`${base}/`);
-  await title(page);
-  check((await coins(page)) === 7, `${tag}: y sin el enlace vuelve la de casa`);
+  const later = await context.newPage();
+  await later.goto(`${base}/`);
+  await title(later);
+  check((await coins(later)) === 7, `${tag}: y otro día, sin el enlace, vuelve la de casa`);
   await context.close();
 }
 

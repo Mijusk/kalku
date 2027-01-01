@@ -4,21 +4,23 @@
  *
  * - **No hay servidor:** `createSupabaseClient` devuelve `null` y el navegador
  *   corta cualquier otra conexión que no sea a la propia web.
- * - **La partida va aparte:** en su propio cajón del aparato (`AULA_PREFIX`). Si
- *   ahí ya había una partida de casa con cuenta, ni se ve ni se toca, y lo
- *   jugado en clase no se sube cuando alguien abra el juego sin el enlace.
- * - **El aparato se acuerda:** si otro día se abre el juego sin el enlace (la app
- *   instalada abre `/`), sigue la partida de clase, salvo que haya una de casa.
+ * - **La partida va aparte:** en su propio cajón del aparato, uno por curso
+ *   (`AULA_PREFIX`). Si ya había una partida de casa con cuenta, ni se ve ni se
+ *   toca, y lo jugado en clase no se sube al abrir el juego sin el enlace.
+ * - **No se sale sin querer:** la pestaña recuerda la clase (muchos botones
+ *   vuelven a `/`) y el aparato también, salvo que tenga una partida de casa.
  *
  * Este fichero no importa nada del juego: tiene que arrancar antes que todo.
  */
 
-/** En el `localStorage` de verdad: en este aparato se juega con el enlace de clase. Vale el curso, o vacío. */
+/** En los almacenes de verdad (el de la pestaña y el del aparato): aquí se juega con el enlace de clase. Vale el curso, o vacío. */
 export const AULA_KEY = 'kalku:aula';
-/** Delante de cada clave de la partida de clase. */
+/** Delante de cada clave de la partida de clase, seguido del curso: `aula:3:`. */
 export const AULA_PREFIX = 'aula:';
 /** El apodo de una partida con cuenta (`NICKNAME_KEY` de `sync.ts`; un test comprueba que es la misma). */
 export const HOME_NICKNAME_KEY = 'kalku:nickname';
+/** Ese apodo es de un alumno que entró con tarjeta (`CLASS_DEVICE_KEY` de `classDevice.ts`): no es una partida de casa. */
+export const CARD_DEVICE_KEY = 'kalku:class-device';
 
 export interface Aula {
   /** Curso que pone el enlace (0 = Infantil 5 años, 1–6 = Primaria), o `null` si lo elige el niño. */
@@ -30,15 +32,21 @@ function parseGrade(raw: string | null): number | null {
   return raw !== null && /^[0-6]$/.test(raw.trim()) ? Number(raw) : null;
 }
 
-/** ¿Toca la partida de clase? Lo que diga la dirección manda sobre lo que recuerde el aparato. */
-export function readAula(search: string, hash: string, local: Pick<Storage, 'getItem'> | undefined): Aula | null {
+type Reader = Pick<Storage, 'getItem'> | undefined;
+
+/** ¿Hay en el aparato una partida de casa, con su apodo? */
+function hasHomeGame(local: Reader): boolean {
+  return Boolean(local?.getItem(HOME_NICKNAME_KEY)) && local?.getItem(CARD_DEVICE_KEY) !== '1';
+}
+
+/** ¿Toca la partida de clase? Manda lo que diga la dirección; luego, lo que recuerde la pestaña; luego, el aparato. */
+export function readAula(search: string, hash: string, local: Reader, session: Reader): Aula | null {
   const params = new URLSearchParams(search);
   if (params.has('aula')) return { grade: parseGrade(params.get('aula')) };
   // La tarjeta de clase, la pizarra y el enlace del correo del adulto (`#access_token`) necesitan el juego de siempre.
   if (params.has('clase') || params.has('pizarra') || hash.length > 1) return null;
-  const kept = local?.getItem(AULA_KEY) ?? null;
-  if (kept === null || local?.getItem(HOME_NICKNAME_KEY)) return null;
-  return { grade: parseGrade(kept) };
+  const kept = session?.getItem(AULA_KEY) ?? (hasHomeGame(local) ? null : local?.getItem(AULA_KEY)) ?? null;
+  return kept === null ? null : { grade: parseGrade(kept) };
 }
 
 /** Un cajón dentro de `real`: las mismas claves de siempre, guardadas con `prefix` delante. */
@@ -57,7 +65,7 @@ export function scopedStorage(real: Storage, prefix: string): Storage {
 }
 
 let current: Aula | null = null;
-let realLocal: Storage | undefined;
+let real: { local?: Storage; session?: Storage } = {};
 
 /** La partida de clase en marcha, o `null` en el juego de siempre. */
 export function aula(): Aula | null {
@@ -65,7 +73,7 @@ export function aula(): Aula | null {
 }
 
 /** Lo que toca de `window` (en los tests, uno falso). */
-export type AulaWindow = Pick<Window, 'location' | 'localStorage' | 'sessionStorage' | 'document'>;
+export type AulaWindow = Pick<Window, 'location' | 'history' | 'localStorage' | 'sessionStorage' | 'document'>;
 
 function storageOf(win: AulaWindow, name: 'localStorage' | 'sessionStorage'): Storage | undefined {
   try {
@@ -77,22 +85,33 @@ function storageOf(win: AulaWindow, name: 'localStorage' | 'sessionStorage'): St
 
 /** Mira si toca la partida de clase y la prepara. Va lo primero de todo (`aulaStart.ts`). */
 export function startAula(win: AulaWindow): Aula | null {
-  const { search, hash } = win.location;
-  realLocal = storageOf(win, 'localStorage');
-  current = readAula(search, hash, realLocal);
+  const { search, hash, pathname } = win.location;
+  real = { local: storageOf(win, 'localStorage'), session: storageOf(win, 'sessionStorage') };
+  current = readAula(search, hash, real.local, real.session);
   const params = new URLSearchParams(search);
-  try {
-    if (params.has('aula')) realLocal?.setItem(AULA_KEY, String(current?.grade ?? ''));
+  if (!current) {
     // Entrar con la tarjeta de clase cambia el aparato a las cuentas de clase.
-    else if (params.has('clase')) realLocal?.removeItem(AULA_KEY);
+    if (params.has('clase')) leaveAula();
+    return null;
+  }
+  const grade = String(current.grade ?? '');
+  try {
+    real.session?.setItem(AULA_KEY, grade);
+    // Un aparato con partida de casa no se queda marcado: al cerrar la pestaña vuelve a ser el de siempre.
+    if (!hasHomeGame(real.local)) real.local?.setItem(AULA_KEY, grade);
   } catch {
     // Sin sitio o en modo privado: vale mientras siga la dirección.
   }
-  if (!current) return null;
-  for (const name of ['localStorage', 'sessionStorage'] as const) {
-    const real = storageOf(win, name);
-    if (real) Object.defineProperty(win, name, { configurable: true, value: scopedStorage(real, AULA_PREFIX) });
+  for (const [name, store] of [['localStorage', real.local], ['sessionStorage', real.session]] as const) {
+    if (store) Object.defineProperty(win, name, { configurable: true, value: scopedStorage(store, `${AULA_PREFIX}${grade}:`) });
   }
+  // La dirección lo dice siempre, y sin la ficha de la app (que abriría `/`): así, quien guarde el juego en la pantalla de
+  // inicio guarda el enlace de clase. Importa en el iPad, donde lo guardado ahí no ve lo que recuerda Safari.
+  if (!params.has('aula')) {
+    params.set('aula', grade);
+    win.history.replaceState(null, '', `${pathname}?${params}`);
+  }
+  win.document.querySelector('link[rel="manifest"]')?.remove();
   // Segundo cierre, del navegador: aunque algo del juego intentara salir, no puede.
   const policy = win.document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
@@ -101,7 +120,8 @@ export function startAula(win: AulaWindow): Aula | null {
   return current;
 }
 
-/** El aparato deja de acordarse de la clase. La partida se queda: se vuelve a ella con el enlace. */
+/** La pestaña y el aparato dejan de acordarse de la clase. La partida se queda: se vuelve a ella con el enlace. */
 export function leaveAula(): void {
-  realLocal?.removeItem(AULA_KEY);
+  real.session?.removeItem(AULA_KEY);
+  real.local?.removeItem(AULA_KEY);
 }

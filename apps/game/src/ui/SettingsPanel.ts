@@ -1,3 +1,4 @@
+import type { Locale } from '@kalku/exercises';
 import { tr } from '../i18n';
 import type { PlayerProgress } from '../progress';
 import { AdultsPanel } from './AdultsPanel';
@@ -122,7 +123,7 @@ export class SettingsPanel {
               choice(tr('bandOlder', locale), progress.band === 'older', change(() => (progress.band = 'older'))),
             ]),
           ]),
-      privacyLink(tr('privacy', locale)),
+      privacyLink(tr('privacy', locale), locale),
       adultsButton,
       homeButton(tr('titleHome', locale)),
       footer,
@@ -141,10 +142,10 @@ function homeButton(label: string): HTMLButtonElement {
 }
 
 /** Enlace a la política de privacidad (página aparte, sin Phaser). */
-function privacyLink(label: string): HTMLAnchorElement {
+function privacyLink(label: string, locale: Locale): HTMLAnchorElement {
   const a = document.createElement('a');
   a.className = 'btn btn-small';
-  a.href = '/privacidad.html';
+  a.href = `/privacidad.html?lang=${locale}`;
   a.textContent = label;
   return a;
 }
